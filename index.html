@@ -101,11 +101,12 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .mini .t{display:block;font-family:var(--mono);font-size:12px;color:var(--dim)}
 .mini .ti{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 .mini.feito .ti{text-decoration:line-through;opacity:.6}
-.mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap}
-.task .ti .mk{display:inline;font-size:12px}
+.mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
+.mk .mk-i{display:inline-flex;align-items:center;gap:2px}
+.mk svg{width:14px;height:14px;flex:none}
 .mini .lin{display:flex;align-items:baseline;margin-top:2px;min-width:0}
 .mini .lin .ti{flex:1;min-width:0;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;white-space:normal}
-.mini .lin .mk{margin-left:4px;font-size:12px}
+.mini .lin .mk{margin-left:4px;font-size:12px;align-self:center}
 .livre{flex:1;min-height:60px;width:100%;border:1.5px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:22px}
 
 /* ---------- mês ---------- */
@@ -239,7 +240,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite" hidden>Escreva o que é o compromisso.</p>
       <div class="lbl" id="lbl-dia">Dia</div>
       <div class="chips" id="f-dias" role="group" aria-labelledby="lbl-dia">
-        <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">📅 outra data</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
+        <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">Outra data…</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
       </div>
       <div class="lbl" id="lbl-hora">Hora</div>
       <div class="chips" role="group" aria-labelledby="lbl-hora">
@@ -253,7 +254,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       <div class="contador" id="f-nota-cont" hidden></div>
       <div class="lbl" id="lbl-fotos">Fotos</div>
       <div class="fotos" id="f-fotos" role="group" aria-labelledby="lbl-fotos">
-        <button type="button" class="chip bt-foto" id="f-foto-bt">＋ Adicionar foto</button>
+        <button type="button" class="chip bt-foto" id="f-foto-bt">+ Adicionar foto</button>
         <span class="preparando" id="f-preparando" role="status" hidden>Preparando foto…</span>
       </div>
       <p class="fotos-aviso" id="f-fotos-limite" hidden></p>
@@ -743,15 +744,31 @@ function el(tag, classe, texto) {
 }
 const $corpo = document.getElementById('corpo');
 
-// Marcadores depois do título: "📝" com anotação, "📷N" com fotos. O ícone é decorativo; o nome acessível ganha o texto.
+// Marcadores depois do título: ícone de página com anotação, ícone de câmera + N com fotos. Decorativos; o nome acessível ganha o texto.
+const NS_SVG = 'http://www.w3.org/2000/svg';
+const ICONES = {
+  nota: [['path', { d: 'M6 3h8l4 4v14H6z' }], ['path', { d: 'M14 3v4h4' }], ['path', { d: 'M9 12h6M9 16h6' }]],
+  camera: [['path', { d: 'M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }], ['circle', { cx: 12, cy: 13, r: 3.5 }]],
+};
+function icone(nome) {
+  const s = document.createElementNS(NS_SVG, 'svg');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
+  for (const [tag, atr] of ICONES[nome]) {
+    const f = document.createElementNS(NS_SVG, tag);
+    for (const [k, v] of Object.entries(atr)) f.setAttribute(k, v);
+    s.append(f);
+  }
+  return s;
+}
 function marcadoresTarefa(t) {
   const n = (t.fotos || []).length;
   const temNota = typeof t.nota === 'string' && t.nota !== '';
-  const icones = (temNota ? '📝' : '') + (temNota && n ? ' ' : '') + (n ? '📷' + n : '');
   const falado = (temNota ? ', com anotação' : '') + (n ? ', ' + plural(n, 'foto', 'fotos') : '');
-  if (!icones) return [];
-  const mk = el('span', 'mk', icones);
+  if (!temNota && !n) return [];
+  const mk = el('span', 'mk');
   mk.setAttribute('aria-hidden', 'true');
+  if (temNota) { const i = el('span', 'mk-i'); i.append(icone('nota')); mk.append(i); }
+  if (n) { const i = el('span', 'mk-i'); i.append(icone('camera'), document.createTextNode(String(n))); mk.append(i); }
   const leitor = el('span', 'so-leitor', falado);
   return [mk, leitor];
 }
@@ -2561,7 +2578,7 @@ function idsFotosEmCopias() {
 async function limpezaDeFotosNoInicio() {
   const emUso = () => new Set([...idsFotosEmUso(), ...idsFotosEmCopias()]);
   await Fotos.limparOrfas(emUso, CARENCIA_FOTOS_MS);
-  // Ids que a tarefa cita mas que não têm foto no banco (e não são recentes) saem da lista: o 📷N não mente.
+  // Ids que a tarefa cita mas que não têm foto no banco (e não são recentes) saem da lista: o marcador de fotos não mente.
   if (importando || fotosImportacao.length || folha) return;
   const existem = new Set(await Fotos.listarIds());
   if (importando || fotosImportacao.length || folha) return;
