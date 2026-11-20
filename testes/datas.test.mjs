@@ -64,6 +64,59 @@ test('montarLinha com compromisso daqui a meses tem um único livres', () => {
   assert.equal(L[1].n, 193);
 });
 
+test('separarAtrasados: só dia passado e não feito; ordem por data e depois no dia', () => {
+  const hoje = '2026-11-20';
+  const feitoOntem = { ...t('f', '2026-11-19', '08:00'), feito: true };
+  const entrada = [
+    t('hoje', hoje, '07:00'),
+    t('b', '2026-11-19', '10:00', 2),
+    feitoOntem,
+    t('a', '2026-11-17', '15:00'),
+    t('c', '2026-11-19', null, 5),
+    t('d', '2026-11-19', '10:00', 1),
+    t('fut', '2026-11-25'),
+  ];
+  const { atrasados, resto } = N.separarAtrasados(entrada, hoje);
+  assert.deepEqual(plano(atrasados.map((x) => x.id)), ['a', 'c', 'd', 'b']);
+  assert.deepEqual(plano(resto.map((x) => x.id)), ['hoje', 'f', 'fut']);
+  assert.equal(entrada[0].id, 'hoje', 'não mexe na entrada');
+});
+
+test('separarAtrasados + montarLinha: cada tarefa aparece uma única vez', () => {
+  const hoje = '2026-11-20';
+  const entrada = [
+    t('a', '2026-11-17'), { ...t('b', '2026-11-17'), feito: true }, t('c', '2026-11-18'),
+    t('d', hoje), t('e', '2026-11-22'),
+  ];
+  const { atrasados, resto } = N.separarAtrasados(entrada, hoje);
+  const L = plano(N.montarLinha(resto, hoje));
+  const naLinha = L.filter((i) => i.tipo === 'dia').flatMap((i) => i.tarefas.map((x) => x.id));
+  const todos = naLinha.concat(atrasados.map((x) => x.id)).sort();
+  assert.deepEqual(todos, ['a', 'b', 'c', 'd', 'e']);
+  // o dia 17 continua na linha por causa do feito; o 18 (só atrasado) sai e vira livre
+  assert.deepEqual(L.filter((i) => i.tipo === 'dia').map((i) => i.data), ['2026-11-17', hoje, '2026-11-22']);
+  assert.equal(L[1].tipo, 'livres');
+  // marcar feito devolve ao seu dia
+  const feito = entrada.map((x) => (x.id === 'c' ? { ...x, feito: true } : x));
+  const s2 = N.separarAtrasados(feito, hoje);
+  assert.deepEqual(plano(s2.atrasados.map((x) => x.id)), ['a']);
+  assert.ok(N.montarLinha(s2.resto, hoje).some((i) => i.tipo === 'dia' && i.data === '2026-11-18' && i.tarefas[0].id === 'c'));
+});
+
+test('separarAtrasados sem atrasados', () => {
+  const r = N.separarAtrasados([t('a', '2026-11-20'), { ...t('b', '2026-11-01'), feito: true }], '2026-11-20');
+  assert.equal(r.atrasados.length, 0);
+  assert.equal(r.resto.length, 2);
+});
+
+test('dataCurta: dia da semana até 6 dias atrás, depois dia e mês', () => {
+  assert.equal(N.dataCurta('2026-11-17', '2026-11-20'), 'ter 17');
+  assert.equal(N.dataCurta('2026-11-14', '2026-11-20'), 'sáb 14');
+  assert.equal(N.dataCurta('2026-11-13', '2026-11-20'), '13 nov');
+  assert.equal(N.dataCurta('2026-10-30', '2026-11-02'), 'sex 30');
+  assert.equal(N.dataCurta('2025-12-31', '2026-11-20'), '31 dez');
+});
+
 test('rotuloLivres', () => {
   assert.equal(N.rotuloLivres('2026-11-22', '2026-11-23', 2), 'dom 22 · seg 23 — livres');
   assert.equal(N.rotuloLivres('2026-11-22', '2026-11-22', 1), 'dom 22 — livres');

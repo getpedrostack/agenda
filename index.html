@@ -38,14 +38,16 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .engrenagem svg{width:22px;height:22px}
 .corpo{flex:1;position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 calc(12px + env(safe-area-inset-right)) 96px calc(12px + env(safe-area-inset-left));scrollbar-width:none}
 .corpo::-webkit-scrollbar{display:none}
-.tabs{flex-shrink:0;display:flex;height:calc(var(--abas) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border)}
+.tabs{position:relative;z-index:6;flex-shrink:0;display:flex;height:calc(var(--abas) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border)}
 .tabs button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:700;color:var(--dim)}
 .tabs button[aria-current="page"]{color:var(--acao)}
 .tabs i{width:20px;height:14px;border:2px solid currentColor;border-radius:4px;display:block}
 .tabs .t-linha i{border-width:0;border-top:2px solid;border-bottom:2px solid;height:12px;border-radius:0}
 .tabs .t-semana i{background:linear-gradient(90deg,transparent 30%,currentColor 30% 38%,transparent 38% 62%,currentColor 62% 70%,transparent 70%)}
 .tabs .t-mes i{background:radial-gradient(currentColor 1.2px,transparent 1.6px) 0 0/5px 5px}
-.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:5}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:5;transition:transform .15s ease,visibility 0s}
+/* rolando para baixo, o FAB desce para trás das abas (que ficam acima dele) */
+.fab.oculto{transform:translateY(90px);visibility:hidden;transition:transform .15s ease,visibility 0s .15s}
 
 /* ---------- linha do tempo ---------- */
 .day{display:flex;align-items:center;gap:10px;padding:14px 4px 8px;border-bottom:1px solid var(--border);margin-bottom:8px}
@@ -54,7 +56,15 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:6px}
 .day.hoje .dnum{background:var(--acao);border-color:var(--acao);color:var(--tinta)}
 .day.hoje .dlbl{color:var(--acao)}
-.cnt{font-size:12px;color:var(--dim);font-family:var(--mono)}
+.cnt{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+/* "+" da faixa do dia: 44×44 sem aumentar a faixa (as margens negativas comem o padding) */
+.day .mais{width:44px;height:44px;margin:-7px -4px -7px -6px;display:flex;align-items:center;justify-content:center;color:var(--acao);font-size:26px;font-weight:500;line-height:1;flex-shrink:0;border-radius:12px}
+.day.atr .dlbl{color:var(--caramelo);line-height:30px}
+.task.atrasada .t{width:46px}
+.task.atrasada .t .dt{display:block;color:var(--caramelo);font-weight:700;white-space:nowrap}
+.task.atrasada .t .hr{display:block;margin-top:2px;text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
+.boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
+.boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
 .task{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--c,var(--acao));border-radius:12px;margin-bottom:8px;min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease,opacity .18s ease}
 .task.arrastando{transition:none}
 .task .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 0 12px 12px;text-align:left}
@@ -200,7 +210,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .visor-cont{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);text-shadow:0 1px 3px #000}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.visor-palco img{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img{transition:none!important}}
 </style>
 </head>
 <body>
@@ -297,12 +307,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function inicioSemana(iso) {
     return somaDias(iso, -deIso(iso).getDay());
   }
+  function compararNoDia(x, y) {
+    if (!x.hora !== !y.hora) return x.hora ? 1 : -1;
+    if (x.hora !== y.hora) return x.hora < y.hora ? -1 : 1;
+    return (x.criadoEm || 0) - (y.criadoEm || 0);
+  }
   function ordenarDia(tarefas) {
-    return tarefas.slice().sort((x, y) => {
-      if (!x.hora !== !y.hora) return x.hora ? 1 : -1;
-      if (x.hora !== y.hora) return x.hora < y.hora ? -1 : 1;
-      return (x.criadoEm || 0) - (y.criadoEm || 0);
-    });
+    return tarefas.slice().sort(compararNoDia);
+  }
+  // Atrasados: de dia anterior a hoje e não feitos, por data e depois na ordem do dia.
+  // `resto` é todo o resto, na ordem de entrada: cada tarefa fica em exatamente um dos dois.
+  function separarAtrasados(tarefas, hojeIso) {
+    const atrasados = [], resto = [];
+    for (const t of tarefas) (t.data < hojeIso && !t.feito ? atrasados : resto).push(t);
+    atrasados.sort((x, y) => (x.data !== y.data ? (x.data < y.data ? -1 : 1) : compararNoDia(x, y)));
+    return { atrasados, resto };
+  }
+  // Data curta de um dia passado: "ter 17" até 6 dias atrás; antes disso, "17 out".
+  function dataCurta(iso, hojeIso) {
+    const d = deIso(iso);
+    const n = diasEntre(iso, hojeIso);
+    return n >= 0 && n <= 6 ? DIAS[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + MESES[d.getMonth()];
   }
   function porDia(tarefas) {
     const mapa = new Map();
@@ -469,7 +494,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, montarLinha, rotuloLivres, semana, gradeMes, pontosDia, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, separarAtrasados, dataCurta, montarLinha, rotuloLivres, semana, gradeMes, pontosDia, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
 })();
 </script>
 <script id="ui">
@@ -731,15 +756,23 @@ function marcadoresTarefa(t) {
   return [mk, leitor];
 }
 // Barra de tarefa (usada na Linha e no Mês): texto abre a folha, círculo marca feito.
-function elTarefa(t) {
+// atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17").
+function elTarefa(t, { atrasada = false } = {}) {
   const cat = catDe(t);
-  const barra = el('div', 'task' + (t.feito ? ' feito' : ''));
+  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : ''));
   barra.dataset.id = t.id;
   barra.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
 
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
-  abrir.append(el('span', 't', t.hora || '—'));
+  if (atrasada) {
+    const col = el('span', 't');
+    col.append(el('span', 'dt', Nucleo.dataCurta(t.data, diaAtual)));
+    if (t.hora) col.append(el('span', 'hr', t.hora));
+    abrir.append(col);
+  } else {
+    abrir.append(el('span', 't', t.hora || '—'));
+  }
   const ti = el('span', 'ti', t.titulo);
   ti.append(...marcadoresTarefa(t));
   if (cat) ti.append(el('small', '', cat.nome + (t.hora ? '' : ' · sem horário')));
@@ -892,31 +925,66 @@ function arrastarParaApagar(barra, id) {
   }, true);
 }
 
+// "na sexta", "no sábado"
+function noDia(iso) {
+  const dow = Nucleo.deIso(iso).getDay();
+  return (dow === 0 || dow === 6 ? 'no ' : 'na ') + DIAS_LONGOS[dow].toLowerCase();
+}
+
+// Faixa do dia: número, nome, contagem em texto (nada quando 0) e o "+" do dia.
 function elFaixaDia(iso, n, ehHoje) {
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
   faixa.append(el('span', 'dnum', String(Nucleo.deIso(iso).getDate())));
   const lbl = el('span', 'dlbl', DIAS_LONGOS[Nucleo.deIso(iso).getDay()]);
   if (ehHoje) lbl.append(el('em', '', 'hoje'));
-  faixa.append(lbl, el('span', 'cnt', String(n)));
+  faixa.append(lbl);
+  if (n) faixa.append(el('span', 'cnt', rotuloContagem(n)));
+  const mais = el('button', 'mais', '+');
+  mais.type = 'button';
+  mais.setAttribute('aria-label', 'Novo compromisso ' + noDia(iso));
+  mais.addEventListener('click', () => abrirFolha({ data: iso }));
+  faixa.append(mais);
   return faixa;
 }
 
 function elNovaNoDia(iso) {
-  const dow = Nucleo.deIso(iso).getDay();
-  const prep = dow === 0 || dow === 6 ? 'no' : 'na';
-  const bt = el('button', 'gap', '+ compromisso ' + prep + ' ' + DIAS_LONGOS[dow].toLowerCase());
+  const bt = el('button', 'gap', '+ compromisso ' + noDia(iso));
   bt.type = 'button';
   bt.addEventListener('click', () => abrirFolha({ data: iso }));
   return bt;
 }
 
+// Agenda sem nenhum compromisso: explica o "+" e o arrastar para apagar.
+function elBoasVindas() {
+  const caixa = el('div', 'boasvindas');
+  const p = el('p');
+  p.append(el('b', '', 'Sua agenda está vazia.'), ' Toque em ', el('b', '', '+'), ' para marcar o primeiro compromisso.');
+  caixa.append(p, el('p', 'dica', 'Dica: arraste um compromisso para a esquerda para apagar.'));
+  return caixa;
+}
+
+// A caixa tracejada "+ compromisso" fica só em hoje e em dia vazio; os outros dias usam o "+" da faixa.
 function elDia(item, hoje) {
   const sec = el('section', 'dia');
   sec.dataset.data = item.data;
   sec.append(elFaixaDia(item.data, item.tarefas.length, item.data === hoje));
+  if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
   item.tarefas.forEach((t) => lista.append(elTarefa(t)));
-  sec.append(lista, elNovaNoDia(item.data));
+  sec.append(lista);
+  if (item.data === hoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
+  return sec;
+}
+
+// Bloco logo acima de hoje com os compromissos de dias passados não feitos (que saem das faixas dos seus dias).
+function elAtrasados(atrasados) {
+  const sec = el('section', 'atrasados');
+  sec.dataset.data = diaAtual; // para o cabeçalho, o bloco conta como hoje
+  const faixa = el('div', 'day atr');
+  faixa.append(el('span', 'dlbl', 'Atrasados (' + atrasados.length + ')'));
+  const lista = el('div', 'tarefas');
+  atrasados.forEach((t) => lista.append(elTarefa(t, { atrasada: true })));
+  sec.append(faixa, lista);
   return sec;
 }
 
@@ -932,10 +1000,15 @@ function atualizarAgora() {
   lista.insertBefore(el('div', 'agora', 'AGORA ' + hhmm), lista.children[i] || null);
 }
 
-// Espaço no fim para que a faixa de hoje sempre possa subir até o topo.
+// Onde o "Hoje" da Linha para: no bloco Atrasados, se houver, senão na faixa de hoje.
+function alvoHoje() {
+  return $corpo.querySelector('section.atrasados') || $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]');
+}
+
+// Espaço no fim para que o alvo do "Hoje" sempre possa subir até o topo.
 function ajustarFim() {
   const fim = $corpo.querySelector('.fim');
-  const sec = $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]');
+  const sec = alvoHoje();
   if (!fim || !sec) return;
   fim.style.height = '0px';
   const falta = $corpo.clientHeight - ($corpo.scrollHeight - sec.offsetTop);
@@ -943,17 +1016,33 @@ function ajustarFim() {
 }
 
 // ---- visualizações ----
+// Âncoras da Linha: a primeira seção visível e as seguintes. Redesenhar mantém a primeira que
+// ainda existir no mesmo lugar da tela (ex.: marcar um atrasado como feito devolve um dia passado
+// para cima do bloco, e a tela não pula).
+const SEL_ANCORA = 'section.dia, section.atrasados';
+const chaveAncora = (sec) => (sec.classList.contains('atrasados') ? '!' : sec.dataset.data);
+function lerAncoras() {
+  const y = $corpo.scrollTop;
+  const secs = [...$corpo.querySelectorAll(SEL_ANCORA)];
+  const i = secs.findIndex((s) => s.offsetTop + s.offsetHeight > y);
+  return i < 0 ? [] : secs.slice(i).map((s) => [chaveAncora(s), s.offsetTop - y]);
+}
 function renderLinha() {
   const y = $corpo.scrollTop;
+  const ancoras = lerAncoras();
+  const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
   const frag = document.createDocumentFragment();
-  for (const item of Nucleo.montarLinha(estado.tarefas, diaAtual)) {
+  for (const item of Nucleo.montarLinha(resto, diaAtual)) {
+    if (item.tipo === 'dia' && item.data === diaAtual && atrasados.length) frag.append(elAtrasados(atrasados));
     frag.append(item.tipo === 'dia' ? elDia(item, diaAtual) : el('div', 'vazio', Nucleo.rotuloLivres(item.de, item.ate, item.n)));
   }
   frag.append(el('div', 'fim'));
   $corpo.replaceChildren(frag);
   atualizarAgora();
   ajustarFim();
-  $corpo.scrollTop = y;
+  const novas = new Map([...$corpo.querySelectorAll(SEL_ANCORA)].map((s) => [chaveAncora(s), s]));
+  const a = ancoras.find(([k]) => novas.has(k));
+  $corpo.scrollTop = a ? novas.get(a[0]).offsetTop - a[1] : y;
 }
 function elMini(t) {
   const cat = catDe(t);
@@ -1048,9 +1137,20 @@ function mudarMes(n) {
   irParaMes(Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth() + n, 1)));
 }
 function selecionarDia(iso) {
-  if (primeiroDoMes(iso) !== mesIso) { irParaMes(primeiroDoMes(iso), iso); return; }
-  diaSel = iso;
-  render();
+  if (primeiroDoMes(iso) !== mesIso) irParaMes(primeiroDoMes(iso), iso);
+  else { diaSel = iso; render(); }
+  mostrarListaDoDia();
+}
+// Se o título da lista do dia ficou abaixo de 55% da área visível, rola até ele (logo abaixo da barra fixa).
+function mostrarListaDoDia() {
+  const h4 = $corpo.querySelector('.mlist h4');
+  if (!h4) return;
+  const topo = h4.getBoundingClientRect().top - $corpo.getBoundingClientRect().top;
+  if (topo <= $corpo.clientHeight * 0.55) return;
+  const barra = $corpo.querySelector('.wkbar');
+  const alvo = $corpo.scrollTop + topo - (barra ? barra.offsetHeight : 0) - 4;
+  rolagemDoCodigo();
+  $corpo.scrollTo({ top: alvo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
 }
 function rotuloCelula(iso, n) {
   const d = Nucleo.deIso(iso);
@@ -1170,7 +1270,7 @@ function atualizarCabecalho() {
 function diaNoTopo() {
   const topo = $corpo.scrollTop + 8;
   let iso = null;
-  for (const sec of $corpo.querySelectorAll('section.dia')) {
+  for (const sec of $corpo.querySelectorAll(SEL_ANCORA)) {
     if (iso !== null && sec.offsetTop > topo) break;
     iso = sec.dataset.data;
   }
@@ -1186,6 +1286,8 @@ function render() {
   else if (aba === 'semana') renderSemana();
   else renderMes();
   atualizarCabecalho();
+  fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
+  if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
 }
 
 // ---- navegação ----
@@ -1193,8 +1295,9 @@ function irParaHoje(suave) {
   if (aba === 'semana') { semanaInicio = null; forcarHoje = true; } // volta à semana de hoje, com a coluna de hoje à vista
   if (aba === 'mes') { mesIso = null; diaSel = null; }               // volta ao mês atual com hoje selecionado
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
-  const sec = $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]');
-  if (sec) $corpo.scrollTo({ top: sec.offsetTop, behavior: suave ? 'smooth' : 'auto' });
+  const sec = alvoHoje();
+  rolagemDoCodigo();
+  if (sec) $corpo.scrollTo({ top: sec.offsetTop, behavior: suave && !reduzirMovimento() ? 'smooth' : 'auto' });
   atualizarCabecalho();
 }
 function trocarAba(nova) {
@@ -1204,6 +1307,36 @@ function trocarAba(nova) {
   $corpo.scrollTop = 0;
   render();
   irParaHoje(false);
+  mostrarFab();
+}
+
+// ---- FAB discreto ----
+// Rolando para baixo (pelo usuário), o FAB some; volta ao rolar para cima, ao parar ~600 ms,
+// perto do fim da lista, ao trocar de aba, ao fechar uma folha e sempre que não há o que rolar.
+// Rolagens do próprio app (Hoje, redesenhar, lista do dia no Mês) não escondem: só depois de toque, roda ou tecla.
+const FAB_PARADO_MS = 600;
+const FAB_FIM_PX = 64;
+const FAB_LIMIAR_PX = 12;
+const FAB_GESTO_MS = 1200;
+let fabY = 0, fabAcum = 0, fabTimer = 0, gestoEm = 0;
+function mostrarFab() {
+  clearTimeout(fabTimer);
+  fabAcum = 0;
+  $btNovo.classList.remove('oculto');
+}
+function rolagemDoCodigo() { gestoEm = 0; }
+function rolouCorpo() {
+  const y = $corpo.scrollTop, dy = y - fabY;
+  fabY = y;
+  const max = $corpo.scrollHeight - $corpo.clientHeight;
+  if (max <= 0 || y >= max - FAB_FIM_PX) { mostrarFab(); return; }
+  fabAcum = dy * fabAcum > 0 ? fabAcum + dy : dy; // soma enquanto a direção não muda
+  if (fabAcum <= -FAB_LIMIAR_PX) { mostrarFab(); return; }
+  if (fabAcum >= FAB_LIMIAR_PX && Date.now() - gestoEm < FAB_GESTO_MS) $btNovo.classList.add('oculto');
+  if ($btNovo.classList.contains('oculto')) {
+    clearTimeout(fabTimer);
+    fabTimer = setTimeout(mostrarFab, FAB_PARADO_MS);
+  }
 }
 
 // ---- folha de novo/editar ----
@@ -1847,6 +1980,7 @@ function fecharPainel() {
   painel = null;
   $veu.classList.remove('aberta');
   $app.inert = false;
+  mostrarFab();
   if (viradaPendente) {
     viradaPendente = false;
     virar();
@@ -1860,7 +1994,7 @@ function devolverFoco() {
   let alvo = q && q.el && q.el !== document.body && q.el.isConnected ? q.el : null;
   if (!alvo && q && q.id) alvo = $corpo.querySelector('.task[data-id="' + CSS.escape(q.id) + '"] .abrir');
   if (!alvo && q && q.id) alvo = $corpo.querySelector('.mini[data-id="' + CSS.escape(q.id) + '"]');
-  if (!alvo && q && q.data) alvo = $corpo.querySelector('section.dia[data-data="' + q.data + '"] .gap, .mlist[data-data="' + q.data + '"] .gap, .col[data-data="' + q.data + '"] .livre');
+  if (!alvo && q && q.data) alvo = $corpo.querySelector('section.dia[data-data="' + q.data + '"] .mais, section.dia[data-data="' + q.data + '"] .gap, .mlist[data-data="' + q.data + '"] .gap, .col[data-data="' + q.data + '"] .livre');
   (alvo || $btNovo).focus({ preventScroll: true });
 }
 
@@ -2378,6 +2512,9 @@ $corpo.addEventListener('scroll', () => {
   cabecalhoPendente = true;
   requestAnimationFrame(() => { cabecalhoPendente = false; atualizarCabecalho(); });
 }, { passive: true });
+$corpo.addEventListener('scroll', rolouCorpo, { passive: true });
+for (const tipo of ['touchstart', 'touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
+$corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tique(); });
 setInterval(tique, 60000);
