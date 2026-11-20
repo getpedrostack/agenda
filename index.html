@@ -127,6 +127,7 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .alca{display:block;width:40px;height:5px;border-radius:3px;background:var(--border);margin:0 auto 12px}
 .folha h2{font-size:17px;font-weight:900}
 .folha h2:focus{outline:none}
+.folha h2:focus-visible{outline:2px solid var(--acao);outline-offset:3px;border-radius:4px}
 .folha-form{flex:1;min-height:0;display:flex;flex-direction:column}
 .folha-campos{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px}
 .fld{display:block;width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px;outline:none}
@@ -134,15 +135,17 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .fld:focus{border-color:var(--acao);box-shadow:0 0 0 3px rgba(91,184,189,.18)}
 .lbl{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:4px 0 6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
-.chip{font:inherit;font-size:12px;font-weight:700;padding:7px 11px;min-height:34px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);background:none}
+.chip{font:inherit;font-size:13px;font-weight:700;padding:0 14px;min-height:44px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);background:none}
 .chip[aria-pressed="true"],.chip.on{border-color:var(--acao);color:var(--acao);background:var(--acao-bg)}
 input.chip{font-family:var(--mono);min-width:96px;color-scheme:dark;outline:none}
 input.chip:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .outra{position:relative}
 .outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
-.cores{display:flex;gap:12px;flex-wrap:wrap;padding:4px 2px;margin-bottom:12px}
-.cores button{width:30px;height:30px;border-radius:50%;background:var(--c)}
-.cores button[aria-pressed="true"]{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--text)}
+.chip.cat{display:inline-flex;align-items:center;gap:7px}
+.chip.cat i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
+.chip.cat[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);color:var(--text)}
+.erro-campo{font-size:12px;font-weight:700;color:var(--caramelo);margin:-6px 2px 10px}
+.erro-campo[hidden]{display:none}
 /* anotação: 3 linhas que crescem até 8 (sem field-sizing, o script ajusta a altura) */
 textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em + 27px);max-height:calc(11.2em + 27px);field-sizing:content;overflow-y:auto}
 .contador{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;margin:-6px 2px 10px}
@@ -219,13 +222,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 </div>
 <div class="veu" id="veu"></div>
 <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
-  <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo">Novo compromisso</h2></div>
+  <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
     <div class="folha-campos" id="folha-campos">
-      <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" enterkeyhint="done">
-      <div class="lbl" id="lbl-nota">Anotação</div>
-      <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
-      <div class="contador" id="f-nota-cont" hidden></div>
+      <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="done">
+      <p class="erro-campo" id="f-erro" role="status" aria-live="polite" hidden>Escreva o que é o compromisso.</p>
       <div class="lbl" id="lbl-dia">Dia</div>
       <div class="chips" id="f-dias" role="group" aria-labelledby="lbl-dia">
         <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">📅 outra data</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
@@ -236,7 +237,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         <input type="time" class="chip" id="f-hora" aria-label="Hora">
       </div>
       <div class="lbl" id="lbl-cat">Categoria</div>
-      <div class="cores" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
+      <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
+      <div class="lbl" id="lbl-nota">Anotação</div>
+      <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
+      <div class="contador" id="f-nota-cont" hidden></div>
       <div class="lbl" id="lbl-fotos">Fotos</div>
       <div class="fotos" id="f-fotos" role="group" aria-labelledby="lbl-fotos">
         <button type="button" class="chip bt-foto" id="f-foto-bt">＋ Adicionar foto</button>
@@ -1209,6 +1213,7 @@ const $folha = document.getElementById('folha');
 const $folhaTopo = document.getElementById('folha-topo');
 const $form = document.getElementById('folha-form');
 const $titulo = document.getElementById('f-titulo');
+const $erroTitulo = document.getElementById('f-erro');
 const $dias = document.getElementById('f-dias');
 const $outra = document.getElementById('f-outra');
 const $data = document.getElementById('f-data');
@@ -1284,11 +1289,13 @@ function desenharHora() {
 }
 function desenharCats() {
   $cats.replaceChildren(...estado.cats.map((c) => {
-    const b = el('button');
+    const b = el('button', 'chip cat');
     b.type = 'button';
     b.dataset.cat = c.id;
-    b.setAttribute('aria-label', c.nome);
     b.style.setProperty('--c', c.cor);
+    const bolinha = el('i');
+    bolinha.setAttribute('aria-hidden', 'true');
+    b.append(bolinha, c.nome);
     b.addEventListener('click', () => { folha.cat = c.id; marcarCat(); });
     return b;
   }));
@@ -1297,8 +1304,17 @@ function desenharCats() {
 function marcarCat() {
   $cats.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === folha.cat ? 'true' : 'false'));
 }
+// Salvar só fica desabilitado enquanto prepara foto ou salva; com o título vazio ele avisa ao ser tocado.
 function atualizarSalvar() {
-  $btSalvar.disabled = !$titulo.value.trim() || !!(folha && (folha.preparando || folha.salvando));
+  $btSalvar.disabled = !!(folha && (folha.preparando || folha.salvando));
+  if ($titulo.value.trim()) $erroTitulo.hidden = true;
+}
+const CHAVE_ULTIMA_CAT = 'agenda.ultimaCat';
+function ultimaCat() {
+  let id = null;
+  try { id = localStorage.getItem(CHAVE_ULTIMA_CAT); } catch (e) { /* sem armazenamento: usa a primeira */ }
+  if (id && estado.cats.some((c) => c.id === id)) return id;
+  return estado.cats[0] ? estado.cats[0].id : null;
 }
 
 // ---- anotação ----
@@ -1726,7 +1742,7 @@ function abrirFolha(alvo) {
     id: edicao ? edicao.id : null,
     data,
     hora: edicao ? edicao.hora || null : null,
-    cat: edicao ? edicao.cat : estado.cats[0] ? estado.cats[0].id : null,
+    cat: edicao ? edicao.cat : ultimaCat(),
     avulsa: data,
     urls: new Set(),   // object URLs desta folha, revogadas ao fechar
     preparando: false, // reduzindo fotos escolhidas
@@ -1739,6 +1755,7 @@ function abrirFolha(alvo) {
   fotosFolha = existentes.slice();
   document.getElementById('folha-titulo').textContent = edicao ? 'Editar compromisso' : 'Novo compromisso';
   $titulo.value = edicao ? edicao.titulo : '';
+  $erroTitulo.hidden = true;
   $nota.value = edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
@@ -1748,7 +1765,7 @@ function abrirFolha(alvo) {
   desenharFotos();
   atualizarSalvar();
   document.getElementById('folha-campos').scrollTop = 0;
-  abrirPainel($folha, { id: folha.id, data }, $titulo);
+  abrirPainel($folha, { id: folha.id, data }, edicao ? document.getElementById('folha-titulo') : $titulo);
   atualizarNota(); // depois de visível, para a altura sem field-sizing sair certa
   if (existentes.length) carregarFotosFolha(folha, existentes);
 }
@@ -1864,7 +1881,11 @@ async function salvarFolha(e) {
   const minha = folha;
   if (!minha || minha.salvando || minha.preparando) return;
   const titulo = $titulo.value.trim();
-  if (!titulo) return;
+  if (!titulo) {
+    $erroTitulo.hidden = false;
+    $titulo.focus();
+    return;
+  }
   // Tudo lido antes da primeira espera: o que se salva é a folha no instante do toque.
   const campos = { titulo, data: minha.data, hora: minha.hora, cat: minha.cat, nota: Nucleo.normalizarNota($nota.value) };
   const lista = fotosFolha.slice();
@@ -1926,6 +1947,7 @@ async function salvarFolha(e) {
       if (!ok) nova.fotos = [];
     }
     persistido = ok;
+    if (ok && campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
     if (!ok) apagarFotosSemEsperar(gravadas);
     render();
     fecharPainel();
