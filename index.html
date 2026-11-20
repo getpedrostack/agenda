@@ -108,6 +108,16 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .mini .lin .ti{flex:1;min-width:0;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 .mini .lin .mk{margin-left:4px;font-size:12px;align-self:center}
 .livre{flex:1;min-height:60px;width:100%;border:1.5px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:22px}
+/* arrastar para mover: cartão levantado, fantasma, coluna-alvo e seta de troca de semana */
+.mini{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mini.levantado{opacity:.35}
+.col{position:relative}
+.col.alvo::after{content:'';position:absolute;inset:0 -4px;border:2px solid var(--acao);border-radius:14px;background:rgba(91,184,189,.08);pointer-events:none}
+.week.arrastando{scroll-snap-type:none}
+.wkbar button.alvo{color:var(--acao);background:var(--acao-bg);border-radius:10px}
+.fantasma{position:fixed;z-index:28;margin:0;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.55);will-change:transform}
+.fantasma.voltando{transition:transform .18s ease,opacity .18s ease}
+body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 
 /* ---------- mês ---------- */
 .wkbar .seta{font-size:22px;line-height:1;font-weight:500;min-width:44px}
@@ -211,7 +221,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .visor-cont{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);text-shadow:0 1px 3px #000}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma{transition:none!important}}
 </style>
 </head>
 <body>
@@ -1071,6 +1081,11 @@ function elMini(t) {
   lin.append(el('span', 'ti', t.titulo), ...marcadoresTarefa(t));
   b.append(el('span', 't', t.hora || '—'), lin);
   b.addEventListener('click', () => abrirFolha(t));
+  // Tocar e segurar levanta o compromisso para mover de dia (ver "arrastar para mover", abaixo).
+  b.addEventListener('pointerdown', (e) => tocarMini(e, b, t.id));
+  b.addEventListener('contextmenu', (e) => e.preventDefault());
+  // Não passivo e no próprio cartão: os touchmove continuam vindo para ele mesmo depois de redesenhado.
+  b.addEventListener('touchmove', (e) => { if (arraste && arraste.levantado && e.cancelable) e.preventDefault(); }, { passive: false });
   return b;
 }
 function elColuna(dia, hoje) {
@@ -1118,10 +1133,12 @@ function renderSemana() {
   const ant = el('button', '', '‹ anterior');
   ant.type = 'button';
   ant.setAttribute('aria-label', 'Semana anterior');
+  ant.dataset.passo = '-1';
   ant.addEventListener('click', () => mudarSemana(-1));
   const prox = el('button', '', 'próxima ›');
   prox.type = 'button';
   prox.setAttribute('aria-label', 'Próxima semana');
+  prox.dataset.passo = '1';
   prox.addEventListener('click', () => mudarSemana(1));
   barra.append(ant, el('b', '', rotuloContagem(total)), prox);
 
@@ -1137,7 +1154,245 @@ function renderSemana() {
     const hojeCol = semanaEl.querySelector('.col.hoje');
     if (hojeCol) semanaEl.scrollLeft += hojeCol.getBoundingClientRect().left - semanaEl.getBoundingClientRect().left - 12;
   }
+  if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste
 }
+
+// ---- Semana: tocar e segurar para mover o compromisso para outro dia ----
+// Segurar ~450 ms num cartão o levanta: vibra, um fantasma segue o dedo e o original fica esmaecido.
+// Mover > 8 px antes disso desiste e deixa a faixa e a página rolarem; o toque curto continua editando.
+// Rolagem nativa: o touch-action continua "auto" (o Chrome não deixa trocar no meio do gesto); depois de
+// levantar, o touchmove não passivo do cartão chama preventDefault e o navegador nem começa a rolar.
+// Os pointermove/up/cancel são ouvidos na janela: o cartão pode ser redesenhado (troca de semana) no meio.
+const SEGURAR_MS = 450;
+const LIMIAR_LEVANTAR = 8;
+const BORDA_AUTO_PX = 40;   // perto das bordas da faixa, ela rola sozinha
+const VEL_AUTO_PX = 12;     // por quadro, com o dedo na borda
+const SETA_MS = 600;        // parado em "‹ anterior / próxima ›" troca de semana
+let arraste = null;         // { pid, id, el, x0, y0, x, y, levantado, origem, rect, fantasma, col, seta, timer, timerSeta, raf }
+let entradaArraste = false; // o arraste levantado tem entrada no histórico: Voltar cancela em vez de sair
+let trocandoSemana = false; // o próprio arraste está trocando de semana: esse redesenho não o cancela
+let engolirCliqueAte = 0;   // o clique que vier logo depois de soltar não abre a folha
+
+function tocarMini(e, b, id) {
+  if (arraste || !e.isPrimary || aba !== 'semana' || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  arraste = { pid: e.pointerId, id, el: b, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, levantado: false };
+  arraste.timer = setTimeout(levantar, SEGURAR_MS);
+  ouvirArraste(true);
+}
+const OUVINTES_ARRASTE = [
+  ['pointermove', moverArraste], ['pointerup', soltarArraste], ['pointercancel', soltarArraste],
+  ['pointerdown', outroDedo], ['contextmenu', semPadrao], ['selectstart', semPadrao], ['dragstart', semPadrao],
+];
+function ouvirArraste(ligar) {
+  for (const [tipo, fn] of OUVINTES_ARRASTE) {
+    if (ligar) window.addEventListener(tipo, fn, true); else window.removeEventListener(tipo, fn, true);
+  }
+}
+function semPadrao(e) { e.preventDefault(); }
+function outroDedo(e) { if (arraste && e.pointerId !== arraste.pid) cancelarArraste(); }
+
+function levantar() {
+  const a = arraste;
+  if (!a || a.levantado) return;
+  a.timer = 0;
+  const t = estado.tarefas.find((x) => x.id === a.id);
+  if (!t || !a.el.isConnected || aba !== 'semana' || painel) { cancelarArraste(); return; }
+  a.levantado = true;
+  a.origem = t.data;
+  try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) { /* sem vibração */ }
+  a.rect = a.el.getBoundingClientRect();
+  const f = a.el.cloneNode(true);
+  f.classList.add('fantasma');
+  f.removeAttribute('data-id');
+  f.setAttribute('aria-hidden', 'true');
+  f.tabIndex = -1;
+  Object.assign(f.style, { left: a.rect.left + 'px', top: a.rect.top + 'px', width: a.rect.width + 'px', height: a.rect.height + 'px' });
+  document.body.append(f);
+  a.fantasma = f;
+  document.body.classList.add('arrastando-mini');
+  $btNovo.classList.add('oculto');
+  marcarArraste();
+  if (!voltando) entradaArraste = empilharHistorico({ arraste: 1 });
+  posicionarFantasma();
+  mirar();
+  a.raf = requestAnimationFrame(autoRolar);
+}
+// Faixa sem encaixe (a rolagem automática anda de pouco em pouco) e o original esmaecido, se estiver na tela.
+function marcarArraste() {
+  const s = $corpo.querySelector('.week');
+  if (s) s.classList.add('arrastando');
+  const m = $corpo.querySelector('.mini[data-id="' + CSS.escape(arraste.id) + '"]');
+  if (m) m.classList.add('levantado');
+}
+function posicionarFantasma() {
+  const a = arraste;
+  a.fantasma.style.transform = 'translate(' + (a.x - a.x0) + 'px,' + (a.y - a.y0) + 'px) scale(1.03)';
+}
+function moverArraste(e) {
+  const a = arraste;
+  if (!a || e.pointerId !== a.pid) return;
+  if (e.pointerType === 'mouse' && e.buttons === 0) { cancelarArraste(); return; } // botão solto fora da janela
+  a.x = e.clientX; a.y = e.clientY;
+  if (!a.levantado) {
+    if (Math.hypot(a.x - a.x0, a.y - a.y0) > LIMIAR_LEVANTAR) cancelarArraste(); // é rolagem: o navegador cuida
+    return;
+  }
+  e.preventDefault();
+  posicionarFantasma();
+  mirar();
+}
+function soltarArraste(e) {
+  const a = arraste;
+  if (!a || e.pointerId !== a.pid) return;
+  if (e.type === 'pointerup' && a.levantado) { a.x = e.clientX; a.y = e.clientY; mirar(); }
+  terminarArraste(e.type === 'pointerup');
+}
+// Coluna da faixa sob o dedo (o vão entre colunas conta para a mais próxima); fora da faixa visível, nenhuma.
+function colunaEm(x, y) {
+  const s = $corpo.querySelector('.week');
+  if (!s) return null;
+  const r = s.getBoundingClientRect(), rc = $corpo.getBoundingClientRect();
+  if (x < r.left || x > r.right || y < Math.max(r.top, rc.top) || y > Math.min(r.bottom, rc.bottom)) return null;
+  let melhor = null, dist = Infinity;
+  for (const c of s.querySelectorAll('.col')) {
+    const b = c.getBoundingClientRect();
+    const d = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
+    if (d < dist) { dist = d; melhor = c; }
+  }
+  return dist <= 12 ? melhor : null;
+}
+// Atualiza a coluna-alvo (a do dia de origem não acende: soltar nela não muda nada) e a seta sob o dedo.
+function mirar() {
+  const a = arraste;
+  const sob = document.elementFromPoint(a.x, a.y);
+  const naBarra = sob && $corpo.contains(sob) ? sob.closest('.wkbar') : null;
+  const seta = naBarra ? sob.closest('button[data-passo]') : null;
+  let col = naBarra ? null : colunaEm(a.x, a.y);
+  if (col && col.dataset.data === a.origem) col = null;
+  if (col !== a.col) {
+    if (a.col) a.col.classList.remove('alvo');
+    a.col = col;
+    if (col) col.classList.add('alvo');
+  }
+  if (seta !== a.seta) {
+    if (a.seta) a.seta.classList.remove('alvo');
+    clearTimeout(a.timerSeta);
+    a.seta = seta;
+    if (seta) {
+      seta.classList.add('alvo');
+      a.timerSeta = setTimeout(trocarSemanaArrastando, SETA_MS);
+    }
+  }
+}
+function autoRolar() {
+  const a = arraste;
+  if (!a || !a.levantado) return;
+  const s = $corpo.querySelector('.week');
+  const barra = $corpo.querySelector('.wkbar');
+  if (s && !a.seta) {
+    const r = s.getBoundingClientRect(), rc = $corpo.getBoundingClientRect();
+    const topo = Math.max(r.top, barra ? barra.getBoundingClientRect().bottom : rc.top);
+    let v = 0;
+    if (a.y >= topo && a.y <= rc.bottom) {
+      if (a.x < r.left + BORDA_AUTO_PX) v = -(1 - Math.max(0, a.x - r.left) / BORDA_AUTO_PX);
+      else if (a.x > r.right - BORDA_AUTO_PX) v = 1 - Math.max(0, r.right - a.x) / BORDA_AUTO_PX;
+    }
+    if (v) {
+      const antes = s.scrollLeft;
+      s.scrollLeft += Math.round(v * VEL_AUTO_PX) || Math.sign(v);
+      if (s.scrollLeft !== antes) mirar(); // a coluna sob o dedo parado mudou
+    }
+  }
+  a.raf = requestAnimationFrame(autoRolar);
+}
+function trocarSemanaArrastando() {
+  const a = arraste;
+  if (!a || !a.levantado || !a.seta) return;
+  const passo = Number(a.seta.dataset.passo);
+  a.seta = a.col = null; // os elementos serão redesenhados
+  trocandoSemana = true;
+  try { mudarSemana(passo); } finally { trocandoSemana = false; }
+  const s = $corpo.querySelector('.week');
+  if (s) s.scrollLeft = passo < 0 ? s.scrollWidth : 0; // segue na direção do gesto
+  try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) { /* sem vibração */ }
+  mirar(); // ainda em cima da seta: conta de novo para a semana seguinte
+}
+function cancelarArraste() { terminarArraste(false); }
+// Toda saída passa por aqui: timers, ouvintes, classes, histórico, fantasma e FAB.
+function terminarArraste(soltou) {
+  const a = arraste;
+  if (!a) return;
+  arraste = null;
+  clearTimeout(a.timer);
+  clearTimeout(a.timerSeta);
+  cancelAnimationFrame(a.raf);
+  ouvirArraste(false);
+  if (!a.levantado) return;
+  engolirCliqueAte = Date.now() + 400;
+  document.body.classList.remove('arrastando-mini');
+  if (a.col) a.col.classList.remove('alvo');
+  if (a.seta) a.seta.classList.remove('alvo');
+  const s = $corpo.querySelector('.week');
+  if (s) s.classList.remove('arrastando');
+  if (entradaArraste) { entradaArraste = false; voltarHistorico(1); }
+  const destino = soltou && a.col && a.col.isConnected ? a.col.dataset.data : null;
+  if (destino && moverPara(a.id, a.origem, destino)) a.fantasma.remove();
+  else devolverFantasma(a);
+  mostrarFab();
+}
+// Só a data muda (id, hora, nota, fotos, categoria, feito e criadoEm ficam). Gravar falhou: volta e avisa.
+function moverPara(id, origem, destino) {
+  const t = estado.tarefas.find((x) => x.id === id);
+  if (!t || t.data !== origem || destino === origem) return false;
+  t.data = destino;
+  if (!salvar()) { t.data = origem; toast(MSG_FALHA); return false; }
+  render();
+  toast('Movido para ' + rotuloDiaCurto(destino).toLowerCase(), {
+    rotulo: 'Desfazer',
+    ms: 5000,
+    acao: () => {
+      const x = estado.tarefas.find((y) => y.id === id);
+      if (!x || x.data !== destino) return; // mudou depois (editado, outra janela): não mexe
+      x.data = origem;
+      if (!salvar()) { x.data = destino; toast(MSG_FALHA); return; }
+      render();
+    },
+  });
+  return true;
+}
+// O fantasma volta ao lugar do original (ou some, se ele não está na tela) e só então o original reacende.
+function devolverFantasma(a) {
+  const f = a.fantasma;
+  const sel = '.mini[data-id="' + CSS.escape(a.id) + '"]';
+  const acabar = () => {
+    f.remove();
+    if (arraste && arraste.levantado && arraste.id === a.id) return; // levantado de novo nesse meio-tempo
+    const m = $corpo.querySelector(sel);
+    if (m) m.classList.remove('levantado');
+  };
+  if (reduzirMovimento()) { acabar(); return; }
+  const m = $corpo.querySelector(sel);
+  f.classList.add('voltando');
+  if (m) {
+    const r = m.getBoundingClientRect();
+    f.style.transform = 'translate(' + (r.left - a.rect.left) + 'px,' + (r.top - a.rect.top) + 'px)';
+  } else {
+    f.style.opacity = '0';
+  }
+  setTimeout(acabar, 200);
+}
+$corpo.addEventListener('click', (e) => {
+  if (Date.now() >= engolirCliqueAte) return;
+  engolirCliqueAte = 0;
+  e.stopPropagation();
+  e.preventDefault();
+}, true);
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !arraste) return;
+  e.preventDefault();
+  cancelarArraste();
+});
+document.addEventListener('visibilitychange', () => { if (document.visibilityState !== 'visible') cancelarArraste(); });
 function primeiroDoMes(iso) {
   const d = Nucleo.deIso(iso);
   return Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth(), 1));
@@ -1295,6 +1550,7 @@ function diaNoTopo() {
 }
 
 function render() {
+  if (arraste && !trocandoSemana) cancelarArraste(); // redesenho de fora (meia-noite, outra janela): o cartão some
   diaAtual = hojeIso();
   document.querySelectorAll('.tabs button').forEach((b) => {
     if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
@@ -1339,6 +1595,7 @@ let fabY = 0, fabAcum = 0, fabTimer = 0, gestoEm = 0;
 function mostrarFab() {
   clearTimeout(fabTimer);
   fabAcum = 0;
+  if (arraste && arraste.levantado) return; // escondido durante o arraste na Semana; volta ao terminar
   $btNovo.classList.remove('oculto');
 }
 function rolagemDoCodigo() { gestoEm = 0; }
@@ -1960,6 +2217,12 @@ addEventListener('popstate', () => {
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
     if (painel && !entradaPainel) empilharPainel();
     if (visor && !entradaVisor) empilharVisor();
+    if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
+    return;
+  }
+  if (arraste) { // Voltar durante o arraste na Semana: só cancela (a entrada dele já foi consumida)
+    entradaArraste = false;
+    cancelarArraste();
     return;
   }
   if (visor) { // primeiro só o visualizador; a folha continua aberta
