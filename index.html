@@ -62,6 +62,9 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .day.atr .dlbl{color:var(--caramelo);line-height:30px}
 .task.atrasada .t{width:46px}
 .task.atrasada .t .dt{display:block;color:var(--caramelo);font-weight:700;white-space:nowrap}
+.task.atrasada .t .ano{display:block}
+/* "Ver todos (N)" / "Mostrar menos" na faixa dos Atrasados: 44 px de altura sem aumentar a faixa */
+.day.atr .ver{min-height:44px;margin:-7px -4px -7px 0;padding:0 8px;color:var(--acao);font-size:12px;font-weight:700;white-space:nowrap;border-radius:12px;flex-shrink:0}
 .task.atrasada .t .hr{display:block;margin-top:2px;text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
 .boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
@@ -166,7 +169,7 @@ input.chip:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .chip.cat i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
 .chip.cat[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);color:var(--text)}
 .erro-campo{font-size:12px;font-weight:700;color:var(--caramelo);margin:-6px 2px 10px}
-.erro-campo[hidden]{display:none}
+.erro-campo:empty{margin:0}
 /* anotação: 3 linhas que crescem até 8 (sem field-sizing, o script ajusta a altura) */
 textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em + 27px);max-height:calc(11.2em + 27px);field-sizing:content;overflow-y:auto}
 .contador{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;margin:-6px 2px 10px}
@@ -247,7 +250,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
     <div class="folha-campos" id="folha-campos">
       <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="done">
-      <p class="erro-campo" id="f-erro" role="status" aria-live="polite" hidden>Escreva o que é o compromisso.</p>
+      <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
       <div class="lbl" id="lbl-dia">Dia</div>
       <div class="chips" id="f-dias" role="group" aria-labelledby="lbl-dia">
         <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">Outra data…</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
@@ -335,8 +338,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return { atrasados, resto };
   }
   // Data curta de um dia passado: "ter 17" até 6 dias atrás; antes disso, "17 out".
+  // Fora do ano de hojeIso, sempre dia, mês e ano: "31 dez 2025".
   function dataCurta(iso, hojeIso) {
     const d = deIso(iso);
+    if (d.getFullYear() !== deIso(hojeIso).getFullYear()) return d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
     const n = diasEntre(iso, hojeIso);
     return n >= 0 && n <= 6 ? DIAS[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + MESES[d.getMonth()];
   }
@@ -783,7 +788,7 @@ function marcadoresTarefa(t) {
   return [mk, leitor];
 }
 // Barra de tarefa (usada na Linha e no Mês): texto abre a folha, círculo marca feito.
-// atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17").
+// atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
 function elTarefa(t, { atrasada = false } = {}) {
   const cat = catDe(t);
   const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : ''));
@@ -794,7 +799,11 @@ function elTarefa(t, { atrasada = false } = {}) {
   abrir.type = 'button';
   if (atrasada) {
     const col = el('span', 't');
-    col.append(el('span', 'dt', Nucleo.dataCurta(t.data, diaAtual)));
+    const dc = Nucleo.dataCurta(t.data, diaAtual);
+    const comAno = dc.match(/^(.*) (\d{4})$/);
+    const dt = el('span', 'dt', comAno ? comAno[1] + ' ' : dc);
+    if (comAno) dt.append(el('span', 'ano', comAno[2]));
+    col.append(dt);
     if (t.hora) col.append(el('span', 'hr', t.hora));
     abrir.append(col);
   } else {
@@ -809,21 +818,35 @@ function elTarefa(t, { atrasada = false } = {}) {
   const ck = el('button', 'ck');
   ck.type = 'button';
   ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
-  ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feita' : 'Marcar como feita');
+  ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
   ck.append(el('i'));
-  ck.addEventListener('click', () => alternarFeito(t.id));
+  ck.addEventListener('click', () => alternarFeito(t.id, atrasada));
 
   barra.append(abrir, ck);
   arrastarParaApagar(barra, t.id);
   return barra;
 }
 
-function alternarFeito(id) {
+// doBloco: marcado no bloco "Atrasados", o compromisso vai para o seu dia passado (fora da tela);
+// o aviso confirma e oferece desfazer, como no apagar.
+function alternarFeito(id, doBloco = false) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t) return;
   t.feito = !t.feito;
-  avisarFalha(salvar());
+  const ok = salvar();
   render();
+  if (!doBloco || !t.feito) { avisarFalha(ok); return; }
+  toast(ok ? 'Marcado como feito' : MSG_FALHA, {
+    rotulo: 'Desfazer',
+    ms: 5000,
+    acao: () => {
+      const x = estado.tarefas.find((y) => y.id === id);
+      if (!x || !x.feito) return; // mudou depois (desmarcado, apagado, outra janela): não mexe
+      x.feito = false;
+      avisarFalha(salvar());
+      render();
+    },
+  });
 }
 
 // ---- aviso (toast) ----
@@ -957,6 +980,10 @@ function noDia(iso) {
   const dow = Nucleo.deIso(iso).getDay();
   return (dow === 0 || dow === 6 ? 'no ' : 'na ') + DIAS_LONGOS[dow].toLowerCase();
 }
+// Nome acessível dos "+" de um dia (Linha e Semana): "Novo compromisso na sexta, 27".
+function rotuloNovoNoDia(iso) {
+  return 'Novo compromisso ' + noDia(iso) + ', ' + Nucleo.deIso(iso).getDate();
+}
 
 // Faixa do dia: número, nome, contagem em texto (nada quando 0) e o "+" do dia.
 function elFaixaDia(iso, n, ehHoje) {
@@ -968,7 +995,7 @@ function elFaixaDia(iso, n, ehHoje) {
   if (n) faixa.append(el('span', 'cnt', rotuloContagem(n)));
   const mais = el('button', 'mais', '+');
   mais.type = 'button';
-  mais.setAttribute('aria-label', 'Novo compromisso ' + noDia(iso));
+  mais.setAttribute('aria-label', rotuloNovoNoDia(iso));
   mais.addEventListener('click', () => abrirFolha({ data: iso }));
   faixa.append(mais);
   return faixa;
@@ -1004,15 +1031,43 @@ function elDia(item, hoje) {
 }
 
 // Bloco logo acima de hoje com os compromissos de dias passados não feitos (que saem das faixas dos seus dias).
+// Fechado, mostra só os ATRASADOS_VISIVEIS mais recentes, do mais antigo ao mais novo (o mais perto de hoje
+// fica logo acima de hoje); "Ver todos (N)" abre o bloco ali mesmo. Aberto ou fechado só vale na memória.
+const ATRASADOS_VISIVEIS = 3;
+let atrasadosAbertos = false;
 function elAtrasados(atrasados) {
   const sec = el('section', 'atrasados');
   sec.dataset.data = diaAtual; // para o cabeçalho, o bloco conta como hoje
   const faixa = el('div', 'day atr');
   faixa.append(el('span', 'dlbl', 'Atrasados (' + atrasados.length + ')'));
   const lista = el('div', 'tarefas');
-  atrasados.forEach((t) => lista.append(elTarefa(t, { atrasada: true })));
+  lista.id = 'lista-atrasados';
+  const sobra = atrasados.length > ATRASADOS_VISIVEIS;
+  const visiveis = sobra && !atrasadosAbertos ? atrasados.slice(-ATRASADOS_VISIVEIS) : atrasados;
+  visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true })));
+  if (sobra) {
+    const ver = el('button', 'ver', atrasadosAbertos ? 'Mostrar menos' : 'Ver todos (' + atrasados.length + ')');
+    ver.type = 'button';
+    ver.setAttribute('aria-expanded', atrasadosAbertos ? 'true' : 'false');
+    ver.setAttribute('aria-controls', lista.id);
+    ver.addEventListener('click', alternarAtrasados);
+    faixa.append(ver);
+  }
   sec.append(faixa, lista);
   return sec;
+}
+// Abre ou fecha o bloco no lugar. Fechando com o bloco já rolado para cima, volta ao cabeçalho dele.
+function alternarAtrasados() {
+  atrasadosAbertos = !atrasadosAbertos;
+  render();
+  const sec = $corpo.querySelector('section.atrasados');
+  if (!sec) return;
+  if (!atrasadosAbertos && sec.offsetTop < $corpo.scrollTop) {
+    rolagemDoCodigo();
+    $corpo.scrollTop = sec.offsetTop;
+  }
+  const ver = sec.querySelector('.ver');
+  if (ver) ver.focus({ preventScroll: true });
 }
 
 // Traço "AGORA HH:MM" no dia de hoje, depois das tarefas sem hora e das que já passaram.
@@ -1027,15 +1082,24 @@ function atualizarAgora() {
   lista.insertBefore(el('div', 'agora', 'AGORA ' + hhmm), lista.children[i] || null);
 }
 
-// Onde o "Hoje" da Linha para: no bloco Atrasados, se houver, senão na faixa de hoje.
-function alvoHoje() {
-  return $corpo.querySelector('section.atrasados') || $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]');
+// Onde o "Hoje" (e a abertura do app) para na Linha. Com atrasados: no cabeçalho do bloco, se o bloco,
+// a faixa de hoje e um pouco do dia (FOLGA_HOJE_PX) cabem na tela; senão, a faixa de hoje no topo.
+// Hoje fica sempre à vista.
+const FOLGA_HOJE_PX = 80;
+function secHoje() { return $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]'); }
+function posicaoHoje() {
+  const hoje = secHoje();
+  if (!hoje) return null;
+  const atr = $corpo.querySelector('section.atrasados');
+  const faixa = hoje.querySelector('.day');
+  const precisa = hoje.offsetTop - (atr ? atr.offsetTop : 0) + (faixa ? faixa.offsetHeight : 0) + FOLGA_HOJE_PX;
+  return atr && precisa <= $corpo.clientHeight ? atr.offsetTop : hoje.offsetTop;
 }
 
-// Espaço no fim para que o alvo do "Hoje" sempre possa subir até o topo.
+// Espaço no fim para que a faixa de hoje sempre possa subir até o topo.
 function ajustarFim() {
   const fim = $corpo.querySelector('.fim');
-  const sec = alvoHoje();
+  const sec = secHoje();
   if (!fim || !sec) return;
   fim.style.height = '0px';
   const falta = $corpo.clientHeight - ($corpo.scrollHeight - sec.offsetTop);
@@ -1058,6 +1122,7 @@ function renderLinha() {
   const y = $corpo.scrollTop;
   const ancoras = lerAncoras();
   const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
+  if (atrasados.length <= ATRASADOS_VISIVEIS) atrasadosAbertos = false; // sem o botão, o bloco volta a nascer fechado
   const frag = document.createDocumentFragment();
   for (const item of Nucleo.montarLinha(resto, diaAtual)) {
     if (item.tipo === 'dia' && item.data === diaAtual && atrasados.length) frag.append(elAtrasados(atrasados));
@@ -1099,7 +1164,7 @@ function elColuna(dia, hoje) {
   const mais = el('button', 'livre', '+');
   mais.type = 'button';
   mais.dataset.data = dia.data;
-  mais.setAttribute('aria-label', 'Novo compromisso em ' + rotuloDiaCurto(dia.data));
+  mais.setAttribute('aria-label', rotuloNovoNoDia(dia.data));
   mais.addEventListener('click', () => abrirFolha({ data: dia.data }));
   col.append(mais);
   return col;
@@ -1247,12 +1312,15 @@ function soltarArraste(e) {
   if (e.type === 'pointerup' && a.levantado) { a.x = e.clientX; a.y = e.clientY; mirar(); }
   terminarArraste(e.type === 'pointerup');
 }
-// Coluna da faixa sob o dedo (o vão entre colunas conta para a mais próxima); fora da faixa visível, nenhuma.
+// Coluna sob o dedo: na horizontal, a da faixa (o vão entre colunas conta para a mais próxima); na vertical,
+// qualquer altura abaixo da barra da semana dentro da área rolável, inclusive o vazio abaixo das colunas.
 function colunaEm(x, y) {
   const s = $corpo.querySelector('.week');
   if (!s) return null;
   const r = s.getBoundingClientRect(), rc = $corpo.getBoundingClientRect();
-  if (x < r.left || x > r.right || y < Math.max(r.top, rc.top) || y > Math.min(r.bottom, rc.bottom)) return null;
+  const barra = $corpo.querySelector('.wkbar');
+  const topo = Math.max(r.top, rc.top, barra ? barra.getBoundingClientRect().bottom : rc.top);
+  if (x < r.left || x > r.right || y < topo || y > rc.bottom) return null;
   let melhor = null, dist = Infinity;
   for (const c of s.querySelectorAll('.col')) {
     const b = c.getBoundingClientRect();
@@ -1355,10 +1423,24 @@ function moverPara(id, origem, destino) {
       if (!x || x.data !== destino) return; // mudou depois (editado, outra janela): não mexe
       x.data = origem;
       if (!salvar()) { x.data = destino; toast(MSG_FALHA); return; }
+      // Na Semana, volta para a semana de origem (o cartão pode ter caído em outra) com a coluna à vista.
+      if (aba === 'semana' && semanaInicio !== Nucleo.inicioSemana(origem)) {
+        semanaInicio = Nucleo.inicioSemana(origem);
+        $corpo.scrollTop = 0;
+      }
       render();
+      if (aba === 'semana') mostrarColuna(origem);
     },
   });
   return true;
+}
+// Rola a faixa da Semana na horizontal só se a coluna do dia não estiver inteira à vista.
+function mostrarColuna(iso) {
+  const s = $corpo.querySelector('.week');
+  const c = s && s.querySelector('.col[data-data="' + iso + '"]');
+  if (!c) return;
+  const r = s.getBoundingClientRect(), b = c.getBoundingClientRect();
+  if (b.left < r.left || b.right > r.right) s.scrollLeft += b.left - r.left - 12;
 }
 // O fantasma volta ao lugar do original (ou some, se ele não está na tela) e só então o original reacende.
 function devolverFantasma(a) {
@@ -1568,9 +1650,9 @@ function irParaHoje(suave) {
   if (aba === 'semana') { semanaInicio = null; forcarHoje = true; } // volta à semana de hoje, com a coluna de hoje à vista
   if (aba === 'mes') { mesIso = null; diaSel = null; }               // volta ao mês atual com hoje selecionado
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
-  const sec = alvoHoje();
+  const topo = posicaoHoje();
   rolagemDoCodigo();
-  if (sec) $corpo.scrollTo({ top: sec.offsetTop, behavior: suave && !reduzirMovimento() ? 'smooth' : 'auto' });
+  if (topo !== null) $corpo.scrollTo({ top: topo, behavior: suave && !reduzirMovimento() ? 'smooth' : 'auto' });
   atualizarCabecalho();
 }
 function trocarAba(nova) {
@@ -1714,7 +1796,14 @@ function marcarCat() {
 // Salvar só fica desabilitado enquanto prepara foto ou salva; com o título vazio ele avisa ao ser tocado.
 function atualizarSalvar() {
   $btSalvar.disabled = !!(folha && (folha.preparando || folha.salvando));
-  if ($titulo.value.trim()) $erroTitulo.hidden = true;
+  if ($titulo.value.trim()) erroTitulo(false);
+}
+// A mensagem fica sempre no DOM (região viva e aria-describedby do título): só o texto entra e sai,
+// junto com aria-invalid no campo. Vazia, ela não ocupa espaço (.erro-campo:empty).
+const MSG_TITULO_VAZIO = 'Escreva o que é o compromisso.';
+function erroTitulo(mostrar) {
+  $erroTitulo.textContent = mostrar ? MSG_TITULO_VAZIO : '';
+  if (mostrar) $titulo.setAttribute('aria-invalid', 'true'); else $titulo.removeAttribute('aria-invalid');
 }
 const CHAVE_ULTIMA_CAT = 'agenda.ultimaCat';
 function ultimaCat() {
@@ -2162,7 +2251,7 @@ function abrirFolha(alvo) {
   fotosFolha = existentes.slice();
   document.getElementById('folha-titulo').textContent = edicao ? 'Editar compromisso' : 'Novo compromisso';
   $titulo.value = edicao ? edicao.titulo : '';
-  $erroTitulo.hidden = true;
+  erroTitulo(false);
   $nota.value = edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
@@ -2296,7 +2385,7 @@ async function salvarFolha(e) {
   if (!minha || minha.salvando || minha.preparando) return;
   const titulo = $titulo.value.trim();
   if (!titulo) {
-    $erroTitulo.hidden = false;
+    erroTitulo(true);
     $titulo.focus();
     return;
   }

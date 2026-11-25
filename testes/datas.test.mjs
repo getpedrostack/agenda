@@ -114,7 +114,20 @@ test('dataCurta: dia da semana até 6 dias atrás, depois dia e mês', () => {
   assert.equal(N.dataCurta('2026-11-14', '2026-11-20'), 'sáb 14');
   assert.equal(N.dataCurta('2026-11-13', '2026-11-20'), '13 nov');
   assert.equal(N.dataCurta('2026-10-30', '2026-11-02'), 'sex 30');
-  assert.equal(N.dataCurta('2025-12-31', '2026-11-20'), '31 dez');
+  assert.equal(N.dataCurta('2026-01-05', '2026-11-20'), '5 jan');
+});
+
+test('dataCurta: fora do ano corrente leva o ano', () => {
+  assert.equal(N.dataCurta('2025-12-31', '2026-11-20'), '31 dez 2025');
+  assert.equal(N.dataCurta('2024-03-01', '2026-11-20'), '1 mar 2024');
+  // mesmo a 2 dias de distância, a virada de ano usa dia, mês e ano (e não "qua 31")
+  assert.equal(N.dataCurta('2025-12-31', '2026-01-02'), '31 dez 2025');
+});
+
+test('dataCurta: o ano corrente vem de hojeIso, não do relógio', () => {
+  assert.equal(N.dataCurta('2030-06-10', '2030-06-12'), 'seg 10');
+  assert.equal(N.dataCurta('2030-01-10', '2030-06-12'), '10 jan');
+  assert.equal(N.dataCurta('2029-12-30', '2030-01-01'), '30 dez 2029');
 });
 
 test('rotuloLivres', () => {
