@@ -168,7 +168,7 @@ test('frase: "15h", "15h30", "15:30", "15h30min", "15hs"', () => {
   assert.equal(ler('Reunião 15h30min').hora, '15:30');
   assert.deepEqual(ler('aula 15hs'), { data: null, hora: '15:00', titulo: 'aula' });
   assert.equal(ler('Reunião 9h').hora, '09:00');
-  assert.equal(ler('Reunião 0h30').hora, '00:30');
+  assert.equal(ler('Reunião às 0h30').hora, '00:30');
 });
 test('frase: "às 9", "às 9h", "as 9" no fim; a preposição sai junto', () => {
   assert.deepEqual(ler('Dentista às 9'), { data: null, hora: '09:00', titulo: 'Dentista' });
@@ -277,4 +277,103 @@ test('frase: emoji e acentos não desalinham os trechos', () => {
 test('frase: texto que não é string não quebra', () => {
   assert.deepEqual(ler(null), { data: null, hora: null, titulo: '' });
   assert.deepEqual(ler(undefined), { data: null, hora: null, titulo: '' });
+});
+
+// ---- revisão da T1 (rodada 1) ----
+test('frase: vírgula que sobra antes do ponto final some ("Dentista, amanhã." → "Dentista.")', () => {
+  assert.equal(ler('Dentista, amanhã.').titulo, 'Dentista.');
+  assert.equal(ler('Dentista amanhã, às 15h.').titulo, 'Dentista.');
+  assert.equal(ler('Ir ao dentista amanhã, 15h.').titulo, 'Ir ao dentista.');
+  assert.equal(ler('Dentista, amanhã!').titulo, 'Dentista!');
+  assert.equal(ler('Dentista (amanhã, 15h)').titulo, 'Dentista');
+  assert.equal(ler('Ligar. Amanhã, levar o lote').titulo, 'Ligar. levar o lote');
+  assert.equal(ler('Dentista; amanhã: 15h?').titulo, 'Dentista?');
+  assert.equal(ler('Show (sexta, 21h).').titulo, 'Show.');
+});
+test('frase: faixa com só uma ponta reconhecível não é lida pela ponta final', () => {
+  nada('Ensaio das 8 às 10');
+  nada('Ensaio 8 às 10');
+  nada('Baile 22 às 2');
+  nada('Ensaio de 8h a 10h');
+  nada('Torra 7 às 9h');
+  nada('Aula 14 às 16h');
+  nada('Ensaio 8h a 10');
+  nada('Ensaio 8-10h');
+  nada('Viagem Caruaru 20 a 25/06');
+  nada('Viagem 20/06 a 25');
+  nada('Férias 20 a 25 de junho');
+  nada('Viagem dia 20 a 25');
+  nada('Festival 20 até 22/12');
+});
+test('frase: número de data antes de "às" não é faixa ("dia 20 às 19h", "20/12 às 15h")', () => {
+  assert.deepEqual(ler('Ensaio dia 20 às 19h'), { data: '2026-12-20', hora: '19:00', titulo: 'Ensaio' });
+  assert.deepEqual(ler('Dentista 20/12 às 15h'), { data: '2026-12-20', hora: '15:00', titulo: 'Dentista' });
+  assert.deepEqual(ler('Show 25 de dezembro às 20h'), { data: '2026-12-25', hora: '20:00', titulo: 'Show' });
+});
+test('frase: "DAS" em maiúsculas é a guia do Simples; "das N" sem "h" não é lido', () => {
+  nada('Pagar DAS 20');
+  nada('Pagar o DAS 15');
+  nada('Bloco das 10');
+  nada('Ônibus das 6');
+  nada('Separar AS 3');
+  // com "h", acento ou período continua hora
+  assert.equal(ler('Ônibus das 6h').hora, '06:00');
+  assert.equal(ler('Ônibus das 6 da manhã').hora, '06:00');
+  assert.equal(ler('Ligar ÀS 9').hora, '09:00');
+  assert.equal(ler('Ligar as 9').hora, '09:00');
+});
+test('frase: "seg" depois de número são segundos', () => {
+  nada('Descanso 30 seg entre lotes');
+  nada('Torra 9 min 30 seg');
+  nada('Teste torra: 1º crack 45 seg');
+  assert.equal(ler('Feira seg').data, '2026-12-14');
+});
+test('frase: "Dom" nome próprio e "dom" substantivo não são domingo', () => {
+  nada('Visita Dom Hélder Câmara');
+  nada('Café com Seu Dom Pedro');
+  nada('Ensaiar dom de tocar');
+  nada('Agradecer o dom');
+  assert.deepEqual(ler('Entrega na Dom Bosco 15h'), { data: null, hora: '15:00', titulo: 'Entrega na Dom Bosco' });
+  assert.equal(ler('Feira dom 9h').data, '2026-12-13');
+  assert.equal(ler('Feira dom de manhã').data, '2026-12-13');
+});
+test('frase: nome do dia como ordinal na música ("segunda voz", "sexta corda", "a quinta faixa")', () => {
+  nada('Ensaio segunda voz');
+  nada('Trocar sexta corda');
+  nada('Afinar quarta corda do violão');
+  nada('Gravar a segunda sanfona');
+  nada('Segunda guitarra no ensaio');
+  nada('Sexta música do show');
+  nada('Tocar a quinta faixa');
+  // com preposição de data continua dia
+  assert.equal(ler('Ensaio na quinta').data, '2026-12-10');
+  assert.equal(ler('Ensaio quinta com a segunda voz').data, '2026-12-10');
+});
+test('frase: "quinta da semana que vem" é a da semana seguinte (semana de domingo a sábado, como na aba Semana)', () => {
+  assert.deepEqual(ler('Ensaio quinta da semana que vem'), { data: '2026-12-17', hora: null, titulo: 'Ensaio' });
+  assert.deepEqual(ler('Show sexta da outra semana'), { data: '2026-12-18', hora: null, titulo: 'Show' });
+  assert.equal(ler('Show sexta da próxima semana').data, '2026-12-18');
+  assert.equal(ler('Show na sexta-feira da semana que vem').data, '2026-12-18');
+  assert.equal(ler('Feira qui da semana que vem').data, '2026-12-17');
+  // no sábado, a segunda da semana que vem é depois de amanhã
+  assert.equal(ler('Banco segunda da semana que vem', '2026-12-12').data, '2026-12-14');
+  // "sexta que vem" continua a próxima sexta
+  assert.equal(ler('Show sexta que vem').data, '2026-12-11');
+});
+test('frase: "Nh" de 0 a 5 sem "às" nem período é duração ("Aula de zabumba 1h30", "Torra 1h")', () => {
+  nada('Aula de zabumba 1h30');
+  nada('Torra 1h');
+  nada('Torra 1h15');
+  nada('Viagem 5h');
+  assert.equal(ler('Torra às 5h').hora, '05:00');
+  assert.equal(ler('Torra 5h da manhã').hora, '05:00');
+  assert.equal(ler('Reunião às 0h30').hora, '00:30');
+  assert.equal(ler('Torra 6h').hora, '06:00');
+});
+test('frase: abreviação com ponto antes de maiúscula ainda é dia ("Sex. Dentista"); conectores de faixa não pegam data com hora ("20/12 - 15h")', () => {
+  assert.deepEqual(ler('Sex. Dentista'), { data: '2026-12-11', hora: null, titulo: 'Dentista' });
+  assert.deepEqual(ler('Dentista 20/12 - 15h'), { data: '2026-12-20', hora: '15:00', titulo: 'Dentista' });
+  assert.deepEqual(ler('Ensaio dia 20 - 19h'), { data: '2026-12-20', hora: '19:00', titulo: 'Ensaio' });
+  nada('Ensaio 19h às 22h');
+  nada('Pagar DAS 15h');
 });

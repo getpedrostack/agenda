@@ -229,6 +229,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chip.mono{font-family:var(--mono)}
 .outra{position:relative}
 .outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
+/* a hora avulsa ("15:00") ocupa a largura de "Outra…": lida enquanto se digita, ela não muda a quebra da linha de Hora */
+#f-outra-hora-bt{min-width:5.9em}
 .chip.cat{display:inline-flex;align-items:center;gap:7px}
 .chip.cat i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
 .chip.cat[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);color:var(--text)}
@@ -243,11 +245,18 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chip.sug .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.sug .sh{font-family:var(--mono);color:var(--dim);flex-shrink:0}
 /* U1b: dia e hora lidos do título. Pontinho pêssego no chip aceso e uma legenda pequena abaixo do título. */
-.leitura{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:-4px 0 10px}
+/* A faixa tem altura fixa e fica reservada no compromisso novo (vazia = invisível): aparecer e sumir enquanto se
+   digita não empurra sugestões nem chips. Duas linhas de texto; "Ler: …?" e "Manter no título" à direita
+   (se não couber, a faixa rola de lado, como as sugestões). Na edição ela não existe. */
+.leitura{display:flex;align-items:center;gap:8px;height:44px;margin:-4px -16px 10px;padding:0 16px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
+.leitura::-webkit-scrollbar{display:none}
 .leitura[hidden]{display:none}
-.leitura-txt{flex:1 1 180px;min-width:0;font-size:12px;font-weight:600;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
-.leitura-txt:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pessego);margin-right:6px;vertical-align:1px}
-.chip.leitura-manter{font-size:12px;padding:0 12px;flex-shrink:0}
+.leitura.vazia{visibility:hidden}
+.leitura-txt{position:relative;flex:1 1 auto;min-width:118px;padding-left:12px;font-size:12px;font-weight:600;line-height:16px;color:var(--dim)}
+.leitura-txt:before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:50%;background:var(--pessego)}
+.leitura-txt .l1,.leitura-txt .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.leitura .chip{flex-shrink:0;font-size:12px;padding:0 12px}
+.leitura .chip[hidden]{display:none}
 .chip.lido{position:relative}
 .chip.lido:after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--pessego)}
 .chip.chip-ler{border-style:dashed;color:var(--text)}
@@ -364,9 +373,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <div class="folha-campos" id="folha-campos">
       <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
-      <div class="leitura" id="f-leitura" hidden>
+      <div class="leitura vazia" id="f-leitura" hidden>
         <p class="leitura-txt" id="f-leitura-txt" role="status" aria-live="polite"></p>
-        <button type="button" class="chip leitura-manter" id="f-manter" aria-pressed="false">Manter no título</button>
+        <button type="button" class="chip leitura-manter" id="f-manter" aria-pressed="false" aria-label="Manter no título">Manter no título</button>
       </div>
       <div class="sugestoes" id="f-sugestoes" role="group" aria-label="Sugestões da sua rotina" hidden></div>
       <div class="lbl" id="lbl-dia">Dia</div>
@@ -912,7 +921,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const SEMANA_ABREV = { dom: 0, seg: 1, qua: 3, qui: 4, sex: 5, sab: 6 }; // "ter" fica de fora: é verbo
   const MES_NOME = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
   // "segunda via", "quarta parte", "quinta série": o nome do dia (sem "-feira") usado como ordinal.
-  const ORDINAL_ANTES_DE = new Set(['via', 'vez', 'vezes', 'chamada', 'parte', 'serie', 'edicao', 'opcao', 'etapa', 'fase', 'dose', 'temporada', 'mao', 'classe', 'prova', 'turma', 'geracao', 'divisao', 'instancia', 'colocacao', 'lugar', 'rodada', 'aula', 'semana', 'sessao', 'versao', 'tentativa', 'pagina', 'linha', 'coluna', 'casa', 'marcha']);
+  const ORDINAL_ANTES_DE = new Set(['via', 'vez', 'vezes', 'chamada', 'parte', 'serie', 'edicao', 'opcao', 'etapa', 'fase', 'dose', 'temporada', 'mao', 'classe', 'prova', 'turma', 'geracao', 'divisao', 'instancia', 'colocacao', 'lugar', 'rodada', 'aula', 'semana', 'sessao', 'versao', 'tentativa', 'pagina', 'linha', 'coluna', 'casa', 'marcha',
+    // música e torra: "segunda voz", "sexta corda", "quinta faixa", "segunda sanfona"
+    'voz', 'vozes', 'corda', 'cordas', 'faixa', 'musica', 'cancao', 'tema', 'nota', 'guitarra', 'sanfona', 'zabumba', 'triangulo', 'violao', 'viola', 'rabeca', 'pandeiro', 'bateria', 'flauta', 'teclado', 'baixo', 'lote', 'torra', 'entrada', 'posicao']);
+  // Artigo ou possessivo logo antes do nome do dia (sem preposição de data): "a quinta faixa", "o dom", "seu dom".
+  const ARTIGO = new Set(['a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'meu', 'minha', 'teu', 'tua', 'seu', 'sua', 'nosso', 'nossa']);
   // Palavras que podem vir depois de "as 9" (sem acento e sem "h") para ele ainda ser hora: "as 9 com o Zé".
   // Qualquer outra palavra ("as 3 caixas") faz o número ser quantidade.
   const DEPOIS_DA_HORA = new Set(['com', 'no', 'na', 'nos', 'nas', 'em', 'e', 'pra', 'para', 'pro', 'de', 'do', 'da', 'ate', 'la', 'ou', 'hoje', 'amanha', 'depois', 'dia', 'hora', 'horas', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'seg', 'qua', 'qui', 'sex', 'sab', 'dom']);
@@ -926,8 +939,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const RE_DEPOIS = new RegExp(FB_E + '(?:(?:para|pra|de)\\s+)?depois\\s+de\\s+amanha' + FB_D, 'gu');
   const RE_AMANHA = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?amanha' + FB_D, 'gu');
   const RE_HOJE = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?hoje' + FB_D, 'gu');
-  const RE_SEMANA = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)((?:-|\\s+)feira)?' + FB_D + '(?:\\s+que\\s+vem' + FB_D + ')?', 'gu');
-  const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom)' + FB_D + '\\.?', 'gu');
+  // "quinta da semana que vem", "sexta da outra semana": a da semana seguinte (grupo de captura próprio).
+  const SEMANA_SEGUINTE = '(?:\\s+que\\s+vem' + FB_D + '|\\s+(?:da|na)\\s+(semana\\s+que\\s+vem|proxima\\s+semana|outra\\s+semana|semana\\s+seguinte)' + FB_D + ')?';
+  const RE_SEMANA = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)((?:-|\\s+)feira)?' + FB_D + SEMANA_SEGUINTE, 'gu');
+  const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom)' + FB_D + '\\.?' + SEMANA_SEGUINTE, 'gu');
   const PERIODO = '(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada)' + FB_D + ')?';
   const PREP_HORA = '(?:(a\\s+partir\\s+das|ate\\s+as|ate|pelas|das|as)\\s+)?';
   const RE_HORA_H = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3])(?:h|hs|hr|hrs)(?:([0-5]\\d)(?:min)?)?' + FB_D + PERIODO, 'gu');
@@ -974,6 +989,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const n = ((dow - deIso(hojeIso).getDay() + 7) % 7) || 7;
     return somaDias(hojeIso, n);
   }
+  // "... da semana que vem": o dia na semana seguinte à de hoje (domingo a sábado, como a aba Semana).
+  function naSemanaSeguinte(dow, hojeIso) {
+    return somaDias(inicioSemana(hojeIso), 7 + dow);
+  }
   function palavraDepois(n, fim) {
     const m = /^\s+([\p{L}]+)/u.exec(n.slice(fim));
     return m ? m[1] : null;
@@ -981,6 +1000,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function palavraAntes(n, ini) {
     const m = /([\p{L}]+)\s+$/u.exec(n.slice(0, ini));
     return m ? m[1] : null;
+  }
+  // "das 8 às 10", "20 a 25/06", "8h-10h": a ponta de uma faixa não é lida sozinha (o app não guarda o fim, e ler
+  // só uma ponta deixaria lixo no título). Antes: um número solto (que não seja parte de data já lida) e um conector;
+  // se o trecho já começa com "às"/"das"/"até", basta o número. Depois: conector e outro número.
+  const RE_FAIXA_ANTES = /(?<![\p{L}\p{N}\/:.,])\d{1,2}(?:h\d{0,2}|hs|:\d\d)?\s*(?:(?:a|as|ate|ao)\s+|[-–]\s*)$/u;
+  const RE_FAIXA_ANTES_NUM = /(?<![\p{L}\p{N}\/:.,])\d{1,2}(?:h\d{0,2}|hs|:\d\d)?\s+$/u;
+  const RE_COMECA_CONECTOR = /^(?:as|das|ate)\s/u;
+  const RE_FAIXA_DEPOIS_HORA = /^\s*(?:(?:a|as|ate|ao)\s+|[-–]\s*)\d/u;
+  const RE_FAIXA_DEPOIS_DATA = /^\s*(?:(?:a|ate|ao)\s+|[-–]\s*)\d{1,2}(?:\/\d{1,2})?(?![\p{L}\p{N}:])/u;
+  function ehFaixa(n, ini, fim, tipo, tomados) {
+    const antes = n.slice(0, ini);
+    const m = RE_FAIXA_ANTES.exec(antes) || (RE_COMECA_CONECTOR.test(n.slice(ini, fim)) ? RE_FAIXA_ANTES_NUM.exec(antes) : null);
+    if (m && !tomados.some(([x, y]) => m.index >= x && m.index < y)) return true;
+    return (tipo === 'hora' ? RE_FAIXA_DEPOIS_HORA : RE_FAIXA_DEPOIS_DATA).test(n.slice(fim));
   }
   // "toda sexta", "todo dia 5": é repetição, não uma data.
   function ehRepeticao(n, ini) {
@@ -1006,8 +1039,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
 
-    varrer(RE_DDMM, (m, ini) => {
-      if (ehRepeticao(n, ini)) return null;
+    const faixa = (ini, fim, tipo) => ehFaixa(n, ini, fim, tipo, tomados);
+    varrer(RE_DDMM, (m, ini, fim) => {
+      if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
       const d = +m[1], mes = +m[2];
       if (!m[3]) {
         if (m[1].length === 1 && m[2].length === 1) return null; // "2/3" é fração
@@ -1016,22 +1050,37 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];
       return data(dataValida(ano, mes, d));
     });
-    varrer(RE_DE_MES, (m, ini) => {
-      if (ehRepeticao(n, ini)) return null;
+    varrer(RE_DE_MES, (m, ini, fim) => {
+      if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
       const d = +m[1], mes = MES_NOME[m[2]];
       return data(m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso));
     });
-    varrer(RE_DIA_N, (m, ini) => (ehRepeticao(n, ini) ? null : data(diaNAdiante(+m[1], hojeIso))));
+    varrer(RE_DIA_N, (m, ini, fim) => (ehRepeticao(n, ini) || faixa(ini, fim, 'data') ? null : data(diaNAdiante(+m[1], hojeIso))));
     varrer(RE_DEPOIS, () => data(somaDias(hojeIso, 2)));
     varrer(RE_AMANHA, () => data(somaDias(hojeIso, 1)));
     varrer(RE_HOJE, () => data(hojeIso));
+    // Sem preposição de data, o nome logo depois de artigo é ordinal ou substantivo ("a quinta faixa", "o dom").
+    const depoisDeArtigo = (m, ini) => n.startsWith(m[1], ini) && ARTIGO.has(palavraAntes(n, ini));
+    const diaDaSemana = (dow, seguinte) => data(seguinte ? naSemanaSeguinte(dow, hojeIso) : proximaSemana(dow, hojeIso));
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini)) return null;
       const nome = m[1];
-      if (!m[2] && nome !== 'sabado' && nome !== 'domingo' && ORDINAL_ANTES_DE.has(palavraDepois(n, fim))) return null;
-      return data(proximaSemana(SEMANA_EXT[nome], hojeIso));
+      if (!m[2] && nome !== 'sabado' && nome !== 'domingo') {
+        const fimNome = n.indexOf(nome, ini) + nome.length;
+        if (ORDINAL_ANTES_DE.has(palavraDepois(n, fimNome)) || depoisDeArtigo(m, ini)) return null;
+      }
+      return diaDaSemana(SEMANA_EXT[nome], m[3]);
     });
-    varrer(RE_SEMANA_ABREV, (m, ini) => (ehRepeticao(n, ini) ? null : data(proximaSemana(SEMANA_ABREV[m[1]], hojeIso))));
+    varrer(RE_SEMANA_ABREV, (m, ini) => {
+      if (ehRepeticao(n, ini) || depoisDeArtigo(m, ini)) return null;
+      if (/\d\s*$/u.test(n.slice(0, ini))) return null; // "30 seg": segundos
+      const fimAbrev = n.indexOf(m[1], ini) + m[1].length;
+      // "Dom Bosco", "Dom Pedro": nome próprio ("Sex. Dentista" não: depois do ponto o teclado põe maiúscula)
+      if (/^\s+\p{Lu}/u.test(orig.slice(fimAbrev))) return null;
+      const de = /^\s+d[eoa]s?\s+([\p{L}]+)/u.exec(n.slice(fimAbrev));
+      if (de && !m[2] && !['manha', 'tarde', 'noite', 'madrugada'].includes(de[1])) return null; // "dom de tocar"
+      return diaDaSemana(SEMANA_ABREV[m[1]], m[2]);
+    });
 
     const hora = (h, min, periodo) => {
       if (periodo === 'tarde' || periodo === 'noite') { if (h < 12) h += 12; else if (h === 12 && periodo === 'noite') h = 0; }
@@ -1049,11 +1098,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const pd = /^\s+de\s+([\p{L}]+)/u.exec(depois);
       return !!(pd && !(pd[1] in SEMANA_EXT) && !(pd[1] in SEMANA_ABREV) && pd[1] !== 'hoje' && pd[1] !== 'amanha');
     };
+    // "Pagar DAS 15h", "AS 3": preposição sem acento toda em maiúsculas é sigla, não "das"/"as".
+    const prepSigla = (prep, ini) => !!prep && !/à/i.test(orig.slice(ini, ini + prep.length)) && /^\p{Lu}{2,}$/u.test(orig.slice(ini, ini + prep.length).replace(/\s+/g, ''));
+    const naoHora = (m, ini, fim) => prepSigla(m[1], ini) || faixa(ini, fim, 'hora') || duracao(m, ini, fim, m[1], m[4]);
     varrer(RE_MEIO_DIA, () => ({ tipo: 'hora', valor: '12:00' }));
-    varrer(RE_HORA_2P, (m, ini, fim) => (duracao(m, ini, fim, m[1], m[4]) ? null : hora(+m[2], +m[3], m[4])));
-    varrer(RE_HORA_H, (m, ini, fim) => (duracao(m, ini, fim, m[1], m[4]) ? null : hora(+m[2], m[3] ? +m[3] : 0, m[4])));
+    varrer(RE_HORA_2P, (m, ini, fim) => (naoHora(m, ini, fim) ? null : hora(+m[2], +m[3], m[4])));
+    varrer(RE_HORA_H, (m, ini, fim) => {
+      if (naoHora(m, ini, fim)) return null;
+      if (!m[1] && !m[4] && +m[2] <= 5) return null; // "Torra 1h", "Aula 1h30": de 0 a 5 sem "às" nem período é duração
+      return hora(+m[2], m[3] ? +m[3] : 0, m[4]);
+    });
     varrer(RE_HORA_AS, (m, ini, fim) => {
       const comAcento = /à/i.test(orig.slice(ini, ini + m[1].length)); // "às", "até às"
+      if (prepSigla(m[1], ini) || faixa(ini, fim, 'hora')) return null;
+      if (m[1] === 'das' && !m[3]) return null; // "Bloco das 10", "Ônibus das 6": nome, ou começo de faixa
       if (!comAcento && !m[3]) {
         // "as 9" sem acento e sem "h": só é hora se o que vem depois não é um substantivo ("as 3 caixas").
         const prox = palavraDepois(n, fim);
@@ -1085,9 +1143,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     s += orig.slice(pos);
     s = s.replace(/\s+/g, ' ')
-      .replace(/\(\s*\)/g, ' ')
       .replace(/\s+([,.;:!?)])/g, '$1')
       .replace(/([,;:])(?:\s*[,;:])+/g, '$1')
+      .replace(/[,;:]+(?=[.!?)])/g, '')       // "Dentista,." → "Dentista."
+      .replace(/([.!?])\s*[,;:]+/g, '$1')     // "Ligar., levar" → "Ligar. levar"
+      .replace(/\(\s*[,;:]*\s*\)/g, ' ')
+      .replace(/\s+([,.;:!?])/g, '$1')        // "Show (sexta, 21h)." → "Show."
       .replace(/\s*([-–—·|])(?:\s*[-–—·|])+\s*/g, ' $1 ')
       .replace(/^[\s,.;:\-–—·|]+/, '')
       .replace(/[\s,;:\-–—·|]+$/, '')
@@ -2821,7 +2882,7 @@ function desenharDias() {
   }
   const focado = $dias.contains(document.activeElement) ? document.activeElement.dataset.iso : undefined;
   const L = folha.leitura;
-  $dias.querySelectorAll('.chip-dia, .chip-ler').forEach((b) => b.remove());
+  $dias.querySelectorAll('.chip-dia').forEach((b) => b.remove());
   for (const o of opcoes) {
     const b = elChip(o.rotulo, o.iso === folha.data, () => escolherDia(o.iso));
     b.classList.add('chip-dia');
@@ -2829,15 +2890,6 @@ function desenharDias() {
     if (L && L.data && o.iso === folha.data) marcarLido(b);
     $outra.before(b);
     if (o.iso === focado) b.focus();
-  }
-  // O dia foi escolhido (veio do "+" de um dia ou foi tocado): a frase não o troca, só sugere.
-  if (L && L.sug.data) {
-    const b = elChip('Ler: ' + Nucleo.diaRelativo(L.sug.data, hoje) + '?', false, aceitarDiaLido);
-    b.classList.add('chip-ler');
-    b.dataset.iso = L.sug.data;
-    b.setAttribute('aria-label', 'Usar o dia lido do texto: ' + Nucleo.diaRelativo(L.sug.data, hoje));
-    $outra.before(b);
-    if (focado === L.sug.data && document.activeElement === document.body) b.focus();
   }
 }
 // Chip aceso pela frase: pontinho e, para o leitor de tela, "lido do texto".
@@ -2852,7 +2904,7 @@ function desenharHora() {
   const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
   const L = folha.leitura;
   const lida = !!(L && L.hora);
-  $horas.querySelectorAll('.chip-hora, .chip-ler').forEach((b) => b.remove());
+  $horas.querySelectorAll('.chip-hora').forEach((b) => b.remove());
   for (const h of folha.horas) {
     const b = elChip(h, folha.hora === h, () => escolherHora(h));
     b.classList.add('chip-hora', 'mono');
@@ -2860,14 +2912,6 @@ function desenharHora() {
     if (lida && folha.hora === h) marcarLido(b);
     $outraHora.before(b);
     if (h === focada) b.focus();
-  }
-  if (L && L.sug.hora) {
-    const b = elChip('Ler: ' + L.sug.hora + '?', false, () => escolherHora(L.sug.hora));
-    b.classList.add('chip-ler');
-    b.dataset.hora = L.sug.hora;
-    b.setAttribute('aria-label', 'Usar a hora lida do texto: ' + L.sug.hora);
-    $outraHora.before(b);
-    if (focada === L.sug.hora && document.activeElement === document.body) b.focus();
   }
   const avulsa = !!folha.hora && !folha.horas.includes(folha.hora);
   $outraHoraBt.textContent = avulsa ? folha.hora : 'Outra…';
@@ -2878,15 +2922,18 @@ function desenharHora() {
 }
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
-// só sugere. Tocar a sugestão "Ler: 15:00?" (ou a mesma hora) aceita a leitura.
+// só sugere. Tocar a própria hora acesa a fixa: o trecho ainda sai do título, mas apagá-lo não devolve a hora
+// de antes, e outro trecho só sugere. Tocar a sugestão "Ler: 15:00?" aceita a leitura.
 function escolherHora(h) {
   if (!folha) return;
   const L = folha.leitura;
   if (L) {
     if (leituraTimer) lerTitulo(); // o estado em dia antes de decidir
     if (L.sug.hora && L.sug.hora === h) { L.hora = { base: folha.hora }; L.sug.hora = null; }
-    else if (L.hora) { if (h !== folha.hora) { L.cala.hora = L.chave.hora; L.hora = null; } }
-    else L.horaEscolhida = true;
+    else if (L.hora) {
+      if (h !== folha.hora) { L.cala.hora = L.chave.hora; L.hora = null; }
+      else { L.hora.base = h; L.horaEscolhida = true; } // tocou a hora acesa: fica mesmo sem o trecho
+    } else L.horaEscolhida = true;
   }
   folha.hora = h;
   folha.horaTocada = true;
@@ -2901,8 +2948,10 @@ function escolherDia(iso, avulsa = false) {
   if (L) {
     if (leituraTimer) lerTitulo();
     if (L.sug.data && L.sug.data === iso) { aceitarDiaLido(); return; }
-    if (L.data) { if (iso !== folha.data) { L.cala.data = L.chave.data; L.data = null; } }
-    else L.diaEscolhido = true;
+    if (L.data) {
+      if (iso !== folha.data) { L.cala.data = L.chave.data; L.data = null; }
+      else { L.data.base = { data: iso, avulsa: folha.avulsa }; L.diaEscolhido = true; } // tocou o dia aceso: fica
+    } else L.diaEscolhido = true;
   }
   folha.data = iso;
   if (avulsa) folha.avulsa = iso;
@@ -2981,17 +3030,46 @@ function trechosAplicados(L) {
   if (!L || !L.r) return [];
   return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora));
 }
-// Legenda abaixo do título: o que foi lido e se sai do título ao salvar, com o "Manter no título".
+// Faixa abaixo do título (só no compromisso novo, com a altura sempre reservada): o que foi lido e se sai do
+// título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos) e o "Manter no título".
 function desenharLeitura() {
   const L = folha && folha.leitura;
+  const focoLer = $leitura.contains(document.activeElement) && document.activeElement.dataset.ler;
+  $leitura.querySelectorAll('.chip-ler').forEach((b) => b.remove());
+  $leitura.hidden = !L;
   const tr = trechosAplicados(L);
-  $leitura.hidden = !tr.length;
-  if (!tr.length) { $leituraTxt.textContent = ''; return; }
-  const lidos = tr.map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
-  const daPraTirar = Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
+  const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora);
+  $leitura.classList.toggle('vazia', vazia);
+  if (vazia) { $leituraTxt.replaceChildren(); $manter.hidden = true; return; }
+  const sugTr = L.r ? L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora)) : [];
+  const lidos = (tr.length ? tr : sugTr).map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
+  const daPraTirar = tr.length > 0 && Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
+  // Com "Ler: …?" na faixa, os rótulos encurtam para o que foi lido continuar à vista em 360 px.
+  const curta = !!(L.sug.data || L.sug.hora);
   $manter.hidden = !daPraTirar;
   $manter.setAttribute('aria-pressed', L.manter ? 'true' : 'false');
-  $leituraTxt.textContent = 'Lido do texto: ' + lidos + (daPraTirar && !L.manter ? ' · sai do título ao salvar' : ' · fica no título');
+  $manter.textContent = curta ? 'Manter' : 'Manter no título';
+  $leituraTxt.replaceChildren(el('span', 'l1', (curta ? 'Lido: ' : 'Lido do texto: ') + lidos), el('span', 'so-leitor', ' · '),
+    el('span', 'l2', daPraTirar && !L.manter ? 'sai do título ao salvar' : 'fica no título'));
+  const hoje = hojeIso();
+  const ler = (tipo, rotulo, aria, aoTocar) => {
+    const b = elChip(rotulo, false, aoTocar);
+    b.classList.add('chip-ler');
+    b.dataset.ler = tipo;
+    b.setAttribute('aria-label', aria);
+    $manter.before(b);
+    if (focoLer === tipo) b.focus();
+  };
+  // Aceitar leva o foco ao chip que acendeu (se o foco estava no "Ler", que some).
+  const focarSeSolto = (b) => { if (b && (!document.activeElement || document.activeElement === document.body)) b.focus(); };
+  if (L.sug.data) {
+    const iso = L.sug.data, rel = Nucleo.diaRelativo(iso, hoje);
+    ler('data', 'Ler: ' + rel + '?', 'Usar o dia lido do texto: ' + rel, () => { aceitarDiaLido(); focarSeSolto($dias.querySelector('.chip-dia[data-iso="' + iso + '"]')); });
+  }
+  if (L.sug.hora) {
+    const h = L.sug.hora;
+    ler('hora', 'Ler: ' + h + '?', 'Usar a hora lida do texto: ' + h, () => { escolherHora(h); focarSeSolto($horas.querySelector('.chip.lido') || $outraHoraBt); });
+  }
 }
 $manter.addEventListener('click', () => {
   const L = folha && folha.leitura;
@@ -3558,7 +3636,9 @@ function descartarFolha() {
   clearTimeout(leituraTimer);
   leituraTimer = 0;
   $leitura.hidden = true;
-  $leituraTxt.textContent = '';
+  $leitura.classList.add('vazia');
+  $leitura.querySelectorAll('.chip-ler').forEach((b) => b.remove());
+  $leituraTxt.replaceChildren();
 }
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
