@@ -491,6 +491,65 @@ test('editarSerie "proximos" com regra de vezes igual à antiga conta o que falt
   assert.equal(daSerie(r.tarefas, y.serie.id).length, 6);
 });
 
+// ---------- editarSerie: X movida para antes de D ----------
+const naData = (lista, d) => lista.filter((t) => t.data === d);
+
+test('editarSerie "proximos" com X movida para antes de D não recria a apagada (toda semana)', () => {
+  let lista = umaSerie(R({ freq: 'semana', dias: [2, 4] })); // ter 08, qui 10, ter 15, qui 17, ...
+  const sid = lista[0].serie.id;
+  lista = lista.filter((t) => t.data !== '2026-12-15'); // o usuário apagou a terça 15/12
+  const X = naData(lista, '2026-12-17')[0];
+  const r = N.editarSerie(lista, X.id, { data: '2026-12-14' }, 'proximos', HOJE, AGORA); // qui 17 → seg 14
+  const y = r.tarefas.find((t) => t.id === X.id);
+  assert.deepEqual(plano(y.serie.regra.dias), [1, 2]);
+  assert.equal(naData(r.tarefas, '2026-12-15').length, 0); // a apagada não volta
+  assert.equal(naData(r.tarefas, '2026-12-21').length, 1);
+  assert.equal(naData(r.tarefas, '2026-12-22').length, 1);
+  assert.deepEqual(plano(porData(daSerie(r.tarefas, sid)).map((t) => t.data)), ['2026-12-08', '2026-12-10']);
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  const c = N.completarSeries(r.tarefas, '2027-02-07', AGORA);
+  assert.equal(naData(c.tarefas, '2026-12-15').length, 0);
+  semDuplicatas(c.tarefas);
+});
+
+test('editarSerie "proximos" com X movida para antes de D não recria apagada passada (todo dia)', () => {
+  let lista = umaSerie(R({ freq: 'dia' })); // 08/12 em diante
+  lista = lista.filter((t) => t.data !== '2026-12-10'); // apagada
+  const X = naData(lista, '2026-12-15')[0];
+  const r = N.editarSerie(lista, X.id, { data: '2026-12-09', hora: '20:00' }, 'proximos', HOJE, AGORA);
+  assert.equal(naData(r.tarefas, '2026-12-10').length, 0);
+  for (const d of ['2026-12-11', '2026-12-12', '2026-12-13', '2026-12-14', '2026-12-16', '2026-12-17']) {
+    assert.equal(naData(r.tarefas, d).length, 1, d);
+  }
+  // 09/12: a antiga dela e X (o dia que o usuário escolheu); nenhuma gerada pela série nova
+  assert.equal(naData(r.tarefas, '2026-12-09').length, 2);
+  const nid = r.tarefas.find((t) => t.id === X.id).serie.id;
+  assert.ok(daSerie(r.tarefas, nid).every((t) => t.id === X.id || t.data >= '2026-12-16'));
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  assert.equal(naData(N.completarSeries(r.tarefas, '2027-01-07', AGORA).tarefas, '2026-12-10').length, 0);
+});
+
+test('editarSerie "proximos" não duplica a ocorrência futura movida com "Só este" para antes de D', () => {
+  let lista = umaSerie(R({ freq: 'semana', dias: [2, 4] }));
+  const sid = lista[0].serie.id;
+  const movida = naData(lista, '2026-12-22')[0];
+  lista = N.editarSerie(lista, movida.id, { data: '2026-12-09' }, 'so', HOJE, AGORA).tarefas; // 22/12 → 09/12
+  const X = naData(lista, '2026-12-15')[0];
+  const r = N.editarSerie(lista, X.id, { regra: R({ freq: 'semana', dias: [2, 4], fim: { tipo: 'vezes', n: 50 } }) }, 'proximos', HOJE, AGORA);
+  assert.equal(naData(r.tarefas, '2026-12-22').length, 0); // a vaga dela continua representada pela movida
+  const m = r.tarefas.find((t) => t.id === movida.id);
+  assert.equal(m.data, '2026-12-09');
+  assert.equal(m.serie.id, sid);
+  assert.equal(m.serie.solta, true);
+  assert.equal(naData(r.tarefas, '2026-12-17').length, 1);
+  assert.equal(naData(r.tarefas, '2026-12-24').length, 1);
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  assert.equal(naData(N.completarSeries(r.tarefas, '2027-06-07', AGORA).tarefas, '2026-12-22').length, 0);
+});
+
 // ---------- apagarSerie ----------
 test('apagarSerie "so": só ela; completar não a recria; Desfazer devolve igual', () => {
   const lista = [tar('a')].concat(umaSerie());

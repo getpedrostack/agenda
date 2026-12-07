@@ -1108,7 +1108,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //       algo próprio FICAM como estão, marcadas `solta` (continuam na série antiga, que acabou antes de D). X
   //       abre uma série nova (id novo, indice 0, inicio = novo dia de X, mantendo o id, a anotação, as fotos e o
   //       feito dela) e as próximas são geradas até hoje + 12 meses, menos nas datas que já têm uma ocorrência que
-  //       ficou ou que o usuário apagou (o dia original delas): nada duplica e nada apagado volta.
+  //       ficou ou que o usuário apagou (o dia original delas), antes ou depois de D, porque X pode ir para antes
+  //       de D: nada duplica e nada apagado volta.
   //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, e
   //       'vezes' conta o que faltava (n - indice). Com `regra` de 'vezes' igual à antiga, idem.
   // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer } — nada é mutado; desfazerSerie
@@ -1171,17 +1172,17 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const datasVelhas = datasDaRegra(velha, ateVelho);
     const ocupadas = new Set(); // datas em que a série nova não gera nada
     const indicesVivos = new Set(membros.map((t) => t.serie.indice).concat([x.serie.indice]));
-    datasVelhas.forEach((d, i) => { if (d >= D && !indicesVivos.has(i)) ocupadas.add(d); }); // apagadas pelo usuário
+    // Apagadas pelo usuário, antes ou depois de D: a série nova pode começar antes de D (X movida para trás).
+    datasVelhas.forEach((d, i) => { if (!indicesVivos.has(i)) ocupadas.add(d); });
     // X representa a vaga original dela (se tinha sido movida sozinha, a série nova não gera outra ali).
     if (datasVelhas[x.serie.indice] && datasVelhas[x.serie.indice] !== novaData) ocupadas.add(datasVelhas[x.serie.indice]);
     const sai = new Set(), fica = new Set();
     for (const t of membros) {
       if (t.data >= D && !t.serie.solta && !temDadosProprios(t)) { sai.add(t); continue; }
+      // Quem fica ocupa o dia atual e a vaga original (movida com 'Só este' para antes ou depois de D).
       ocupadas.add(t.data);
-      if (t.data >= D) {
-        fica.add(t);
-        if (datasVelhas[t.serie.indice]) ocupadas.add(datasVelhas[t.serie.indice]);
-      }
+      if (datasVelhas[t.serie.indice]) ocupadas.add(datasVelhas[t.serie.indice]);
+      if (t.data >= D) fica.add(t);
     }
     const nid = novoIdSerie(agora);
     const y = Object.assign(copia(x), m, { serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
