@@ -3179,7 +3179,10 @@ function voltarParaFicha() {
   $ficha.style.transform = '';
   $ficha.classList.add('aberta');
   desenharFicha(); // apagado na edição: fecha a ficha também
-  if (painel === $ficha) $fiEditar.focus({ preventScroll: true });
+  if (painel !== $ficha || !ficha) return;
+  // As fotos que terminaram de carregar (ou sumiram do banco) com a folha por cima ainda não foram desenhadas.
+  desenharMinisFicha();
+  $fiEditar.focus({ preventScroll: true });
 }
 
 $fiFeito.addEventListener('click', () => {
