@@ -201,8 +201,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{font:inherit;font-size:13px;font-weight:700;padding:0 14px;min-height:44px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);background:none}
 .chip[aria-pressed="true"],.chip.on{border-color:var(--acao);color:var(--acao);background:var(--acao-bg)}
-input.chip{font-family:var(--mono);min-width:96px;color-scheme:dark;outline:none}
-input.chip:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
+.chip.mono{font-family:var(--mono)}
 .outra{position:relative}
 .outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 .chip.cat{display:inline-flex;align-items:center;gap:7px}
@@ -210,6 +209,17 @@ input.chip:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .chip.cat[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);color:var(--text)}
 .erro-campo{font-size:12px;font-weight:700;color:var(--caramelo);margin:-6px 2px 10px}
 .erro-campo:empty{margin:0}
+/* sugestões da rotina: faixa horizontal logo abaixo do título (rola de lado se não couber) */
+.sugestoes{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:-2px -16px 10px;padding:0 16px}
+.sugestoes::-webkit-scrollbar{display:none}
+.sugestoes[hidden]{display:none}
+.chip.sug{display:inline-flex;align-items:center;gap:7px;flex-shrink:0;max-width:78%;color:var(--text);background:var(--surface-2)}
+.chip.sug i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
+.chip.sug .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip.sug .sh{font-family:var(--mono);color:var(--dim);flex-shrink:0}
+/* falha ao gravar: fica logo acima do Salvar, com a folha aberta */
+.falha-folha{flex-shrink:0;margin:6px 16px 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--caramelo);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:600;line-height:1.35}
+.falha-folha[hidden]{display:none}
 /* anotação: 3 linhas que crescem até 8 (sem field-sizing, o script ajusta a altura) */
 textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em + 27px);max-height:calc(11.2em + 27px);field-sizing:content;overflow-y:auto}
 .contador{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;margin:-6px 2px 10px}
@@ -313,16 +323,17 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
     <div class="folha-campos" id="folha-campos">
-      <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="done">
+      <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
+      <div class="sugestoes" id="f-sugestoes" role="group" aria-label="Sugestões da sua rotina" hidden></div>
       <div class="lbl" id="lbl-dia">Dia</div>
       <div class="chips" id="f-dias" role="group" aria-labelledby="lbl-dia">
         <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">Outra data…</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
       </div>
       <div class="lbl" id="lbl-hora">Hora</div>
-      <div class="chips" role="group" aria-labelledby="lbl-hora">
+      <div class="chips" id="f-horas" role="group" aria-labelledby="lbl-hora">
         <button type="button" class="chip" id="f-sem-hora">sem hora</button>
-        <input type="time" class="chip" id="f-hora" aria-label="Hora">
+        <span class="outra" id="f-outra-hora"><button type="button" class="chip" id="f-outra-hora-bt" aria-label="Escolher outra hora">Outra…</button><input type="time" id="f-hora" tabindex="-1" aria-hidden="true"></span>
       </div>
       <div class="lbl" id="lbl-cat">Categoria</div>
       <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
@@ -337,6 +348,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       </div>
       <p class="fotos-aviso" id="f-fotos-limite" hidden></p>
     </div>
+    <p class="falha-folha" id="f-falha" role="alert" hidden></p>
     <div class="folha-acoes">
       <button type="button" class="bt-apagar" id="f-apagar">Apagar</button>
       <button type="submit" class="btn" id="f-salvar">Salvar</button>
@@ -681,7 +693,110 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
+  // ---- Folha de lançar: horas, sugestões, gravação e rascunho ----
+  const HORAS_PADRAO = ['08:00', '15:00', '19:00', '21:00'];
+  const HORA_OK = /^\d{2}:\d{2}$/;
+  const JANELA_HORAS = 120; // dias para trás (por t.data) contados nas horas frequentes
+
+  // As n horas mais usadas (2 vezes ou mais) nos compromissos de hoje-120 dias em diante, desempate pela
+  // hora menor; o que faltar vem do padrão, sem repetir. Saem em ordem crescente.
+  function horasFrequentes(tarefas, hojeIso, n = 3) {
+    const desde = somaDias(hojeIso, -JANELA_HORAS);
+    const conta = new Map();
+    for (const t of tarefas) {
+      if (!t || typeof t.hora !== 'string' || !HORA_OK.test(t.hora) || typeof t.data !== 'string' || t.data < desde) continue;
+      conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
+    }
+    const horas = [...conta].filter(([, c]) => c >= 2)
+      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+      .slice(0, n).map(([h]) => h);
+    for (const h of HORAS_PADRAO) {
+      if (horas.length >= n) break;
+      if (!horas.includes(h)) horas.push(h);
+    }
+    return horas.sort();
+  }
+
+  // Sem acento, minúsculo e com espaços simples: "Ensaio  com o Trio" e "ensaio com o trio" são o mesmo título.
+  function chaveTitulo(s) {
+    return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  }
+  // O texto casa com o começo de alguma palavra do título ("cat" acha "Torra lote Catuaí").
+  function casaPalavra(titulo, q) {
+    for (let i = titulo.indexOf(q); i >= 0; i = titulo.indexOf(q, i + 1)) {
+      if (i === 0 || !/[a-z0-9]/.test(titulo[i - 1])) return true;
+    }
+    return false;
+  }
+  // Até n compromissos já lançados cujo título casa com o que se digita (2 letras ou mais), do mais recente
+  // para o mais antigo, sem repetir título. Cada um traz a categoria mais recente que ainda existe (ou null)
+  // e a hora mais comum dele (empate: a mais recente; pode ser null). Se o texto já é igual a um título, nada.
+  function sugerirTitulos(tarefas, texto, n = 3, cats = []) {
+    const q = chaveTitulo(texto || '');
+    if (q.length < 2) return [];
+    const existe = new Set(cats.map((c) => c.id));
+    const recentes = tarefas
+      .filter((t) => t && typeof t.titulo === 'string' && t.titulo.trim() && typeof t.data === 'string')
+      .sort((a, b) => (a.data !== b.data ? (a.data < b.data ? 1 : -1) : (b.criadoEm || 0) - (a.criadoEm || 0)));
+    const grupos = new Map(); // chave do título → ocorrências, da mais recente para a mais antiga
+    for (const t of recentes) {
+      const k = chaveTitulo(t.titulo);
+      if (k === q) return [];
+      if (!casaPalavra(k, q)) continue;
+      if (!grupos.has(k)) grupos.set(k, []);
+      grupos.get(k).push(t);
+    }
+    return [...grupos.values()].slice(0, n).map((ts) => {
+      const conta = new Map();
+      for (const t of ts) {
+        const h = typeof t.hora === 'string' && HORA_OK.test(t.hora) ? t.hora : null;
+        conta.set(h, (conta.get(h) || 0) + 1); // o Map guarda a ordem da primeira vez: a mais recente primeiro
+      }
+      let hora = null, max = 0;
+      for (const [h, c] of conta) if (c > max) { hora = h; max = c; }
+      const comCat = ts.find((t) => existe.has(t.cat));
+      return { titulo: ts[0].titulo.trim(), cat: comCat ? comCat.cat : null, hora };
+    });
+  }
+
+  // Salvar da folha: aplica na lista e grava. Se gravar() não devolver true (ou lançar), a lista volta a ser
+  // exatamente o que era: o compromisso novo sai e o editado volta inteiro. Nada fica "fantasma" na memória.
+  // mudanca: { nova } (compromisso novo, já montado) ou { id, campos } (edição).
+  function aplicarOuDesfazer(tarefas, mudanca, gravar) {
+    if (mudanca.nova) {
+      const nova = mudanca.nova;
+      tarefas.push(nova);
+      let ok = false;
+      try { ok = gravar() === true; } finally {
+        if (!ok) { const i = tarefas.indexOf(nova); if (i >= 0) tarefas.splice(i, 1); }
+      }
+      return { ok, tarefa: nova, antes: null };
+    }
+    const t = tarefas.find((x) => x.id === mudanca.id);
+    if (!t) return { ok: false, tarefa: null, antes: null };
+    const antes = Object.assign({}, t);
+    Object.assign(t, mudanca.campos);
+    let ok = false;
+    try { ok = gravar() === true; } finally {
+      if (!ok) { Object.keys(t).forEach((k) => delete t[k]); Object.assign(t, antes); }
+    }
+    return { ok, tarefa: t, antes };
+  }
+
+  // A folha tem algo que se perderia ao fechar? retrato: { id, titulo, nota, data, hora, cat, feito, fotos: [ids] }.
+  // Compromisso novo: só conta o que foi escrito ou anexado (título, anotação, fotos); trocar só o dia não conta.
+  // Edição: qualquer diferença do que estava ao abrir.
+  function folhaSuja(aoAbrir, agora) {
+    const tit = (x) => (typeof x.titulo === 'string' ? x.titulo.trim() : '');
+    const fotos = (x) => (Array.isArray(x.fotos) ? x.fotos : []);
+    if (!aoAbrir.id) return !!(tit(agora) || normalizarNota(agora.nota) || fotos(agora).length);
+    const fa = fotos(aoAbrir), fb = fotos(agora);
+    return tit(aoAbrir) !== tit(agora) || normalizarNota(aoAbrir.nota) !== normalizarNota(agora.nota) ||
+      aoAbrir.data !== agora.data || (aoAbrir.hora || null) !== (agora.hora || null) || aoAbrir.cat !== agora.cat ||
+      !!aoAbrir.feito !== !!agora.feito || fa.length !== fb.length || fa.some((id, i) => id !== fb[i]);
+  }
+
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja };
 })();
 </script>
 <script id="ui">
@@ -2157,6 +2272,12 @@ const $outra = document.getElementById('f-outra');
 const $data = document.getElementById('f-data');
 const $semHora = document.getElementById('f-sem-hora');
 const $hora = document.getElementById('f-hora');
+const $horas = document.getElementById('f-horas');
+const $outraHora = document.getElementById('f-outra-hora');
+const $outraHoraBt = document.getElementById('f-outra-hora-bt');
+const $sugestoes = document.getElementById('f-sugestoes');
+const $falha = document.getElementById('f-falha');
+const $campos = document.getElementById('folha-campos');
 const $cats = document.getElementById('f-cats');
 const $btApagar = document.getElementById('f-apagar');
 const $btSalvar = document.getElementById('f-salvar');
@@ -2223,9 +2344,31 @@ function desenharDias() {
     if (o.iso === focado) b.focus();
   }
 }
+// "sem hora", as 3 horas mais usadas (calculadas ao abrir a folha, para não trocarem de lugar debaixo do dedo)
+// e "Outra…", que abre o relógio. Uma hora fora da lista aparece no próprio "Outra…", marcado.
 function desenharHora() {
   $semHora.setAttribute('aria-pressed', folha.hora ? 'false' : 'true');
-  $hora.classList.toggle('on', !!folha.hora);
+  const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
+  $horas.querySelectorAll('.chip-hora').forEach((b) => b.remove());
+  for (const h of folha.horas) {
+    const b = elChip(h, folha.hora === h, () => escolherHora(h));
+    b.classList.add('chip-hora', 'mono');
+    b.dataset.hora = h;
+    $outraHora.before(b);
+    if (h === focada) b.focus();
+  }
+  const avulsa = !!folha.hora && !folha.horas.includes(folha.hora);
+  $outraHoraBt.textContent = avulsa ? folha.hora : 'Outra…';
+  $outraHoraBt.classList.toggle('mono', avulsa);
+  $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
+  $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora : 'Escolher outra hora');
+}
+function escolherHora(h) {
+  if (!folha) return;
+  folha.hora = h;
+  folha.horaTocada = true;
+  $hora.value = h || '';
+  desenharHora();
 }
 function desenharCats() {
   $cats.replaceChildren(...estado.cats.map((c) => {
@@ -2236,13 +2379,78 @@ function desenharCats() {
     const bolinha = el('i');
     bolinha.setAttribute('aria-hidden', 'true');
     b.append(bolinha, c.nome);
-    b.addEventListener('click', () => { folha.cat = c.id; marcarCat(); });
+    b.addEventListener('click', () => { folha.cat = c.id; folha.catTocada = true; marcarCat(); });
     return b;
   }));
   marcarCat();
 }
 function marcarCat() {
   $cats.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === folha.cat ? 'true' : 'false'));
+}
+
+// ---- sugestões da rotina (só no compromisso novo) ----
+// Com 2 letras ou mais, até 3 compromissos já lançados que casam com o título. Tocar preenche título,
+// categoria e hora (o dia fica), sem passar por cima da hora ou da categoria escolhidas à mão.
+function atualizarSugestoes() {
+  const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, $titulo.value, 3, estado.cats) : [];
+  $sugestoes.replaceChildren(...lista.map(elSugestao));
+  $sugestoes.hidden = !lista.length;
+  if (lista.length) $sugestoes.scrollLeft = 0;
+}
+function elSugestao(s) {
+  const c = s.cat ? estado.cats.find((x) => x.id === s.cat) || null : null;
+  const b = el('button', 'chip sug');
+  b.type = 'button';
+  if (c) {
+    b.style.setProperty('--c', c.cor);
+    const bolinha = el('i');
+    bolinha.setAttribute('aria-hidden', 'true');
+    b.append(bolinha);
+  }
+  b.append(el('span', 'st', s.titulo), el('span', 'sh', s.hora || 'sem hora'));
+  b.setAttribute('aria-label', [s.titulo, c ? c.nome : null, s.hora || 'sem hora'].filter(Boolean).join(', '));
+  b.addEventListener('click', () => usarSugestao(s));
+  return b;
+}
+function usarSugestao(s) {
+  if (!folha || folha.salvando) return;
+  $titulo.value = s.titulo;
+  if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
+  if (!folha.horaTocada) { folha.hora = s.hora; $hora.value = s.hora || ''; desenharHora(); }
+  atualizarSalvar();
+  limparFalha();
+  atualizarSugestoes(); // o título ficou igual a um já usado: a faixa some
+  avancarParaDia();
+}
+
+// Enter no título (ou uma sugestão tocada): o teclado baixa e o foco vai para o dia marcado, rolando até
+// Dia, Hora e Categoria. Gravar é só pelo botão Salvar.
+function avancarParaDia() {
+  if (!folha) return;
+  const chip = $dias.querySelector('.chip-dia[aria-pressed="true"]') || $dias.querySelector('.chip');
+  if (document.activeElement === $titulo) $titulo.blur();
+  if (chip) chip.focus({ preventScroll: true });
+  const caixa = $campos.getBoundingClientRect();
+  const ateDia = document.getElementById('lbl-dia').getBoundingClientRect().top - caixa.top - 4; // Dia no alto
+  const ateCats = $cats.getBoundingClientRect().bottom - caixa.bottom + 8;                      // Categoria inteira
+  const d = Math.min(ateDia, Math.max(0, ateCats));
+  if (d > 0) $campos.scrollTop += d;
+}
+
+// ---- falha ao gravar: a folha fica aberta com o aviso acima do Salvar ----
+const MSG_FALHA_FOLHA = MSG_FALHA + ' O que você escreveu continua aqui.';
+const MSG_LEITURA_FALHOU = 'Não consegui ler a agenda deste celular, então nada pode ser gravado agora. Copie o texto e feche e abra o app de novo.';
+function mostrarFalhaFolha() {
+  $falha.hidden = false;
+  $falha.textContent = leituraFalhou ? MSG_LEITURA_FALHOU : MSG_FALHA_FOLHA;
+  $btSalvar.textContent = leituraFalhou ? 'Salvar' : 'Tentar de novo';
+}
+// Some quando se mexe em algum campo (e ao abrir a folha).
+function limparFalha() {
+  if ($falha.hidden) return;
+  $falha.hidden = true;
+  $falha.textContent = '';
+  $btSalvar.textContent = 'Salvar';
 }
 // Salvar só fica desabilitado enquanto prepara foto ou salva; com o título vazio ele avisa ao ser tocado.
 function atualizarSalvar() {
@@ -2367,6 +2575,7 @@ async function carregarFotosFolha(minha, itens) {
     if (!blob) {
       const i = fotosFolha.indexOf(foto);
       if (i >= 0) fotosFolha.splice(i, 1);
+      if (minha.aoAbrir) minha.aoAbrir.fotos = minha.aoAbrir.fotos.filter((id) => id !== foto.id); // não conta como mudança
     } else {
       foto.blob = blob;
       foto.url = urlDaFolha(minha, blob);
@@ -2693,20 +2902,30 @@ function descartarFolha() {
   minha.urls.clear();
   fotosFolha = [];
   $fotos.querySelectorAll('.foto').forEach((b) => b.remove());
+  $sugestoes.replaceChildren();
+  $sugestoes.hidden = true;
 }
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
-function abrirFolha(alvo) {
+// rascunho: o que estava na folha fechada sem salvar ("Recuperar"); ela reabre exatamente assim, fotos incluídas.
+function abrirFolha(alvo, rascunho = null) {
   if (painel) return;
+  if (toastRascunho && toastAtual === toastRascunho) fecharToast(); // outra folha: o rascunho anterior se vai
+  const r = rascunho;
   const edicao = alvo && alvo.id ? estado.tarefas.find((t) => t.id === alvo.id) || null : null;
   const data = edicao ? edicao.data : alvo && alvo.data ? alvo.data : hojeIso();
   folha = {
     id: edicao ? edicao.id : null,
-    data,
-    hora: edicao ? edicao.hora || null : null,
-    cat: edicao ? edicao.cat : ultimaCat(),
-    feito: edicao ? !!edicao.feito : false, // só na edição; vale ao salvar
-    avulsa: data,
+    data: r ? r.data : data,
+    hora: r ? r.hora : edicao ? edicao.hora || null : null,
+    cat: r ? r.cat : edicao ? edicao.cat : ultimaCat(),
+    feito: r ? r.feito : edicao ? !!edicao.feito : false, // só na edição; vale ao salvar
+    avulsa: r ? r.avulsa : data,
+    horas: Nucleo.horasFrequentes(estado.tarefas, hojeIso(), 3), // fixas enquanto a folha está aberta
+    horaTocada: r ? r.horaTocada : false, // hora/categoria escolhidas à mão: a sugestão não passa por cima
+    catTocada: r ? r.catTocada : false,
+    aoAbrir: r ? r.aoAbrir : null, // retrato ao abrir (folhaSuja); o rascunho guarda o da primeira abertura
+    base: r ? r.base : edicao ? JSON.stringify(edicao) : null, // a tarefa como estava, para conferir no Recuperar
     urls: new Set(),   // object URLs desta folha, revogadas ao fechar
     preparando: false, // reduzindo fotos escolhidas
     salvando: false,   // gravando fotos no IndexedDB
@@ -2714,25 +2933,68 @@ function abrirFolha(alvo) {
     toastFoto: null,   // aviso "Foto removida" desta folha
     focoVoltaAoBotao: false, // o foco saiu do botão escondido durante o "Preparando foto…"
   };
-  const existentes = edicao && Array.isArray(edicao.fotos) ? edicao.fotos.map((id) => ({ id, blob: null, url: null, nova: false })) : [];
-  fotosFolha = existentes.slice();
+  if (r && !estado.cats.some((c) => c.id === folha.cat)) folha.cat = ultimaCat(); // a categoria sumiu nesse meio-tempo
+  if (r) {
+    fotosFolha = r.fotos.map((f) => ({ id: f.id, blob: f.blob, url: f.blob ? urlDaFolha(folha, f.blob) : null, nova: f.nova }));
+  } else {
+    fotosFolha = edicao && Array.isArray(edicao.fotos) ? edicao.fotos.map((id) => ({ id, blob: null, url: null, nova: false })) : [];
+  }
+  const aCarregar = fotosFolha.filter((f) => !f.blob);
   document.getElementById('folha-titulo').textContent = edicao ? 'Editar compromisso' : 'Novo compromisso';
-  $titulo.value = edicao ? edicao.titulo : '';
+  $titulo.value = r ? r.titulo : edicao ? edicao.titulo : '';
   erroTitulo(false);
-  $nota.value = edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
+  limparFalha();
+  $nota.value = r ? r.nota : edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
   $feitoLinha.hidden = !edicao;
   $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
+  if (!folha.aoAbrir) folha.aoAbrir = retratoFolha();
   desenharDias();
   desenharHora();
   desenharCats();
   desenharFotos();
+  atualizarSugestoes();
   atualizarSalvar();
-  document.getElementById('folha-campos').scrollTop = 0;
-  abrirPainel($folha, { id: folha.id, data }, edicao ? document.getElementById('folha-titulo') : $titulo);
+  $campos.scrollTop = 0;
+  abrirPainel($folha, { id: folha.id, data }, edicao || r ? document.getElementById('folha-titulo') : $titulo);
   atualizarNota(); // depois de visível, para a altura sem field-sizing sair certa
-  if (existentes.length) carregarFotosFolha(folha, existentes);
+  if (aCarregar.length) carregarFotosFolha(folha, aCarregar);
+}
+
+// ---- rascunho: fechar a folha sem salvar não perde o que foi escrito ----
+// Só na memória (campos e as fotos, com os blobs das novas) e só enquanto o aviso "Recuperar" vale.
+function retratoFolha() {
+  return { id: folha.id, titulo: $titulo.value, nota: $nota.value, data: folha.data, hora: folha.hora, cat: folha.cat, feito: folha.feito, fotos: fotosFolha.map((f) => f.id) };
+}
+function tirarRascunho() {
+  if (!folha || !folha.aoAbrir) return null;
+  const agora = retratoFolha();
+  if (!Nucleo.folhaSuja(folha.aoAbrir, agora)) return null;
+  return {
+    id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
+    data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
+    horaTocada: folha.horaTocada, catTocada: folha.catTocada,
+    fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
+  };
+}
+let toastRascunho = null; // o aviso "Compromisso não salvo · Recuperar" em vigor
+function avisarRascunho(r) {
+  toast('Compromisso não salvo', { rotulo: 'Recuperar', ms: 6000, acao: () => recuperarRascunho(r), aoExpirar: () => { toastRascunho = null; } });
+  toastRascunho = toastAtual;
+}
+// Reabre a folha preenchida. Na edição, só se o compromisso ainda existe e não mudou desde que a folha abriu.
+function recuperarRascunho(r) {
+  toastRascunho = null;
+  let t = null;
+  if (r.id) {
+    t = estado.tarefas.find((x) => x.id === r.id) || null;
+    if (!t || JSON.stringify(t) !== r.base) { toast('O compromisso mudou; rascunho descartado'); return; }
+  }
+  if (painel === $folha) return; // não acontece: abrir uma folha já fecha o aviso
+  if (t && painel === $ficha && ficha && ficha.id === t.id) { editarDaFicha(t, r); return; } // como o "Editar" da ficha
+  while (painel) fecharPainel();
+  abrirFolha(t || { data: r.data }, r);
 }
 
 // ---- Voltar do Android ----
@@ -2793,7 +3055,7 @@ addEventListener('popstate', () => {
   if (!painel) return;
   entradaPainel = false; // o Voltar já consumiu a nossa entrada
   if (painel === $ajustes && fecharConfirmacao()) { empilharPainel(); return; } // primeiro só a confirmação
-  fecharPainel();
+  fecharPainel({ descartar: true });
 });
 
 // Ciclo de vida comum às folhas: foco, #app inerte, véu, devolução do foco, histórico e virada do dia adiada.
@@ -2809,8 +3071,15 @@ function abrirPainel(elFolha, origem, foco) {
 }
 
 // Fecha só a camada de cima: a folha de edição aberta pela ficha devolve a ficha.
-function fecharPainel() {
+// descartar: fechou por desistência (véu, Esc, alça, Voltar). Com algo escrito na folha de compromisso, guarda
+// um rascunho e avisa "Compromisso não salvo · Recuperar". Salvar, Apagar, outra janela etc. fecham sem rascunho.
+function fecharPainel({ descartar = false } = {}) {
   if (!painel) return;
+  const rascunho = descartar && painel === $folha ? tirarRascunho() : null;
+  fecharCamada();
+  if (rascunho) avisarRascunho(rascunho);
+}
+function fecharCamada() {
   const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
@@ -2853,8 +3122,19 @@ function liberarFolha(minha) {
   desenharFotos();
   if (document.activeElement === document.body && !$btSalvar.disabled) $btSalvar.focus({ preventScroll: true });
 }
+// O Enter num campo dispara o envio implícito com o Salvar como submitter: só vale se o Salvar foi mesmo
+// tocado (ou está com o foco, pelo teclado). Do título, o Enter avança para o Dia.
+let toqueNoSalvar = 0;
+$btSalvar.addEventListener('pointerdown', () => { toqueNoSalvar = Date.now(); });
+function pedidoPeloBotao(e) {
+  return e.submitter === $btSalvar && (document.activeElement === $btSalvar || Date.now() - toqueNoSalvar < 1500);
+}
 async function salvarFolha(e) {
   e.preventDefault();
+  if (!pedidoPeloBotao(e)) {
+    if (document.activeElement === $titulo) avancarParaDia();
+    return;
+  }
   const minha = folha;
   if (!minha || minha.salvando || minha.preparando) return;
   const titulo = $titulo.value.trim();
@@ -2893,43 +3173,26 @@ async function salvarFolha(e) {
     }
     if (folha !== minha) { apagarFotosSemEsperar(gravadas); return; }
 
-    let ok;
-    let removidas = [];
+    // Aplica e grava; se não gravou, a lista em memória volta inteira ao que era (nada de compromisso fantasma).
+    let r;
     if (minha.id) {
-      const t = estado.tarefas.find((x) => x.id === minha.id);
-      if (!t) { apagarFotosSemEsperar(gravadas); fecharPainel(); return; }
-      const copia = Object.assign({}, t);
-      const restaurar = () => { Object.keys(t).forEach((k) => delete t[k]); Object.assign(t, copia); };
-      try {
-        Object.assign(t, campos, { fotos: ids, feito });
-        ok = salvar();
-      } catch (err) { restaurar(); throw err; }
-      if (ok) {
-        removidas = (copia.fotos || []).filter((id) => !ids.includes(id));
-      } else if ('fotos' in copia) {
-        t.fotos = copia.fotos; // as fotos só mudam se a gravação der certo
-      } else {
-        delete t.fotos;
-      }
+      if (!estado.tarefas.some((x) => x.id === minha.id)) { apagarFotosSemEsperar(gravadas); fecharPainel(); return; }
+      r = Nucleo.aplicarOuDesfazer(estado.tarefas, { id: minha.id, campos: Object.assign({}, campos, { fotos: ids, feito }) }, salvar);
     } else {
-      let nova = null;
-      try {
-        nova = Nucleo.novaTarefa(Object.assign({}, campos, { fotos: ids }), new Date());
-        estado.tarefas.push(nova);
-        ok = salvar();
-      } catch (err) {
-        const i = nova ? estado.tarefas.indexOf(nova) : -1;
-        if (i >= 0) estado.tarefas.splice(i, 1);
-        throw err;
-      }
-      if (!ok) nova.fotos = [];
+      r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(Object.assign({}, campos, { fotos: ids }), new Date()) }, salvar);
     }
-    persistido = ok;
-    if (ok && campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
-    if (!ok) apagarFotosSemEsperar(gravadas);
+    persistido = r.ok;
+    if (!r.ok) {
+      // A folha fica aberta com o que foi escrito, e o aviso acima do Salvar; a tela não muda.
+      apagarFotosSemEsperar(gravadas);
+      liberarFolha(minha);
+      mostrarFalhaFolha();
+      return;
+    }
+    const removidas = r.antes ? (r.antes.fotos || []).filter((id) => !ids.includes(id)) : [];
+    if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
     render();
     fecharPainel();
-    avisarFalha(ok);
     // Só apaga o que nada vivo (outra tarefa, folha, importação) ainda referencia, medido agora.
     if (removidas.length) {
       const vivas = new Set(idsFotosEmUso());
@@ -2941,7 +3204,7 @@ async function salvarFolha(e) {
     if (!persistido) apagarFotosSemEsperar(gravadas);
     if (folha === minha) {
       if (persistido) fecharPainel(); // já está no aparelho: só a tela falhou
-      else liberarFolha(minha);
+      else { liberarFolha(minha); mostrarFalhaFolha(); return; }
     }
     if (!persistido) toast(MSG_FALHA);
   }
@@ -2958,7 +3221,17 @@ function largarFocoDoBotao(e) {
 document.addEventListener('focusin', largarFocoDoBotao);
 document.addEventListener('input', largarFocoDoBotao);
 document.addEventListener('pointerdown', largarFocoDoBotao);
-$titulo.addEventListener('input', atualizarSalvar);
+$titulo.addEventListener('input', () => { atualizarSalvar(); atualizarSugestoes(); });
+// Enter no título avança para o Dia (o teclado mostra "próximo"); o envio implícito também cai em avancarParaDia.
+$titulo.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  avancarParaDia();
+});
+// Mexeu em algum campo: o aviso de falha ao gravar some.
+$form.addEventListener('input', limparFalha);
+$form.addEventListener('change', limparFalha);
+$campos.addEventListener('click', (e) => { if (e.target.closest('.chip')) limparFalha(); });
 $nota.addEventListener('input', atualizarNota);
 $btFoto.addEventListener('click', () => { if (folha && !folha.preparando && !folha.salvando) $arquivoFoto.click(); });
 $arquivoFoto.addEventListener('change', () => {
@@ -2966,7 +3239,7 @@ $arquivoFoto.addEventListener('change', () => {
   $arquivoFoto.value = ''; // a mesma foto pode ser escolhida de novo
   adicionarFotos(arquivos);
 });
-$semHora.addEventListener('click', () => { folha.hora = null; $hora.value = ''; desenharHora(); });
+$semHora.addEventListener('click', () => escolherHora(null));
 $feito.addEventListener('click', () => {
   if (!folha || !folha.id) return;
   folha.feito = !folha.feito;
@@ -2974,9 +3247,14 @@ $feito.addEventListener('click', () => {
 });
 const lerHora = () => {
   if (!folha) return;
-  folha.hora = /^\d{2}:\d{2}/.test($hora.value) ? $hora.value.slice(0, 5) : null;
-  desenharHora();
+  escolherHora(/^\d{2}:\d{2}/.test($hora.value) ? $hora.value.slice(0, 5) : null);
 };
+// "Outra…": o relógio do aparelho, como o "Outra data…".
+$outraHoraBt.addEventListener('click', () => {
+  if (!folha) return;
+  $hora.value = folha.hora || '';
+  try { $hora.showPicker(); } catch (err) { $hora.focus(); $hora.click(); }
+});
 $hora.addEventListener('input', lerHora);
 $hora.addEventListener('change', lerHora);
 document.getElementById('f-outra-bt').addEventListener('click', () => {
@@ -2994,13 +3272,13 @@ $btApagar.addEventListener('click', () => {
   apagar(id);
   fecharPainel();
 });
-$veu.addEventListener('click', fecharPainel);
+$veu.addEventListener('click', () => fecharPainel({ descartar: true }));
 document.addEventListener('keydown', (e) => {
   if (visor) { teclaNoVisor(e); return; } // Esc fecha só o visualizador; ←/→ trocam de foto
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
-  fecharPainel();
+  fecharPainel({ descartar: true });
 });
 // Arrastar o topo da folha (alça e título) para baixo além de 80px fecha.
 let alca = null;
@@ -3021,7 +3299,7 @@ function ligarAlca(topo, elFolha) {
     const fechar = e.type === 'pointerup' && alca.dy > 80;
     alca = null;
     elFolha.classList.remove('arrastando');
-    if (fechar) fecharPainel(); else elFolha.style.transform = '';
+    if (fechar) fecharPainel({ descartar: true }); else elFolha.style.transform = '';
   };
   topo.addEventListener('pointerup', soltar);
   topo.addEventListener('pointercancel', soltar);
@@ -3158,7 +3436,9 @@ function descartarFicha() {
 $fiEditar.addEventListener('click', () => {
   if (painel !== $ficha || !ficha) return;
   const t = estado.tarefas.find((x) => x.id === ficha.id);
-  if (!t) return;
+  if (t) editarDaFicha(t);
+});
+function editarDaFicha(t, rascunho = null) {
   ficha.porBaixo = true;
   ficha.entrada = entradaPainel;
   entradaPainel = false;
@@ -3166,8 +3446,8 @@ $fiEditar.addEventListener('click', () => {
   $ficha.classList.remove('aberta');
   $ficha.inert = true;
   painel = null;
-  abrirFolha(t);
-});
+  abrirFolha(t, rascunho);
+}
 // A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar".
 function voltarParaFicha() {
   ficha.porBaixo = false;
@@ -3228,7 +3508,7 @@ let ajTamanho = null;  // elemento da linha "Tamanho aproximado"
 let ajConf = null;     // { caixa, secoes } enquanto a confirmação de importação está aberta
 
 ligarAlca(document.getElementById('ajustes-topo'), $ajustes);
-document.getElementById('aj-fechar').addEventListener('click', fecharPainel);
+document.getElementById('aj-fechar').addEventListener('click', () => fecharPainel());
 
 function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
 function textoUltimoBackup() {
