@@ -294,14 +294,22 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .fi-cat{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:14px}
 .fi-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex-shrink:0}
 .fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
-.fi-acoes{flex-shrink:0;display:flex;flex-direction:column;padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
-.fi-mover{order:-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+/* Editar · Feito · Mover · Duplicar (só o ícone) na linha de baixo; os atalhos abertos ocupam a linha de cima */
+.fi-acoes{flex-shrink:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) 48px;column-gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.fi-mover{grid-row:1;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .fi-mover[hidden]{display:none}
 .fi-mover .chip:disabled{opacity:.4;cursor:default}
-.fi-botoes{display:flex;gap:8px}
-.fi-botoes button{flex:1;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
-.fi-botoes #fi-feito{flex:1.4}
-.fi-botoes .btn-sec[aria-expanded="true"]{background:var(--acao-bg)}
+.fi-acoes>button{grid-row:2;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
+.fi-acoes>.bt-icone{display:flex;align-items:center;justify-content:center;padding:0}
+.bt-icone svg{width:22px;height:22px}
+.fi-acoes>.btn-sec[aria-expanded="true"],.folha-acoes .bt-dup[aria-expanded="true"]{background:var(--acao-bg)}
+.dup-rotulo{flex-basis:100%;font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:2px 0 0}
+/* "Duplicar" na folha de edição: entre Apagar e Salvar; os atalhos quebram para a linha de cima */
+.folha-acoes{flex-wrap:wrap}
+.folha-acoes .f-dup{order:-1;flex-basis:100%;margin-bottom:0}
+.folha-acoes .bt-dup{flex:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:13px 12px;font-size:15px}
+.folha-acoes .bt-dup[hidden]{display:none}
+.bt-dup svg{width:18px;height:18px;flex-shrink:0}
 
 /* ---------- ajustes ---------- */
 .aj-sec{margin-bottom:18px}
@@ -403,6 +411,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <p class="falha-folha" id="f-falha" role="alert" hidden></p>
     <div class="folha-acoes">
       <button type="button" class="bt-apagar" id="f-apagar">Apagar</button>
+      <button type="button" class="btn-sec bt-dup" id="f-dup-bt" aria-expanded="false" aria-controls="f-dup">Duplicar</button>
+      <!-- logo depois do "Duplicar" na ordem do foco, mas desenhado acima dos botões -->
+      <div class="fi-mover f-dup" id="f-dup" role="group" aria-labelledby="f-dup-rotulo" hidden>
+        <span class="dup-rotulo" id="f-dup-rotulo">Duplicar para</span>
+        <button type="button" class="chip" data-dup="semana">+1 semana</button>
+        <button type="button" class="chip" data-dup="duasSemanas">+2 semanas</button>
+        <button type="button" class="chip" data-dup="mes">Mês que vem</button>
+        <span class="outra"><button type="button" class="chip" id="f-dup-escolher">Escolher data…</button><input type="date" id="f-dup-data" tabindex="-1" aria-hidden="true"></span>
+      </div>
       <button type="submit" class="btn" id="f-salvar">Salvar</button>
     </div>
   </form>
@@ -416,17 +433,24 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
     <div id="fi-fotos-sec" hidden><div class="lbl" id="fi-lbl-fotos">Fotos</div><div class="fotos" id="fi-fotos" role="group" aria-labelledby="fi-lbl-fotos"></div></div>
   </div>
+  <!-- grade: os botões na linha de baixo; cada grupo de atalhos vem logo depois do seu botão na ordem do foco,
+       mas é desenhado acima dos botões -->
   <div class="fi-acoes">
-    <div class="fi-botoes">
-      <button type="button" class="btn-sec" id="fi-editar">Editar</button>
-      <button type="button" class="btn" id="fi-feito">Feito</button>
-      <button type="button" class="btn-sec" id="fi-mover-bt" aria-expanded="false" aria-controls="fi-mover">Mover</button>
-    </div>
-    <!-- depois dos botões na ordem do foco (vem logo após "Mover"), mas desenhado acima deles -->
+    <button type="button" class="btn-sec" id="fi-editar">Editar</button>
+    <button type="button" class="btn" id="fi-feito">Feito</button>
+    <button type="button" class="btn-sec" id="fi-mover-bt" aria-expanded="false" aria-controls="fi-mover">Mover</button>
     <div class="fi-mover" id="fi-mover" role="group" aria-label="Mover para" hidden>
       <button type="button" class="chip" id="fi-amanha">Amanhã</button>
       <button type="button" class="chip" id="fi-semana">+1 semana</button>
       <span class="outra"><button type="button" class="chip" id="fi-escolher">Escolher data…</button><input type="date" id="fi-data" tabindex="-1" aria-hidden="true"></span>
+    </div>
+    <button type="button" class="btn-sec bt-icone" id="fi-dup-bt" aria-label="Duplicar" title="Duplicar" aria-expanded="false" aria-controls="fi-dup"></button>
+    <div class="fi-mover" id="fi-dup" role="group" aria-labelledby="fi-dup-rotulo" hidden>
+      <span class="dup-rotulo" id="fi-dup-rotulo">Duplicar para</span>
+      <button type="button" class="chip" data-dup="semana">+1 semana</button>
+      <button type="button" class="chip" data-dup="duasSemanas">+2 semanas</button>
+      <button type="button" class="chip" data-dup="mes">Mês que vem</button>
+      <span class="outra"><button type="button" class="chip" id="fi-dup-escolher">Escolher data…</button><input type="date" id="fi-dup-data" tabindex="-1" aria-hidden="true"></span>
     </div>
   </div>
 </div>
@@ -576,6 +600,32 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Atalhos do "Mover" da ficha: Amanhã conta de hoje; +1 semana conta do dia do compromisso.
   function destinosMover(iso, hojeIso) {
     return { amanha: somaDias(hojeIso, 1), semana: somaDias(iso, 7) };
+  }
+  // C2, atalhos do "Duplicar": +1 e +2 semanas contam do dia do compromisso, ou de hoje se o dia dele já passou
+  // (atrasado ou feito: a cópia não nasce no passado). "Mês que vem": o mesmo dia do mês, no mês seguinte ao do
+  // compromisso (dia 31 → último dia do mês); se esse dia já passou, o primeiro mês em que ele ainda vem.
+  function destinosDuplicar(iso, hojeIso) {
+    const base = iso < hojeIso ? hojeIso : iso;
+    const d = deIso(iso);
+    const dia = d.getDate();
+    let mes = d.getMonth() + 1, alvo;
+    do {
+      const ultimo = new Date(d.getFullYear(), mes + 1, 0).getDate();
+      alvo = isoDia(new Date(d.getFullYear(), mes, Math.min(dia, ultimo)));
+      mes++;
+    } while (alvo < hojeIso);
+    return { semana: somaDias(base, 7), duasSemanas: somaDias(base, 14), mes: alvo };
+  }
+  // O que a folha nova do "Duplicar" recebe: título, hora, categoria e anotação, na data escolhida. Fotos, feito,
+  // id, criadoEm e qualquer outro campo (série etc.) ficam de fora: a cópia é um compromisso novo e independente.
+  function copiaPara(t, destino) {
+    return {
+      titulo: typeof t.titulo === 'string' ? t.titulo.trim() : '',
+      data: destino,
+      hora: typeof t.hora === 'string' && t.hora ? t.hora : null,
+      cat: typeof t.cat === 'string' && t.cat ? t.cat : null,
+      nota: typeof t.nota === 'string' ? t.nota : '',
+    };
   }
 
   function semana(tarefas, inicioIso) {
@@ -1205,7 +1255,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return s;
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos };
 })();
 </script>
 <script id="ui">
@@ -1460,6 +1510,7 @@ const ICONES = {
   nota: [['path', { d: 'M6 3h8l4 4v14H6z' }], ['path', { d: 'M14 3v4h4' }], ['path', { d: 'M9 12h6M9 16h6' }]],
   camera: [['path', { d: 'M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }], ['circle', { cx: 12, cy: 13, r: 3.5 }]],
   lixeira: [['path', { d: 'M3 6h18' }], ['path', { d: 'M8 6V4h8v2' }], ['path', { d: 'M6 6l1 14h10l1-14' }], ['path', { d: 'M10 11v6M14 11v6' }]],
+  duplicar: [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]],
 };
 function icone(nome) {
   const s = document.createElementNS(NS_SVG, 'svg');
@@ -3681,6 +3732,7 @@ function descartarFolha() {
   $leitura.classList.add('vazia');
   $leitura.querySelectorAll('.chip-ler').forEach((b) => b.remove());
   $leituraTxt.replaceChildren();
+  fecharDupFolha();
 }
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
@@ -3702,7 +3754,10 @@ function abrirFolha(alvo, rascunho = null) {
     horaTocada: r ? r.horaTocada : false, // hora/categoria escolhidas à mão: a sugestão não passa por cima
     catTocada: r ? r.catTocada : false,
     // U1b: só no compromisso novo; o dia vindo do "+" de um dia é escolha do usuário (a frase só sugere)
-    leitura: edicao ? null : r && r.leitura ? JSON.parse(JSON.stringify(r.leitura)) : novaLeitura(!!(alvo && alvo.data)),
+    // C2: a cópia do "Duplicar" é compromisso novo, mas a frase não é lida no título copiado
+    leitura: edicao || (r && r.copia) ? null : r && r.leitura ? JSON.parse(JSON.stringify(r.leitura)) : novaLeitura(!!(alvo && alvo.data)),
+    copia: !!(r && r.copia),            // folha nova aberta pelo "Duplicar"
+    sobreFicha: (r && r.sobreFicha) || null, // id da ficha por baixo dela (o "Recuperar" a reabre por cima da ficha)
     aoAbrir: r ? r.aoAbrir : null, // retrato ao abrir (folhaSuja); o rascunho guarda o da primeira abertura
     base: r ? r.base : edicao ? JSON.stringify(edicao) : null, // a tarefa como estava, para conferir no Recuperar
     urls: new Set(),   // object URLs desta folha, revogadas ao fechar
@@ -3719,13 +3774,15 @@ function abrirFolha(alvo, rascunho = null) {
     fotosFolha = edicao && Array.isArray(edicao.fotos) ? edicao.fotos.map((id) => ({ id, blob: null, url: null, nova: false })) : [];
   }
   const aCarregar = fotosFolha.filter((f) => !f.blob);
-  document.getElementById('folha-titulo').textContent = edicao ? 'Editar compromisso' : 'Novo compromisso';
+  document.getElementById('folha-titulo').textContent = edicao ? 'Editar compromisso' : folha.copia ? 'Cópia do compromisso' : 'Novo compromisso';
   $titulo.value = r ? r.titulo : edicao ? edicao.titulo : '';
   erroTitulo(false);
   limparFalha();
   $nota.value = r ? r.nota : edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
+  $fDupBt.hidden = !edicao;
+  fecharDupFolha();
   $feitoLinha.hidden = !edicao;
   $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
   if (!folha.aoAbrir) folha.aoAbrir = retratoFolha();
@@ -3755,7 +3812,7 @@ function tirarRascunho() {
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
     data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
-    horaTocada: folha.horaTocada, catTocada: folha.catTocada,
+    horaTocada: folha.horaTocada, catTocada: folha.catTocada, copia: folha.copia, sobreFicha: folha.sobreFicha,
     leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null,
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
   };
@@ -3788,7 +3845,12 @@ function recuperarRascunho(r) {
     if (!t || JSON.stringify(t) !== r.base) { toast('O compromisso mudou; rascunho descartado'); return; }
   }
   if (painel === $folha) return; // não acontece: abrir uma folha já fecha o aviso
-  if (t && painel === $ficha && ficha && ficha.id === t.id) { editarDaFicha(t, r); return; } // como o "Editar" da ficha
+  if (t && painel === $ficha && ficha && ficha.id === t.id) { folhaSobreFicha(t, r); return; } // como o "Editar" da ficha
+  if (!t && r.sobreFicha && painel === $ficha && ficha && ficha.id === r.sobreFicha) { // a cópia, por cima da ficha
+    ficha.focoVolta = $fiDupBt;
+    folhaSobreFicha({ data: r.data }, r);
+    return;
+  }
   while (painel) fecharPainel();
   abrirFolha(t || { data: r.data }, r);
 }
@@ -3999,7 +4061,8 @@ async function salvarFolha(e) {
     fecharPainel();
     // Todo Salvar responde. Nada rola sozinho: o "Ver" do compromisso novo é que leva até ele.
     const salva = r.tarefa;
-    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => verSalvo(salva.id) });
+    // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia.
+    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(salva.id); } });
     else if (r.antes.data !== salva.data) avisarMovido(salva.id, r.antes.data, salva.data);
     else toast('Alterações salvas');
     // Só apaga o que nada vivo (outra tarefa, folha, importação) ainda referencia, medido agora.
@@ -4136,7 +4199,8 @@ const $fiAcoes = document.querySelector('#ficha .fi-acoes');
 const $fiAmanha = document.getElementById('fi-amanha');
 const $fiSemana = document.getElementById('fi-semana');
 const $fiData = document.getElementById('fi-data');
-// { id, fotos: [{ id, url }], chaveFotos, urls, quemAbriu, porBaixo, entrada } com a ficha aberta.
+// { id, fotos: [{ id, url }], chaveFotos, urls, quemAbriu, porBaixo, entrada, focoVolta } com a ficha aberta.
+// focoVolta: botão que recebe o foco quando a folha por cima fecha (null: "Editar").
 // porBaixo: a folha de edição está aberta no lugar dela; entrada: a entrada da ficha no histórico enquanto isso.
 let ficha = null;
 
@@ -4144,8 +4208,8 @@ function abrirFicha(id) {
   if (painel) return;
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t) return;
-  ficha = { id, fotos: [], chaveFotos: null, urls: new Set(), quemAbriu: null, porBaixo: false, entrada: false };
-  mostrarMover(false);
+  ficha = { id, fotos: [], chaveFotos: null, urls: new Set(), quemAbriu: null, porBaixo: false, entrada: false, focoVolta: null };
+  fecharAtalhosFicha();
   desenharFicha();
   $fichaCorpo.scrollTop = 0;
   abrirPainel($ficha, { id, data: t.data }, $fiTitulo);
@@ -4237,26 +4301,27 @@ function descartarFicha() {
   ficha = null;
   $fiFotos.replaceChildren();
   $ficha.classList.remove('feito');
-  mostrarMover(false);
+  fecharAtalhosFicha();
 }
 
 // "Editar": a ficha sai e a folha de edição abre no lugar; a entrada da ficha no histórico fica guardada.
 $fiEditar.addEventListener('click', () => {
   if (painel !== $ficha || !ficha) return;
   const t = estado.tarefas.find((x) => x.id === ficha.id);
-  if (t) editarDaFicha(t);
+  if (t) folhaSobreFicha(t);
 });
-function editarDaFicha(t, rascunho = null) {
+// A folha (edição, ou a cópia do "Duplicar": alvo { data }) abre por cima da ficha, que fica guardada por baixo.
+function folhaSobreFicha(alvo, rascunho = null) {
   ficha.porBaixo = true;
   ficha.entrada = entradaPainel;
   entradaPainel = false;
-  mostrarMover(false);
+  fecharAtalhosFicha();
   $ficha.classList.remove('aberta');
   $ficha.inert = true;
   painel = null;
-  abrirFolha(t, rascunho);
+  abrirFolha(alvo, rascunho);
 }
-// A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar".
+// A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar" (ou em "Duplicar").
 function voltarParaFicha() {
   ficha.porBaixo = false;
   painel = $ficha;
@@ -4271,19 +4336,37 @@ function voltarParaFicha() {
   posicionarToast();
   // As fotos que terminaram de carregar (ou sumiram do banco) com a folha por cima ainda não foram desenhadas.
   desenharMinisFicha();
-  $fiEditar.focus({ preventScroll: true });
+  const foco = ficha.focoVolta || $fiEditar;
+  ficha.focoVolta = null;
+  foco.focus({ preventScroll: true });
 }
 
 $fiFeito.addEventListener('click', () => {
   if (painel === $ficha && ficha) alternarFeitoComAviso(ficha.id); // o render() redesenha a ficha
 });
 
+// Um grupo de atalhos (Mover, Duplicar) acima dos botões. Fechando com o foco dentro, ele volta ao botão.
+function mostrarAtalhos(grupo, botao, abrir) {
+  if (!abrir && grupo.contains(document.activeElement)) botao.focus({ preventScroll: true });
+  grupo.hidden = !abrir;
+  botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+}
 // "Mover": mostra os atalhos acima dos botões. Escolher um move, fecha os atalhos e avisa com Desfazer.
+// Mover e Duplicar não ficam abertos juntos.
 function mostrarMover(abrir) {
-  if (!abrir && $fiMover.contains(document.activeElement)) $fiMoverBt.focus({ preventScroll: true });
-  $fiMover.hidden = !abrir;
-  $fiMoverBt.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  if (abrir) mostrarAtalhos($fiDup, $fiDupBt, false);
+  mostrarAtalhos($fiMover, $fiMoverBt, abrir);
   posicionarToast(); // os atalhos ficam dentro das ações da ficha: o aviso sobe junto
+}
+function mostrarDuplicar(abrir) {
+  if (abrir) mostrarAtalhos($fiMover, $fiMoverBt, false);
+  mostrarAtalhos($fiDup, $fiDupBt, abrir);
+  posicionarToast();
+}
+function fecharAtalhosFicha() {
+  mostrarAtalhos($fiMover, $fiMoverBt, false);
+  mostrarAtalhos($fiDup, $fiDupBt, false);
+  posicionarToast();
 }
 $fiMoverBt.addEventListener('click', () => mostrarMover($fiMover.hidden));
 function tarefaDaFicha() {
@@ -4305,6 +4388,101 @@ document.getElementById('fi-escolher').addEventListener('click', () => {
 });
 $fiData.addEventListener('change', () => { if (ISO_DIA.test($fiData.value)) moverDaFicha($fiData.value); });
 ligarAlca(document.getElementById('ficha-topo'), $ficha);
+
+// ---- C2: Duplicar (ficha e folha de edição) ----
+// "Duplicar" mostra os atalhos +1 semana, +2 semanas, Mês que vem e Escolher data… (Nucleo.destinosDuplicar).
+// Escolhido o destino, abre uma folha NOVA com a cópia (título, hora, categoria e anotação; sem fotos, não feita,
+// sem série). Nada é gravado até o Salvar. A folha da cópia já nasce "com algo escrito": fechá-la sem salvar
+// guarda o rascunho e avisa "Compromisso não salvo · Recuperar" (U28). A frase (U1b) não é lida no título copiado.
+// Pela ficha, a folha da cópia abre por cima dela: Voltar e Salvar devolvem a ficha, com o foco em "Duplicar".
+// Na folha de edição, só duplica o que está salvo: com alterações não salvas, pede para salvar antes.
+const $fiDupBt = document.getElementById('fi-dup-bt');
+const $fiDup = document.getElementById('fi-dup');
+const $fiDupData = document.getElementById('fi-dup-data');
+const $fDupBt = document.getElementById('f-dup-bt');
+const $fDup = document.getElementById('f-dup');
+const $fDupData = document.getElementById('f-dup-data');
+const MSG_SALVE_ANTES = 'Salve as alterações antes de duplicar';
+$fiDupBt.append(icone('duplicar'));
+$fDupBt.prepend(icone('duplicar'));
+
+// O rascunho com que a folha da cópia abre (abrirFolha). aoAbrir é o de uma folha nova vazia: a cópia conta como
+// algo escrito. A categoria que não existe mais vira a última usada (abrirFolha).
+function rascunhoDaCopia(t, destino, sobreFicha) {
+  const c = Nucleo.copiaPara(t, destino);
+  return {
+    id: null, base: null, copia: true, sobreFicha: sobreFicha || null,
+    aoAbrir: { id: null, titulo: '', nota: '', data: destino, hora: null, cat: c.cat, feito: false, fotos: [] },
+    titulo: c.titulo, nota: c.nota, data: destino, avulsa: destino, hora: c.hora, cat: c.cat, feito: false,
+    horaTocada: true, catTocada: true, leitura: null, fotos: [],
+  };
+}
+// Primeiro dia oferecido no calendário do "Escolher data…": o do compromisso, ou hoje se ele já passou.
+function abrirCalendarioCopia(input, t) {
+  const hoje = hojeIso();
+  input.value = t.data < hoje ? hoje : t.data;
+  try { input.showPicker(); } catch (err) { input.focus(); input.click(); }
+}
+
+// Ficha
+$fiDupBt.addEventListener('click', () => { if (painel === $ficha && ficha) mostrarDuplicar($fiDup.hidden); });
+function duplicarDaFicha(destino) {
+  const t = tarefaDaFicha();
+  if (!t || !ISO_DIA.test(destino || '')) return;
+  fecharAtalhosFicha();
+  ficha.focoVolta = $fiDupBt;
+  folhaSobreFicha({ data: destino }, rascunhoDaCopia(t, destino, t.id));
+}
+$fiDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
+  const t = tarefaDaFicha();
+  if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso())[b.dataset.dup]);
+}));
+document.getElementById('fi-dup-escolher').addEventListener('click', () => { const t = tarefaDaFicha(); if (t) abrirCalendarioCopia($fiDupData, t); });
+$fiDupData.addEventListener('change', () => { if (ISO_DIA.test($fiDupData.value)) duplicarDaFicha($fiDupData.value); });
+
+// Folha de edição
+function fecharDupFolha() {
+  $fDup.hidden = true;
+  $fDupBt.setAttribute('aria-expanded', 'false');
+}
+function mostrarDupFolha(abrir) {
+  mostrarAtalhos($fDup, $fDupBt, abrir);
+  posicionarToast(); // os atalhos ficam dentro das ações da folha: o aviso sobe junto
+}
+// Alteração não salva na folha de edição (ou foto ainda sendo preparada).
+function folhaComAlteracoes() {
+  return !!folha && (folha.preparando || !folha.aoAbrir || Nucleo.folhaSuja(folha.aoAbrir, retratoFolha()));
+}
+$fDupBt.addEventListener('click', () => {
+  if (painel !== $folha || !folha || !folha.id || folha.salvando) return;
+  if (!$fDup.hidden) { mostrarDupFolha(false); return; }
+  if (folhaComAlteracoes()) { toast(MSG_SALVE_ANTES); return; }
+  mostrarDupFolha(true);
+});
+function duplicarDaFolha(destino) {
+  const minha = folha;
+  if (painel !== $folha || !minha || !minha.id || minha.salvando || !ISO_DIA.test(destino || '')) return;
+  mostrarDupFolha(false);
+  if (folhaComAlteracoes()) { toast(MSG_SALVE_ANTES); return; }
+  const t = estado.tarefas.find((x) => x.id === minha.id);
+  if (!t) return;
+  const sobre = !!(ficha && ficha.porBaixo && ficha.id === t.id);
+  const r = rascunhoDaCopia(t, destino, sobre ? t.id : null);
+  fecharPainel(); // sem alterações, a edição fecha sem rascunho; aberta pela ficha, a ficha volta
+  if (sobre && painel === $ficha && ficha && ficha.id === t.id) {
+    ficha.focoVolta = $fiDupBt;
+    folhaSobreFicha({ data: destino }, r);
+  } else if (!painel) abrirFolha({ data: destino }, r);
+}
+function tarefaDaFolha() {
+  return painel === $folha && folha && folha.id ? estado.tarefas.find((x) => x.id === folha.id) || null : null;
+}
+$fDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
+  const t = tarefaDaFolha();
+  if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso())[b.dataset.dup]);
+}));
+document.getElementById('f-dup-escolher').addEventListener('click', () => { const t = tarefaDaFolha(); if (t) abrirCalendarioCopia($fDupData, t); });
+$fDupData.addEventListener('change', () => { if (ISO_DIA.test($fDupData.value)) duplicarDaFolha($fDupData.value); });
 
 // ---- ajustes: categorias e backup ----
 const CHAVE_BACKUP = 'agenda.ultimoBackup';
