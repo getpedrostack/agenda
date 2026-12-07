@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0a1c20">
+<meta name="color-scheme" content="dark">
 <title>Agenda</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
@@ -290,6 +291,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .aj-bk{font-size:13px;font-weight:600;color:var(--dim);margin-bottom:12px}
 .aj-bk.nenhum{color:var(--caramelo)}
 .aj-botoes{display:flex;gap:10px}
+.aj-enviar{display:block;width:100%;margin-bottom:10px}
+.aj-envio{color:var(--text);line-height:1.35;overflow-wrap:anywhere}
+.aj-envio.alerta{color:var(--caramelo)}
 .btn-sec{flex:1;border:1.5px solid var(--acao);color:var(--acao);font-weight:800;border-radius:14px;padding:13px 8px;font-size:14px}
 .aj-conf{background:var(--surface-2);border:1.5px solid var(--border);border-radius:14px;padding:14px;margin-bottom:18px}
 .aj-conf p{font-weight:800;font-size:15px;margin-bottom:4px}
@@ -415,7 +419,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <button type="button" id="visor-remover" aria-label="Remover foto">Remover</button>
   </div>
 </div>
-<input type="file" id="aj-arquivo" accept=".json,application/json,text/plain,application/octet-stream" hidden>
+<input type="file" id="aj-arquivo" accept=".json,.txt,application/json,text/plain,application/octet-stream" hidden>
 <input type="file" id="f-arquivo-foto" accept="image/*" multiple hidden>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <script id="nucleo">
@@ -685,6 +689,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
 
+  // ---- Enviar backup (U29) ----
+  // O Chrome do Android não aceita .json na tela de compartilhar: o arquivo enviado sai como .txt (text/plain),
+  // com o mesmo conteúdo. O download continua .json.
+  function nomeParaEnviar(nome) {
+    return String(nome).replace(/\.json$/i, '') + '.txt';
+  }
+  // Tamanho para mostrar: "menos de 0,1 MB" ou "1,4 MB".
+  function textoMB(bytes) {
+    const mb = (Number(bytes) || 0) / (1024 * 1024);
+    return mb < 0.1 ? 'menos de 0,1 MB' : mb.toFixed(1).replace('.', ',') + ' MB';
+  }
+  // Desfecho de navigator.share pelo nome do erro: sem erro → 'compartilhado'; 'AbortError' (o usuário fechou a tela)
+  // → 'cancelado'; 'NotAllowedError' (o gesto expirou enquanto o arquivo era preparado) → 'pronto', para um novo
+  // toque enviar o mesmo arquivo; qualquer outro → 'baixar' (cai no download).
+  function desfechoEnvio(nomeErro) {
+    if (!nomeErro) return 'compartilhado';
+    if (nomeErro === 'AbortError') return 'cancelado';
+    if (nomeErro === 'NotAllowedError') return 'pronto';
+    return 'baixar';
+  }
+
   // Só os formatos que o app produz/aceita, e só base64 de verdade (SVG e afins ficam de fora: seriam um documento ativo).
   const DATAURL_FOTO = /^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/;
 
@@ -848,7 +873,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return tarefas.filter((t) => t.data === hojeIso && (!!t.feito || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
 })();
 </script>
 <script id="ui">
@@ -3711,6 +3736,7 @@ const $ajustes = document.getElementById('ajustes');
 const $ajCorpo = document.getElementById('ajustes-corpo');
 const $arquivo = document.getElementById('aj-arquivo');
 let ajBackup = null;   // elemento da linha "Último backup"
+let ajEnvio = null;    // linha com o resultado de Enviar/Exportar backup, dentro da própria seção
 let ajTamanho = null;  // elemento da linha "Tamanho aproximado"
 let ajConf = null;     // { caixa, secoes } enquanto a confirmação de importação está aberta
 
@@ -3775,6 +3801,15 @@ function desenharAjustes() {
   lblBk.id = 'aj-lbl-bk';
   ajBackup = el('p', 'aj-bk');
   ajBackup.id = 'aj-ultimo';
+  envioPronto = null; // um backup preparado antes fica velho quando os Ajustes são redesenhados
+  const env = el('button', 'btn aj-enviar', ROTULO_ENVIAR);
+  env.type = 'button';
+  env.id = 'aj-enviar';
+  env.addEventListener('click', () => enviarBackup(env));
+  ajEnvio = el('p', 'aj-bk aj-envio');
+  ajEnvio.id = 'aj-envio';
+  ajEnvio.setAttribute('role', 'status');
+  ajEnvio.hidden = true;
   const botoes = el('div', 'aj-botoes');
   const exp = el('button', 'btn-sec', 'Exportar backup');
   exp.type = 'button';
@@ -3786,7 +3821,7 @@ function desenharAjustes() {
   botoes.append(exp, imp);
   ajTamanho = el('p', 'aj-bk', 'Tamanho aproximado: calculando…');
   ajTamanho.id = 'aj-tamanho';
-  secBk.append(lblBk, ajBackup, ajTamanho, botoes);
+  secBk.append(lblBk, ajBackup, ajTamanho, env, ajEnvio, botoes);
   if (chavesCorrompidas().length) {
     const antigos = el('div', 'aj-antigos');
     const baixar = el('button', 'btn-sec', 'Baixar dados antigos');
@@ -3815,8 +3850,7 @@ async function calcularTamanho(alvo) {
     return;
   }
   if (ajTamanho !== alvo || !alvo.isConnected || painel !== $ajustes) return;
-  const mb = bytes * 1.37 / (1024 * 1024);
-  alvo.textContent = 'Tamanho aproximado: ' + (mb < 0.1 ? 'menos de 0,1 MB' : mb.toFixed(1).replace('.', ',') + ' MB');
+  alvo.textContent = 'Tamanho aproximado: ' + Nucleo.textoMB(bytes * 1.37);
 }
 // Chaves 'agenda.v1.corrompido*' guardadas quando o agenda.v1 estava ilegível, em ordem.
 function chavesCorrompidas() {
@@ -3866,26 +3900,111 @@ async function mapaDeFotos(tarefas) {
   }
   return mapa;
 }
+// Monta o arquivo de backup com as fotos (o mesmo conteúdo para Exportar e Enviar).
+async function prepararBackup() {
+  const instantaneo = { tarefas: estado.tarefas, cats: estado.cats };
+  const agora = new Date();
+  return Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas));
+}
+function marcarBackupFeito() {
+  gravarArmazenado(CHAVE_BACKUP, new Date().toISOString());
+  if (ajBackup && ajBackup.isConnected) desenharUltimoBackup();
+}
+// Resultado de Enviar/Exportar na própria seção (o aviso de rodapé cobriria o Importar).
+// Se os Ajustes já fecharam, vai para o aviso. tom 'alerta' pinta de caramelo.
+function resultadoBackup(texto, tom = '') {
+  if (ajEnvio && ajEnvio.isConnected && painel === $ajustes) {
+    ajEnvio.textContent = texto;
+    ajEnvio.hidden = !texto;
+    ajEnvio.classList.toggle('alerta', tom === 'alerta');
+  } else if (texto) {
+    toast(texto, { ms: 5000 });
+  }
+}
 let exportando = false;
 async function exportarBackup(botao) {
   if (exportando) return;
   exportando = true;
   const rotulo = botao ? botao.textContent : '';
   if (botao) { botao.disabled = true; botao.textContent = 'Preparando backup…'; }
+  resultadoBackup('');
   try {
-    const instantaneo = { tarefas: estado.tarefas, cats: estado.cats };
-    const agora = new Date();
-    const { nome, conteudo } = Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas));
+    const { nome, conteudo } = await prepararBackup();
     baixarArquivo(nome, conteudo, 'application/json');
-    gravarArmazenado(CHAVE_BACKUP, agora.toISOString());
-    if (ajBackup && ajBackup.isConnected) desenharUltimoBackup();
-    toast('Backup salvo: ' + nome, { ms: 5000 });
+    marcarBackupFeito();
+    resultadoBackup('Backup salvo no celular: ' + nome);
   } catch (e) {
     console.warn('Agenda: backup não preparado', e);
-    toast('Não foi possível preparar o backup.');
+    resultadoBackup('Não foi possível preparar o backup.', 'alerta');
   } finally {
     exportando = false;
     if (botao) { botao.disabled = false; botao.textContent = rotulo; }
+  }
+}
+
+// U29: "Enviar backup…" abre a tela de compartilhar do sistema (Drive, WhatsApp, e-mail) com o arquivo .txt.
+// Sem suporte, ou com erro inesperado, cai no download .json de sempre. "Último backup" só muda quando o envio termina.
+const ROTULO_ENVIAR = 'Enviar backup…';
+const ROTULO_PRONTO = 'Backup pronto · tocar para enviar';
+let envioPronto = null; // { arquivo, nome, conteudo } guardado quando o Chrome recusou por falta de gesto
+function podeCompartilhar(arquivo) {
+  try {
+    return typeof navigator.share === 'function' && typeof navigator.canShare === 'function' && navigator.canShare({ files: [arquivo] });
+  } catch (e) {
+    return false;
+  }
+}
+async function enviarBackup(botao) {
+  if (exportando) return;
+  exportando = true;
+  let pronto = envioPronto;
+  const repetindo = !!pronto;
+  envioPronto = null;
+  botao.disabled = true;
+  resultadoBackup('');
+  try {
+    if (!pronto) {
+      botao.textContent = 'Preparando backup…';
+      const { nome, conteudo } = await prepararBackup();
+      if (!botao.isConnected || painel !== $ajustes) return; // os Ajustes fecharam enquanto preparava: nada a enviar
+      const arquivo = new File([conteudo], Nucleo.nomeParaEnviar(nome), { type: 'text/plain' });
+      if (!podeCompartilhar(arquivo)) {
+        baixarArquivo(nome, conteudo, 'application/json');
+        marcarBackupFeito();
+        resultadoBackup('Este celular não abriu o compartilhar. Backup salvo no celular: ' + nome, 'alerta');
+        return;
+      }
+      pronto = { arquivo, nome, conteudo };
+    }
+    let erro = null;
+    try {
+      await navigator.share({ files: [pronto.arquivo], title: 'Backup da Agenda' });
+    } catch (e) {
+      erro = e || new Error('share rejeitado sem motivo'); // rejeição sem erro nunca conta como enviado
+    }
+    let desfecho = Nucleo.desfechoEnvio(erro ? erro.name || 'Error' : null);
+    if (desfecho === 'pronto' && repetindo) desfecho = 'baixar'; // recusou de novo, já com toque novo: não insistir
+    if (erro && desfecho !== 'cancelado') console.warn('Agenda: compartilhar o backup falhou', erro);
+    if (desfecho === 'compartilhado') {
+      marcarBackupFeito();
+      resultadoBackup('Compartilhado agora · ' + Nucleo.textoMB(pronto.arquivo.size));
+    } else if (desfecho === 'cancelado') {
+      resultadoBackup('Envio cancelado, nada mudou');
+    } else if (desfecho === 'pronto') {
+      envioPronto = pronto;
+      resultadoBackup('O backup está pronto: toque no botão para enviar.');
+    } else {
+      baixarArquivo(pronto.nome, pronto.conteudo, 'application/json');
+      marcarBackupFeito();
+      resultadoBackup('Não deu para compartilhar. Backup salvo no celular: ' + pronto.nome, 'alerta');
+    }
+  } catch (e) {
+    console.warn('Agenda: backup não preparado', e);
+    resultadoBackup('Não foi possível preparar o backup.', 'alerta');
+  } finally {
+    exportando = false;
+    botao.disabled = false;
+    botao.textContent = envioPronto ? ROTULO_PRONTO : ROTULO_ENVIAR;
   }
 }
 
