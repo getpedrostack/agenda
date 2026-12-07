@@ -601,11 +601,17 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function destinosMover(iso, hojeIso) {
     return { amanha: somaDias(hojeIso, 1), semana: somaDias(iso, 7) };
   }
-  // C2, atalhos do "Duplicar": +1 e +2 semanas contam do dia do compromisso, ou de hoje se o dia dele já passou
-  // (atrasado ou feito: a cópia não nasce no passado). "Mês que vem": o mesmo dia do mês, no mês seguinte ao do
-  // compromisso (dia 31 → último dia do mês); se esse dia já passou, o primeiro mês em que ele ainda vem.
-  function destinosDuplicar(iso, hojeIso) {
-    const base = iso < hojeIso ? hojeIso : iso;
+  // C2, atalhos do "Duplicar". +1 e +2 semanas contam do dia do compromisso; só o ATRASADO (dia passado e não
+  // feito, a regra de ehAtrasado) conta de hoje. Um feito de dia passado conta do dia dele e, se +1 semana ainda
+  // cair no passado, avança semana a semana até hoje ou depois, mantendo o dia da semana ("fiz na quinta passada,
+  // repetir na próxima quinta"). +2 semanas é sempre uma semana depois de +1 semana. "Mês que vem": o mesmo dia do
+  // mês, no mês seguinte ao do compromisso (dia 31 → último dia do mês); se esse dia já passou, o primeiro mês em
+  // que ele ainda vem. `feito` ausente vale como não feito.
+  function destinosDuplicar(iso, hojeIso, feito) {
+    let semana;
+    if (iso >= hojeIso) semana = somaDias(iso, 7);
+    else if (!feito) semana = somaDias(hojeIso, 7);
+    else semana = somaDias(iso, 7 * Math.max(1, Math.ceil(diasEntre(iso, hojeIso) / 7)));
     const d = deIso(iso);
     const dia = d.getDate();
     let mes = d.getMonth() + 1, alvo;
@@ -614,7 +620,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       alvo = isoDia(new Date(d.getFullYear(), mes, Math.min(dia, ultimo)));
       mes++;
     } while (alvo < hojeIso);
-    return { semana: somaDias(base, 7), duasSemanas: somaDias(base, 14), mes: alvo };
+    return { semana, duasSemanas: somaDias(semana, 7), mes: alvo };
   }
   // O que a folha nova do "Duplicar" recebe: título, hora, categoria e anotação, na data escolhida. Fotos, feito,
   // id, criadoEm e qualquer outro campo (série etc.) ficam de fora: a cópia é um compromisso novo e independente.
@@ -4435,7 +4441,7 @@ function duplicarDaFicha(destino) {
 }
 $fiDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
   const t = tarefaDaFicha();
-  if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso())[b.dataset.dup]);
+  if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso(), t.feito)[b.dataset.dup]);
 }));
 document.getElementById('fi-dup-escolher').addEventListener('click', () => { const t = tarefaDaFicha(); if (t) abrirCalendarioCopia($fiDupData, t); });
 $fiDupData.addEventListener('change', () => { if (ISO_DIA.test($fiDupData.value)) duplicarDaFicha($fiDupData.value); });
@@ -4479,7 +4485,7 @@ function tarefaDaFolha() {
 }
 $fDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
   const t = tarefaDaFolha();
-  if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso())[b.dataset.dup]);
+  if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso(), t.feito)[b.dataset.dup]);
 }));
 document.getElementById('f-dup-escolher').addEventListener('click', () => { const t = tarefaDaFolha(); if (t) abrirCalendarioCopia($fDupData, t); });
 $fDupData.addEventListener('change', () => { if (ISO_DIA.test($fDupData.value)) duplicarDaFolha($fDupData.value); });

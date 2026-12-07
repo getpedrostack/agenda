@@ -16,13 +16,68 @@ test('destinosDuplicar: compromisso de hoje conta de hoje', () => {
   assert.deepEqual(plano(N.destinosDuplicar(HOJE, HOJE)), { semana: '2026-12-14', duasSemanas: '2026-12-21', mes: '2027-01-07' });
 });
 
-test('destinosDuplicar: compromisso que já passou conta as semanas de hoje', () => {
+test('destinosDuplicar: atrasado (dia passado, não feito) conta as semanas de hoje', () => {
   const d = N.destinosDuplicar('2026-11-20', HOJE);
   assert.equal(d.semana, '2026-12-14');
   assert.equal(d.duasSemanas, '2026-12-21');
   const antigo = N.destinosDuplicar('2025-03-02', HOJE);
   assert.equal(antigo.semana, '2026-12-14');
   assert.equal(antigo.duasSemanas, '2026-12-21');
+});
+
+test('destinosDuplicar: feito=false explícito é o mesmo que ausente (atrasado conta de hoje)', () => {
+  for (const iso of ['2026-12-03', '2026-11-20', '2025-03-02']) {
+    assert.deepEqual(plano(N.destinosDuplicar(iso, HOJE, false)), plano(N.destinosDuplicar(iso, HOJE)));
+  }
+});
+
+test('destinosDuplicar: feito de dia passado conta do dia dele, no mesmo dia da semana', () => {
+  // qui 03/12 feito → qui 10/12 e qui 17/12 (não seg 14/12)
+  assert.deepEqual(plano(N.destinosDuplicar('2026-12-03', HOJE, true)), { semana: '2026-12-10', duasSemanas: '2026-12-17', mes: '2027-01-03' });
+  // sáb 05/12 feito → sáb 12/12
+  assert.equal(N.destinosDuplicar('2026-12-05', HOJE, true).semana, '2026-12-12');
+  assert.equal(N.destinosDuplicar('2026-12-05', HOJE, true).duasSemanas, '2026-12-19');
+  // ontem (dom 06/12) feito → dom 13/12
+  assert.equal(N.destinosDuplicar('2026-12-06', HOJE, true).semana, '2026-12-13');
+  assert.equal(N.destinosDuplicar('2026-12-06', HOJE, true).duasSemanas, '2026-12-20');
+});
+
+test('destinosDuplicar: feito antigo avança semanas até hoje ou depois, sem cair no passado', () => {
+  // seg 30/11 feito: +1 semana é hoje (seg 07/12), e hoje vale
+  assert.deepEqual(plano(N.destinosDuplicar('2026-11-30', HOJE, true)), { semana: '2026-12-07', duasSemanas: '2026-12-14', mes: '2026-12-30' });
+  // seg 16/11 (3 semanas): 23/11 e 30/11 passaram → seg 07/12
+  assert.equal(N.destinosDuplicar('2026-11-16', HOJE, true).semana, '2026-12-07');
+  // sex 20/11: 27/11 e 04/12 passaram → sex 11/12, depois sex 18/12
+  assert.equal(N.destinosDuplicar('2026-11-20', HOJE, true).semana, '2026-12-11');
+  assert.equal(N.destinosDuplicar('2026-11-20', HOJE, true).duasSemanas, '2026-12-18');
+  // dom 02/03/2025: o primeiro domingo a partir de hoje é 13/12/2026; virada do ano no +2
+  assert.equal(N.destinosDuplicar('2025-03-02', HOJE, true).semana, '2026-12-13');
+  assert.equal(N.destinosDuplicar('2026-12-03', '2026-12-29', true).semana, '2026-12-31');
+  assert.equal(N.destinosDuplicar('2026-12-03', '2026-12-29', true).duasSemanas, '2027-01-07');
+});
+
+test('destinosDuplicar: feito de hoje ou do futuro conta do dia dele, como qualquer um', () => {
+  for (const iso of [HOJE, '2026-12-10', '2026-12-28']) {
+    assert.deepEqual(plano(N.destinosDuplicar(iso, HOJE, true)), plano(N.destinosDuplicar(iso, HOJE, false)));
+  }
+});
+
+test('destinosDuplicar: feito no passado mantém o dia da semana, cai na primeira semana que ainda vem', () => {
+  const dow = (iso) => N.deIso(iso).getDay();
+  for (let n = 1; n <= 400; n++) {
+    const iso = N.somaDias(HOJE, -n);
+    const d = N.destinosDuplicar(iso, HOJE, true);
+    assert.equal(dow(d.semana), dow(iso), iso);
+    assert.ok(d.semana >= HOJE && d.semana < N.somaDias(HOJE, 7), iso + ' → ' + d.semana);
+    assert.equal(d.duasSemanas, N.somaDias(d.semana, 7), iso);
+    assert.notEqual(d.semana, iso);
+  }
+});
+
+test('destinosDuplicar: "Mês que vem" não depende de feito', () => {
+  for (const iso of ['2026-11-20', '2026-10-03', '2026-10-31', '2026-12-10']) {
+    assert.equal(N.destinosDuplicar(iso, HOJE, true).mes, N.destinosDuplicar(iso, HOJE, false).mes);
+  }
 });
 
 test('destinosDuplicar: "Mês que vem" de um compromisso passado nunca cai no passado', () => {
@@ -51,10 +106,12 @@ test('destinosDuplicar: dia 31 (e 29/30) vira o último dia do mês seguinte', (
 
 test('destinosDuplicar: nenhum destino é o próprio dia nem fica antes de hoje', () => {
   for (const iso of ['2026-01-01', '2026-11-30', '2026-12-06', HOJE, '2026-12-08', '2026-12-31', '2027-02-28']) {
-    const d = N.destinosDuplicar(iso, HOJE);
-    for (const v of [d.semana, d.duasSemanas, d.mes]) {
-      assert.ok(v >= HOJE, iso + ' → ' + v);
-      assert.notEqual(v, iso);
+    for (const feito of [false, true]) {
+      const d = N.destinosDuplicar(iso, HOJE, feito);
+      for (const v of [d.semana, d.duasSemanas, d.mes]) {
+        assert.ok(v >= HOJE, iso + (feito ? ' (feito)' : '') + ' → ' + v);
+        assert.notEqual(v, iso);
+      }
     }
   }
 });
