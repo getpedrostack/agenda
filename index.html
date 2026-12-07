@@ -242,6 +242,15 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chip.sug i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
 .chip.sug .st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.sug .sh{font-family:var(--mono);color:var(--dim);flex-shrink:0}
+/* U1b: dia e hora lidos do título. Pontinho pêssego no chip aceso e uma legenda pequena abaixo do título. */
+.leitura{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px;margin:-4px 0 10px}
+.leitura[hidden]{display:none}
+.leitura-txt{flex:1 1 180px;min-width:0;font-size:12px;font-weight:600;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+.leitura-txt:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--pessego);margin-right:6px;vertical-align:1px}
+.chip.leitura-manter{font-size:12px;padding:0 12px;flex-shrink:0}
+.chip.lido{position:relative}
+.chip.lido:after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--pessego)}
+.chip.chip-ler{border-style:dashed;color:var(--text)}
 /* falha ao gravar: fica logo acima do Salvar, com a folha aberta */
 .falha-folha{flex-shrink:0;margin:6px 16px 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--caramelo);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:600;line-height:1.35}
 .falha-folha[hidden]{display:none}
@@ -355,6 +364,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <div class="folha-campos" id="folha-campos">
       <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
+      <div class="leitura" id="f-leitura" hidden>
+        <p class="leitura-txt" id="f-leitura-txt" role="status" aria-live="polite"></p>
+        <button type="button" class="chip leitura-manter" id="f-manter" aria-pressed="false">Manter no título</button>
+      </div>
       <div class="sugestoes" id="f-sugestoes" role="group" aria-label="Sugestões da sua rotina" hidden></div>
       <div class="lbl" id="lbl-dia">Dia</div>
       <div class="chips" id="f-dias" role="group" aria-labelledby="lbl-dia">
@@ -2760,6 +2773,9 @@ const $fotosLimite = document.getElementById('f-fotos-limite');
 const $arquivoFoto = document.getElementById('f-arquivo-foto');
 const $feitoLinha = document.getElementById('f-feito-linha');
 const $feito = document.getElementById('f-feito');
+const $leitura = document.getElementById('f-leitura');
+const $leituraTxt = document.getElementById('f-leitura-txt');
+const $manter = document.getElementById('f-manter');
 const ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const CONTADOR_A_PARTIR = 400; // o contador da anotação só aparece acima disto
 const TEXTO_LIMITE_FOTOS = 'Limite de ' + Nucleo.LIMITE_FOTOS + ' fotos';
@@ -2804,40 +2820,194 @@ function desenharDias() {
     opcoes.push({ iso: folha.avulsa, rotulo: rotuloDataAvulsa(folha.avulsa) });
   }
   const focado = $dias.contains(document.activeElement) ? document.activeElement.dataset.iso : undefined;
-  $dias.querySelectorAll('.chip-dia').forEach((b) => b.remove());
+  const L = folha.leitura;
+  $dias.querySelectorAll('.chip-dia, .chip-ler').forEach((b) => b.remove());
   for (const o of opcoes) {
-    const b = elChip(o.rotulo, o.iso === folha.data, () => { folha.data = o.iso; desenharDias(); });
+    const b = elChip(o.rotulo, o.iso === folha.data, () => escolherDia(o.iso));
     b.classList.add('chip-dia');
     b.dataset.iso = o.iso;
+    if (L && L.data && o.iso === folha.data) marcarLido(b);
     $outra.before(b);
     if (o.iso === focado) b.focus();
   }
+  // O dia foi escolhido (veio do "+" de um dia ou foi tocado): a frase não o troca, só sugere.
+  if (L && L.sug.data) {
+    const b = elChip('Ler: ' + Nucleo.diaRelativo(L.sug.data, hoje) + '?', false, aceitarDiaLido);
+    b.classList.add('chip-ler');
+    b.dataset.iso = L.sug.data;
+    b.setAttribute('aria-label', 'Usar o dia lido do texto: ' + Nucleo.diaRelativo(L.sug.data, hoje));
+    $outra.before(b);
+    if (focado === L.sug.data && document.activeElement === document.body) b.focus();
+  }
+}
+// Chip aceso pela frase: pontinho e, para o leitor de tela, "lido do texto".
+function marcarLido(b) {
+  b.classList.add('lido');
+  b.append(el('span', 'so-leitor', ', lido do texto'));
 }
 // "sem hora", as 3 horas mais usadas (calculadas ao abrir a folha, para não trocarem de lugar debaixo do dedo)
 // e "Outra…", que abre o relógio. Uma hora fora da lista aparece no próprio "Outra…", marcado.
 function desenharHora() {
   $semHora.setAttribute('aria-pressed', folha.hora ? 'false' : 'true');
   const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
-  $horas.querySelectorAll('.chip-hora').forEach((b) => b.remove());
+  const L = folha.leitura;
+  const lida = !!(L && L.hora);
+  $horas.querySelectorAll('.chip-hora, .chip-ler').forEach((b) => b.remove());
   for (const h of folha.horas) {
     const b = elChip(h, folha.hora === h, () => escolherHora(h));
     b.classList.add('chip-hora', 'mono');
     b.dataset.hora = h;
+    if (lida && folha.hora === h) marcarLido(b);
     $outraHora.before(b);
     if (h === focada) b.focus();
+  }
+  if (L && L.sug.hora) {
+    const b = elChip('Ler: ' + L.sug.hora + '?', false, () => escolherHora(L.sug.hora));
+    b.classList.add('chip-ler');
+    b.dataset.hora = L.sug.hora;
+    b.setAttribute('aria-label', 'Usar a hora lida do texto: ' + L.sug.hora);
+    $outraHora.before(b);
+    if (focada === L.sug.hora && document.activeElement === document.body) b.focus();
   }
   const avulsa = !!folha.hora && !folha.horas.includes(folha.hora);
   $outraHoraBt.textContent = avulsa ? folha.hora : 'Outra…';
   $outraHoraBt.classList.toggle('mono', avulsa);
+  $outraHoraBt.classList.toggle('lido', avulsa && lida);
   $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
-  $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora : 'Escolher outra hora');
+  $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora + (lida ? ', lido do texto' : '') : 'Escolher outra hora');
 }
+// Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
+// mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
+// só sugere. Tocar a sugestão "Ler: 15:00?" (ou a mesma hora) aceita a leitura.
 function escolherHora(h) {
   if (!folha) return;
+  const L = folha.leitura;
+  if (L) {
+    if (leituraTimer) lerTitulo(); // o estado em dia antes de decidir
+    if (L.sug.hora && L.sug.hora === h) { L.hora = { base: folha.hora }; L.sug.hora = null; }
+    else if (L.hora) { if (h !== folha.hora) { L.cala.hora = L.chave.hora; L.hora = null; } }
+    else L.horaEscolhida = true;
+  }
   folha.hora = h;
   folha.horaTocada = true;
   $hora.value = h || '';
   desenharHora();
+  desenharLeitura();
+}
+// O mesmo para o dia (chips e "Outra data…"; avulsa: a data escolhida no calendário).
+function escolherDia(iso, avulsa = false) {
+  if (!folha) return;
+  const L = folha.leitura;
+  if (L) {
+    if (leituraTimer) lerTitulo();
+    if (L.sug.data && L.sug.data === iso) { aceitarDiaLido(); return; }
+    if (L.data) { if (iso !== folha.data) { L.cala.data = L.chave.data; L.data = null; } }
+    else L.diaEscolhido = true;
+  }
+  folha.data = iso;
+  if (avulsa) folha.avulsa = iso;
+  desenharDias();
+  desenharLeitura();
+}
+function aceitarDiaLido() {
+  const L = folha && folha.leitura;
+  if (!L || !L.sug.data) return;
+  L.data = { base: { data: folha.data, avulsa: folha.avulsa } };
+  porDiaLido(L.sug.data);
+  L.sug.data = null;
+  desenharDias();
+  desenharLeitura();
+}
+// O dia lido fica marcado; fora dos 5 chips, ele aparece como data avulsa.
+function porDiaLido(iso) {
+  folha.data = iso;
+  const hoje = hojeIso();
+  if (![0, 1, 2, 3, 4].some((n) => Nucleo.somaDias(hoje, n) === iso)) folha.avulsa = iso;
+}
+
+// ---- U1b: entender a frase (só no compromisso novo) ----
+// folha.leitura (null na edição):
+//   diaEscolhido/horaEscolhida: escolhidos antes de a frase dizer algo ("+" de um dia, ou tocados): ela só sugere;
+//   data/hora: { base } enquanto a frase manda no campo (base é o que volta se o trecho sair do título);
+//   cala.data/cala.hora: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
+//   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
+//   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
+const ESPERA_LEITURA = 250; // ms depois da última tecla
+let leituraTimer = 0;
+function novaLeitura(diaEscolhido) {
+  return { diaEscolhido, horaEscolhida: false, data: null, hora: null, cala: { data: null, hora: null }, sug: { data: null, hora: null }, manter: false, r: null, texto: '', chave: { data: null, hora: null } };
+}
+function agendarLeitura() {
+  clearTimeout(leituraTimer);
+  leituraTimer = folha && folha.leitura ? setTimeout(lerTitulo, ESPERA_LEITURA) : 0;
+}
+function lerTitulo() {
+  clearTimeout(leituraTimer);
+  leituraTimer = 0;
+  const L = folha && !folha.id ? folha.leitura : null;
+  if (!L || folha.salvando) return;
+  const texto = $titulo.value;
+  const r = Nucleo.lerFrase(texto, hojeIso());
+  const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
+  L.r = r;
+  L.texto = texto;
+  L.chave = { data: chave('data', r.data), hora: chave('hora', r.hora) };
+  // dia
+  if (L.cala.data && L.cala.data !== L.chave.data) L.cala.data = null; // o trecho mudou: a frase volta a valer
+  const dia = L.cala.data ? null : r.data;
+  L.sug.data = null;
+  if (L.data && dia !== folha.data) { folha.data = L.data.base.data; folha.avulsa = L.data.base.avulsa; L.data = null; }
+  if (dia && !L.data) {
+    if (L.diaEscolhido && dia !== folha.data) L.sug.data = dia;
+    else { L.data = { base: { data: folha.data, avulsa: folha.avulsa } }; porDiaLido(dia); }
+  }
+  // hora
+  if (L.cala.hora && L.cala.hora !== L.chave.hora) L.cala.hora = null;
+  const hora = L.cala.hora ? null : r.hora;
+  L.sug.hora = null;
+  if (L.hora && hora !== folha.hora) { folha.hora = L.hora.base; L.hora = null; }
+  if (hora && !L.hora) {
+    if (L.horaEscolhida && hora !== folha.hora) L.sug.hora = hora;
+    else { L.hora = { base: folha.hora }; folha.hora = hora; }
+  }
+  $hora.value = folha.hora || '';
+  desenharDias();
+  desenharHora();
+  desenharLeitura();
+  atualizarSugestoes();
+}
+// Os trechos que a frase aplicou (dia e/ou hora em vigor), na leitura mais recente.
+function trechosAplicados(L) {
+  if (!L || !L.r) return [];
+  return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora));
+}
+// Legenda abaixo do título: o que foi lido e se sai do título ao salvar, com o "Manter no título".
+function desenharLeitura() {
+  const L = folha && folha.leitura;
+  const tr = trechosAplicados(L);
+  $leitura.hidden = !tr.length;
+  if (!tr.length) { $leituraTxt.textContent = ''; return; }
+  const lidos = tr.map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
+  const daPraTirar = Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
+  $manter.hidden = !daPraTirar;
+  $manter.setAttribute('aria-pressed', L.manter ? 'true' : 'false');
+  $leituraTxt.textContent = 'Lido do texto: ' + lidos + (daPraTirar && !L.manter ? ' · sai do título ao salvar' : ' · fica no título');
+}
+$manter.addEventListener('click', () => {
+  const L = folha && folha.leitura;
+  if (!L) return;
+  L.manter = !L.manter;
+  desenharLeitura();
+});
+// O título que vai ser gravado: sem os trechos que a frase aplicou, lidos de novo agora (se o texto mudou e o
+// trecho não diz mais o mesmo dia ou hora, ele fica). "Manter no título" deixa tudo.
+function tituloParaSalvar(minha) {
+  const texto = $titulo.value;
+  const L = minha.leitura;
+  if (!L || L.manter || (!L.data && !L.hora)) return texto.trim();
+  const r = Nucleo.lerFrase(texto, hojeIso());
+  const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora));
+  return tirar.length ? Nucleo.tirarTrechos(texto, tirar) : texto.trim();
 }
 function desenharCats() {
   $cats.replaceChildren(...estado.cats.map((c) => {
@@ -2860,8 +3030,10 @@ function marcarCat() {
 // ---- sugestões da rotina (só no compromisso novo) ----
 // Com 2 letras ou mais, até 3 compromissos já lançados que casam com o título. Tocar preenche título,
 // categoria e hora (o dia fica), sem passar por cima da hora ou da categoria escolhidas à mão.
+// O texto procurado é o título sem o dia e a hora da frase ("amanhã 15h dent" procura "dent").
 function atualizarSugestoes() {
-  const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, $titulo.value, 3, estado.cats) : [];
+  const texto = folha && folha.leitura ? Nucleo.lerFrase($titulo.value, hojeIso()).tituloLimpo : $titulo.value;
+  const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, texto, 3, estado.cats) : [];
   $sugestoes.replaceChildren(...lista.map(elSugestao));
   $sugestoes.hidden = !lista.length;
   if (lista.length) $sugestoes.scrollLeft = 0;
@@ -2881,11 +3053,18 @@ function elSugestao(s) {
   b.addEventListener('click', () => usarSugestao(s));
   return b;
 }
+// O dia e a hora escritos na frase continuam no título, depois do da rotina, e continuam valendo: a hora
+// lida do texto ganha da hora de costume.
 function usarSugestao(s) {
   if (!folha || folha.salvando) return;
-  $titulo.value = s.titulo;
+  const L = folha.leitura;
+  if (L && leituraTimer) lerTitulo();
+  const r = L ? Nucleo.lerFrase($titulo.value, hojeIso()) : null;
+  const frase = r ? r.trechos.map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
+  $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
-  if (!folha.horaTocada) { folha.hora = s.hora; $hora.value = s.hora || ''; desenharHora(); }
+  if (!folha.horaTocada && !(L && (L.hora || L.sug.hora))) { folha.hora = s.hora; $hora.value = s.hora || ''; desenharHora(); }
+  if (L) lerTitulo();
   atualizarSalvar();
   limparFalha();
   atualizarSugestoes(); // o título ficou igual a um já usado: a faixa some
@@ -2896,6 +3075,7 @@ function usarSugestao(s) {
 // Dia, Hora e Categoria. Gravar é só pelo botão Salvar.
 function avancarParaDia() {
   if (!folha) return;
+  if (leituraTimer) lerTitulo(); // o dia lido já aceso antes de o foco ir para ele
   const chip = $dias.querySelector('.chip-dia[aria-pressed="true"]') || $dias.querySelector('.chip');
   if (document.activeElement === $titulo) $titulo.blur();
   if (chip) chip.focus({ preventScroll: true });
@@ -3375,6 +3555,10 @@ function descartarFolha() {
   $fotos.querySelectorAll('.foto').forEach((b) => b.remove());
   $sugestoes.replaceChildren();
   $sugestoes.hidden = true;
+  clearTimeout(leituraTimer);
+  leituraTimer = 0;
+  $leitura.hidden = true;
+  $leituraTxt.textContent = '';
 }
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
@@ -3395,6 +3579,8 @@ function abrirFolha(alvo, rascunho = null) {
     horas: Nucleo.horasFrequentes(estado.tarefas, hojeIso(), 3), // fixas enquanto a folha está aberta
     horaTocada: r ? r.horaTocada : false, // hora/categoria escolhidas à mão: a sugestão não passa por cima
     catTocada: r ? r.catTocada : false,
+    // U1b: só no compromisso novo; o dia vindo do "+" de um dia é escolha do usuário (a frase só sugere)
+    leitura: edicao ? null : r && r.leitura ? JSON.parse(JSON.stringify(r.leitura)) : novaLeitura(!!(alvo && alvo.data)),
     aoAbrir: r ? r.aoAbrir : null, // retrato ao abrir (folhaSuja); o rascunho guarda o da primeira abertura
     base: r ? r.base : edicao ? JSON.stringify(edicao) : null, // a tarefa como estava, para conferir no Recuperar
     urls: new Set(),   // object URLs desta folha, revogadas ao fechar
@@ -3425,6 +3611,7 @@ function abrirFolha(alvo, rascunho = null) {
   desenharHora();
   desenharCats();
   desenharFotos();
+  desenharLeitura();
   atualizarSugestoes();
   atualizarSalvar();
   $campos.scrollTop = 0;
@@ -3440,12 +3627,14 @@ function retratoFolha() {
 }
 function tirarRascunho() {
   if (!folha || !folha.aoAbrir) return null;
+  if (leituraTimer) lerTitulo(); // a leitura pendente entra no rascunho
   const agora = retratoFolha();
   if (!Nucleo.folhaSuja(folha.aoAbrir, agora)) return null;
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
     data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
     horaTocada: folha.horaTocada, catTocada: folha.catTocada,
+    leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null,
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
   };
 }
@@ -3624,7 +3813,8 @@ async function salvarFolha(e) {
   }
   const minha = folha;
   if (!minha || minha.salvando || minha.preparando) return;
-  const titulo = $titulo.value.trim();
+  if (minha.leitura && leituraTimer) lerTitulo(); // o que foi digitado agora há pouco também vale
+  const titulo = tituloParaSalvar(minha);
   if (!titulo) {
     erroTitulo(true);
     $titulo.focus();
@@ -3718,7 +3908,7 @@ function largarFocoDoBotao(e) {
 document.addEventListener('focusin', largarFocoDoBotao);
 document.addEventListener('input', largarFocoDoBotao);
 document.addEventListener('pointerdown', largarFocoDoBotao);
-$titulo.addEventListener('input', () => { atualizarSalvar(); atualizarSugestoes(); });
+$titulo.addEventListener('input', () => { atualizarSalvar(); atualizarSugestoes(); agendarLeitura(); });
 // Enter no título avança para o Dia (o teclado mostra "próximo"); o envio implícito também cai em avancarParaDia.
 $titulo.addEventListener('keydown', (e) => {
   if (e.key !== 'Enter' || e.isComposing) return;
@@ -3760,8 +3950,7 @@ document.getElementById('f-outra-bt').addEventListener('click', () => {
 });
 $data.addEventListener('change', () => {
   if (!folha || !ISO_DIA.test($data.value)) return;
-  folha.data = folha.avulsa = $data.value;
-  desenharDias();
+  escolherDia($data.value, true);
 });
 $btApagar.addEventListener('click', () => {
   const id = folha && folha.id;
