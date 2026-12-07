@@ -53,11 +53,11 @@ test('idsFotos', () => {
   assert.deepEqual(plano(N.idsFotos([{ fotos: ['a', 'b'] }, { fotos: ['b'] }, {}])), ['a', 'b']);
 });
 
-test('exportar v2 com mapa de fotos', () => {
+test('exportar v3 com mapa de fotos', () => {
   const est = { tarefas: [tar('a')], cats: plano(N.CATS_PADRAO) };
   const mapa = { a: 'data:image/jpeg;base64,AA' };
   const obj = JSON.parse(N.exportar(est, agora, mapa).conteudo);
-  assert.equal(obj.versao, 2);
+  assert.equal(obj.versao, 3);
   assert.equal(obj.fotos.a, 'data:image/jpeg;base64,AA');
   mapa.b = 'x';
   assert.equal(obj.fotos.b, undefined);
@@ -90,7 +90,7 @@ test('validarBackup recusa data URL gigante (> 15 MB) sem decodificar', () => {
 });
 
 test('validarBackup com versao desconhecida', () => {
-  for (const versao of [3, 0, '2', null]) {
+  for (const versao of [4, 0, '2', '3', null]) {
     const r = N.validarBackup({ app: 'agenda', versao, tarefas: [] });
     assert.deepEqual(plano(r), { ok: false, erro: 'Este arquivo não é um backup da Agenda.' });
   }

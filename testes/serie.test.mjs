@@ -1,0 +1,598 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+const N = carregarNucleo();
+const plano = (x) => JSON.parse(JSON.stringify(x));
+const HOJE = '2026-12-07'; // segunda
+const AGORA = new Date(2026, 11, 7, 10, 0);
+const R = (o) => Object.assign({ intervalo: 1, inicio: '2026-12-08', fim: { tipo: 'nunca' } }, o);
+const base = (o = {}) => Object.assign({ titulo: 'Aula', data: '2026-12-08', hora: '19:00', cat: 'forro', nota: '', fotos: [] }, o);
+const tar = (id, extra = {}) => ({ id, titulo: id, data: '2026-12-07', hora: null, cat: 'pessoal', nota: '', fotos: [], feito: false, criadoEm: 1, ...extra });
+const ordenar = (lista) => plano(lista).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+const daSerie = (lista, sid) => lista.filter((t) => t.serie && t.serie.id === sid);
+const porData = (lista) => lista.slice().sort((a, b) => (a.data < b.data ? -1 : a.data > b.data ? 1 : 0));
+const semDuplicatas = (lista) => {
+  assert.equal(new Set(lista.map((t) => t.id)).size, lista.length, 'ids repetidos');
+  const chaves = lista.filter((t) => t.serie).map((t) => t.serie.id + '#' + t.serie.indice);
+  assert.equal(new Set(chaves).size, chaves.length, 'série+índice repetidos');
+};
+
+// ---------- datasDaRegra ----------
+test('datasDaRegra: todo dia, até o limite, com fim por data e por vezes', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia' }), '2026-12-11')), ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia', fim: { tipo: 'data', data: '2026-12-09' } }), '2027-12-31')), ['2026-12-08', '2026-12-09']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia', fim: { tipo: 'vezes', n: 3 } }), '2027-12-31')), ['2026-12-08', '2026-12-09', '2026-12-10']);
+  // atravessa a virada do ano e o horário de verão sem pular nem repetir
+  const ds = N.datasDaRegra(R({ freq: 'dia', inicio: '2026-01-01' }), '2027-12-31');
+  assert.equal(ds.length, 365 + 365);
+  assert.equal(new Set(ds).size, ds.length);
+});
+
+test('datasDaRegra: dias úteis pulam sábado e domingo; início no sábado é a ocorrência 0', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'diasUteis', inicio: '2026-12-10' }), '2026-12-16')),
+    ['2026-12-10', '2026-12-11', '2026-12-14', '2026-12-15', '2026-12-16']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'diasUteis', inicio: '2026-12-12' }), '2026-12-15')), ['2026-12-12', '2026-12-14', '2026-12-15']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'diasUteis', fim: { tipo: 'vezes', n: 5 } }), '2027-12-31')),
+    ['2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11', '2026-12-14']);
+});
+
+test('datasDaRegra: toda semana com vários dias (ordem dos dias não importa) e a cada 2 semanas', () => {
+  const esperado = ['2026-12-08', '2026-12-10', '2026-12-15', '2026-12-17', '2026-12-22'];
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', dias: [2, 4] }), '2026-12-22')), esperado);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', dias: [4, 2] }), '2026-12-22')), esperado);
+  // a cada 2 semanas conta da semana (dom-sáb) do início
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', intervalo: 2, dias: [5], inicio: '2026-12-11' }), '2027-01-31')),
+    ['2026-12-11', '2026-12-25', '2027-01-08', '2027-01-22']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', intervalo: 2, dias: [1, 5], inicio: '2026-12-07' }), '2026-12-31')),
+    ['2026-12-07', '2026-12-11', '2026-12-21', '2026-12-25']);
+  // início fora do padrão (segunda com ter/qui): a segunda é a 0, depois o padrão
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', dias: [2, 4], inicio: '2026-12-07' }), '2026-12-10')), ['2026-12-07', '2026-12-08', '2026-12-10']);
+  // domingo (0) e sábado (6)
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', dias: [0, 6], inicio: '2026-12-12' }), '2026-12-20')), ['2026-12-12', '2026-12-13', '2026-12-19', '2026-12-20']);
+});
+
+test('datasDaRegra: todo mês no dia 31, 30 e 29 cai no último dia dos meses curtos e volta ao dia certo', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2027-01-31' }), '2027-05-31')),
+    ['2027-01-31', '2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2027-12-30' }), '2028-03-30')),
+    ['2027-12-30', '2028-01-30', '2028-02-29', '2028-03-30']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2026-12-29' }), '2027-03-29')),
+    ['2026-12-29', '2027-01-29', '2027-02-28', '2027-03-29']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2026-12-12', fim: { tipo: 'vezes', n: 3 } }), '2030-01-01')),
+    ['2026-12-12', '2027-01-12', '2027-02-12']);
+});
+
+test('datasDaRegra: último dia do mês, começando no meio do mês ou já no último dia', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', ultimoDia: true, inicio: '2026-12-12' }), '2027-03-31')),
+    ['2026-12-12', '2026-12-31', '2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', ultimoDia: true, inicio: '2028-02-29' }), '2028-05-31')),
+    ['2028-02-29', '2028-03-31', '2028-04-30', '2028-05-31']);
+  // ultimoDia false é o mesmo que ausente
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', ultimoDia: false, inicio: '2026-12-12' }), '2027-01-12')), ['2026-12-12', '2027-01-12']);
+});
+
+test('datasDaRegra: todo ano; 29/02 cai em 28/02 nos anos não bissextos', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'ano', inicio: '2026-12-12' }), '2029-12-12')), ['2026-12-12', '2027-12-12', '2028-12-12', '2029-12-12']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'ano', inicio: '2028-02-29' }), '2032-12-31')),
+    ['2028-02-29', '2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']);
+});
+
+test('datasDaRegra: limites — fim antes do início, limite antes do início, 1 vez, regra inválida', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia', fim: { tipo: 'data', data: '2026-12-07' } }), '2027-12-31')), []);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia' }), '2026-12-07')), []);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'semana', dias: [3], fim: { tipo: 'vezes', n: 1 } }), '2027-12-31')), ['2026-12-08']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia' }), '2026-12-08')), ['2026-12-08']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'nada' }), '2027-12-31')), []);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'dia' }), 'lixo')), []);
+  assert.deepEqual(plano(N.datasDaRegra(null, '2027-12-31')), []);
+});
+
+test('datasDaRegra: sempre em ordem, sem repetir, todas ≤ limite', () => {
+  const regras = [R({ freq: 'dia' }), R({ freq: 'diasUteis' }), R({ freq: 'semana', dias: [6, 0, 3] }), R({ freq: 'semana', intervalo: 2, dias: [1, 2] }),
+    R({ freq: 'mes', inicio: '2026-01-31' }), R({ freq: 'mes', ultimoDia: true }), R({ freq: 'ano', inicio: '2024-02-29' })];
+  for (const r of regras) {
+    const ds = N.datasDaRegra(r, '2028-06-30');
+    assert.equal(ds[0], r.inicio);
+    for (let i = 1; i < ds.length; i++) assert.ok(ds[i - 1] < ds[i], r.freq + ' ' + ds[i]);
+    assert.ok(ds[ds.length - 1] <= '2028-06-30');
+  }
+});
+
+// ---------- validação ----------
+test('regraValida aceita as formas do design', () => {
+  for (const r of [R({ freq: 'dia' }), R({ freq: 'diasUteis' }), R({ freq: 'semana', dias: [2] }), R({ freq: 'semana', intervalo: 2, dias: [0, 6] }),
+    R({ freq: 'mes' }), R({ freq: 'mes', ultimoDia: true }), R({ freq: 'mes', ultimoDia: false }), R({ freq: 'ano' }),
+    R({ freq: 'dia', fim: { tipo: 'data', data: '2027-12-12' } }), R({ freq: 'dia', fim: { tipo: 'vezes', n: 1 } }), R({ freq: 'dia', fim: { tipo: 'vezes', n: 999 } }),
+    R({ freq: 'dia', fim: { tipo: 'data', data: '2020-01-01' } })]) {
+    assert.equal(N.regraValida(r), true, JSON.stringify(r));
+  }
+});
+
+test('regraValida recusa formas inválidas', () => {
+  const ruins = [
+    null, [], 'dia', {}, R({ freq: 'hora' }), R({ freq: 'mes', intervalo: 2 }), R({ freq: 'dia', intervalo: 2 }), R({ freq: 'semana', intervalo: 3, dias: [1] }),
+    R({ freq: 'dia', intervalo: 0 }), R({ freq: 'dia', intervalo: '1' }), R({ freq: 'dia', intervalo: undefined }),
+    R({ freq: 'semana' }), R({ freq: 'semana', dias: [] }), R({ freq: 'semana', dias: [7] }), R({ freq: 'semana', dias: [-1] }), R({ freq: 'semana', dias: [1, 1] }),
+    R({ freq: 'semana', dias: [1.5] }), R({ freq: 'semana', dias: '1' }), R({ freq: 'dia', dias: [1] }), R({ freq: 'semana', dias: [1], ultimoDia: true }),
+    R({ freq: 'mes', ultimoDia: 'sim' }), R({ freq: 'dia', inicio: '2026-02-30' }), R({ freq: 'dia', inicio: '2026-2-3' }), R({ freq: 'dia', inicio: null }),
+    R({ freq: 'dia', fim: null }), R({ freq: 'dia', fim: { tipo: 'sempre' } }), R({ freq: 'dia', fim: { tipo: 'data' } }), R({ freq: 'dia', fim: { tipo: 'data', data: '2027-13-01' } }),
+    R({ freq: 'dia', fim: { tipo: 'vezes', n: 0 } }), R({ freq: 'dia', fim: { tipo: 'vezes', n: 1000 } }), R({ freq: 'dia', fim: { tipo: 'vezes', n: 2.5 } }), R({ freq: 'dia', fim: { tipo: 'vezes', n: '3' } }),
+  ];
+  for (const r of ruins) assert.equal(N.regraValida(r), false, JSON.stringify(r));
+});
+
+test('serieValida e tarefaValida (via validarBackup): série boa passa, série malformada recusa', () => {
+  const s = { id: 'sabc', regra: R({ freq: 'dia' }), indice: 0, ate: '2027-12-07' };
+  assert.equal(N.serieValida(s), true);
+  assert.equal(N.serieValida({ ...s, solta: true }), true);
+  assert.equal(N.serieValida({ ...s, ate: undefined }), true);
+  assert.equal(N.serieValida({ ...s, extra: 'ignorado' }), true);
+  for (const ruim of [null, 'x', { ...s, id: '' }, { ...s, id: 5 }, { ...s, id: 'x'.repeat(65) }, { ...s, indice: -1 }, { ...s, indice: 1.5 }, { ...s, indice: '0' },
+    { ...s, solta: 'sim' }, { ...s, ate: '2027-02-30' }, { ...s, regra: R({ freq: 'hora' }) }, { ...s, regra: undefined }]) {
+    assert.equal(N.serieValida(ruim), false, JSON.stringify(ruim));
+    const r = N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a', { serie: ruim })], fotos: {} });
+    assert.deepEqual(plano(r), { ok: false, erro: 'Backup com compromisso inválido.' });
+  }
+  const ok = N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a', { serie: s })], fotos: {} });
+  assert.equal(ok.ok, true);
+  assert.deepEqual(plano(ok.tarefas[0].serie), s);
+});
+
+test('carregar: série malformada sai só do compromisso (ele fica); o resto não muda', () => {
+  const s = { id: 'sabc', regra: R({ freq: 'dia' }), indice: 0, ate: '2027-12-07' };
+  const texto = JSON.stringify({ tarefas: [tar('a', { serie: s }), tar('b', { serie: { id: 'x', regra: 'lixo', indice: 0 } }), tar('c', { serie: null }), tar('d')], cats: N.CATS_PADRAO });
+  const r = N.carregar(texto);
+  assert.equal(r.corrompido, false);
+  assert.deepEqual(plano(r.estado.tarefas.map((t) => t.id)), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(plano(r.estado.tarefas[0].serie), s);
+  assert.equal('serie' in r.estado.tarefas[1], false);
+  assert.equal('serie' in r.estado.tarefas[2], false);
+  assert.equal(r.estado.tarefas[1].titulo, 'b');
+  // compromisso quebrado de verdade continua corrompendo (proteção de antes)
+  assert.equal(N.carregar(JSON.stringify({ tarefas: [tar('a', { serie: s }), { id: 'z' }] })).corrompido, true);
+});
+
+// ---------- descreverRegra ----------
+test('descreverRegra', () => {
+  const casos = [
+    [R({ freq: 'semana', dias: [4, 2] }), 'Toda semana (ter, qui)'],
+    [R({ freq: 'mes', inicio: '2026-12-12' }), 'Todo mês no dia 12'],
+    [R({ freq: 'mes', ultimoDia: true }), 'Todo mês no último dia'],
+    [R({ freq: 'semana', intervalo: 2, dias: [5] }), 'A cada 2 semanas (sex)'],
+    [R({ freq: 'dia' }), 'Todo dia'],
+    [R({ freq: 'diasUteis' }), 'Dias úteis'],
+    [R({ freq: 'ano', inicio: '2026-12-12' }), 'Todo ano em 12/12'],
+    [R({ freq: 'ano', inicio: '2027-03-05' }), 'Todo ano em 05/03'],
+    [R({ freq: 'semana', dias: [6, 0] }), 'Toda semana (dom, sáb)'],
+    [R({ freq: 'dia', fim: { tipo: 'data', data: '2027-12-12' } }), 'Todo dia, até 12/12/2027'],
+    [R({ freq: 'mes', inicio: '2026-12-12', fim: { tipo: 'vezes', n: 10 } }), 'Todo mês no dia 12, 10 vezes'],
+    [R({ freq: 'diasUteis', fim: { tipo: 'vezes', n: 1 } }), 'Dias úteis, 1 vez'],
+    [R({ freq: 'hora' }), ''],
+  ];
+  for (const [r, s] of casos) assert.equal(N.descreverRegra(r), s);
+});
+
+// ---------- criarSerie ----------
+test('criarSerie: do início até hoje + 12 meses; a 1ª é a do formulário; ids determinísticos', () => {
+  const lista = N.criarSerie(base({ nota: 'Levar a sanfona', fotos: ['f1'] }), R({ freq: 'semana', dias: [2, 4] }), HOJE, AGORA);
+  const datas = N.datasDaRegra(R({ freq: 'semana', dias: [2, 4] }), '2027-12-07');
+  assert.deepEqual(plano(lista.map((t) => t.data)), plano(datas));
+  assert.equal(lista[lista.length - 1].data <= '2027-12-07', true);
+  assert.equal(lista.length, 105);
+  const sid = lista[0].serie.id;
+  assert.match(sid, /^s[0-9a-z]+$/);
+  lista.forEach((t, i) => {
+    assert.equal(t.id, sid + '-' + i);
+    assert.deepEqual(plano(t.serie), { id: sid, regra: { intervalo: 1, inicio: '2026-12-08', fim: { tipo: 'nunca' }, freq: 'semana', dias: [2, 4] }, indice: i, ate: '2027-12-07' });
+    assert.equal(t.titulo, 'Aula');
+    assert.equal(t.hora, '19:00');
+    assert.equal(t.cat, 'forro');
+    assert.equal(t.feito, false);
+    assert.equal(t.criadoEm, AGORA.getTime());
+  });
+  assert.equal(lista[0].nota, 'Levar a sanfona');
+  assert.deepEqual(plano(lista[0].fotos), ['f1']);
+  assert.ok(lista.slice(1).every((t) => t.nota === '' && t.fotos.length === 0), 'anotação e fotos só na primeira');
+  // tudo passa no carregar sem perder a série
+  const r = N.carregar(JSON.stringify({ tarefas: lista }));
+  assert.equal(r.corrompido, false);
+  assert.ok(r.estado.tarefas.every((t) => t.serie));
+});
+
+test('criarSerie: o dia do formulário manda no início; vezes; início além do horizonte; início no passado', () => {
+  const l1 = N.criarSerie(base({ data: '2026-12-10' }), R({ freq: 'dia', inicio: '2026-01-01', fim: { tipo: 'vezes', n: 10 } }), HOJE, AGORA);
+  assert.equal(l1.length, 10);
+  assert.equal(l1[0].data, '2026-12-10');
+  assert.equal(l1[0].serie.regra.inicio, '2026-12-10');
+  const l2 = N.criarSerie(base({ data: '2028-05-01' }), R({ freq: 'mes' }), HOJE, AGORA);
+  assert.equal(l2.length, 1);
+  assert.equal(l2[0].serie.ate, '2028-05-01', 'ate nunca fica antes do início (senão a 1ª voltaria depois de apagada)');
+  const l3 = N.criarSerie(base({ data: '2026-11-30' }), R({ freq: 'semana', dias: [1] }), HOJE, AGORA);
+  assert.equal(l3[0].data, '2026-11-30');
+  assert.equal(l3[1].data, '2026-12-07');
+  const l4 = N.criarSerie(base(), R({ freq: 'mes', dias: undefined, ultimoDia: true }), HOJE, AGORA);
+  assert.equal(l4[1].data, '2026-12-31');
+});
+
+test('criarSerie lança "titulo" e "regra"', () => {
+  assert.throws(() => N.criarSerie(base({ titulo: '  ' }), R({ freq: 'dia' }), HOJE, AGORA), { message: 'titulo' });
+  assert.throws(() => N.criarSerie(base(), R({ freq: 'mes', intervalo: 2 }), HOJE, AGORA), { message: 'regra' });
+  assert.throws(() => N.criarSerie(base(), R({ freq: 'dia', fim: { tipo: 'data', data: '2026-12-01' } }), HOJE, AGORA), { message: 'regra' });
+  assert.throws(() => N.criarSerie(base(), null, HOJE, AGORA), { message: 'regra' });
+});
+
+// ---------- completarSeries ----------
+const umaSerie = (regra = R({ freq: 'semana', dias: [2] }), b = base()) => N.criarSerie(b, regra, HOJE, AGORA);
+
+test('completarSeries: no mesmo dia não faz nada (mesma lista); um mês depois só acrescenta o que falta', () => {
+  const lista = [tar('avulso')].concat(umaSerie());
+  const r0 = N.completarSeries(lista, HOJE, AGORA);
+  assert.equal(r0.acrescentadas, 0);
+  assert.equal(r0.tarefas, lista);
+  const r1 = N.completarSeries(lista, '2027-01-07', AGORA);
+  const sid = lista[1].serie.id;
+  // terças em (2027-12-07, 2028-01-07]: 14, 21, 28 dez e 4 jan
+  assert.equal(r1.acrescentadas, 4);
+  assert.deepEqual(plano(r1.tarefas.slice(-4).map((t) => t.data)), ['2027-12-14', '2027-12-21', '2027-12-28', '2028-01-04']);
+  assert.deepEqual(plano(r1.tarefas.slice(-4).map((t) => t.id)), [53, 54, 55, 56].map((i) => sid + '-' + i));
+  assert.ok(daSerie(r1.tarefas, sid).every((t) => t.serie.ate === '2028-01-07'), 'ate igual em todas');
+  assert.equal(r1.tarefas[0], lista[0], 'avulso intacto');
+  assert.equal(lista[1].serie.ate, '2027-12-07', 'a entrada não é mutada');
+  const r2 = N.completarSeries(r1.tarefas, '2027-01-07', AGORA);
+  assert.equal(r2.acrescentadas, 0, 'idempotente');
+  semDuplicatas(r1.tarefas);
+});
+
+test('completarSeries: dia sem data nova da regra não grava nada (ate não precisa andar)', () => {
+  const lista = umaSerie();
+  const r = N.completarSeries(lista, '2026-12-08', AGORA); // horizonte 2027-12-08 (quarta): nenhuma terça nova
+  assert.equal(r.acrescentadas, 0);
+  assert.equal(r.tarefas, lista);
+  const r2 = N.completarSeries(lista, '2026-12-14', AGORA);
+  assert.equal(r2.acrescentadas, 1);
+  assert.equal(r2.tarefas[r2.tarefas.length - 1].data, '2027-12-14');
+});
+
+test('completarSeries nunca recria ocorrência apagada (no meio e a última)', () => {
+  const lista = umaSerie();
+  const sid = lista[0].serie.id;
+  const sem = lista.filter((t) => t.id !== sid + '-3' && t.id !== sid + '-52'); // 29/12 e a última (07/12/2027)
+  const r = N.completarSeries(sem, '2027-02-01', AGORA);
+  assert.equal(r.tarefas.some((t) => t.id === sid + '-3' || t.id === sid + '-52'), false);
+  assert.equal(r.acrescentadas, 8);
+  // todas apagadas: a série acabou
+  assert.equal(N.completarSeries([tar('x')], '2027-06-01', AGORA).acrescentadas, 0);
+});
+
+test('completarSeries: duas janelas completando o mesmo estado gravam o mesmo texto; juntar + completar não duplica', () => {
+  const lista = umaSerie().concat(umaSerie(R({ freq: 'dia' }), base({ titulo: 'Academia', hora: '07:00' })));
+  const a = N.completarSeries(lista, '2027-03-01', new Date(2027, 2, 1, 0, 0));
+  const b = N.completarSeries(lista, '2027-03-01', new Date(2027, 2, 1, 0, 1));
+  assert.equal(JSON.stringify(a.tarefas), JSON.stringify(b.tarefas));
+  const junto = N.juntar({ tarefas: a.tarefas, cats: [] }, { tarefas: b.tarefas.concat(lista), cats: [] });
+  assert.equal(junto.tarefas.length, a.tarefas.length);
+  const c = N.completarSeries(junto.tarefas, '2027-03-01', AGORA);
+  assert.equal(c.acrescentadas, 0);
+  semDuplicatas(c.tarefas);
+});
+
+test('completarSeries usa a não solta de maior índice como modelo e respeita vezes e data de fim', () => {
+  let lista = umaSerie();
+  const sid = lista[0].serie.id;
+  lista = lista.map((t) => (t.serie.indice === 52 ? { ...t, titulo: 'Aula nova', hora: '20:00' }
+    : t.serie.indice === 51 ? { ...t, titulo: 'Solta', serie: { ...t.serie, solta: true } } : t));
+  const r = N.completarSeries(lista, '2026-12-21', AGORA);
+  const novas = r.tarefas.slice(lista.length);
+  assert.deepEqual(plano(novas.map((t) => [t.titulo, t.hora, t.nota, t.feito])), [['Aula nova', '20:00', '', false], ['Aula nova', '20:00', '', false]]);
+  assert.ok(novas.every((t) => t.serie.id === sid && !t.serie.solta));
+  const fim = umaSerie(R({ freq: 'semana', dias: [2], fim: { tipo: 'vezes', n: 60 } }));
+  assert.equal(fim.length, 53);
+  const rf = N.completarSeries(fim, '2027-06-01', AGORA);
+  assert.equal(rf.acrescentadas, 7);
+  assert.equal(N.completarSeries(rf.tarefas, '2028-06-01', AGORA).acrescentadas, 0);
+  const ate = umaSerie(R({ freq: 'dia', fim: { tipo: 'data', data: '2027-12-10' } }));
+  assert.equal(N.completarSeries(ate, '2027-06-01', AGORA).acrescentadas, 3);
+});
+
+test('completarSeries: sem ate (dado de fora) não recria o que foi apagado até a maior data existente', () => {
+  const lista = umaSerie().map((t) => { const c = plano(t); delete c.serie.ate; return c; });
+  const sid = lista[0].serie.id;
+  const sem = lista.filter((t) => t.id !== sid + '-10');
+  const r = N.completarSeries(sem, HOJE, AGORA);
+  assert.equal(r.acrescentadas, 0);
+  assert.equal(r.tarefas.some((t) => t.id === sid + '-10'), false);
+});
+
+test('completarSeries: com regras divergentes (backup antigo juntado), vale a que termina antes', () => {
+  const lista = umaSerie();
+  const cortada = lista.map((t, i) => (i < 5 ? { ...t, serie: { ...t.serie, regra: { ...t.serie.regra, fim: { tipo: 'data', data: '2027-01-04' } } } } : t));
+  const r = N.completarSeries(cortada, '2027-06-01', AGORA);
+  assert.equal(r.acrescentadas, 0);
+});
+
+// ---------- editarSerie: Só este ----------
+test('editarSerie "so": muda só ela e a marca solta; só anotação/feito não solta; Desfazer devolve tudo igual', () => {
+  const lista = [tar('avulso')].concat(umaSerie());
+  const sid = lista[1].serie.id;
+  const alvo = sid + '-2';
+  const r = N.editarSerie(lista, alvo, { titulo: ' Aula extra ', data: '2026-12-23' }, 'so', HOJE, AGORA);
+  const y = r.tarefas.find((t) => t.id === alvo);
+  assert.equal(y.titulo, 'Aula extra');
+  assert.equal(y.data, '2026-12-23');
+  assert.equal(y.serie.solta, true);
+  assert.equal(y.serie.id, sid);
+  assert.equal(r.tarefas.length, lista.length);
+  assert.ok(r.tarefas.every((t, i) => t.id === alvo || t === lista[i]), 'as outras são as mesmas');
+  assert.equal(lista[3].titulo, 'Aula', 'entrada intacta');
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  const n = N.editarSerie(lista, alvo, { nota: 'só uma nota', feito: true }, 'so', HOJE, AGORA);
+  assert.equal(n.tarefas.find((t) => t.id === alvo).serie.solta, undefined);
+  const igual = N.editarSerie(lista, alvo, { titulo: 'Aula', hora: '19:00' }, 'so', HOJE, AGORA);
+  assert.equal(igual.tarefas.find((t) => t.id === alvo).serie.solta, undefined);
+  // compromisso sem série: edição simples
+  const av = N.editarSerie(lista, 'avulso', { titulo: 'Outro' }, 'proximos', HOJE, AGORA);
+  assert.equal(av.tarefas[0].titulo, 'Outro');
+  assert.equal('serie' in av.tarefas[0], false);
+});
+
+test('editarSerie lança id, titulo, data e regra', () => {
+  const lista = umaSerie();
+  const id = lista[3].id;
+  assert.throws(() => N.editarSerie(lista, 'nao-existe', {}, 'so', HOJE, AGORA), { message: 'id' });
+  assert.throws(() => N.editarSerie(lista, id, { titulo: ' ' }, 'proximos', HOJE, AGORA), { message: 'titulo' });
+  assert.throws(() => N.editarSerie(lista, id, { data: '2026-02-30' }, 'so', HOJE, AGORA), { message: 'data' });
+  assert.throws(() => N.editarSerie(lista, id, { regra: R({ freq: 'mes', intervalo: 2 }) }, 'proximos', HOJE, AGORA), { message: 'regra' });
+  assert.throws(() => N.editarSerie(lista, id, { regra: R({ freq: 'dia', fim: { tipo: 'data', data: '2026-12-01' } }) }, 'proximos', HOJE, AGORA), { message: 'regra' });
+});
+
+// ---------- editarSerie: Este e os próximos, sem mudar a regra ----------
+test('editarSerie "proximos" sem mudar a regra: título/hora/categoria nas futuras não soltas, sem gerar nem remover', () => {
+  let lista = umaSerie();
+  const sid = lista[0].serie.id;
+  lista = lista.map((t) => (t.serie.indice === 6 ? { ...t, titulo: 'Remarcada', data: '2027-01-14', serie: { ...t.serie, solta: true } }
+    : t.serie.indice === 7 ? { ...t, nota: 'levar partitura' } : t));
+  const X = sid + '-4'; // 05/01/2027
+  const r = N.editarSerie(lista, X, { titulo: 'Aula de sanfona', hora: '20:00', cat: 'pessoal', nota: 'só na X', regra: plano(lista[4].serie.regra) }, 'proximos', HOJE, AGORA);
+  assert.equal(r.tarefas.length, lista.length);
+  assert.deepEqual(plano(r.removidas), []);
+  const s = daSerie(r.tarefas, sid);
+  for (const t of s) {
+    const nova = t.data >= '2027-01-05' && !t.serie.solta;
+    assert.equal(t.titulo, nova ? 'Aula de sanfona' : t.serie.solta ? 'Remarcada' : 'Aula', t.id);
+    assert.equal(t.hora, nova ? '20:00' : '19:00', t.id);
+    assert.equal(t.cat, nova ? 'pessoal' : 'forro', t.id);
+  }
+  assert.equal(r.tarefas.find((t) => t.id === X).nota, 'só na X');
+  assert.equal(r.tarefas.find((t) => t.id === sid + '-7').nota, 'levar partitura', 'anotação é de cada uma');
+  assert.equal(r.tarefas.find((t) => t.id === sid + '-7').titulo, 'Aula de sanfona', 'com anotação mas não solta: recebe o título');
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  // e a próxima completada já usa o título novo
+  const c = N.completarSeries(r.tarefas, '2026-12-21', AGORA);
+  assert.ok(c.tarefas.slice(-2).every((t) => t.titulo === 'Aula de sanfona' && t.hora === '20:00'));
+});
+
+// ---------- editarSerie: Este e os próximos, mudando a regra ----------
+function cenario() {
+  // Toda terça a partir de 08/12/2026, com: 2 passadas feitas, uma futura com anotação, uma com foto, uma feita
+  // adiantada, uma solta (movida), uma apagada.
+  const lista = [tar('avulso', { data: '2027-01-12' })].concat(umaSerie());
+  const sid = lista[1].serie.id;
+  const id = (i) => sid + '-' + i;
+  const mod = {
+    [id(0)]: { feito: true },
+    [id(1)]: { feito: true },
+    [id(6)]: { nota: 'trazer o pandeiro' },             // 19/01/2027
+    [id(7)]: { fotos: ['fx'] },                           // 26/01
+    [id(8)]: { feito: true },                             // 02/02
+  };
+  let l = lista.map((t) => (mod[t.id] ? { ...t, ...mod[t.id] } : t));
+  l = l.map((t) => (t.id === id(9) ? { ...t, data: '2027-02-04', titulo: 'Aula remarcada', serie: { ...t.serie, solta: true } } : t)); // 09/02 → qui 04/02
+  l = l.filter((t) => t.id !== id(10)); // 16/02 apagada
+  return { lista: l, sid, id };
+}
+
+test('editarSerie "proximos" mudando a regra: passadas cortadas, futuras limpas trocadas, com dados e soltas ficam', () => {
+  const { lista, sid, id } = cenario();
+  const X = id(4); // 05/01/2027 (D)
+  const nova = R({ freq: 'semana', dias: [2, 4] });
+  const r = N.editarSerie(lista, X, { regra: nova, titulo: 'Aula (ter e qui)' }, 'proximos', HOJE, AGORA);
+  semDuplicatas(r.tarefas);
+  // passadas (data < D) ficam, com a regra terminando na véspera de D
+  const velhas = daSerie(r.tarefas, sid);
+  for (const i of [0, 1, 2, 3]) {
+    const t = r.tarefas.find((x) => x.id === id(i));
+    assert.equal(t.serie.id, sid);
+    assert.deepEqual(plano(t.serie.regra.fim), { tipo: 'data', data: '2027-01-04' });
+    assert.equal(t.titulo, 'Aula');
+  }
+  assert.equal(r.tarefas.find((t) => t.id === id(0)).feito, true);
+  // futuras com algo próprio e a solta ficam como estavam, marcadas solta, na série antiga
+  assert.deepEqual(plano(r.mantidas).sort(), [id(6), id(7), id(8), id(9)].sort());
+  for (const i of [6, 7, 8, 9]) {
+    const t = r.tarefas.find((x) => x.id === id(i));
+    assert.equal(t.serie.id, sid);
+    assert.equal(t.serie.solta, true);
+    assert.notEqual(t.titulo, 'Aula (ter e qui)');
+  }
+  assert.equal(r.tarefas.find((t) => t.id === id(9)).data, '2027-02-04');
+  // futuras limpas saíram e estão na lista para o Desfazer
+  const removidas = r.removidas.map((t) => t.id);
+  assert.ok(removidas.includes(id(5)) && removidas.includes(id(11)) && removidas.includes(id(52)));
+  assert.ok(!removidas.some((rid) => [id(6), id(7), id(8), id(9)].includes(rid)));
+  assert.equal(velhas.length, 4 + 4);
+  // X abre a série nova: mantém id, feito/anotação/fotos; índice 0; sem solta
+  const y = r.tarefas.find((t) => t.id === X);
+  const nid = y.serie.id;
+  assert.notEqual(nid, sid);
+  assert.deepEqual(plano(y.serie), { id: nid, regra: { ...nova, inicio: '2027-01-05' }, indice: 0, ate: '2027-12-07' });
+  assert.equal(y.titulo, 'Aula (ter e qui)');
+  // a série nova: ter e qui a partir de 05/01, menos nas datas ocupadas (19/01, 26/01, 02/02 com dados, 09/02 original
+  // da solta, 04/02 onde a solta está, 16/02 apagada)
+  const ns = porData(daSerie(r.tarefas, nid));
+  const datas = ns.map((t) => t.data);
+  for (const d of ['2027-01-19', '2027-01-26', '2027-02-02', '2027-02-04', '2027-02-09', '2027-02-16']) assert.ok(!datas.includes(d), d);
+  for (const d of ['2027-01-05', '2027-01-07', '2027-01-12', '2027-01-14', '2027-01-21', '2027-02-11', '2027-02-18', '2027-12-07']) assert.ok(datas.includes(d), d);
+  assert.ok(ns.every((t) => t.titulo === 'Aula (ter e qui)' && t.hora === '19:00'));
+  assert.ok(ns.slice(1).every((t) => t.id === nid + '-' + t.serie.indice && t.serie.ate === '2027-12-07'));
+  assert.equal(new Set(r.tarefas.map((t) => t.data + t.titulo)).size, r.tarefas.length, 'nenhum dia com a mesma aula duas vezes');
+  // o avulso é o mesmo objeto
+  assert.equal(r.tarefas.find((t) => t.id === 'avulso'), lista[0]);
+  // Desfazer devolve exatamente a lista de antes
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  // completar depois: a antiga não cresce, a nova cresce sem duplicar
+  const c = N.completarSeries(r.tarefas, '2027-02-07', AGORA);
+  assert.ok(c.tarefas.slice(r.tarefas.length).every((t) => t.serie.id === nid));
+  assert.equal(c.acrescentadas, 17); // ter e qui de 08/12/2027 a 07/02/2028
+  semDuplicatas(c.tarefas);
+  assert.equal(N.completarSeries(c.tarefas, '2027-02-07', AGORA).acrescentadas, 0);
+});
+
+test('editarSerie "proximos" mudando o dia de X sem regra: toda semana troca o dia; vezes conta o que falta', () => {
+  const lista = umaSerie(R({ freq: 'semana', dias: [2], fim: { tipo: 'vezes', n: 10 } }));
+  const sid = lista[0].serie.id;
+  assert.equal(lista.length, 10);
+  const r = N.editarSerie(lista, sid + '-3', { data: '2026-12-30' }, 'proximos', HOJE, AGORA); // ter 29 → qua 30
+  const y = r.tarefas.find((t) => t.id === sid + '-3');
+  assert.deepEqual(plano(y.serie.regra), { intervalo: 1, inicio: '2026-12-30', fim: { tipo: 'vezes', n: 7 }, freq: 'semana', dias: [3] });
+  const nova = porData(daSerie(r.tarefas, y.serie.id));
+  assert.equal(nova.length, 7);
+  assert.ok(nova.every((t) => N.deIso(t.data).getDay() === 3));
+  assert.equal(N.descreverRegra(y.serie.regra), 'Toda semana (qua), 7 vezes');
+  const velhas = daSerie(r.tarefas, sid);
+  assert.equal(velhas.length, 3);
+  assert.ok(velhas.every((t) => N.descreverRegra(t.serie.regra) === 'Toda semana (ter), 3 vezes'));
+  assert.equal(r.tarefas.length, 10);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+});
+
+test('editarSerie "proximos" na primeira ocorrência: a série antiga fica só com o que tem dados', () => {
+  let lista = umaSerie(R({ freq: 'semana', dias: [2] }));
+  const sid = lista[0].serie.id;
+  lista = lista.map((t) => (t.serie.indice === 2 ? { ...t, nota: 'x' } : t));
+  const r = N.editarSerie(lista, sid + '-0', { regra: R({ freq: 'semana', dias: [4] }), data: '2026-12-10' }, 'proximos', HOJE, AGORA);
+  const velhas = daSerie(r.tarefas, sid);
+  assert.deepEqual(plano(velhas.map((t) => t.id)), [sid + '-2']);
+  assert.equal(velhas[0].serie.solta, true);
+  assert.deepEqual(plano(N.datasDaRegra(velhas[0].serie.regra, '2030-01-01')), []);
+  assert.equal(N.completarSeries(r.tarefas, '2027-05-01', AGORA).tarefas.filter((t) => t.serie.id === sid).length, 1);
+  // a 1ª (X) leva o id antigo para a série nova, e a 2ª semana pula a data da que ficou (22/12)... que é terça: não colide
+  const y = r.tarefas.find((t) => t.id === sid + '-0');
+  assert.equal(y.data, '2026-12-10');
+  assert.equal(y.serie.indice, 0);
+});
+
+test('editarSerie "proximos" com regra de vezes igual à antiga conta o que falta', () => {
+  const lista = umaSerie(R({ freq: 'semana', dias: [2], fim: { tipo: 'vezes', n: 10 } }));
+  const sid = lista[0].serie.id;
+  const r = N.editarSerie(lista, sid + '-4', { regra: R({ freq: 'semana', dias: [2, 5], fim: { tipo: 'vezes', n: 10 } }) }, 'proximos', HOJE, AGORA);
+  const y = r.tarefas.find((t) => t.id === sid + '-4');
+  assert.deepEqual(plano(y.serie.regra.fim), { tipo: 'vezes', n: 6 });
+  assert.equal(daSerie(r.tarefas, y.serie.id).length, 6);
+});
+
+// ---------- apagarSerie ----------
+test('apagarSerie "so": só ela; completar não a recria; Desfazer devolve igual', () => {
+  const lista = [tar('a')].concat(umaSerie());
+  const sid = lista[1].serie.id;
+  const r = N.apagarSerie(lista, sid + '-5', 'so');
+  assert.equal(r.tarefas.length, lista.length - 1);
+  assert.deepEqual(plano(r.removidas.map((t) => t.id)), [sid + '-5']);
+  assert.equal(N.completarSeries(r.tarefas, '2027-03-01', AGORA).tarefas.some((t) => t.id === sid + '-5'), false);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  // sem série
+  assert.deepEqual(plano(N.apagarSerie(lista, 'a', 'proximos').removidas.map((t) => t.id)), ['a']);
+  assert.throws(() => N.apagarSerie(lista, 'zz', 'so'), { message: 'id' });
+});
+
+test('apagarSerie "proximos": remove todas ≥ D (até com anotação, fotos, feito e soltas); passadas ficam e terminam antes', () => {
+  const { lista, sid, id } = cenario();
+  const r = N.apagarSerie(lista, id(4), 'proximos');
+  const ficam = daSerie(r.tarefas, sid);
+  assert.deepEqual(plano(ficam.map((t) => t.id)), [id(0), id(1), id(2), id(3)]);
+  assert.ok(ficam.every((t) => t.serie.regra.fim.tipo === 'data' && t.serie.regra.fim.data === '2027-01-04'));
+  const rem = r.removidas.map((t) => t.id);
+  for (const i of [4, 5, 6, 7, 8, 9, 52]) assert.ok(rem.includes(id(i)), String(i));
+  assert.deepEqual(plano(r.removidas.find((t) => t.id === id(7)).fotos), ['fx'], 'a foto vai junto para o Desfazer');
+  assert.equal(r.tarefas.find((t) => t.id === 'avulso'), lista[0]);
+  assert.equal(N.completarSeries(r.tarefas, '2027-06-01', AGORA).acrescentadas, 0);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
+  // apagar a partir da primeira acaba com a série
+  const tudo = N.apagarSerie(lista, id(0), 'proximos');
+  assert.equal(daSerie(tudo.tarefas, sid).length, 0);
+  assert.equal(N.completarSeries(tudo.tarefas, '2027-06-01', AGORA).acrescentadas, 0);
+});
+
+test('apagarSerie "proximos" com vezes: as que ficam dizem quantas são', () => {
+  const lista = umaSerie(R({ freq: 'mes', fim: { tipo: 'vezes', n: 12 } }));
+  const r = N.apagarSerie(lista, lista[5].id, 'proximos');
+  assert.equal(r.tarefas.length, 5);
+  assert.ok(r.tarefas.every((t) => N.descreverRegra(t.serie.regra) === 'Todo mês no dia 8, 5 vezes'));
+});
+
+test('desfazerSerie com outra mudança no meio: devolve as tarefas sem perder a outra', () => {
+  const lista = umaSerie();
+  const r = N.apagarSerie(lista, lista[2].id, 'proximos');
+  const meio = r.tarefas.concat([tar('nova')]);
+  const d = N.desfazerSerie(meio, r.desfazer);
+  assert.equal(d.length, lista.length + 1);
+  assert.ok(d.some((t) => t.id === 'nova'));
+  assert.deepEqual(ordenar(d.filter((t) => t.id !== 'nova')), ordenar(lista));
+});
+
+// ---------- backup v3 ----------
+test('backup v3: exportar → validar → juntar → completar não duplica; v1 e v2 continuam aceitos', () => {
+  const est = { tarefas: [tar('a')].concat(umaSerie()), cats: plano(N.CATS_PADRAO) };
+  const obj = JSON.parse(N.exportar(est, AGORA, {}).conteudo);
+  assert.equal(obj.versao, 3);
+  const v = N.validarBackup(obj);
+  assert.equal(v.ok, true);
+  assert.deepEqual(plano(v.tarefas), plano(est.tarefas));
+  const j = N.juntar(est, v);
+  assert.equal(j.tarefas.length, est.tarefas.length);
+  const c = N.completarSeries(j.tarefas, '2027-01-07', AGORA);
+  semDuplicatas(c.tarefas);
+  assert.equal(N.completarSeries(N.juntar({ tarefas: c.tarefas, cats: [] }, v).tarefas, '2027-01-07', AGORA).acrescentadas, 0);
+  // backup antigo, de antes de completar, juntado depois: nada repete
+  const velho = N.validarBackup(JSON.parse(N.exportar({ tarefas: est.tarefas, cats: est.cats }, AGORA).conteudo));
+  const j2 = N.juntar({ tarefas: c.tarefas, cats: est.cats }, velho);
+  assert.equal(j2.tarefas.length, c.tarefas.length);
+  for (const versao of [1, 2, 3, undefined]) {
+    const b = { app: 'agenda', tarefas: [tar('x')], fotos: {} };
+    if (versao !== undefined) b.versao = versao;
+    assert.equal(N.validarBackup(b).ok, true, String(versao));
+  }
+  // v3 exige o mapa de fotos como a v2
+  assert.deepEqual(plano(N.validarBackup({ app: 'agenda', versao: 3, tarefas: [] })), { ok: false, erro: 'Backup com foto inválida.' });
+});
+
+// ---------- desempenho e espaço ----------
+test('desempenho: 3 séries diárias de um ano + 1.300 compromissos abrem rápido e cabem com folga', (t) => {
+  const inicio = '2025-12-07';
+  let tarefas = [];
+  for (let i = 0; i < 1300; i++) {
+    tarefas.push({ id: 'm' + i.toString(36) + 'abcdef', titulo: 'Compromisso número ' + i, data: N.somaDias('2025-06-01', i % 700), hora: i % 3 ? '15:00' : null,
+      cat: 'pessoal', nota: i % 5 ? '' : 'Uma anotação curta de exemplo', fotos: [], feito: i % 2 === 0, criadoEm: 1760000000000 + i });
+  }
+  // séries criadas há um ano (com 12 meses à frente na época) e completadas até hoje + 12 meses
+  const haUmAno = new Date(2025, 11, 7, 9, 0);
+  for (const titulo of ['Academia', 'Remédio', 'Estudar sanfona']) {
+    tarefas = tarefas.concat(N.criarSerie({ titulo, data: inicio, hora: '07:00', cat: 'saude' }, R({ freq: 'dia', inicio }), '2025-12-07', haUmAno));
+  }
+  const texto0 = JSON.stringify({ tarefas, cats: N.CATS_PADRAO });
+  const t0 = performance.now();
+  const r = N.carregar(texto0);
+  const t1 = performance.now();
+  const c = N.completarSeries(r.estado.tarefas, HOJE, AGORA);
+  const t2 = performance.now();
+  const texto = JSON.stringify({ tarefas: c.tarefas, cats: N.CATS_PADRAO });
+  const t3 = performance.now();
+  N.completarSeries(c.tarefas, HOJE, AGORA);
+  const t4 = performance.now();
+  t.diagnostic(`compromissos: ${c.tarefas.length} (${c.acrescentadas} acrescentados); carregar ${(t1 - t0).toFixed(1)} ms; completar ${(t2 - t1).toFixed(1)} ms; completar sem nada novo ${(t4 - t3).toFixed(1)} ms`);
+  t.diagnostic(`JSON: ${texto.length} caracteres (${(texto.length / 1048576).toFixed(2)} Mi; em UTF-16 ${(texto.length * 2 / 1048576).toFixed(2)} MiB)`);
+  assert.equal(c.acrescentadas, 3 * 365);
+  assert.equal(c.tarefas.length, 1300 + 3 * (365 * 2 + 1));
+  assert.ok(t2 - t0 < 1000, 'carregar + completar abaixo de 1 s');
+  assert.ok(texto.length < 1.5 * 1048576, 'JSON abaixo de 1,5 Mi caracteres');
+});

@@ -715,7 +715,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     f.every((id) => typeof id === 'string' && id !== '') && new Set(f).size === f.length);
   const tarefaValida = (t) => ehObj(t) && typeof t.id === 'string' && t.id !== '' &&
     typeof t.titulo === 'string' && typeof t.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.data) &&
-    notaOk(t.nota) && fotosOk(t.fotos);
+    notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie));
+  // Série malformada não derruba a agenda: o compromisso fica, só sem o campo `serie` (vira um compromisso avulso).
+  function semSerieInvalida(t) {
+    if (!ehObj(t) || t.serie === undefined || serieValida(t.serie)) return t;
+    const c = Object.assign({}, t);
+    delete c.serie;
+    return c;
+  }
   const COR_HEX = /^#[0-9a-f]{6}$/i;
   const catValida = (c) => ehObj(c) && ['id', 'nome'].every((k) => typeof c[k] === 'string' && c[k] !== '') &&
     typeof c.cor === 'string' && COR_HEX.test(c.cor);
@@ -730,11 +737,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (texto === null || texto === undefined) return { estado: estadoInicial(), corrompido: false };
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
-    if (!ehObj(obj) || !Array.isArray(obj.tarefas) || !obj.tarefas.every(tarefaValida) || !catsOk(obj.cats)) {
+    if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
+    const tarefas = obj.tarefas.map(semSerieInvalida);
+    if (!tarefas.every(tarefaValida) || !catsOk(obj.cats)) {
       return { estado: estadoInicial(), corrompido: true };
     }
     return {
-      estado: { tarefas: copia(obj.tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO) },
+      estado: { tarefas: copia(tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO) },
       corrompido: false,
     };
   }
@@ -766,7 +775,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   function exportar(estado, agora, fotos = {}) {
-    const dados = { app: 'agenda', versao: 2, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
+    // v3 = o formato da v2 + ocorrências de série (campo opcional `serie`).
+    const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
 
@@ -798,13 +808,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (!ehObj(obj) || obj.app !== 'agenda' || !Array.isArray(obj.tarefas)) {
       return { ok: false, erro: 'Este arquivo não é um backup da Agenda.' };
     }
-    if (obj.versao !== undefined && obj.versao !== 1 && obj.versao !== 2) {
+    if (obj.versao !== undefined && obj.versao !== 1 && obj.versao !== 2 && obj.versao !== 3) {
       return { ok: false, erro: 'Este arquivo não é um backup da Agenda.' };
     }
+    // Aqui a série malformada recusa o arquivo (ao contrário de carregar): importar é uma escolha, e a agenda
+    // atual fica intacta; um arquivo com série quebrada foi mexido à mão ou está corrompido.
     if (!obj.tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     if (!catsOk(obj.cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
     let fotos = {};
-    if (obj.versao === 2) {
+    if (obj.versao === 2 || obj.versao === 3) {
       if (!ehObj(obj.fotos) || !Object.values(obj.fotos).every((v) => typeof v === 'string' && v.length <= LIMITE_DATAURL && DATAURL_FOTO.test(v))) {
         return { ok: false, erro: 'Backup com foto inválida.' };
       }
@@ -820,6 +832,423 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter((t) => !ids.has(t.id)))),
       cats: copia(estado.cats).concat(copia((backup.cats || []).filter((c) => !catIds.has(c.id)))),
     };
+  }
+
+  // ---- Recorrência: séries materializadas ----
+  // Cada ocorrência é um compromisso normal com `serie: { id, regra, indice, ate, solta? }`:
+  //  - regra: { freq, intervalo, dias? (só 'semana'), ultimoDia? (só 'mes'), inicio, fim }. A ocorrência 0 é sempre
+  //    `inicio` (o dia do formulário, como o DTSTART do iCalendar); as seguintes são as datas do padrão depois dele.
+  //  - indice: a posição da data em datasDaRegra; o id de uma ocorrência gerada é serie.id + '-' + indice, então
+  //    duas janelas (ou duas completadas) geram os mesmos ids e nunca duplicam.
+  //  - ate: até que dia a série já foi gerada, igual em todas as ocorrências. completarSeries só gera datas > ate:
+  //    uma ocorrência apagada (data ≤ ate) nunca volta. Sem nenhuma ocorrência, a série acabou.
+  //  - solta: editada ou movida sozinha ("Só este"); "Este e os próximos" não a toca.
+  // O estado da série vive só nas ocorrências (nada novo no topo do estado), e anotação, fotos e feito são de cada uma.
+  const FREQS = ['dia', 'diasUteis', 'semana', 'mes', 'ano'];
+  const MESES_A_FRENTE = 12;
+  const LIMITE_VEZES = 999;
+  const isoValido = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoDia(deIso(s)) === s;
+  function fimValido(f) {
+    if (!ehObj(f)) return false;
+    if (f.tipo === 'nunca') return true;
+    if (f.tipo === 'data') return isoValido(f.data);
+    if (f.tipo === 'vezes') return Number.isInteger(f.n) && f.n >= 1 && f.n <= LIMITE_VEZES;
+    return false;
+  }
+  function regraValida(r) {
+    if (!ehObj(r) || !FREQS.includes(r.freq) || !isoValido(r.inicio) || !fimValido(r.fim)) return false;
+    if (r.intervalo !== 1 && !(r.intervalo === 2 && r.freq === 'semana')) return false;
+    if (r.freq === 'semana') {
+      if (!Array.isArray(r.dias) || r.dias.length === 0 || new Set(r.dias).size !== r.dias.length ||
+        !r.dias.every((d) => Number.isInteger(d) && d >= 0 && d <= 6)) return false;
+    } else if (r.dias !== undefined) return false;
+    if (r.ultimoDia !== undefined && typeof r.ultimoDia !== 'boolean') return false;
+    if (r.freq !== 'mes' && r.ultimoDia === true) return false;
+    return true;
+  }
+  function serieValida(s) {
+    return ehObj(s) && typeof s.id === 'string' && s.id !== '' && s.id.length <= 64 && regraValida(s.regra) &&
+      Number.isInteger(s.indice) && s.indice >= 0 &&
+      (s.solta === undefined || typeof s.solta === 'boolean') && (s.ate === undefined || isoValido(s.ate));
+  }
+  // Dia `dia` do mês (a, m0), com o mês normalizado (m0 = 13 é fevereiro do ano seguinte); sem esse dia, o último.
+  function diaNoMes(a, m0, dia) {
+    const x = new Date(a, m0, 1);
+    const ano = x.getFullYear(), mes = x.getMonth();
+    return isoDia(new Date(ano, mes, Math.min(dia, new Date(ano, mes + 1, 0).getDate())));
+  }
+  function maisMeses(iso, n) {
+    const d = deIso(iso);
+    return diaNoMes(d.getFullYear(), d.getMonth() + n, d.getDate());
+  }
+  // Até onde as séries são geradas: hoje + 12 meses (29/02 → 28/02).
+  function horizonteSeries(hojeIso) { return maisMeses(hojeIso, MESES_A_FRENTE); }
+  const maior = (a, b) => (a > b ? a : b);
+
+  // Datas da regra, em ordem, até `ateIso` (inclusive) e respeitando o fim. A primeira é sempre `inicio`.
+  // 'mes' no dia 29-31 cai no último dia do mês que não tem o dia; ultimoDia é sempre o último dia; 'ano' em 29/02
+  // cai em 28/02 nos anos não bissextos; 'diasUteis' é seg a sex; 'semana' com intervalo 2 conta as semanas
+  // (domingo a sábado) a partir da semana de `inicio`. Regra inválida: [].
+  function datasDaRegra(regra, ateIso) {
+    if (!regraValida(regra) || !isoValido(ateIso)) return [];
+    const ini = regra.inicio;
+    const limite = regra.fim.tipo === 'data' && regra.fim.data < ateIso ? regra.fim.data : ateIso;
+    const max = regra.fim.tipo === 'vezes' ? regra.fim.n : Infinity;
+    const out = [];
+    if (ini > limite) return out;
+    out.push(ini);
+    // Põe a próxima candidata (em ordem crescente); false quando acabou.
+    const poe = (iso) => {
+      if (iso > limite || out.length >= max) return false;
+      if (iso > ini) out.push(iso);
+      return true;
+    };
+    const d0 = deIso(ini);
+    if (regra.freq === 'dia' || regra.freq === 'diasUteis') {
+      const d = new Date(d0);
+      for (;;) {
+        d.setDate(d.getDate() + 1);
+        if (regra.freq === 'diasUteis' && (d.getDay() === 0 || d.getDay() === 6)) continue;
+        if (!poe(isoDia(d))) break;
+      }
+    } else if (regra.freq === 'semana') {
+      const base = inicioSemana(ini);
+      const dias = regra.dias.slice().sort((a, b) => a - b);
+      for (let w = 0; ; w += regra.intervalo) {
+        if (!dias.every((dia) => poe(somaDias(base, 7 * w + dia)))) break;
+      }
+    } else if (regra.freq === 'mes') {
+      const a = d0.getFullYear(), m = d0.getMonth(), dia = regra.ultimoDia ? 31 : d0.getDate();
+      for (let k = 0; poe(diaNoMes(a, m + k, dia)); k++);
+    } else {
+      const a = d0.getFullYear(), m = d0.getMonth(), dia = d0.getDate();
+      for (let k = 1; poe(diaNoMes(a + k, m, dia)); k++);
+    }
+    return out;
+  }
+
+  // "Toda semana (ter, qui)", "Todo mês no último dia", "Todo ano em 12/12", com o término: ", até 12/12/2027" ou
+  // ", 10 vezes".
+  function descreverRegra(regra) {
+    if (!regraValida(regra)) return '';
+    const d = deIso(regra.inicio);
+    let s;
+    if (regra.freq === 'dia') s = 'Todo dia';
+    else if (regra.freq === 'diasUteis') s = 'Dias úteis';
+    else if (regra.freq === 'semana') {
+      s = (regra.intervalo === 2 ? 'A cada 2 semanas' : 'Toda semana') + ' (' + regra.dias.slice().sort((a, b) => a - b).map((i) => DIAS[i]).join(', ') + ')';
+    } else if (regra.freq === 'mes') s = regra.ultimoDia ? 'Todo mês no último dia' : 'Todo mês no dia ' + d.getDate();
+    else s = 'Todo ano em ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
+    if (regra.fim.tipo === 'data') {
+      const f = deIso(regra.fim.data);
+      s += ', até ' + p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear();
+    } else if (regra.fim.tipo === 'vezes') s += ', ' + regra.fim.n + (regra.fim.n === 1 ? ' vez' : ' vezes');
+    return s;
+  }
+
+  function regraNormalizada(regra) {
+    const r = copia(regra);
+    if (Array.isArray(r.dias)) r.dias.sort((a, b) => a - b);
+    return r;
+  }
+  // Mesma regra, sem contar `inicio` (a série editada a partir de uma ocorrência começa nela).
+  function mesmaRegra(a, b) {
+    const chave = (r) => [r.freq, r.intervalo, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
+      r.fim.tipo, r.fim.data || '', r.fim.n || ''].join('|');
+    return chave(a) === chave(b);
+  }
+  function novoIdSerie(agora) {
+    return 's' + agora.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
+  }
+  // Ocorrência gerada a partir do modelo: título, hora e categoria; anotação, fotos e feito começam vazios.
+  function ocorrencia(modelo, sid, regra, ate, indice, data, criadoEm) {
+    return {
+      id: sid + '-' + indice,
+      titulo: modelo.titulo,
+      data,
+      hora: modelo.hora || null,
+      cat: modelo.cat,
+      nota: '',
+      fotos: [],
+      feito: false,
+      criadoEm,
+      serie: { id: sid, regra: copia(regra), indice, ate },
+    };
+  }
+  const temDadosProprios = (t) => normalizarNota(t.nota) !== '' || (Array.isArray(t.fotos) && t.fotos.length > 0) || !!t.feito;
+
+  // Série nova a partir do formulário: as ocorrências de `inicio` (= base.data) até hoje + 12 meses. A primeira é a
+  // do formulário (com anotação e fotos); as outras copiam título, hora e categoria. Regra inválida (ou que não
+  // inclui nem o início) lança 'regra'; título vazio lança 'titulo'.
+  function criarSerie(base, regra, hojeIso, agora) {
+    const r = regraNormalizada(regra || {});
+    if (base && base.data) r.inicio = base.data;
+    if (!regraValida(r)) throw new Error('regra');
+    const primeira = novaTarefa(Object.assign({}, base, { data: r.inicio }), agora);
+    const sid = novoIdSerie(agora);
+    const ate = maior(horizonteSeries(hojeIso), r.inicio);
+    const datas = datasDaRegra(r, ate);
+    if (!datas.length) throw new Error('regra');
+    return datas.map((data, i) => (i === 0
+      ? Object.assign(primeira, { id: sid + '-0', serie: { id: sid, regra: copia(r), indice: 0, ate } })
+      : ocorrencia(primeira, sid, r, ate, i, data, primeira.criadoEm)));
+  }
+
+  function gruposDeSerie(tarefas) {
+    const grupos = new Map();
+    for (const t of tarefas) {
+      if (!t || !ehObj(t.serie) || !serieValida(t.serie)) continue;
+      if (!grupos.has(t.serie.id)) grupos.set(t.serie.id, []);
+      grupos.get(t.serie.id).push(t);
+    }
+    return grupos;
+  }
+  // O modelo das próximas ocorrências: a não solta de maior índice (a última que "Este e os próximos" acertou);
+  // se todas são soltas, a de maior índice.
+  function modeloDaSerie(membros) {
+    let m = null;
+    for (const t of membros) {
+      const melhor = !m || (!!m.serie.solta && !t.serie.solta) ||
+        (!!m.serie.solta === !!t.serie.solta && t.serie.indice > m.serie.indice);
+      if (melhor) m = t;
+    }
+    return m;
+  }
+  // Se as cópias da regra divergem (ex.: juntar um backup antigo), vale a que termina antes: completar nunca
+  // estende uma série que foi cortada.
+  function regraDaSerie(membros, limite) {
+    let escolhida = null, fimEsc = null, nEsc = Infinity;
+    const vistas = new Set();
+    for (const t of membros) {
+      const k = JSON.stringify(t.serie.regra);
+      if (vistas.has(k)) continue;
+      vistas.add(k);
+      const ds = datasDaRegra(t.serie.regra, limite);
+      const fim = ds.length ? ds[ds.length - 1] : '';
+      if (!escolhida || fim < fimEsc || (fim === fimEsc && ds.length < nEsc)) { escolhida = t.serie.regra; fimEsc = fim; nEsc = ds.length; }
+    }
+    return escolhida;
+  }
+
+  // Acrescenta as ocorrências que faltam até hoje + 12 meses, em todas as séries: só datas > ate e nunca um id que
+  // já existe (idempotente). Devolve { tarefas, acrescentadas }; sem nada novo, a mesma lista (mesma referência).
+  // As geradas herdam o criadoEm do modelo: duas janelas que completam o mesmo estado gravam o mesmo texto.
+  function completarSeries(tarefas, hojeIso, agora) {
+    const lim = horizonteSeries(hojeIso);
+    const grupos = gruposDeSerie(tarefas);
+    if (!grupos.size) return { tarefas, acrescentadas: 0 };
+    const ids = new Set(tarefas.map((t) => t && t.id));
+    const novas = [], tocados = new Map(); // objeto → novo ate
+    for (const [sid, membros] of grupos) {
+      const ates = membros.map((t) => t.serie.ate).filter((a) => a !== undefined);
+      let ate = ates.length ? ates.reduce(maior) : null;
+      if (ate !== null && ate >= lim) continue;
+      const regra = regraDaSerie(membros, lim);
+      const datas = datasDaRegra(regra, lim);
+      if (ate === null) {
+        // Sem `ate` (dado de fora): conta como gerado até a maior data, atual ou original, das ocorrências.
+        ate = membros.reduce((a, t) => maior(maior(a, t.data), datas[t.serie.indice] || ''), '');
+      }
+      const modelo = modeloDaSerie(membros);
+      const criadoEm = Number.isFinite(modelo.criadoEm) ? modelo.criadoEm : agora.getTime();
+      let n = 0;
+      for (let i = 0; i < datas.length; i++) {
+        if (datas[i] <= ate || ids.has(sid + '-' + i)) continue;
+        novas.push(ocorrencia(modelo, sid, regra, lim, i, datas[i], criadoEm));
+        ids.add(sid + '-' + i);
+        n++;
+      }
+      if (n) for (const t of membros) tocados.set(t, lim);
+    }
+    if (!novas.length) return { tarefas, acrescentadas: 0 };
+    const lista = tarefas.map((t) => (tocados.has(t) ? Object.assign({}, t, { serie: Object.assign({}, t.serie, { ate: tocados.get(t) }) }) : t));
+    return { tarefas: lista.concat(novas), acrescentadas: novas.length };
+  }
+
+  // A regra das ocorrências que ficam antes de D: termina na véspera de D. Com 'vezes', vira o número de datas que
+  // sobram antes de D (a descrição continua "N vezes"); senão, 'data' = véspera (ou o fim antigo, se for antes).
+  function regraCortada(regra, D) {
+    const vespera = somaDias(D, -1);
+    const r = copia(regra);
+    const antes = datasDaRegra(regra, vespera);
+    if (r.fim.tipo === 'vezes' && antes.length) r.fim = { tipo: 'vezes', n: antes.length };
+    else if (!(r.fim.tipo === 'data' && r.fim.data <= vespera)) r.fim = { tipo: 'data', data: vespera };
+    return r;
+  }
+  function normalizarMudancas(m) {
+    const o = {};
+    if ('titulo' in m) {
+      const s = typeof m.titulo === 'string' ? m.titulo.trim() : '';
+      if (!s) throw new Error('titulo');
+      o.titulo = s;
+    }
+    if ('data' in m) {
+      if (!isoValido(m.data)) throw new Error('data');
+      o.data = m.data;
+    }
+    if ('hora' in m) o.hora = m.hora || null;
+    if ('cat' in m) o.cat = m.cat;
+    if ('nota' in m) o.nota = normalizarNota(m.nota);
+    if ('fotos' in m) o.fotos = Array.isArray(m.fotos) ? m.fotos.slice() : [];
+    if ('feito' in m) o.feito = !!m.feito;
+    return o;
+  }
+  const CAMPOS_DA_SERIE = ['titulo', 'hora', 'cat'];
+  const igual = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
+  // Registro para o Desfazer: as tarefas como eram (com a posição na lista) e os ids criados.
+  function novoRegistro() { return { antes: [], criadas: [] }; }
+
+  // Editar uma ocorrência. mudancas: { titulo?, data?, hora?, cat?, nota?, fotos?, feito?, regra? }.
+  //  - 'so' (Só este): muda só ela; se título, dia, hora ou categoria mudaram, ela vira `solta`. `regra` é ignorada.
+  //  - 'proximos' (Este e os próximos), a partir da ocorrência X de data D:
+  //    a) sem mudar a regra nem o dia: título, hora e categoria vão para X e para as não soltas com data ≥ D, sem
+  //       gerar nada (anotação, fotos e feito só em X);
+  //    b) mudando a regra (sem contar `inicio`) ou o dia de X: as de data < D ficam e a regra delas termina na
+  //       véspera de D; das de data ≥ D, as não soltas sem anotação, fotos e feito são removidas, e as soltas ou com
+  //       algo próprio FICAM como estão, marcadas `solta` (continuam na série antiga, que acabou antes de D). X
+  //       abre uma série nova (id novo, indice 0, inicio = novo dia de X, mantendo o id, a anotação, as fotos e o
+  //       feito dela) e as próximas são geradas até hoje + 12 meses, menos nas datas que já têm uma ocorrência que
+  //       ficou ou que o usuário apagou (o dia original delas): nada duplica e nada apagado volta.
+  //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, e
+  //       'vezes' conta o que faltava (n - indice). Com `regra` de 'vezes' igual à antiga, idem.
+  // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer } — nada é mutado; desfazerSerie
+  // com `desfazer` devolve a lista exatamente como era. Lança 'id', 'titulo', 'data' ou 'regra'.
+  function editarSerie(tarefas, id, mudancas, modo, hojeIso, agora) {
+    const pos = tarefas.findIndex((t) => t && t.id === id);
+    if (pos < 0) throw new Error('id');
+    const x = tarefas[pos];
+    const m = normalizarMudancas(mudancas || {});
+    const reg = novoRegistro();
+    const guardar = (t, i) => reg.antes.push({ pos: i, tarefa: copia(t) });
+    const temSerie = ehObj(x.serie) && serieValida(x.serie);
+    if (modo !== 'proximos' || !temSerie) {
+      const y = Object.assign(copia(x), m);
+      if (temSerie && ['titulo', 'data', 'hora', 'cat'].some((k) => k in m && !igual(m[k], x[k]))) y.serie.solta = true;
+      guardar(x, pos);
+      const lista = tarefas.slice();
+      lista[pos] = y;
+      return { tarefas: lista, removidas: [], mantidas: [], desfazer: reg };
+    }
+    const sid = x.serie.id, D = x.data, velha = x.serie.regra;
+    const novaData = m.data || D;
+    let r = mudancas && mudancas.regra !== undefined ? regraNormalizada(mudancas.regra) : null;
+    const mudouRegra = !!r && !(ehObj(r) && regraValida(Object.assign({}, r, { inicio: velha.inicio })) && mesmaRegra(r, velha));
+    if (!mudouRegra && novaData === D) {
+      // a) só campos: nada é gerado nem removido.
+      const campos = {};
+      for (const k of CAMPOS_DA_SERIE) if (k in m) campos[k] = m[k];
+      const lista = tarefas.map((t, i) => {
+        if (t === x) { guardar(t, i); return Object.assign(copia(t), m); }
+        if (t && ehObj(t.serie) && t.serie.id === sid && !t.serie.solta && t.data >= D &&
+          Object.keys(campos).some((k) => !igual(campos[k], t[k]))) {
+          guardar(t, i);
+          return Object.assign(copia(t), campos);
+        }
+        return t;
+      });
+      return { tarefas: lista, removidas: [], mantidas: [], desfazer: reg };
+    }
+    // b) série nova a partir de X.
+    if (!r) {
+      r = regraNormalizada(velha);
+      if (r.freq === 'semana' && novaData !== D) {
+        const de = deIso(D).getDay(), para = deIso(novaData).getDay();
+        if (r.dias.includes(de) && !r.dias.includes(para)) r.dias = r.dias.map((d) => (d === de ? para : d)).sort((a, b) => a - b);
+      }
+      if (r.fim.tipo === 'vezes') r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
+    } else if (ehObj(r.fim) && r.fim.tipo === 'vezes' && velha.fim.tipo === 'vezes' && r.fim.n === velha.fim.n) {
+      r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
+    }
+    r.inicio = novaData;
+    if (!regraValida(r)) throw new Error('regra');
+    const ateNovo = maior(horizonteSeries(hojeIso), novaData);
+    const datasNovas = datasDaRegra(r, ateNovo);
+    if (!datasNovas.length) throw new Error('regra');
+
+    const cortada = regraCortada(velha, D);
+    const membros = tarefas.filter((t) => t !== x && t && ehObj(t.serie) && t.serie.id === sid);
+    const ateVelho = membros.concat([x]).map((t) => t.serie.ate || t.data).reduce(maior);
+    const datasVelhas = datasDaRegra(velha, ateVelho);
+    const ocupadas = new Set(); // datas em que a série nova não gera nada
+    const indicesVivos = new Set(membros.map((t) => t.serie.indice).concat([x.serie.indice]));
+    datasVelhas.forEach((d, i) => { if (d >= D && !indicesVivos.has(i)) ocupadas.add(d); }); // apagadas pelo usuário
+    // X representa a vaga original dela (se tinha sido movida sozinha, a série nova não gera outra ali).
+    if (datasVelhas[x.serie.indice] && datasVelhas[x.serie.indice] !== novaData) ocupadas.add(datasVelhas[x.serie.indice]);
+    const sai = new Set(), fica = new Set();
+    for (const t of membros) {
+      if (t.data >= D && !t.serie.solta && !temDadosProprios(t)) { sai.add(t); continue; }
+      ocupadas.add(t.data);
+      if (t.data >= D) {
+        fica.add(t);
+        if (datasVelhas[t.serie.indice]) ocupadas.add(datasVelhas[t.serie.indice]);
+      }
+    }
+    const nid = novoIdSerie(agora);
+    const y = Object.assign(copia(x), m, { serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
+    const removidas = [], mantidas = [];
+    const lista = [];
+    tarefas.forEach((t, i) => {
+      if (t === x) { guardar(t, i); lista.push(y); return; }
+      if (sai.has(t)) { guardar(t, i); removidas.push(t); return; }
+      if (t && ehObj(t.serie) && t.serie.id === sid) {
+        const serie = Object.assign({}, t.serie, { regra: copia(cortada) });
+        if (fica.has(t)) { serie.solta = true; mantidas.push(t.id); }
+        if (JSON.stringify(serie) !== JSON.stringify(t.serie)) {
+          guardar(t, i);
+          lista.push(Object.assign(copia(t), { serie }));
+          return;
+        }
+      }
+      lista.push(t);
+    });
+    const criadoEm = agora.getTime();
+    for (let i = 1; i < datasNovas.length; i++) {
+      if (ocupadas.has(datasNovas[i])) continue;
+      const nova = ocorrencia(y, nid, r, ateNovo, i, datasNovas[i], criadoEm);
+      lista.push(nova);
+      reg.criadas.push(nova.id);
+    }
+    return { tarefas: lista, removidas, mantidas, desfazer: reg };
+  }
+
+  // Apagar uma ocorrência. 'so': só ela. 'proximos': ela e TODAS as da série com data ≥ a dela (inclusive soltas e
+  // com anotação, fotos ou feito: apagar é um pedido explícito); as anteriores ficam e a regra delas termina na
+  // véspera. Devolve { tarefas, removidas, desfazer } (as fotos das removidas só podem ser apagadas do banco
+  // depois que o Desfazer expirar). Lança 'id'.
+  function apagarSerie(tarefas, id, modo) {
+    const pos = tarefas.findIndex((t) => t && t.id === id);
+    if (pos < 0) throw new Error('id');
+    const x = tarefas[pos];
+    const reg = novoRegistro();
+    const removidas = [], lista = [];
+    const temSerie = ehObj(x.serie) && serieValida(x.serie);
+    if (modo !== 'proximos' || !temSerie) {
+      tarefas.forEach((t, i) => { if (t === x) { reg.antes.push({ pos: i, tarefa: copia(t) }); removidas.push(t); } else lista.push(t); });
+      return { tarefas: lista, removidas, desfazer: reg };
+    }
+    const sid = x.serie.id, D = x.data;
+    const cortada = regraCortada(x.serie.regra, D);
+    tarefas.forEach((t, i) => {
+      const daSerie = t && ehObj(t.serie) && t.serie.id === sid;
+      if (daSerie && (t === x || t.data >= D)) { reg.antes.push({ pos: i, tarefa: copia(t) }); removidas.push(t); return; }
+      if (daSerie && JSON.stringify(t.serie.regra) !== JSON.stringify(cortada)) {
+        reg.antes.push({ pos: i, tarefa: copia(t) });
+        lista.push(Object.assign(copia(t), { serie: Object.assign({}, t.serie, { regra: copia(cortada) }) }));
+        return;
+      }
+      lista.push(t);
+    });
+    return { tarefas: lista, removidas, desfazer: reg };
+  }
+
+  // Desfazer de editarSerie/apagarSerie: tira as criadas e devolve cada tarefa como era, na posição em que estava.
+  // Sem outras mudanças no meio, o resultado é igual à lista original.
+  function desfazerSerie(tarefas, registro) {
+    const criadas = new Set(registro.criadas);
+    const voltam = new Set(registro.antes.map((a) => a.tarefa.id));
+    const lista = tarefas.filter((t) => !(t && (criadas.has(t.id) || voltam.has(t.id))));
+    registro.antes.slice().sort((a, b) => a.pos - b.pos).forEach((a) => lista.splice(Math.min(a.pos, lista.length), 0, copia(a.tarefa)));
+    return lista;
   }
 
   // ---- Folha de lançar: horas, sugestões, gravação e rascunho ----
@@ -1261,7 +1690,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return s;
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+    MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie };
 })();
 </script>
 <script id="ui">
@@ -4841,6 +5271,7 @@ async function importar(backup, juntar) {
   const anterior = estado;
   const antes = anterior.tarefas.length;
   const novo = juntar ? Nucleo.juntar(anterior, backup) : { tarefas: backup.tarefas, cats: backup.cats };
+  completarSeriesAgora(novo.tarefas); // as séries do arquivo (ou juntadas) chegam completas até hoje + 12 meses
   if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(anterior))) {
     console.warn('Agenda: cópia de antes da importação não foi guardada; o Desfazer do aviso ainda vale.');
   }
@@ -4885,9 +5316,29 @@ $arquivo.addEventListener('change', async () => {
   if (painel === $ajustes) pedirConfirmacao(r);
 });
 
+// Recorrência: acrescenta as ocorrências que faltam até hoje + 12 meses (ao abrir, na virada do dia e depois de
+// importar) e grava só se algo foi acrescentado. Aplica no lugar: os objetos que já existem continuam os mesmos
+// (só o `serie.ate` deles muda), para nada que guarde uma referência (folha, avisos com Desfazer) ficar órfão.
+// Se a gravação falhar, as novas ficam na memória e vão com o próximo salvar (os ids são os mesmos de qualquer jeito).
+function completarSeriesAgora(tarefas = estado.tarefas) {
+  const r = Nucleo.completarSeries(tarefas, hojeIso(), new Date());
+  if (!r.acrescentadas) return 0;
+  const porId = new Map(tarefas.map((t) => [t.id, t]));
+  for (const t of r.tarefas) {
+    const v = porId.get(t.id);
+    if (!v) tarefas.push(t);
+    else if (v !== t) v.serie = t.serie;
+  }
+  return r.acrescentadas;
+}
+function completarEGravar() {
+  if (completarSeriesAgora() && !salvar()) console.warn('Agenda: ocorrências novas das séries ainda não foram gravadas.');
+}
+
 // Virou o dia: redesenha e vai para hoje. Na Semana, só acompanha se a semana de hoje estava na tela;
 // no Mês, se o mês atual estava na tela com o dia de hoje selecionado.
 function virar() {
+  completarEGravar();
   const seguia = aba === 'semana' ? semanaInicio === Nucleo.inicioSemana(diaAtual)
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
     : true;
@@ -4995,6 +5446,7 @@ async function limpezaDeFotosNoInicio() {
   if (mudou) { salvar(); render(); }
 }
 
+completarEGravar();
 render();
 irParaHoje(false);
 // Limpa fotos órfãs e tira da lista os ids sem foto, sem bloquear a tela. Só se o estado foi lido de verdade (senão tudo pareceria órfão).
