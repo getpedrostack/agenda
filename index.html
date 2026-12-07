@@ -199,6 +199,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .task.vencida .t{color:var(--caramelo);font-weight:700}
 .task.vencida .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .task .ti small .atr{color:var(--caramelo);font-weight:700}
+/* A12: a grade fica parada logo abaixo da barra e a lista do dia rola por baixo dela (o JS liga quando sobra altura
+   para a lista). O fundo vai até a borda do corpo para os cartões não aparecerem nas laterais. */
+.grid.fixa{position:sticky;z-index:2;background:var(--bg);margin:0 calc(-12px - env(safe-area-inset-right)) 0 calc(-12px - env(safe-area-inset-left));padding:0 calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left))}
 .mlist{padding:14px 0 0}
 .mlist h4{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--caramelo);margin-bottom:8px}
 .mlist .nada{font-size:12px;color:var(--dim);text-align:center;padding:2px 0 10px}
@@ -838,10 +841,25 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const tit = (x) => (typeof x.titulo === 'string' ? x.titulo.trim() : '');
     const fotos = (x) => (Array.isArray(x.fotos) ? x.fotos : []);
     if (!aoAbrir.id) return !!(tit(agora) || normalizarNota(agora.nota) || fotos(agora).length);
+    return Object.keys(camposMudados(aoAbrir, agora)).length > 0;
+  }
+
+  // Na edição, o Salvar grava só o que a folha mudou em relação ao retrato ao abrir (já normalizado: título sem
+  // espaços nas pontas, anotação normalizada, hora null, feito booleano). Assim um Desfazer tocado com a folha
+  // aberta (feito, data) não é refeito por um Salvar que não mexeu nesse campo.
+  function camposMudados(aoAbrir, agora) {
+    const tit = (x) => (typeof x.titulo === 'string' ? x.titulo.trim() : '');
+    const fotos = (x) => (Array.isArray(x.fotos) ? x.fotos : []);
+    const m = {};
+    if (tit(aoAbrir) !== tit(agora)) m.titulo = tit(agora);
+    if (normalizarNota(aoAbrir.nota) !== normalizarNota(agora.nota)) m.nota = normalizarNota(agora.nota);
+    if (aoAbrir.data !== agora.data) m.data = agora.data;
+    if ((aoAbrir.hora || null) !== (agora.hora || null)) m.hora = agora.hora || null;
+    if (aoAbrir.cat !== agora.cat) m.cat = agora.cat;
+    if (!!aoAbrir.feito !== !!agora.feito) m.feito = !!agora.feito;
     const fa = fotos(aoAbrir), fb = fotos(agora);
-    return tit(aoAbrir) !== tit(agora) || normalizarNota(aoAbrir.nota) !== normalizarNota(agora.nota) ||
-      aoAbrir.data !== agora.data || (aoAbrir.hora || null) !== (agora.hora || null) || aoAbrir.cat !== agora.cat ||
-      !!aoAbrir.feito !== !!agora.feito || fa.length !== fb.length || fa.some((id, i) => id !== fb[i]);
+    if (fa.length !== fb.length || fa.some((id, i) => id !== fb[i])) m.fotos = fb.slice();
+    return m;
   }
 
   // ---- Respostas ao salvar e hoje compacto ----
@@ -873,7 +891,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return tarefas.filter((t) => t.data === hojeIso && (!!t.feito || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
 })();
 </script>
 <script id="ui">
@@ -1230,6 +1248,7 @@ function alternarFeito(id, doBloco = false) {
       avisarFalha(salvar());
       render();
       focarCirculo(id);
+      folhaAcompanha(x, 'feito');
     },
   });
 }
@@ -1267,6 +1286,7 @@ function alternarFeitoComAviso(id) {
       x.feito = antes;
       if (!salvar()) { x.feito = !antes; toast(MSG_FALHA); return; }
       render();
+      folhaAcompanha(x, 'feito');
     },
   });
 }
@@ -2164,6 +2184,7 @@ function avisarMovido(id, origem, destino) {
       }
       render();
       if (aba === 'semana') mostrarColuna(origem);
+      folhaAcompanha(x, 'data');
     },
   });
 }
@@ -2198,12 +2219,13 @@ function verSalvo(id) {
   const sec = cartao.closest('section.dia.cv');
   if (sec) sec.classList.remove('cv'); // a seção do cartão desenhada de verdade: as medidas abaixo valem
   // O cartão a um terço da altura (ou o mais perto disso que a rolagem deixa); já inteiro à vista, nada rola.
+  // No Mês com a grade fixa, a área à vista começa abaixo dela (fixoMes).
   const rc = $corpo.getBoundingClientRect(), r0 = cartao.getBoundingClientRect();
-  if (r0.top < rc.top || r0.bottom > rc.bottom - FAB_FOLGA_PX) {
+  if (r0.top < rc.top + fixoMes || r0.bottom > rc.bottom - FAB_FOLGA_PX) {
     rolarAte(() => {
       const c = cartao.isConnected ? cartao : $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
       if (!c) return null;
-      return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - $corpo.clientHeight / 3);
+      return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - fixoMes - ($corpo.clientHeight - fixoMes) / 3);
     }, !reduzirMovimento());
   }
   realcar(cartao);
@@ -2277,10 +2299,16 @@ function selecionarDia(iso) {
   else { diaSel = iso; render(); }
   mostrarListaDoDia();
 }
-// Se o título da lista do dia ficou abaixo de 55% da área visível, rola até ele (logo abaixo da barra fixa).
+// Com a grade fixa, a lista do dia escolhido começa do início, logo abaixo da grade (se estava rolada, volta).
+// Sem ela: se o título da lista ficou abaixo de 55% da área visível, rola até ele (logo abaixo da barra fixa).
 function mostrarListaDoDia() {
   const h4 = $corpo.querySelector('.mlist h4');
   if (!h4) return;
+  if (fixoMes) {
+    const d = $corpo.querySelector('.mlist').getBoundingClientRect().top - $corpo.getBoundingClientRect().top - fixoMes;
+    if (d < 0) { rolagemDoCodigo(); $corpo.scrollTop = Math.max(0, $corpo.scrollTop + d); }
+    return;
+  }
   const topo = h4.getBoundingClientRect().top - $corpo.getBoundingClientRect().top;
   if (topo <= $corpo.clientHeight * 0.55) return;
   const barra = $corpo.querySelector('.wkbar');
@@ -2391,7 +2419,25 @@ function renderMes() {
   celulas.forEach((c) => grade.append(elCelula(c, diaAtual)));
   arrastarMes(grade);
   $corpo.replaceChildren(...[barra, elDicaAba('mes'), grade, elListaDia(diaSel)].filter(Boolean));
+  fixarGradeMes();
   $corpo.scrollTop = y;
+}
+// A12: um dia cheio mostra todos os compromissos sem a grade sumir. A grade fica parada logo abaixo da barra e a
+// lista rola por baixo dela, na mesma rolagem do corpo (FAB discreto, Voltar e foco continuam iguais). Só quando
+// sobra altura para a lista; tela baixa, deitada ou com letra grande: tudo rola junto, como antes.
+const LISTA_MES_MIN_PX = 200;
+let fixoMes = 0; // altura parada no topo do corpo no Mês (barra + grade fixa); 0 sem grade fixa ou fora do Mês
+function fixarGradeMes() {
+  fixoMes = 0;
+  $corpo.style.scrollPaddingTop = '';
+  const barra = $corpo.querySelector('.wkbar'), grade = $corpo.querySelector('.grid');
+  if (!barra || !grade) return;
+  grade.classList.add('fixa');
+  const altura = barra.offsetHeight + grade.offsetHeight;
+  if ($corpo.clientHeight - altura < LISTA_MES_MIN_PX) { grade.classList.remove('fixa'); grade.style.top = ''; return; }
+  grade.style.top = barra.offsetHeight + 'px';
+  fixoMes = altura;
+  $corpo.style.scrollPaddingTop = altura + 'px'; // foco e scrollIntoView não deixam o cartão debaixo da grade
 }
 
 function atualizarCabecalho() {
@@ -2424,6 +2470,8 @@ function render() {
   document.querySelectorAll('.tabs button').forEach((b) => {
     if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+  fixoMes = 0;
+  $corpo.style.scrollPaddingTop = '';
   if (aba === 'linha') renderLinha();
   else if (aba === 'semana') renderSemana();
   else renderMes();
@@ -3203,6 +3251,20 @@ function tirarRascunho() {
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
   };
 }
+// Um Desfazer (feito, data) tocado com a folha de edição do mesmo compromisso aberta: o aviso fica por cima dela.
+// O retrato ao abrir e a base passam a ser o compromisso desfeito; o campo, se não foi mexido na folha, mostra o
+// valor desfeito. Assim o Salvar não refaz o que foi desfeito, e um rascunho dessa folha continua recuperável.
+function folhaAcompanha(t, campo) {
+  if (!folha || folha.id !== t.id || !folha.aoAbrir) return;
+  const novo = campo === 'feito' ? !!t.feito : t[campo];
+  if (folha[campo] === folha.aoAbrir[campo]) {
+    folha[campo] = novo;
+    if (campo === 'data') { folha.avulsa = novo; desenharDias(); }
+    else $feito.setAttribute('aria-pressed', novo ? 'true' : 'false');
+  }
+  folha.aoAbrir[campo] = novo;
+  folha.base = JSON.stringify(t);
+}
 let toastRascunho = null; // o aviso "Compromisso não salvo · Recuperar" em vigor
 function avisarRascunho(r) {
   toast('Compromisso não salvo', { rotulo: 'Recuperar', ms: 6000, acao: () => recuperarRascunho(r), aoExpirar: () => { toastRascunho = null; } });
@@ -3376,6 +3438,11 @@ async function salvarFolha(e) {
   const lista = fotosFolha.slice();
   const novas = lista.filter((f) => f.nova);
   const ids = lista.map((f) => f.id);
+  // Edição: só os campos mexidos na folha (um Desfazer tocado com ela aberta não é refeito); as fotos vão sempre,
+  // porque a lista da folha já tirou as que não existem mais no aparelho.
+  const mudancas = minha.id && minha.aoAbrir
+    ? Object.assign(Nucleo.camposMudados(minha.aoAbrir, Object.assign({}, campos, { feito, fotos: ids })), { fotos: ids })
+    : Object.assign({}, campos, { fotos: ids, feito });
   const gravadas = [];
   let persistido = false;
   minha.salvando = true;
@@ -3404,7 +3471,7 @@ async function salvarFolha(e) {
     let r;
     if (minha.id) {
       if (!estado.tarefas.some((x) => x.id === minha.id)) { apagarFotosSemEsperar(gravadas); fecharPainel(); return; }
-      r = Nucleo.aplicarOuDesfazer(estado.tarefas, { id: minha.id, campos: Object.assign({}, campos, { fotos: ids, feito }) }, salvar);
+      r = Nucleo.aplicarOuDesfazer(estado.tarefas, { id: minha.id, campos: mudancas }, salvar);
     } else {
       r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(Object.assign({}, campos, { fotos: ids }), new Date()) }, salvar);
     }
@@ -4170,7 +4237,7 @@ $corpo.addEventListener('scroll', () => {
 $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
 for (const tipo of ['touchstart', 'touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
-addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); });
+addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe

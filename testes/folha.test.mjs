@@ -179,3 +179,32 @@ test('folhaSuja: edição compara título aparado, nota normalizada, data, hora,
   assert.equal(N.folhaSuja(ed, igual({ fotos: ['f1'] })), true);
   assert.equal(N.folhaSuja(ed, igual({ fotos: ['f1', 'f2', 'f3'] })), true);
 });
+
+// ---- Salvar da edição grava só o que a folha mudou (um Desfazer com a folha aberta não é refeito) ----
+test('camposMudados: nada mexido devolve vazio, mesmo com espaços no título e quebra no fim da nota', () => {
+  const ed = { id: 'a1', titulo: 'Dentista', nota: 'levar exame', data: HOJE, hora: '08:30', cat: 'saude', feito: true, fotos: ['f1'] };
+  assert.deepEqual(plano(N.camposMudados(ed, Object.assign({}, ed))), {});
+  assert.deepEqual(plano(N.camposMudados(ed, Object.assign({}, ed, { titulo: ' Dentista ', nota: 'levar exame\n' }))), {});
+  assert.deepEqual(plano(N.camposMudados(Object.assign({}, ed, { hora: undefined }), Object.assign({}, ed, { hora: null }))), {});
+});
+
+test('camposMudados: devolve só os campos mexidos, já normalizados', () => {
+  const ed = { id: 'a1', titulo: 'Dentista', nota: '', data: HOJE, hora: null, cat: 'saude', feito: false, fotos: ['f1'] };
+  const m = N.camposMudados(ed, Object.assign({}, ed, { titulo: '  Dentista às 9 ', nota: 'exame  ', hora: '09:00' }));
+  assert.deepEqual(plano(m), { titulo: 'Dentista às 9', nota: N.normalizarNota('exame  '), hora: '09:00' });
+  assert.deepEqual(plano(N.camposMudados(ed, Object.assign({}, ed, { feito: true }))), { feito: true });
+  assert.deepEqual(plano(N.camposMudados(ed, Object.assign({}, ed, { data: '2026-12-14', cat: 'forro' }))), { data: '2026-12-14', cat: 'forro' });
+  assert.deepEqual(plano(N.camposMudados(ed, Object.assign({}, ed, { fotos: ['f1', 'f2'] }))), { fotos: ['f1', 'f2'] });
+  assert.deepEqual(plano(N.camposMudados(Object.assign({}, ed, { hora: '08:00' }), Object.assign({}, ed, { hora: '' }))), { hora: null });
+});
+
+test('camposMudados + aplicarOuDesfazer: Desfazer depois de abrir a folha sobrevive a um Salvar que só mexeu na nota', () => {
+  // A folha abriu com feito=true (marcado na ficha); o Desfazer pôs feito=false no compromisso; a folha só mudou a nota.
+  const aoAbrir = { id: 'b1', titulo: 'Baile', nota: '', data: HOJE, hora: '21:00', cat: 'forro', feito: true, fotos: [] };
+  const lista = [Object.assign({}, aoAbrir, { feito: false, criadoEm: 1 })];
+  const campos = N.camposMudados(aoAbrir, Object.assign({}, aoAbrir, { nota: 'levar zabumba' }));
+  const r = N.aplicarOuDesfazer(lista, { id: 'b1', campos }, () => true);
+  assert.equal(r.ok, true);
+  assert.equal(lista[0].feito, false);
+  assert.equal(lista[0].nota, 'levar zabumba');
+});
