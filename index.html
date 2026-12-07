@@ -106,8 +106,18 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .col.hoje .colh{background:var(--acao);border-color:var(--acao);color:var(--tinta)}
 .col.hoje .colh small{color:var(--tinta)}
 .col.passado .colh{opacity:.6}
-.mini{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--c,var(--acao));border-radius:10px;padding:8px}
-.mini .t{display:block;font-family:var(--mono);font-size:12px;color:var(--dim)}
+/* cartão mini: o texto abre a folha; o círculo (alvo de 44 px no canto, por cima da borda de cima) marca feito */
+.mini{position:relative;display:block;width:100%;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--c,var(--acao));border-radius:10px}
+.mini .abrir{display:block;width:100%;text-align:left;padding:6px 8px 8px;border-radius:0 0 9px 9px}
+.mini .t{display:block;font-family:var(--mono);font-size:12px;line-height:24px;color:var(--dim);padding-right:30px}
+.mini .ck{position:absolute;top:-4px;right:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px}
+.mini .ck i{width:20px;height:20px;border-radius:50%;border:2px solid #718384;position:relative;display:block}
+.mini.feito .ck i{background:var(--acao);border-color:var(--acao)}
+.mini.feito .ck i:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* atrasado (passado e não feito): borda e hora em cobre, como na Linha */
+.mini.atrasada{border-color:var(--cobre);border-top-color:var(--c,var(--acao))}
+.mini.atrasada .t{color:var(--caramelo);font-weight:700}
+.mini.atrasada .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .mini .ti{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 .mini.feito .ti{text-decoration:line-through;opacity:.6}
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
@@ -116,6 +126,24 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini .lin{display:flex;align-items:baseline;margin-top:2px;min-width:0}
 .mini .lin .ti{flex:1;min-width:0;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 .mini .lin .mk{margin-left:4px;font-size:12px;align-self:center}
+/* régua dos 7 dias: toque rola até o dia; o traço embaixo marca as colunas à vista */
+.regua{display:flex;gap:2px;margin:0 0 10px}
+.regua .rd{flex:1;min-width:0;min-height:52px;padding:5px 0 7px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;border-radius:10px;position:relative}
+.regua .rd small{font-size:11px;font-weight:800;color:var(--dim);letter-spacing:.5px}
+.regua .rd span{font-family:var(--mono);font-size:14px;font-weight:700;line-height:18px}
+.regua .rd .pts{display:flex;align-items:center;gap:2px;height:6px}
+.regua .rd .pts i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--acao));display:block}
+.regua .rd .pts b{font-size:10px;line-height:6px;font-weight:800;color:var(--dim)}
+.regua .rd.passado{opacity:.6}
+.regua .rd.hoje{background:var(--acao);color:var(--tinta)}
+.regua .rd.hoje small,.regua .rd.hoje .pts b{color:var(--tinta)}
+.regua .rd.hoje .pts i{background:var(--tinta)}
+.regua .rd.vista::after{content:"";position:absolute;left:25%;right:25%;bottom:1px;height:2px;border-radius:2px;background:var(--dim)}
+.regua .rd.hoje.vista::after{background:var(--tinta)}
+/* dica de primeiro uso (Semana e Mês): some para sempre ao fechar */
+.dica-aba{display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:4px 4px 4px 14px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
+.dica-aba p{flex:1;min-width:0}
+.dica-aba button{width:44px;height:44px;flex-shrink:0;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:22px;line-height:1;border-radius:10px}
 .livre{flex:1;min-height:60px;width:100%;border:1.5px dashed var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:22px}
 /* arrastar para mover: cartão levantado, fantasma, coluna-alvo e seta de troca de semana */
 .mini{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
@@ -143,6 +171,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cell.out .pts{opacity:.5}
 .cell.hoje .pts i{background:var(--tinta)}
 .cell.hoje .pts b{color:var(--tinta)}
+/* dia com atrasado: traço cobre embaixo (forma diferente dos pontos, que têm cor de categoria) */
+.cell.atr::after{content:"";position:absolute;left:30%;right:30%;bottom:4px;height:3px;border-radius:2px;background:var(--cobre)}
+/* atrasado na lista do dia do Mês: hora sublinhada em cobre e a palavra "atrasado" */
+.task.vencida .t{color:var(--caramelo);font-weight:700}
+.task.vencida .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
+.task .ti small .atr{color:var(--caramelo);font-weight:700}
 .mlist{padding:14px 0 0}
 .mlist h4{font-size:12px;letter-spacing:1.5px;text-transform:uppercase;color:var(--caramelo);margin-bottom:8px}
 .mlist .nada{font-size:12px;color:var(--dim);text-align:center;padding:2px 0 10px}
@@ -337,9 +371,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
   // Atrasados: de dia anterior a hoje e não feitos, por data e depois na ordem do dia.
   // `resto` é todo o resto, na ordem de entrada: cada tarefa fica em exatamente um dos dois.
+  // Atrasado: de dia anterior a hoje e ainda não feito (a mesma regra em Linha, Semana e Mês).
+  function ehAtrasado(t, hojeIso) {
+    return t.data < hojeIso && !t.feito;
+  }
   function separarAtrasados(tarefas, hojeIso) {
     const atrasados = [], resto = [];
-    for (const t of tarefas) (t.data < hojeIso && !t.feito ? atrasados : resto).push(t);
+    for (const t of tarefas) (ehAtrasado(t, hojeIso) ? atrasados : resto).push(t);
     atrasados.sort((x, y) => (x.data !== y.data ? (x.data < y.data ? -1 : 1) : compararNoDia(x, y)));
     return { atrasados, resto };
   }
@@ -434,6 +472,43 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return c ? c.cor : COR_PADRAO;
     };
     return { cores: doDia.slice(0, 3).map((t) => cor(t.cat)), mais: doDia.length > 3 };
+  }
+  // Pontos da régua da Semana: até 3 cores, na ordem do dia; com mais de 3, só 2 cores e o terceiro vira "+".
+  function pontosRegua(tarefasDoDia, cats) {
+    const cor = (id) => {
+      const c = cats.find((x) => x.id === id);
+      return c ? c.cor : COR_PADRAO;
+    };
+    const doDia = ordenarDia(tarefasDoDia);
+    const mais = doDia.length > 3;
+    return { cores: doDia.slice(0, mais ? 2 : 3).map((t) => cor(t.cat)), mais };
+  }
+
+  // ---- Arrastar para mover (Semana) ----
+  // Rolagem automática perto das bordas da faixa [esq, dir]: 0 fora da zona; dentro, cresce com o quadrado da
+  // profundidade (devagar ao entrar, `max` px por quadro colado na borda). Negativa à esquerda, positiva à direita.
+  function velocidadeBorda(x, esq, dir, zona, max) {
+    let p = 0, sinal = 0;
+    if (x < esq + zona) { p = (esq + zona - x) / zona; sinal = -1; }
+    else if (x > dir - zona) { p = (x - (dir - zona)) / zona; sinal = 1; }
+    if (!sinal) return 0;
+    p = Math.min(1, p);
+    return sinal * Math.max(1, Math.round(p * p * max));
+  }
+  // Coluna sob o dedo, com histerese. `cols` são intervalos [{ esq, dir }] em ordem; `atual` é o índice escolhido
+  // antes (ou null). Vale a coluna mais próxima de x, contando o vão: até `folga` px fora dela; mais longe, null.
+  // Para trocar de uma coluna escolhida para outra, o dedo precisa estar `folga` px para dentro da nova;
+  // até lá a escolhida fica (o dedo parado perto da divisa não pisca entre dois dias).
+  function colunaComHisterese(cols, x, atual, folga) {
+    let melhor = null, dist = Infinity;
+    cols.forEach((c, i) => {
+      const d = x < c.esq ? c.esq - x : x > c.dir ? x - c.dir : 0;
+      if (d < dist) { dist = d; melhor = i; }
+    });
+    if (melhor === null || dist > folga) return null;
+    if (atual === null || atual === undefined || atual === melhor || !cols[atual]) return melhor;
+    const c = cols[melhor];
+    return x >= c.esq + folga && x <= c.dir - folga ? melhor : atual;
   }
 
   // ---- Estado, persistência e backup ----
@@ -540,7 +615,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, semana, gradeMes, pontosDia, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
 })();
 </script>
 <script id="ui">
@@ -821,7 +896,9 @@ function marcadoresTarefa(t) {
 // atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
 function elTarefa(t, { atrasada = false } = {}) {
   const cat = catDe(t);
-  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : ''));
+  // Atrasado fora do bloco (lista do dia do Mês): hora sublinhada em cobre e "atrasado" escrito.
+  const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
+  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : ''));
   barra.dataset.id = t.id;
   barra.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
 
@@ -837,11 +914,15 @@ function elTarefa(t, { atrasada = false } = {}) {
     if (t.hora) col.append(el('span', 'hr', t.hora));
     abrir.append(col);
   } else {
-    abrir.append(el('span', 't', t.hora || '—'));
+    abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'));
   }
   const ti = el('span', 'ti', t.titulo);
   ti.append(...marcadoresTarefa(t));
-  if (cat) ti.append(el('small', '', cat.nome + (t.hora ? '' : ' · sem horário')));
+  if (cat || vencida) {
+    const sm = el('small', '', cat ? cat.nome + (t.hora ? '' : ' · sem horário') : '');
+    if (vencida) sm.append(el('span', 'atr', (cat ? ' · ' : '') + 'atrasado'));
+    ti.append(sm);
+  }
   abrir.append(ti);
   abrir.addEventListener('click', () => abrirFolha(t));
 
@@ -1290,16 +1371,33 @@ function renderLinha() {
   if (a) desenharPerto(novas.get(a[0]).offsetTop - a[1]);
   $corpo.scrollTop = a ? novas.get(a[0]).offsetTop - a[1] : y;
 }
+// Cartão da Semana: o texto abre a folha e o círculo marca feito (como na Linha). Segurar em qualquer ponto
+// do cartão, inclusive no círculo, levanta para mover; o clique que vem depois de levantar é engolido.
 function elMini(t) {
   const cat = catDe(t);
-  const b = el('button', 'mini' + (t.feito ? ' feito' : ''));
-  b.type = 'button';
+  const atrasada = Nucleo.ehAtrasado(t, diaAtual);
+  const b = el('div', 'mini' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : ''));
   b.dataset.id = t.id;
   b.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
+  const abrir = el('button', 'abrir');
+  abrir.type = 'button';
   const lin = el('span', 'lin');
   lin.append(el('span', 'ti', t.titulo), ...marcadoresTarefa(t));
-  b.append(el('span', 't', t.hora || '—'), lin);
-  b.addEventListener('click', () => abrirFolha(t));
+  abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'), lin);
+  if (atrasada) abrir.append(el('span', 'so-leitor', ', atrasado'));
+  abrir.addEventListener('click', () => abrirFolha(t));
+  const ck = el('button', 'ck');
+  ck.type = 'button';
+  ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
+  ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
+  ck.append(el('i'));
+  ck.addEventListener('click', () => {
+    alternarFeito(t.id);
+    // a Semana foi redesenhada no lugar: o foco volta ao círculo do mesmo compromisso
+    const novo = $corpo.querySelector('.mini[data-id="' + CSS.escape(t.id) + '"] .ck');
+    if (novo) novo.focus({ preventScroll: true });
+  });
+  b.append(abrir, ck);
   // Tocar e segurar levanta o compromisso para mover de dia (ver "arrastar para mover", abaixo).
   b.addEventListener('pointerdown', (e) => tocarMini(e, b, t.id));
   b.addEventListener('contextmenu', (e) => e.preventDefault());
@@ -1364,7 +1462,10 @@ function renderSemana() {
   const semanaEl = el('div', 'week');
   semanaEl.dataset.inicio = semanaInicio;
   dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual)));
-  $corpo.replaceChildren(barra, semanaEl);
+  const regua = elRegua(dias, diaAtual);
+  semanaEl.addEventListener('scroll', marcarReguaDepois, { passive: true });
+  const dica = elDicaAba('semana');
+  $corpo.replaceChildren(...[barra, dica, regua, semanaEl].filter(Boolean));
 
   if (manter) {
     semanaEl.scrollLeft = x;
@@ -1373,7 +1474,105 @@ function renderSemana() {
     const hojeCol = semanaEl.querySelector('.col.hoje');
     if (hojeCol) semanaEl.scrollLeft += hojeCol.getBoundingClientRect().left - semanaEl.getBoundingClientRect().left - 12;
   }
+  marcarRegua();
   if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste
+}
+
+// ---- Semana: régua dos 7 dias ----
+// Faixa fina acima das colunas (rola com a página, não fica presa): letra e número do dia, até 3 pontos.
+// Tocar rola as colunas até o dia; o traço embaixo mostra quais colunas estão à vista. O arraste a ignora.
+function rotuloRegua(dia, hoje) {
+  const d = Nucleo.deIso(dia.data);
+  const nAtr = dia.tarefas.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
+  return DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() +
+    (dia.data === hoje ? ', hoje' : '') + ', ' + rotuloContagem(dia.tarefas.length).toLowerCase() +
+    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '');
+}
+function elRegua(dias, hoje) {
+  const regua = el('div', 'regua');
+  regua.setAttribute('role', 'group');
+  regua.setAttribute('aria-label', 'Dias da semana');
+  for (const dia of dias) {
+    const d = Nucleo.deIso(dia.data);
+    const b = el('button', 'rd' + (dia.data === hoje ? ' hoje' : dia.data < hoje ? ' passado' : ''));
+    b.type = 'button';
+    b.dataset.data = dia.data;
+    b.setAttribute('aria-label', rotuloRegua(dia, hoje));
+    if (dia.data === hoje) b.setAttribute('aria-current', 'date');
+    const letra = el('small', '', DIAS_CURTOS[d.getDay()][0]);
+    letra.setAttribute('aria-hidden', 'true');
+    const num = el('span', '', String(d.getDate()));
+    num.setAttribute('aria-hidden', 'true');
+    const pts = el('span', 'pts');
+    pts.setAttribute('aria-hidden', 'true');
+    const p = Nucleo.pontosRegua(dia.tarefas, estado.cats);
+    p.cores.forEach((cor) => { const i = el('i'); i.style.setProperty('--c', cor); pts.append(i); });
+    if (p.mais) pts.append(el('b', '', '+'));
+    b.append(letra, num, pts);
+    b.addEventListener('click', () => irParaColuna(dia.data));
+    regua.append(b);
+  }
+  return regua;
+}
+// Rola a faixa até a coluna do dia (encostada à esquerda, como o encaixe faz; o fim da semana para onde der).
+function irParaColuna(iso) {
+  const s = $corpo.querySelector('.week');
+  const c = s && s.querySelector('.col[data-data="' + iso + '"]');
+  if (!c) return;
+  const alvo = s.scrollLeft + c.getBoundingClientRect().left - s.getBoundingClientRect().left - 12;
+  s.scrollTo({ left: alvo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+}
+// Marca na régua as colunas com pelo menos metade da largura à vista.
+function marcarRegua() {
+  const s = $corpo.querySelector('.week');
+  const regua = $corpo.querySelector('.regua');
+  if (!s || !regua) return;
+  const r = s.getBoundingClientRect();
+  const esq = r.left + 12, dir = r.right - 12; // o recuo da faixa (padding) não conta como à vista
+  for (const c of s.querySelectorAll('.col')) {
+    const b = c.getBoundingClientRect();
+    const vista = Math.min(b.right, dir) - Math.max(b.left, esq) >= b.width / 2;
+    const rd = regua.querySelector('.rd[data-data="' + c.dataset.data + '"]');
+    if (rd) rd.classList.toggle('vista', vista);
+  }
+}
+let reguaRaf = 0;
+function marcarReguaDepois() {
+  if (reguaRaf) return;
+  reguaRaf = requestAnimationFrame(() => { reguaRaf = 0; marcarRegua(); });
+}
+
+// ---- dicas de primeiro uso (Semana e Mês) ----
+// Aparecem até serem fechadas; fechada, a dica some para sempre (agenda.dicas). Sem armazenamento, some só nesta sessão.
+const CHAVE_DICAS = 'agenda.dicas';
+const DICAS = { semana: 'Segure um compromisso para mover para outro dia.', mes: 'Toque num dia para ver os compromissos.' };
+const dicasFechadas = (() => {
+  try {
+    const o = JSON.parse(lerArmazenado(CHAVE_DICAS) || '{}');
+    return o && typeof o === 'object' && !Array.isArray(o) ? o : {};
+  } catch (e) { return {}; }
+})();
+function elDicaAba(qual) {
+  if (dicasFechadas[qual]) return null;
+  const caixa = el('div', 'dica-aba');
+  caixa.dataset.dica = qual;
+  const fechar = el('button', '', '×');
+  fechar.type = 'button';
+  fechar.setAttribute('aria-label', 'Fechar dica');
+  fechar.addEventListener('click', () => fecharDica(qual, caixa));
+  caixa.append(el('p', '', DICAS[qual]), fechar);
+  return caixa;
+}
+function fecharDica(qual, caixa) {
+  dicasFechadas[qual] = 1;
+  gravarArmazenado(CHAVE_DICAS, JSON.stringify(dicasFechadas));
+  const tinhaFoco = caixa.contains(document.activeElement);
+  caixa.remove();
+  if (!tinhaFoco) return;
+  // o foco não cai no corpo da página: vai para o primeiro controle do que estava embaixo da dica
+  const alvo = qual === 'semana' ? $corpo.querySelector('.regua .rd.hoje') || $corpo.querySelector('.regua .rd')
+    : $corpo.querySelector('.cell.sel') || $corpo.querySelector('.cell');
+  if (alvo) alvo.focus({ preventScroll: true });
 }
 
 // ---- Semana: tocar e segurar para mover o compromisso para outro dia ----
@@ -1385,9 +1584,13 @@ function renderSemana() {
 const SEGURAR_MS = 450;
 const LIMIAR_LEVANTAR = 8;
 const BORDA_AUTO_PX = 40;   // perto das bordas da faixa, ela rola sozinha
-const VEL_AUTO_PX = 12;     // por quadro, com o dedo na borda
+const VEL_AUTO_PX = 8;      // por quadro, com o dedo colado na borda (devagar ao entrar na zona: Nucleo.velocidadeBorda)
+const ESPERA_AUTO_MS = 300; // o dedo fica esse tempo na zona antes de a faixa rolar: soltar num dia meio cortado na borda não rola
+const HISTERESE_PX = 12;    // para o alvo trocar de coluna, o dedo precisa estar 12 px para dentro da nova
 const SETA_MS = 600;        // parado em "‹ anterior / próxima ›" troca de semana
-let arraste = null;         // { pid, id, el, x0, y0, x, y, levantado, origem, rect, fantasma, col, seta, timer, timerSeta, raf }
+// { pid, id, el, x0, y0, x, y, levantado, origem, rect, fantasma, sob, col, seta, naBorda, timer, timerSeta, raf }
+// sob: coluna sob o dedo (com histerese, pode ser a de origem); col: a coluna-alvo acesa (nunca a de origem).
+let arraste = null;
 let entradaArraste = false; // o arraste levantado tem entrada no histórico: Voltar cancela em vez de sair
 let trocandoSemana = false; // o próprio arraste está trocando de semana: esse redesenho não o cancela
 let engolirCliqueAte = 0;   // o clique que vier logo depois de soltar não abre a folha
@@ -1424,7 +1627,7 @@ function levantar() {
   f.classList.add('fantasma');
   f.removeAttribute('data-id');
   f.setAttribute('aria-hidden', 'true');
-  f.tabIndex = -1;
+  f.inert = true; // os botões da cópia não recebem foco nem toque
   Object.assign(f.style, { left: a.rect.left + 'px', top: a.rect.top + 'px', width: a.rect.width + 'px', height: a.rect.height + 'px' });
   document.body.append(f);
   a.fantasma = f;
@@ -1468,20 +1671,19 @@ function soltarArraste(e) {
 }
 // Coluna sob o dedo: na horizontal, a da faixa (o vão entre colunas conta para a mais próxima); na vertical,
 // qualquer altura abaixo da barra da semana dentro da área rolável, inclusive o vazio abaixo das colunas.
-function colunaEm(x, y) {
+// `atual` (a coluna escolhida antes) só é trocada quando o dedo entra 12 px na outra (Nucleo.colunaComHisterese).
+// Sempre pelas posições de agora: depois de cada passo da rolagem automática, a conta é refeita.
+function colunaEm(x, y, atual = null) {
   const s = $corpo.querySelector('.week');
   if (!s) return null;
   const r = s.getBoundingClientRect(), rc = $corpo.getBoundingClientRect();
   const barra = $corpo.querySelector('.wkbar');
   const topo = Math.max(r.top, rc.top, barra ? barra.getBoundingClientRect().bottom : rc.top);
   if (x < r.left || x > r.right || y < topo || y > rc.bottom) return null;
-  let melhor = null, dist = Infinity;
-  for (const c of s.querySelectorAll('.col')) {
-    const b = c.getBoundingClientRect();
-    const d = x < b.left ? b.left - x : x > b.right ? x - b.right : 0;
-    if (d < dist) { dist = d; melhor = c; }
-  }
-  return dist <= 12 ? melhor : null;
+  const cols = [...s.querySelectorAll('.col')];
+  const faixas = cols.map((c) => { const b = c.getBoundingClientRect(); return { esq: b.left, dir: b.right }; });
+  const i = Nucleo.colunaComHisterese(faixas, x, atual ? cols.indexOf(atual) : null, HISTERESE_PX);
+  return i === null ? null : cols[i];
 }
 // Atualiza a coluna-alvo (a do dia de origem não acende: soltar nela não muda nada) e a seta sob o dedo.
 function mirar() {
@@ -1489,8 +1691,8 @@ function mirar() {
   const sob = document.elementFromPoint(a.x, a.y);
   const naBarra = sob && $corpo.contains(sob) ? sob.closest('.wkbar') : null;
   const seta = naBarra ? sob.closest('button[data-passo]') : null;
-  let col = naBarra ? null : colunaEm(a.x, a.y);
-  if (col && col.dataset.data === a.origem) col = null;
+  a.sob = naBarra ? null : colunaEm(a.x, a.y, a.sob);
+  const col = a.sob && a.sob.dataset.data !== a.origem ? a.sob : null;
   if (col !== a.col) {
     if (a.col) a.col.classList.remove('alvo');
     a.col = col;
@@ -1511,18 +1713,20 @@ function autoRolar() {
   if (!a || !a.levantado) return;
   const s = $corpo.querySelector('.week');
   const barra = $corpo.querySelector('.wkbar');
+  let v = 0;
   if (s && !a.seta) {
     const r = s.getBoundingClientRect(), rc = $corpo.getBoundingClientRect();
     const topo = Math.max(r.top, barra ? barra.getBoundingClientRect().bottom : rc.top);
-    let v = 0;
-    if (a.y >= topo && a.y <= rc.bottom) {
-      if (a.x < r.left + BORDA_AUTO_PX) v = -(1 - Math.max(0, a.x - r.left) / BORDA_AUTO_PX);
-      else if (a.x > r.right - BORDA_AUTO_PX) v = 1 - Math.max(0, r.right - a.x) / BORDA_AUTO_PX;
-    }
-    if (v) {
+    if (a.y >= topo && a.y <= rc.bottom) v = Nucleo.velocidadeBorda(a.x, r.left, r.right, BORDA_AUTO_PX, VEL_AUTO_PX);
+  }
+  if (!v) a.naBorda = 0;
+  else {
+    const agora = performance.now();
+    if (!a.naBorda) a.naBorda = agora;
+    if (agora - a.naBorda >= ESPERA_AUTO_MS) {
       const antes = s.scrollLeft;
-      s.scrollLeft += Math.round(v * VEL_AUTO_PX) || Math.sign(v);
-      if (s.scrollLeft !== antes) mirar(); // a coluna sob o dedo parado mudou
+      s.scrollLeft += v;
+      if (s.scrollLeft !== antes) mirar(); // a coluna sob o dedo parado mudou: refaz o alvo pela posição de agora
     }
   }
   a.raf = requestAnimationFrame(autoRolar);
@@ -1531,7 +1735,8 @@ function trocarSemanaArrastando() {
   const a = arraste;
   if (!a || !a.levantado || !a.seta) return;
   const passo = Number(a.seta.dataset.passo);
-  a.seta = a.col = null; // os elementos serão redesenhados
+  a.seta = a.col = a.sob = null; // os elementos serão redesenhados
+  a.naBorda = 0;
   trocandoSemana = true;
   try { mudarSemana(passo); } finally { trocandoSemana = false; }
   const s = $corpo.querySelector('.week');
@@ -1660,21 +1865,25 @@ function mostrarListaDoDia() {
   rolagemDoCodigo();
   $corpo.scrollTo({ top: alvo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
 }
-function rotuloCelula(iso, n) {
+function rotuloCelula(iso, n, nAtr = 0) {
   const d = Nucleo.deIso(iso);
-  return d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + ', ' + rotuloContagem(n).toLowerCase();
+  return d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + ', ' + rotuloContagem(n).toLowerCase() +
+    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '');
 }
 function elCelula(c, hoje) {
-  const n = estado.tarefas.filter((t) => t.data === c.data).length;
+  const doDia = estado.tarefas.filter((t) => t.data === c.data);
+  const n = doDia.length;
+  const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
   const cls = ['cell'];
   if (c.data === hoje) cls.push('hoje');
   else if (!c.doMes) cls.push('out');
   else if (c.data < hoje) cls.push('passado');
+  if (nAtr) cls.push('atr');
   if (c.data === diaSel) cls.push('sel');
   const b = el('button', cls.join(' '));
   b.type = 'button';
   b.dataset.data = c.data;
-  b.setAttribute('aria-label', rotuloCelula(c.data, n));
+  b.setAttribute('aria-label', rotuloCelula(c.data, n, nAtr));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
   if (c.data === hoje) b.setAttribute('aria-current', 'date');
   b.append(el('span', '', String(Nucleo.deIso(c.data).getDate())));
@@ -1758,7 +1967,7 @@ function renderMes() {
   });
   celulas.forEach((c) => grade.append(elCelula(c, diaAtual)));
   arrastarMes(grade);
-  $corpo.replaceChildren(barra, grade, elListaDia(diaSel));
+  $corpo.replaceChildren(...[barra, elDicaAba('mes'), grade, elListaDia(diaSel)].filter(Boolean));
   $corpo.scrollTop = y;
 }
 
@@ -2515,7 +2724,7 @@ function devolverFoco() {
   quemAbriu = null;
   let alvo = q && q.el && q.el !== document.body && q.el.isConnected ? q.el : null;
   if (!alvo && q && q.id) alvo = $corpo.querySelector('.task[data-id="' + CSS.escape(q.id) + '"] .abrir');
-  if (!alvo && q && q.id) alvo = $corpo.querySelector('.mini[data-id="' + CSS.escape(q.id) + '"]');
+  if (!alvo && q && q.id) alvo = $corpo.querySelector('.mini[data-id="' + CSS.escape(q.id) + '"] .abrir');
   if (!alvo && q && q.data) alvo = $corpo.querySelector('section.dia[data-data="' + q.data + '"] .mais, section.dia[data-data="' + q.data + '"] .gap, .mlist[data-data="' + q.data + '"] .gap, .col[data-data="' + q.data + '"] .livre');
   (alvo || $btNovo).focus({ preventScroll: true });
 }
@@ -3042,7 +3251,7 @@ $corpo.addEventListener('scroll', () => {
 $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
 for (const tipo of ['touchstart', 'touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
-addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); });
+addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tique(); });
 setInterval(tique, 60000);
 
