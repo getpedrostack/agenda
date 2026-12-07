@@ -1,0 +1,58 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+const N = carregarNucleo();
+const HOJE = '2026-12-07'; // segunda
+const t = (id, data, hora = null, feito = false, criadoEm = 0) => ({ id, titulo: id, data, hora, cat: 'pessoal', feito, criadoEm });
+
+test('U6: dia relativo — hoje, amanhã, ontem e a semana à frente sem mês', () => {
+  assert.equal(N.diaRelativo('2026-12-07', HOJE), 'hoje');
+  assert.equal(N.diaRelativo('2026-12-08', HOJE), 'amanhã');
+  assert.equal(N.diaRelativo('2026-12-06', HOJE), 'ontem');
+  assert.equal(N.diaRelativo('2026-12-09', HOJE), 'qua 9');
+  assert.equal(N.diaRelativo('2026-12-12', HOJE), 'sáb 12');
+  assert.equal(N.diaRelativo('2026-12-13', HOJE), 'dom 13'); // 6 dias à frente: ainda sem mês
+});
+
+test('U6: dia relativo — mais longe ou no passado leva o mês; outro ano leva o ano', () => {
+  assert.equal(N.diaRelativo('2026-12-14', HOJE), 'seg 14 dez');
+  assert.equal(N.diaRelativo('2026-12-05', HOJE), 'sáb 5 dez');
+  assert.equal(N.diaRelativo('2027-01-02', HOJE), 'sáb 2 jan 2027');
+  assert.equal(N.diaRelativo('2025-12-31', HOJE), 'qua 31 dez 2025');
+  // virada do mês dentro da semana: sem mês
+  assert.equal(N.diaRelativo('2026-12-01', '2026-11-28'), 'ter 1');
+});
+
+test('U6: texto do aviso do compromisso novo', () => {
+  assert.equal(N.textoSalvo('2026-12-07', null, HOJE), 'Salvo para hoje');
+  assert.equal(N.textoSalvo('2026-12-08', '10:00', HOJE), 'Salvo para amanhã · 10:00');
+  assert.equal(N.textoSalvo('2026-12-12', null, HOJE), 'Salvo para sáb 12');
+  assert.equal(N.textoSalvo('2026-12-14', '15:00', HOJE), 'Salvo para seg 14 dez · 15:00');
+});
+
+test('U11: índice do AGORA — depois dos sem hora e dos que têm hora até agora', () => {
+  const dia = N.ordenarDia([t('s', HOJE), t('a', HOJE, '07:00'), t('b', HOJE, '18:17'), t('c', HOJE, '19:00')]);
+  assert.equal(N.indiceAgora(dia, '06:00'), 1);
+  assert.equal(N.indiceAgora(dia, '07:00'), 2);
+  assert.equal(N.indiceAgora(dia, '18:17'), 3);
+  assert.equal(N.indiceAgora(dia, '23:59'), 4);
+  assert.equal(N.indiceAgora([], '12:00'), 0);
+});
+
+test('U11: compactos de hoje — feitos e com hora já chegada; sem hora e não feito fica cheio', () => {
+  const ts = [
+    t('semHora', HOJE),
+    t('semHoraFeito', HOJE, null, true),
+    t('cedo', HOJE, '07:00'),
+    t('agora', HOJE, '18:17'),
+    t('depois', HOJE, '19:00'),
+    t('depoisFeito', HOJE, '22:00', true),
+    t('ontem', '2026-12-06', '07:00'),
+    t('ontemFeito', '2026-12-06', '07:00', true),
+    t('amanhaFeito', '2026-12-08', '07:00', true),
+  ];
+  assert.deepEqual(N.compactasHoje(ts, HOJE, '18:17').sort(), ['agora', 'cedo', 'depoisFeito', 'semHoraFeito']);
+  assert.deepEqual(N.compactasHoje(ts, HOJE, '06:59').sort(), ['depoisFeito', 'semHoraFeito']);
+  assert.deepEqual(N.compactasHoje([], HOJE, '12:00'), []);
+});

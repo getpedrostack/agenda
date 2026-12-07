@@ -15,7 +15,7 @@
 :root{
   --cobre:#ba744d;--caramelo:#da9c5e;--pessego:#fad9b8;
   --bg:#0a1c20;--surface:#0f272c;--surface-2:#14323a;--border:#23474f;--text:#f7efe6;--dim:#b3c0be;
-  --acao:#5bb8bd;--acao-bg:#0f3036;--tinta:#062024;
+  --acao:#5bb8bd;--acao-bg:#0f3036;--tinta:#062024;--cafe:#3b2417;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -45,7 +45,8 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .tabs .t-linha i{border-width:0;border-top:2px solid;border-bottom:2px solid;height:12px;border-radius:0}
 .tabs .t-semana i{background:linear-gradient(90deg,transparent 30%,currentColor 30% 38%,transparent 38% 62%,currentColor 62% 70%,transparent 70%)}
 .tabs .t-mes i{background:radial-gradient(currentColor 1.2px,transparent 1.6px) 0 0/5px 5px}
-.fab{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:5;transition:transform .15s ease,visibility 0s}
+/* o FAB fica à esquerda da coluna dos círculos de concluir (12 px do corpo + 46 px do círculo + 6 px): parado, nunca cobre um */
+.fab{position:fixed;right:calc(64px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:5;transition:transform .15s ease,visibility 0s}
 /* rolando para baixo, o FAB desce para trás das abas (que ficam acima dele) */
 .fab.oculto{transform:translateY(90px);visibility:hidden;transition:transform .15s ease,visibility 0s .15s}
 
@@ -68,15 +69,35 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.atrasada .t .hr{display:block;margin-top:2px;text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
 .boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
-.task{display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--c,var(--acao));border-radius:12px;margin-bottom:8px;min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease,opacity .18s ease}
+.task{position:relative;display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--c,var(--acao));border-radius:12px;min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease}
 .task.arrastando{transition:none}
+/* arrastar para apagar: o cartão anda dentro do slot e descobre o fundo café com "Apagar"; passou de 40%, caramelo */
+.task-slot{position:relative;margin-bottom:8px;border-radius:12px}
+.apagar-fundo{display:none}
+.task-slot.apagando{overflow:hidden;background:var(--cafe)}
+.task-slot.apagando .apagar-fundo{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:20px;color:var(--pessego);font-size:14px;font-weight:800}
+.apagar-fundo svg{width:20px;height:20px;flex:none}
+.task-slot.passou{background:var(--caramelo)}
+.task-slot.passou .apagar-fundo{color:var(--tinta)}
+/* realce de "Ver" (aviso de salvo): só cor, nunca a largura da borda */
+@keyframes realce{0%,45%{background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}100%{box-shadow:0 0 0 3px transparent}}
+.task.realce,.mini.realce{animation:realce 1.2s ease-out}
 .task .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 0 12px 12px;text-align:left}
 .task .t{font-family:var(--mono);font-size:12px;color:var(--dim);width:40px;flex-shrink:0}
 .task .ti{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .task .ti small{display:block;font-weight:500;font-size:12px;color:var(--dim);margin-top:2px}
+/* compacto (hoje que já passou, e os atrasados): uma linha, 44 px; os ícones ficam depois do título e a categoria
+   vai só para o leitor de tela */
+.task.compacta .abrir{min-height:44px;padding-top:6px;padding-bottom:6px}
+.task-slot:has(>.task.compacta){margin-bottom:6px}
+.task.compacta .ti{display:flex;align-items:center}
+.task.compacta .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.task.compacta .ti small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0}
 .task .ck{width:46px;align-self:stretch;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .task .ck i{width:22px;height:22px;border-radius:50%;border:2px solid #718384;position:relative;display:block}
-.task.feito{opacity:.5}
+.task.feito{border-left-color:color-mix(in srgb,var(--c,var(--acao)) 45%,var(--surface))}
+/* esmaece só o conteúdo: o fundo do cartão continua opaco e o "Apagar" de trás não aparece através dele */
+.task.feito>*{opacity:.5}
 .task.feito .ti{text-decoration:line-through}
 .task.feito .ck i{background:var(--acao);border-color:var(--acao)}
 .task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -280,7 +301,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .aj-antigos .btn-sec{flex:none;padding:11px 12px;font-size:13px}
 
 /* ---------- aviso (toast) ---------- */
-.toast{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(84px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));min-height:56px;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px;font-weight:600;line-height:1.3;z-index:30;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
+/* acima do FAB e das abas, na largura toda; com uma folha aberta, o script o põe logo acima dos botões dela */
+.toast{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--abas) + 78px + env(safe-area-inset-bottom));min-height:56px;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px;font-weight:600;line-height:1.3;z-index:30;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.visivel{opacity:1;transform:none;pointer-events:auto}
 .toast .msg{min-width:0}
 .toast .sep{color:var(--dim)}
@@ -298,7 +320,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .visor-cont{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);text-shadow:0 1px 3px #000}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma{transition:none!important}}
+@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma{transition:none!important}
+  .task.realce,.mini.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
 </style>
 </head>
 <body>
@@ -796,7 +819,36 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       !!aoAbrir.feito !== !!agora.feito || fa.length !== fb.length || fa.some((id, i) => id !== fb[i]);
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja };
+  // ---- Respostas ao salvar e hoje compacto ----
+  // Dia em relação a hoje, em minúsculas: "hoje", "amanhã", "ontem", "sáb 22" (até 6 dias à frente) e, fora disso,
+  // "qua 2 dez" (outro ano: "qua 2 dez 2027").
+  function diaRelativo(iso, hojeIso) {
+    const n = diasEntre(hojeIso, iso);
+    if (n === 0) return 'hoje';
+    if (n === 1) return 'amanhã';
+    if (n === -1) return 'ontem';
+    const d = deIso(iso);
+    const base = DIAS[d.getDay()] + ' ' + d.getDate();
+    if (n > 1 && n <= 6) return base;
+    return base + ' ' + MESES[d.getMonth()] + (d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' ' + d.getFullYear() : '');
+  }
+  // Aviso do compromisso novo: "Salvo para amanhã · 10:00", "Salvo para sáb 22".
+  function textoSalvo(iso, hora, hojeIso) {
+    return 'Salvo para ' + diaRelativo(iso, hojeIso) + (hora ? ' · ' + hora : '');
+  }
+  // Onde fica o traço AGORA na lista do dia (em ordenarDia): depois dos sem hora e dos que têm hora até agora.
+  function indiceAgora(doDia, hhmm) {
+    let i = 0;
+    while (i < doDia.length && (!doDia[i].hora || doDia[i].hora <= hhmm)) i++;
+    return i;
+  }
+  // Cartões de hoje que encolhem para uma linha: feitos, ou com hora que já chegou (os que ficam acima do AGORA).
+  // Sem hora e não feito continua cheio: ainda vale para o dia.
+  function compactasHoje(tarefas, hojeIso, hhmm) {
+    return tarefas.filter((t) => t.data === hojeIso && (!!t.feito || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
+  }
+
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
 })();
 </script>
 <script id="ui">
@@ -1050,6 +1102,7 @@ const NS_SVG = 'http://www.w3.org/2000/svg';
 const ICONES = {
   nota: [['path', { d: 'M6 3h8l4 4v14H6z' }], ['path', { d: 'M14 3v4h4' }], ['path', { d: 'M9 12h6M9 16h6' }]],
   camera: [['path', { d: 'M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }], ['circle', { cx: 12, cy: 13, r: 3.5 }]],
+  lixeira: [['path', { d: 'M3 6h18' }], ['path', { d: 'M8 6V4h8v2' }], ['path', { d: 'M6 6l1 14h10l1-14' }], ['path', { d: 'M10 11v6M14 11v6' }]],
 };
 function icone(nome) {
   const s = document.createElementNS(NS_SVG, 'svg');
@@ -1075,11 +1128,13 @@ function marcadoresTarefa(t) {
 }
 // Barra de tarefa (usada na Linha e no Mês): texto abre a ficha de leitura, círculo marca feito.
 // atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
-function elTarefa(t, { atrasada = false } = {}) {
+// compacta: uma linha só (hoje que já passou e os atrasados; ver compactas).
+// Devolve o slot (.task-slot), que guarda atrás do cartão o fundo "Apagar" do arrastar; o data-id fica no .task.
+function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   const cat = catDe(t);
   // Atrasado fora do bloco (lista do dia do Mês): hora sublinhada em cobre e "atrasado" escrito.
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
-  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : ''));
+  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : ''));
   barra.dataset.id = t.id;
   barra.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
 
@@ -1097,8 +1152,8 @@ function elTarefa(t, { atrasada = false } = {}) {
   } else {
     abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'));
   }
-  const ti = el('span', 'ti', t.titulo);
-  ti.append(...marcadoresTarefa(t));
+  const ti = el('span', 'ti');
+  ti.append(el('span', 'tt', t.titulo), ...marcadoresTarefa(t));
   if (cat || vencida) {
     const sm = el('small', '', cat ? cat.nome + (t.hora ? '' : ' · sem horário') : '');
     if (vencida) sm.append(el('span', 'atr', (cat ? ' · ' : '') + 'atrasado'));
@@ -1115,10 +1170,19 @@ function elTarefa(t, { atrasada = false } = {}) {
   ck.addEventListener('click', () => alternarFeito(t.id, atrasada));
 
   barra.append(abrir, ck);
-  arrastarParaApagar(barra, t.id);
-  return barra;
+  const slot = el('div', 'task-slot');
+  const fundo = el('div', 'apagar-fundo');
+  fundo.setAttribute('aria-hidden', 'true');
+  fundo.append(icone('lixeira'), el('span', '', 'Apagar'));
+  slot.append(fundo, barra);
+  arrastarParaApagar(barra, slot, t.id);
+  return slot;
 }
 
+// Círculo de concluir (Linha, Atrasados, Semana, lista do Mês). Na Linha, num compromisso de hoje em diante, só o
+// cartão muda (classe e aria): nada é redesenhado, a rolagem e o foco ficam no lugar e o cartão não encolhe debaixo
+// do dedo. Nos outros casos (passado que vira atrasado ou sai do bloco, Semana, Mês) redesenha e devolve o foco ao
+// círculo do mesmo compromisso.
 // doBloco: marcado no bloco "Atrasados", o compromisso vai para o seu dia passado (fora da tela);
 // o aviso confirma e oferece desfazer, como no apagar.
 function alternarFeito(id, doBloco = false) {
@@ -1126,7 +1190,10 @@ function alternarFeito(id, doBloco = false) {
   if (!t) return;
   t.feito = !t.feito;
   const ok = salvar();
-  render();
+  if (!(aba === 'linha' && t.data >= diaAtual && marcarFeitoNoLugar(t))) {
+    render();
+    focarCirculo(id);
+  }
   if (!doBloco || !t.feito) { avisarFalha(ok); return; }
   toast(ok ? 'Marcado como feito' : MSG_FALHA, {
     rotulo: 'Desfazer',
@@ -1137,8 +1204,26 @@ function alternarFeito(id, doBloco = false) {
       x.feito = false;
       avisarFalha(salvar());
       render();
+      focarCirculo(id);
     },
   });
+}
+// Atualiza no lugar o cartão já desenhado; false se ele não está na tela.
+function marcarFeitoNoLugar(t) {
+  const cartoes = $corpo.querySelectorAll('.task[data-id="' + CSS.escape(t.id) + '"]');
+  cartoes.forEach((c) => {
+    c.classList.toggle('feito', !!t.feito);
+    const ck = c.querySelector('.ck');
+    ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
+    ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
+  });
+  return cartoes.length > 0;
+}
+// Depois de redesenhar, o foco volta ao círculo do mesmo compromisso (se ele ainda está na tela).
+function focarCirculo(id) {
+  const sel = '[data-id="' + CSS.escape(id) + '"] .ck';
+  const ck = $corpo.querySelector('.task' + sel + ', .mini' + sel);
+  if (ck) ck.focus({ preventScroll: true });
 }
 // "Feito" / "Desfazer feito" da ficha: alterna, sempre com aviso e Desfazer. Gravar falhou: volta como era.
 function alternarFeitoComAviso(id) {
@@ -1185,6 +1270,7 @@ function toast(msg, { acao, rotulo, ms = 4000, aoExpirar } = {}) {
     $toast.append(sep, bt);
   }
   $toast.classList.add('visivel');
+  posicionarToast();
   meu.timer = setTimeout(() => { if (toastAtual === meu) fecharToast(); }, ms);
 }
 function fecharToast() {
@@ -1192,6 +1278,7 @@ function fecharToast() {
   const t = toastAtual;
   clearTimeout(t.timer);
   toastAtual = null;
+  posicionarToast();
   $toast.classList.remove('visivel');
   setTimeout(() => { if (!toastAtual) $toast.replaceChildren(); }, 250);
   if (t.aoExpirar) t.aoExpirar();
@@ -1199,6 +1286,23 @@ function fecharToast() {
 function avisarFalha(ok) {
   if (!ok) toast(MSG_FALHA);
   return ok;
+}
+// Sem folha aberta, o aviso fica acima do FAB e das abas (CSS). Com uma folha aberta (compromisso, ficha, Ajustes),
+// ele ocupa um vão aberto entre a parte que rola e os botões de baixo: a folha cresce (ou, na altura máxima, a parte
+// que rola encolhe) e o aviso não cobre nenhum botão nem campo. Refeito ao mostrar o aviso e sempre que a folha de
+// cima muda (abrir, fechar, atalhos do Mover, aviso de falha); sumindo, ele fica onde está até apagar.
+let folgaDoAviso = null; // o bloco de botões que recebeu o vão em cima
+function posicionarToast() {
+  if (folgaDoAviso) { folgaDoAviso.style.marginTop = ''; folgaDoAviso = null; }
+  if (!toastAtual) return;
+  $toast.style.bottom = '';
+  if (!painel) return;
+  const acoes = painel === $folha ? ($falha.hidden ? $folha.querySelector('.folha-acoes') : $falha)
+    : painel === $ficha ? $fiAcoes : painel.querySelector('.folha-acoes');
+  if (!acoes) return;
+  acoes.style.marginTop = ($toast.offsetHeight + 16) + 'px';
+  folgaDoAviso = acoes;
+  $toast.style.bottom = (painel.offsetHeight - acoes.offsetTop + 8) + 'px'; // as ações já contam a borda segura
 }
 
 // ---- apagar com desfazer ----
@@ -1229,9 +1333,20 @@ function apagar(id) {
 
 // Arrastar a barra para a esquerda além de 40% da largura apaga; menos que isso, ela volta.
 // Com touch-action: pan-y a rolagem vertical continua com o navegador; só o gesto horizontal é nosso.
+// Durante o gesto o slot (pai da barra) mostra atrás dela o fundo café com "Apagar"; passando dos 40% ele fica
+// caramelo e o celular vibra uma vez (na volta, não). O cartão não esmaece. A classe do slot só sai depois de a
+// barra voltar ao lugar (180 ms), para o fundo não sumir com ela ainda no meio do caminho.
 const LIMIAR_GESTO = 10;
-function arrastarParaApagar(barra, id) {
-  let pid = null, x0 = 0, y0 = 0, dx = 0, horizontal = false, arrastou = false;
+const LIMITE_APAGAR = 0.4;
+const VOLTA_MS = 180;
+function arrastarParaApagar(barra, slot, id) {
+  let pid = null, x0 = 0, y0 = 0, dx = 0, horizontal = false, arrastou = false, passou = false, timerVolta = 0;
+  const marcarPassou = (sim) => {
+    if (sim === passou) return;
+    passou = sim;
+    slot.classList.toggle('passou', sim);
+    if (sim) { try { navigator.vibrate?.(10); } catch (err) { /* sem vibração */ } }
+  };
   // Termina o gesto; só apaga num pointerup além de 40% da largura. Qualquer outro fim devolve a barra.
   const terminar = (apagarAgora) => {
     const era = horizontal;
@@ -1240,13 +1355,14 @@ function arrastarParaApagar(barra, id) {
     if (!era) return;
     setTimeout(() => { arrastou = false; }, 0); // o clique, se vier, chega antes disto
     barra.classList.remove('arrastando');
-    if (apagarAgora && -dx > barra.offsetWidth * 0.4) {
+    if (apagarAgora && -dx > barra.offsetWidth * LIMITE_APAGAR) {
       barra.style.transform = 'translateX(-110%)';
-      barra.style.opacity = '0';
-      setTimeout(() => apagar(id), 180);
+      setTimeout(() => apagar(id), VOLTA_MS);
     } else {
       barra.style.transform = '';
-      barra.style.opacity = '';
+      marcarPassou(false);
+      const limpar = () => { timerVolta = 0; if (!horizontal) slot.classList.remove('apagando', 'passou'); };
+      if (reduzirMovimento()) limpar(); else timerVolta = setTimeout(limpar, VOLTA_MS);
     }
   };
   barra.addEventListener('pointerdown', (e) => {
@@ -1263,11 +1379,15 @@ function arrastarParaApagar(barra, id) {
       if (mx >= 0 || Math.abs(mx) <= Math.abs(my)) { pid = null; return; } // vertical ou para a direita: não é nosso
       try { barra.setPointerCapture(pid); } catch (err) { pid = null; return; }
       horizontal = arrastou = true;
+      clearTimeout(timerVolta);
+      passou = false;
+      slot.classList.remove('passou');
+      slot.classList.add('apagando');
       barra.classList.add('arrastando');
     }
     dx = Math.min(0, mx);
     barra.style.transform = 'translateX(' + dx + 'px)';
-    barra.style.opacity = String(1 - Math.min(0.6, -dx / barra.offsetWidth));
+    marcarPassou(-dx > barra.offsetWidth * LIMITE_APAGAR);
   });
   const soltar = (e) => {
     if (e.pointerId === pid) terminar(e.type === 'pointerup');
@@ -1343,7 +1463,7 @@ function elDia(item, hoje) {
   sec.append(elFaixaDia(item.data, item.tarefas.length, item.data === hoje));
   if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
-  item.tarefas.forEach((t) => lista.append(elTarefa(t)));
+  item.tarefas.forEach((t) => lista.append(elTarefa(t, { compacta: item.data === hoje && compactas.has(t.id) })));
   sec.append(lista);
   if (item.data === hoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
   return sec;
@@ -1428,7 +1548,7 @@ function elAtrasados(atrasados) {
   lista.id = 'lista-atrasados';
   const sobra = atrasados.length > ATRASADOS_VISIVEIS;
   const visiveis = sobra && !atrasadosAbertos ? atrasados.slice(-ATRASADOS_VISIVEIS) : atrasados;
-  visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true })));
+  visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true }))); // só mais baixos (U11)
   if (sobra) {
     const ver = el('button', 'ver', atrasadosAbertos ? 'Mostrar menos' : 'Ver todos (' + atrasados.length + ')');
     ver.type = 'button';
@@ -1460,24 +1580,52 @@ function atualizarAgora() {
   if (!lista) return;
   lista.querySelectorAll('.agora').forEach((x) => x.remove());
   const hhmm = horaAgora();
-  const doDia = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === diaAtual));
-  let i = 0;
-  while (i < doDia.length && (!doDia[i].hora || doDia[i].hora <= hhmm)) i++;
+  const i = Nucleo.indiceAgora(Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === diaAtual)), hhmm);
   lista.insertBefore(el('div', 'agora', 'AGORA ' + hhmm), lista.children[i] || null);
 }
 
-// Onde o "Hoje" (e a abertura do app) para na Linha. Com atrasados: no cabeçalho do bloco, se o bloco,
-// a faixa de hoje e um pouco do dia (FOLGA_HOJE_PX) cabem na tela; senão, a faixa de hoje no topo.
-// Hoje fica sempre à vista.
+// ---- hoje compacto (U11) ----
+// Os cartões de hoje que já passaram (hora até agora) ou estão feitos ficam com uma linha só, para o AGORA e o
+// próximo compromisso caberem na primeira tela. O conjunto é refeito só ao abrir, ao voltar ao app, na virada do
+// dia e quando o AGORA anda (o índice dele na lista muda): marcar feito ou salvar não encolhe nada debaixo do dedo.
+let compactas = new Set();
+let compactasDia = null; // o dia em que o conjunto foi feito
+let agoraIdx = -1;       // o índice do AGORA quando o conjunto foi feito
+function indiceAgoraHoje(hhmm) {
+  return Nucleo.indiceAgora(Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === diaAtual)), hhmm);
+}
+function recalcularCompactas() {
+  const hhmm = horaAgora();
+  compactas = new Set(Nucleo.compactasHoje(estado.tarefas, diaAtual, hhmm));
+  compactasDia = diaAtual;
+  agoraIdx = indiceAgoraHoje(hhmm);
+}
+// Aplica o conjunto novo nos cartões de hoje já desenhados (sem redesenhar: foco e rolagem ficam).
+function aplicarCompactas() {
+  const sec = aba === 'linha' ? secHoje() : null;
+  if (!sec) return;
+  sec.querySelectorAll('.task[data-id]').forEach((c) => c.classList.toggle('compacta', compactas.has(c.dataset.id)));
+}
+
+// Onde o "Hoje" (e a abertura do app) para na Linha. Com atrasados: no cabeçalho do bloco, se o bloco, a faixa de
+// hoje e um pouco do dia (FOLGA_HOJE_PX) cabem na tela, e também o AGORA e o próximo compromisso depois dele (U11).
+// Se não cabem, o bloco é cortado numa divisa de cartão (nunca no meio de um), o mínimo para o próximo caber;
+// no máximo, a faixa de hoje fica no topo. Hoje fica sempre à vista.
 const FOLGA_HOJE_PX = 80;
 function secHoje() { return $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]'); }
 function posicaoHoje() {
   const hoje = secHoje();
   if (!hoje) return null;
   const atr = $corpo.querySelector('section.atrasados');
+  if (!atr) return hoje.offsetTop;
   const faixa = hoje.querySelector('.day');
-  const precisa = hoje.offsetTop - (atr ? atr.offsetTop : 0) + (faixa ? faixa.offsetHeight : 0) + FOLGA_HOJE_PX;
-  return atr && precisa <= $corpo.clientHeight ? atr.offsetTop : hoje.offsetTop;
+  const agora = hoje.querySelector('.agora');
+  const ate = agora ? agora.nextElementSibling || agora : null; // o próximo compromisso (ou o AGORA, se nada vem depois)
+  const fim = Math.max(hoje.offsetTop + (faixa ? faixa.offsetHeight : 0) + FOLGA_HOJE_PX, ate ? ate.offsetTop + ate.offsetHeight : 0);
+  const minimo = fim - $corpo.clientHeight; // a menor rolagem com tudo isso na tela
+  if (minimo <= atr.offsetTop) return atr.offsetTop;
+  for (const slot of atr.querySelectorAll('.task-slot')) if (slot.offsetTop >= minimo) return slot.offsetTop;
+  return hoje.offsetTop;
 }
 
 // Espaço no fim para que a faixa de hoje sempre possa subir até o topo.
@@ -1592,12 +1740,7 @@ function elMini(t) {
   ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
   ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
   ck.append(el('i'));
-  ck.addEventListener('click', () => {
-    alternarFeito(t.id);
-    // a Semana foi redesenhada no lugar: o foco volta ao círculo do mesmo compromisso
-    const novo = $corpo.querySelector('.mini[data-id="' + CSS.escape(t.id) + '"] .ck');
-    if (novo) novo.focus({ preventScroll: true });
-  });
+  ck.addEventListener('click', () => alternarFeito(t.id)); // a Semana é redesenhada no lugar e o foco volta ao círculo
   b.append(abrir, ck);
   // Tocar e segurar levanta o compromisso para mover de dia (ver "arrastar para mover", abaixo).
   b.addEventListener('pointerdown', (e) => tocarMini(e, b, t.id));
@@ -1975,6 +2118,12 @@ function moverPara(id, origem, destino) {
   t.data = destino;
   if (!salvar()) { t.data = origem; toast(MSG_FALHA); return false; }
   render();
+  avisarMovido(id, origem, destino);
+  return true;
+}
+// "Movido para qua 9 dez · Desfazer" (arrastar na Semana, Mover da ficha, dia trocado na edição).
+// Desfazer devolve só a data, e só se ela ainda é a do destino.
+function avisarMovido(id, origem, destino) {
   toast('Movido para ' + rotuloDataAvulsa(destino).toLowerCase(), {
     rotulo: 'Desfazer',
     ms: 5000,
@@ -1992,7 +2141,55 @@ function moverPara(id, origem, destino) {
       if (aba === 'semana') mostrarColuna(origem);
     },
   });
-  return true;
+}
+// "Ver" do aviso de salvo: na aba atual, leva ao dia do compromisso, rola até o cartão e o realça (~1 s, só cor).
+// Linha: abre os Atrasados se ele está entre os escondidos, ou desenha o passado até ele. Semana: a semana dele,
+// com a coluna à vista. Mês: o mês dele, com o dia selecionado.
+const REALCE_MS = 1200;
+function verSalvo(id) {
+  const t = estado.tarefas.find((x) => x.id === id);
+  if (!t || painel) return;
+  const sel = '[data-id="' + CSS.escape(id) + '"]';
+  if (aba === 'linha') {
+    if (Nucleo.ehAtrasado(t, diaAtual)) {
+      const { atrasados } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
+      const i = atrasados.findIndex((x) => x.id === id);
+      if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) atrasadosAbertos = true;
+    } else if (t.data < desdeLinha()) {
+      linhaDesde = t.data;
+    }
+    render();
+  } else if (aba === 'semana') {
+    const ini = Nucleo.inicioSemana(t.data);
+    if (ini !== semanaInicio) { semanaInicio = ini; $corpo.scrollTop = 0; }
+    render();
+    mostrarColuna(t.data);
+  } else {
+    if (primeiroDoMes(t.data) !== mesIso) irParaMes(primeiroDoMes(t.data), t.data);
+    else { diaSel = t.data; render(); }
+  }
+  const cartao = $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
+  if (!cartao) return;
+  const sec = cartao.closest('section.dia.cv');
+  if (sec) sec.classList.remove('cv'); // a seção do cartão desenhada de verdade: as medidas abaixo valem
+  // O cartão a um terço da altura (ou o mais perto disso que a rolagem deixa); já inteiro à vista, nada rola.
+  const rc = $corpo.getBoundingClientRect(), r0 = cartao.getBoundingClientRect();
+  if (r0.top < rc.top || r0.bottom > rc.bottom - FAB_FOLGA_PX) {
+    rolarAte(() => {
+      const c = cartao.isConnected ? cartao : $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
+      if (!c) return null;
+      return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - $corpo.clientHeight / 3);
+    }, !reduzirMovimento());
+  }
+  realcar(cartao);
+  cartao.querySelector('.abrir').focus({ preventScroll: true });
+}
+const FAB_FOLGA_PX = 70; // FAB e borda de baixo: um cartão "à vista" fica acima disso
+function realcar(cartao) {
+  cartao.classList.remove('realce');
+  void cartao.offsetWidth; // reinicia a animação se já estava realçado
+  cartao.classList.add('realce');
+  setTimeout(() => cartao.classList.remove('realce'), REALCE_MS);
 }
 // Rola a faixa da Semana na horizontal só se a coluna do dia não estiver inteira à vista.
 function mostrarColuna(iso) {
@@ -2198,6 +2395,7 @@ function diaNoTopo() {
 function render() {
   if (arraste && !trocandoSemana) cancelarArraste(); // redesenho de fora (meia-noite, outra janela): o cartão some
   diaAtual = hojeIso();
+  if (compactasDia !== diaAtual) recalcularCompactas(); // abertura e virada do dia
   document.querySelectorAll('.tabs button').forEach((b) => {
     if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
@@ -2444,6 +2642,7 @@ function mostrarFalhaFolha() {
   $falha.hidden = false;
   $falha.textContent = leituraFalhou ? MSG_LEITURA_FALHOU : MSG_FALHA_FOLHA;
   $btSalvar.textContent = leituraFalhou ? 'Salvar' : 'Tentar de novo';
+  posicionarToast();
 }
 // Some quando se mexe em algum campo (e ao abrir a folha).
 function limparFalha() {
@@ -2451,6 +2650,7 @@ function limparFalha() {
   $falha.hidden = true;
   $falha.textContent = '';
   $btSalvar.textContent = 'Salvar';
+  posicionarToast();
 }
 // Salvar só fica desabilitado enquanto prepara foto ou salva; com o título vazio ele avisa ao ser tocado.
 function atualizarSalvar() {
@@ -3068,6 +3268,7 @@ function abrirPainel(elFolha, origem, foco) {
   elFolha.classList.add('aberta');
   empilharPainel();
   foco.focus();
+  posicionarToast(); // um aviso que já estava na tela sobe para cima dos botões da folha
 }
 
 // Fecha só a camada de cima: a folha de edição aberta pela ficha devolve a ficha.
@@ -3092,6 +3293,7 @@ function fecharCamada() {
   if (fechada === $ficha) descartarFicha();
   $veu.classList.remove('aberta');
   $app.inert = false;
+  posicionarToast();
   mostrarFab();
   if (viradaPendente) {
     viradaPendente = false;
@@ -3193,6 +3395,11 @@ async function salvarFolha(e) {
     if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
     render();
     fecharPainel();
+    // Todo Salvar responde. Nada rola sozinho: o "Ver" do compromisso novo é que leva até ele.
+    const salva = r.tarefa;
+    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => verSalvo(salva.id) });
+    else if (r.antes.data !== salva.data) avisarMovido(salva.id, r.antes.data, salva.data);
+    else toast('Alterações salvas');
     // Só apaga o que nada vivo (outra tarefa, folha, importação) ainda referencia, medido agora.
     if (removidas.length) {
       const vivas = new Set(idsFotosEmUso());
@@ -3460,6 +3667,7 @@ function voltarParaFicha() {
   $ficha.classList.add('aberta');
   desenharFicha(); // apagado na edição: fecha a ficha também
   if (painel !== $ficha || !ficha) return;
+  posicionarToast();
   // As fotos que terminaram de carregar (ou sumiram do banco) com a folha por cima ainda não foram desenhadas.
   desenharMinisFicha();
   $fiEditar.focus({ preventScroll: true });
@@ -3474,8 +3682,7 @@ function mostrarMover(abrir) {
   if (!abrir && $fiMover.contains(document.activeElement)) $fiMoverBt.focus({ preventScroll: true });
   $fiMover.hidden = !abrir;
   $fiMoverBt.setAttribute('aria-expanded', abrir ? 'true' : 'false');
-  // Com os atalhos abertos, o aviso sobe para não cobri-los (fechados, ele já fica acima dos botões).
-  $toast.style.bottom = abrir && painel === $ficha ? ($fiAcoes.offsetHeight + 8) + 'px' : ''; // a altura já conta a borda segura
+  posicionarToast(); // os atalhos ficam dentro das ações da ficha: o aviso sobe junto
 }
 $fiMoverBt.addEventListener('click', () => mostrarMover($fiMover.hidden));
 function tarefaDaFicha() {
@@ -3819,9 +4026,10 @@ function tique() {
       return;
     }
     virar();
-  } else if (aba === 'linha') {
-    atualizarAgora();
+    return;
   }
+  if (indiceAgoraHoje(horaAgora()) !== agoraIdx) { recalcularCompactas(); aplicarCompactas(); } // o AGORA andou
+  if (aba === 'linha') atualizarAgora();
 }
 
 // ---- início ----
@@ -3844,7 +4052,11 @@ $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
 for (const tipo of ['touchstart', 'touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); });
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') tique(); });
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
+  tique();
+});
 setInterval(tique, 60000);
 
 // Outra cópia aberta (ex.: a aba do navegador ao lado do app instalado) gravou: adota os dados dela,
