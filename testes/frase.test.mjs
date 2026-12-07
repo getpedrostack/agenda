@@ -1,0 +1,280 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+// U1b: entender a frase. Hoje = segunda, 07/12/2026.
+const N = carregarNucleo();
+const HOJE = '2026-12-07';
+const ler = (s, hoje = HOJE) => {
+  const r = N.lerFrase(s, hoje);
+  return { data: r.data, hora: r.hora, titulo: r.tituloLimpo };
+};
+// (o núcleo roda em outro contexto do vm: os arrays dele não são deepEqual aos daqui sem passar por JSON)
+const trechos = (s, hoje = HOJE) => JSON.parse(JSON.stringify(N.lerFrase(s, hoje).trechos.map((t) => [s.slice(t.ini, t.fim), t.tipo])));
+const nada = (s, hoje = HOJE) => assert.deepEqual(ler(s, hoje), { data: null, hora: null, titulo: s.trim() }, s);
+
+// ---- o caso do relatório ----
+test('frase: "Amanhã 15h dentista" → amanhã, 15:00, título "Dentista"', () => {
+  assert.deepEqual(ler('Amanhã 15h dentista'), { data: '2026-12-08', hora: '15:00', titulo: 'Dentista' });
+});
+test('frase: devolve os trechos no texto original, em ordem, com o tipo', () => {
+  assert.deepEqual(trechos('Amanhã 15h dentista'), [['Amanhã', 'data'], ['15h', 'hora']]);
+  const r = N.lerFrase('Dentista amanhã às 15h', HOJE);
+  assert.deepEqual(JSON.parse(JSON.stringify(r.trechos)), [{ ini: 9, fim: 15, tipo: 'data' }, { ini: 16, fim: 22, tipo: 'hora' }]);
+});
+test('frase: sem nada para ler, tudo null e título igual (sem espaços nas pontas)', () => {
+  assert.deepEqual(ler('  Torra lote Catuaí  '), { data: null, hora: null, titulo: 'Torra lote Catuaí' });
+  assert.deepEqual(ler(''), { data: null, hora: null, titulo: '' });
+  assert.deepEqual(JSON.parse(JSON.stringify(N.lerFrase('Ensaio', HOJE).trechos)), []);
+});
+
+// ---- datas relativas ----
+test('frase: hoje, amanhã (com e sem acento) e depois de amanhã', () => {
+  assert.equal(ler('Dentista hoje').data, '2026-12-07');
+  assert.equal(ler('dentista amanha').data, '2026-12-08');
+  assert.equal(ler('AMANHÃ dentista').data, '2026-12-08');
+  assert.deepEqual(ler('Ensaio depois de amanhã'), { data: '2026-12-09', hora: null, titulo: 'Ensaio' });
+});
+test('frase: "amanhã" vira o mês e o ano', () => {
+  assert.equal(ler('Torra amanhã', '2026-12-31').data, '2027-01-01');
+  assert.equal(ler('Torra amanhã', '2027-02-28').data, '2027-03-01');
+  assert.equal(ler('Torra amanhã', '2028-02-28').data, '2028-02-29');
+});
+test('frase: a preposição vai junto ("pra amanhã", "de hoje")', () => {
+  assert.deepEqual(trechos('Remarcar pra amanhã'), [['pra amanhã', 'data']]);
+  assert.equal(ler('Tarefa de hoje').titulo, 'Tarefa');
+});
+
+// ---- dias da semana ----
+test('frase: dia da semana é a próxima ocorrência a partir de amanhã', () => {
+  assert.equal(ler('Forró sexta').data, '2026-12-11');
+  assert.equal(ler('Forró sábado').data, '2026-12-12');
+  assert.equal(ler('Forró sabado').data, '2026-12-12');
+  assert.equal(ler('Missa domingo').data, '2026-12-13');
+  assert.equal(ler('Reunião terça').data, '2026-12-08');
+  assert.equal(ler('Reunião quarta').data, '2026-12-09');
+  assert.equal(ler('Reunião quinta').data, '2026-12-10');
+  // hoje é segunda: "segunda" é a da semana que vem
+  assert.equal(ler('Reunião segunda').data, '2026-12-14');
+});
+test('frase: "-feira" com hífen ou espaço, com ou sem acento', () => {
+  assert.equal(ler('Reunião terça-feira').data, '2026-12-08');
+  assert.equal(ler('Reunião terca feira').data, '2026-12-08');
+  assert.deepEqual(ler('Reunião segunda-feira 10h'), { data: '2026-12-14', hora: '10:00', titulo: 'Reunião' });
+});
+test('frase: abreviações sem dúvida (seg, qua, qui, sex, sáb/sab, dom), com ou sem ponto', () => {
+  assert.equal(ler('Feira seg').data, '2026-12-14');
+  assert.equal(ler('Feira qua').data, '2026-12-09');
+  assert.equal(ler('Feira qui').data, '2026-12-10');
+  assert.deepEqual(ler('sex. dentista'), { data: '2026-12-11', hora: null, titulo: 'dentista' });
+  assert.equal(ler('Feira sáb').data, '2026-12-12');
+  assert.equal(ler('Feira sab').data, '2026-12-12');
+  assert.equal(ler('Feira dom').data, '2026-12-13');
+});
+test('frase: "ter" é verbo e não vira terça', () => {
+  nada('ter reunião com o contador');
+  nada('Ter aula');
+});
+test('frase: abreviação só como palavra inteira (quadro, quinta-essência não; sexo, domingueira, segurar)', () => {
+  nada('Pendurar quadro');
+  nada('Segurar a porta');
+  nada('Domingueira no clube');
+  nada('Quiabo e sexagem');
+});
+test('frase: "na/nesta/próxima sexta", "sexta que vem" levam a expressão inteira', () => {
+  assert.deepEqual(trechos('Dentista na sexta'), [['na sexta', 'data']]);
+  assert.deepEqual(trechos('Dentista nesta sexta'), [['nesta sexta', 'data']]);
+  assert.deepEqual(trechos('Dentista próxima sexta'), [['próxima sexta', 'data']]);
+  assert.deepEqual(trechos('Dentista na próxima sexta'), [['na próxima sexta', 'data']]);
+  assert.deepEqual(trechos('Dentista sexta que vem'), [['sexta que vem', 'data']]);
+  assert.equal(ler('Dentista na próxima sexta').titulo, 'Dentista');
+});
+test('frase: nome do dia como ordinal fica no título ("segunda via", "quinta série", "sexta vez")', () => {
+  nada('Pagar segunda via do boleto');
+  nada('Reunião da quinta série');
+  nada('Ensaio pela sexta vez');
+  // com "-feira" não há dúvida
+  assert.equal(ler('Segunda-feira via expressa').data, '2026-12-14');
+});
+test('frase: "toda sexta" e "todo dia 5" são repetição, não data', () => {
+  nada('Ensaio toda sexta');
+  nada('Pagar DAS todo dia 20');
+});
+
+// ---- dia N ----
+test('frase: "dia 20" exige a palavra "dia"; "no dia 20" leva a preposição', () => {
+  assert.equal(ler('Consulta dia 20').data, '2026-12-20');
+  assert.deepEqual(trechos('Consulta no dia 20'), [['no dia 20', 'data']]);
+  assert.equal(ler('Consulta no dia 20').titulo, 'Consulta');
+  nada('Consulta 20');
+});
+test('frase: "dia N" de hoje é hoje; que já passou vai para o mês seguinte', () => {
+  assert.equal(ler('Pagar dia 7').data, '2026-12-07');
+  assert.equal(ler('Pagar dia 5').data, '2027-01-05'); // virada de ano
+  assert.equal(ler('Pagar dia 5', '2027-03-10').data, '2027-04-05');
+});
+test('frase: "dia 31" em mês sem 31 vai para o próximo mês que tenha', () => {
+  assert.equal(ler('Pagar dia 31', '2027-04-10').data, '2027-05-31');
+  assert.equal(ler('Pagar dia 31', '2027-01-31').data, '2027-01-31');
+  assert.equal(ler('Pagar dia 30', '2027-02-01').data, '2027-03-30');
+});
+test('frase: "dia 29" e fevereiro: bissexto sim, comum não', () => {
+  assert.equal(ler('Pagar dia 29', '2028-02-10').data, '2028-02-29');
+  assert.equal(ler('Pagar dia 29', '2027-02-10').data, '2027-03-29');
+});
+test('frase: "dia 0", "dia 32" e "dia 15h" não são datas', () => {
+  nada('Lote dia 0');
+  nada('Lote dia 32');
+  assert.deepEqual(ler('Bom dia 15h'), { data: null, hora: '15:00', titulo: 'Bom dia' });
+});
+
+// ---- dd/mm e "N de mês" ----
+test('frase: "20/12" e "20/12/2027"', () => {
+  assert.deepEqual(ler('Natal em família 20/12'), { data: '2026-12-20', hora: null, titulo: 'Natal em família' });
+  assert.equal(ler('Viagem 20/12/2027').data, '2027-12-20');
+  assert.equal(ler('Viagem 20/12/27').data, '2027-12-20');
+  assert.equal(ler('Viagem 5/01').data, '2027-01-05'); // um dos dois com 2 dígitos basta
+  nada('Viagem 5/1'); // os dois com 1 dígito: parece fração
+});
+test('frase: dd/mm sem ano que já passou vai para o ano seguinte; o de hoje é hoje', () => {
+  assert.equal(ler('Feira 05/12').data, '2027-12-05');
+  assert.equal(ler('Feira 07/12').data, '2026-12-07');
+  assert.equal(ler('Feira 10/01').data, '2027-01-10');
+});
+test('frase: datas inválidas não são lidas (31/02, 31/04, 13/13, 00/12)', () => {
+  nada('Lote 31/02');
+  nada('Lote 31/04');
+  nada('Lote 13/13');
+  nada('Lote 00/12');
+});
+test('frase: 29/02 com e sem ano bissexto', () => {
+  assert.equal(ler('Festa 29/02/2028').data, '2028-02-29');
+  nada('Festa 29/02/2027');
+  nada('Festa 29/02'); // 2027 não é bissexto e o de 2028 fica longe demais: não lê
+  assert.equal(ler('Festa 29/02', '2027-03-01').data, '2028-02-29');
+});
+test('frase: "25 de dezembro" e "dia 3 de março de 2027"', () => {
+  assert.deepEqual(ler('Natal 25 de dezembro'), { data: '2026-12-25', hora: null, titulo: 'Natal' });
+  assert.equal(ler('Feira dia 3 de março de 2027').data, '2027-03-03');
+  assert.equal(ler('Feira 3 de marco').data, '2027-03-03');
+  nada('Feira 31 de abril');
+});
+
+// ---- horas ----
+test('frase: "15h", "15h30", "15:30", "15h30min", "15hs"', () => {
+  assert.equal(ler('Reunião 15h').hora, '15:00');
+  assert.equal(ler('Reunião 15h30').hora, '15:30');
+  assert.equal(ler('Reunião 15:30').hora, '15:30');
+  assert.equal(ler('Reunião 15h30min').hora, '15:30');
+  assert.deepEqual(ler('aula 15hs'), { data: null, hora: '15:00', titulo: 'aula' });
+  assert.equal(ler('Reunião 9h').hora, '09:00');
+  assert.equal(ler('Reunião 0h30').hora, '00:30');
+});
+test('frase: "às 9", "às 9h", "as 9" no fim; a preposição sai junto', () => {
+  assert.deepEqual(ler('Dentista às 9'), { data: null, hora: '09:00', titulo: 'Dentista' });
+  assert.deepEqual(trechos('Dentista às 9h'), [['às 9h', 'hora']]);
+  assert.equal(ler('Ligar as 9').hora, '09:00');
+  assert.equal(ler('Ligar às 9 horas').titulo, 'Ligar');
+});
+test('frase: "da manhã", "da tarde", "da noite", "da madrugada"', () => {
+  assert.equal(ler('Torra 9h da manhã').hora, '09:00');
+  assert.deepEqual(ler('Show 9h da noite'), { data: null, hora: '21:00', titulo: 'Show' });
+  assert.equal(ler('Café às 3 da tarde').hora, '15:00');
+  assert.equal(ler('Show 12h da noite').hora, '00:00');
+  assert.equal(ler('Voo 3h da madrugada').hora, '03:00');
+  assert.equal(ler('Show 21h da noite').hora, '21:00');
+  nada('Treino 15h da manhã');
+});
+test('frase: "meio-dia" (e "ao meio dia"); "meio dia" sozinho é metade do dia', () => {
+  assert.deepEqual(ler('Almoço ao meio-dia'), { data: null, hora: '12:00', titulo: 'Almoço' });
+  assert.equal(ler('Almoço meio-dia').hora, '12:00');
+  assert.equal(ler('Almoço ao meio dia').hora, '12:00');
+  nada('Folga meio dia');
+});
+test('frase: "Plantão 24h" fica (24h não é hora de início)', () => {
+  nada('Plantão 24h');
+  nada('Farmácia 24hs');
+  nada('Plantão 25h');
+});
+test('frase: quantidades ficam no título (250g, 12kg, 40 pacotes, 3 lotes, 2/3, números soltos)', () => {
+  nada('Comprar 250g de café');
+  nada('Torra 12kg');
+  nada('Entregar 40 pacotes');
+  nada('Torrar 3 lotes');
+  nada('Usar 2/3 da massa');
+  nada('Sala 15 bloco 2');
+  nada('Ligar 15');
+});
+test('frase: "as 3 caixas" é quantidade; "as 9 com o Zé" é hora', () => {
+  nada('Comprar as 3 caixas');
+  assert.deepEqual(ler('Ligar as 9 com o Zé'), { data: null, hora: '09:00', titulo: 'Ligar com o Zé' });
+  // com acento não há dúvida
+  assert.equal(ler('Encontro às 3 crianças').hora, '03:00');
+});
+test('frase: duração não é horário ("1h30 de aula", "por 2h", "8h por dia", "em 2h", "aula de 1h")', () => {
+  nada('1h30 de aula');
+  nada('Estudar por 2h');
+  nada('Trabalho 8h por dia');
+  nada('Voltar em 2h');
+  nada('Aula de 1h');
+  // "de" seguido de dia não é duração
+  assert.deepEqual(ler('Ensaio 15h de sexta'), { data: '2026-12-11', hora: '15:00', titulo: 'Ensaio' });
+});
+test('frase: hora só com fronteira de palavra ("R15h", "15h2" e "a15h" não)', () => {
+  nada('Modelo R15h');
+  nada('Peça 15h2');
+  nada('Código a15h');
+});
+
+// ---- ambiguidade e combinações ----
+test('frase: duas datas diferentes não leem nenhuma; a hora continua', () => {
+  assert.deepEqual(ler('Reunião de sexta remarcada para segunda 10h'), { data: null, hora: '10:00', titulo: 'Reunião de sexta remarcada para segunda' });
+});
+test('frase: duas horas diferentes ("das 9h às 11h") não leem hora', () => {
+  nada('Reunião das 9h às 11h');
+  nada('Plantão 15h-17h');
+});
+test('frase: a mesma data dita duas vezes ("sexta, dia 11") vale e as duas saem', () => {
+  assert.deepEqual(ler('Ensaio sexta, dia 11, 15h'), { data: '2026-12-11', hora: '15:00', titulo: 'Ensaio' });
+});
+test('frase: data e hora em qualquer ordem e lugar', () => {
+  assert.deepEqual(ler('Dentista amanhã às 15h'), { data: '2026-12-08', hora: '15:00', titulo: 'Dentista' });
+  assert.deepEqual(ler('15h amanhã dentista'), { data: '2026-12-08', hora: '15:00', titulo: 'dentista' });
+  assert.deepEqual(ler('Ensaio do trio no dia 20 às 19:30 na casa do Zé'), { data: '2026-12-20', hora: '19:30', titulo: 'Ensaio do trio na casa do Zé' });
+});
+
+// ---- título limpo ----
+test('frase: título que ficaria vazio não perde o texto', () => {
+  assert.deepEqual(ler('amanhã 15h'), { data: '2026-12-08', hora: '15:00', titulo: 'amanhã 15h' });
+  assert.deepEqual(ler(' Amanhã, 15h! '), { data: '2026-12-08', hora: '15:00', titulo: 'Amanhã, 15h!' });
+});
+test('frase: espaços e pontuação arrumados', () => {
+  assert.equal(ler('Dentista, amanhã, 15h').titulo, 'Dentista');
+  assert.equal(ler('Dentista amanhã.').titulo, 'Dentista.');
+  assert.equal(ler('Bate-papo amanhã - 15h').titulo, 'Bate-papo');
+  assert.equal(ler('Dentista (amanhã)').titulo, 'Dentista');
+  assert.equal(ler('Ensaio amanhã - trio').titulo, 'Ensaio - trio');
+  assert.equal(ler('Ensaio   amanhã   com o trio').titulo, 'Ensaio com o trio');
+});
+test('frase: a maiúscula digitada no começo passa para a nova primeira palavra (se ela é toda minúscula); minúscula fica minúscula', () => {
+  assert.equal(ler('Amanhã dentista').titulo, 'Dentista');
+  assert.equal(ler('amanhã dentista').titulo, 'dentista');
+  assert.equal(ler('Amanhã iPhone na assistência').titulo, 'iPhone na assistência');
+  assert.equal(ler('Dentista amanhã com Dr. Zé').titulo, 'Dentista com Dr. Zé');
+});
+test('tirarTrechos: remove só os trechos pedidos (a data sugerida e não aceita fica)', () => {
+  const s = 'Dentista sexta 15h';
+  const r = N.lerFrase(s, HOJE);
+  assert.equal(N.tirarTrechos(s, r.trechos.filter((t) => t.tipo === 'hora')), 'Dentista sexta');
+  assert.equal(N.tirarTrechos(s, r.trechos.filter((t) => t.tipo === 'data')), 'Dentista 15h');
+  assert.equal(N.tirarTrechos(s, []), s);
+});
+test('frase: emoji e acentos não desalinham os trechos', () => {
+  const s = '🎶 Forró amanhã 22h 🎶';
+  assert.deepEqual(trechos(s), [['amanhã', 'data'], ['22h', 'hora']]);
+  assert.equal(ler(s).titulo, '🎶 Forró 🎶');
+});
+test('frase: texto que não é string não quebra', () => {
+  assert.deepEqual(ler(null), { data: null, hora: null, titulo: '' });
+  assert.deepEqual(ler(undefined), { data: null, hora: null, titulo: '' });
+});

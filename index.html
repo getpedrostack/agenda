@@ -891,7 +891,205 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return tarefas.filter((t) => t.data === hojeIso && (!!t.feito || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje };
+  // ---- U1b: entender a frase ("amanhã 15h dentista") ----
+  // Lê dia e hora do título de um compromisso novo. Na dúvida, não lê: só expressões sem ambiguidade, com fronteira
+  // de palavra; duas datas (ou duas horas) diferentes na mesma frase não leem nenhuma das duas.
+  // Devolve { data, hora, trechos: [{ ini, fim, tipo }], tituloLimpo }; os trechos apontam para o texto original.
+  const SEMANA_EXT = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
+  const SEMANA_ABREV = { dom: 0, seg: 1, qua: 3, qui: 4, sex: 5, sab: 6 }; // "ter" fica de fora: é verbo
+  const MES_NOME = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+  // "segunda via", "quarta parte", "quinta série": o nome do dia (sem "-feira") usado como ordinal.
+  const ORDINAL_ANTES_DE = new Set(['via', 'vez', 'vezes', 'chamada', 'parte', 'serie', 'edicao', 'opcao', 'etapa', 'fase', 'dose', 'temporada', 'mao', 'classe', 'prova', 'turma', 'geracao', 'divisao', 'instancia', 'colocacao', 'lugar', 'rodada', 'aula', 'semana', 'sessao', 'versao', 'tentativa', 'pagina', 'linha', 'coluna', 'casa', 'marcha']);
+  // Palavras que podem vir depois de "as 9" (sem acento e sem "h") para ele ainda ser hora: "as 9 com o Zé".
+  // Qualquer outra palavra ("as 3 caixas") faz o número ser quantidade.
+  const DEPOIS_DA_HORA = new Set(['com', 'no', 'na', 'nos', 'nas', 'em', 'e', 'pra', 'para', 'pro', 'de', 'do', 'da', 'ate', 'la', 'ou', 'hoje', 'amanha', 'depois', 'dia', 'hora', 'horas', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'seg', 'qua', 'qui', 'sex', 'sab', 'dom']);
+  const ANTES_DE_DURACAO = new Set(['de', 'por', 'durante', 'em', 'ha', 'faz', 'cada', 'mais', 'menos', 'uns', 'umas', 'apos', 'dentro']);
+  const FB_E = '(?<![\\p{L}\\p{N}])';  // fronteira antes
+  const FB_D = '(?![\\p{L}\\p{N}])';   // fronteira depois
+  const PREP_DATA = '(?:(?:para\\s+o|pra\\s+o|para\\s+a|pra\\s+a|ate\\s+o|ate\\s+a|para|pra|pro|de|do|da|no|na|nesta|neste|nessa|nesse|esta|este|essa|esse|ate|em)\\s+)?';
+  const RE_DDMM = new RegExp(FB_E + '(?<![/\\d])' + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\p{L}\\p{N}/])', 'gu');
+  const RE_DE_MES = new RegExp(FB_E + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2})\\s+de\\s+(' + Object.keys(MES_NOME).join('|') + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'gu');
+  const RE_DIA_N = new RegExp(FB_E + PREP_DATA + '(?:o\\s+)?dia\\s+(\\d{1,2})(?![\\p{L}\\p{N}/:.,]\\d)' + FB_D, 'gu');
+  const RE_DEPOIS = new RegExp(FB_E + '(?:(?:para|pra|de)\\s+)?depois\\s+de\\s+amanha' + FB_D, 'gu');
+  const RE_AMANHA = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?amanha' + FB_D, 'gu');
+  const RE_HOJE = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?hoje' + FB_D, 'gu');
+  const RE_SEMANA = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)((?:-|\\s+)feira)?' + FB_D + '(?:\\s+que\\s+vem' + FB_D + ')?', 'gu');
+  const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom)' + FB_D + '\\.?', 'gu');
+  const PERIODO = '(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada)' + FB_D + ')?';
+  const PREP_HORA = '(?:(a\\s+partir\\s+das|ate\\s+as|ate|pelas|das|as)\\s+)?';
+  const RE_HORA_H = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3])(?:h|hs|hr|hrs)(?:([0-5]\\d)(?:min)?)?' + FB_D + PERIODO, 'gu');
+  const RE_HORA_2P = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3]):([0-5]\\d)(?:h|hs)?' + FB_D + PERIODO, 'gu');
+  const RE_HORA_AS = new RegExp(FB_E + '(as|das|pelas|ate\\s+as|a\\s+partir\\s+das)\\s+([01]?\\d|2[0-3])(?![\\p{L}\\p{N}:/.,]\\d|\\p{L}|\\p{N})' + PERIODO + '(?:\\s+horas?' + FB_D + ')?(?:\\s+em\\s+ponto' + FB_D + ')?', 'gu');
+  const RE_MEIO_DIA = new RegExp(FB_E + '(?:(?:ao|pelo|ate\\s+o|pro|para\\s+o)\\s+meio[-\\s]dia|(?:(?:ao|pelo|ate\\s+o|ate|pro|para\\s+o|as)\\s+)?meio-dia)' + FB_D, 'gu');
+
+  // Minúsculo e sem acento, com o mesmo comprimento do original (cada unidade vira uma): os índices valem nos dois.
+  function dobrar(s) {
+    let o = '';
+    for (let i = 0; i < s.length; i++) {
+      const c = s[i];
+      const d = c.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+      if (d.length === 1) o += d;
+      else { const l = c.toLowerCase(); o += l.length === 1 ? l : c; }
+    }
+    return o;
+  }
+  function dataValida(a, m, d) {
+    if (m < 1 || m > 12 || d < 1) return null;
+    if (d > new Date(a, m, 0).getDate()) return null;
+    return a + '-' + p2(m) + '-' + p2(d);
+  }
+  // Dia e mês sem ano: este ano, ou o próximo se já passou (29/02 sem ano bissexto à vista: não lê).
+  function diaMesAdiante(d, m, hojeIso) {
+    const ano = deIso(hojeIso).getFullYear();
+    const este = dataValida(ano, m, d);
+    if (este && este >= hojeIso) return este;
+    return dataValida(ano + 1, m, d);
+  }
+  // "dia N": este mês, se ainda não passou e o mês tem esse dia; senão o próximo mês que tenha.
+  function diaNAdiante(n, hojeIso) {
+    if (n < 1 || n > 31) return null;
+    const h = deIso(hojeIso);
+    for (let k = 0; k <= 12; k++) {
+      const x = new Date(h.getFullYear(), h.getMonth() + k, 1);
+      const iso = dataValida(x.getFullYear(), x.getMonth() + 1, n);
+      if (iso && iso >= hojeIso) return iso;
+    }
+    return null;
+  }
+  // Próximo dia da semana a partir de amanhã (para hoje existe "hoje").
+  function proximaSemana(dow, hojeIso) {
+    const n = ((dow - deIso(hojeIso).getDay() + 7) % 7) || 7;
+    return somaDias(hojeIso, n);
+  }
+  function palavraDepois(n, fim) {
+    const m = /^\s+([\p{L}]+)/u.exec(n.slice(fim));
+    return m ? m[1] : null;
+  }
+  function palavraAntes(n, ini) {
+    const m = /([\p{L}]+)\s+$/u.exec(n.slice(0, ini));
+    return m ? m[1] : null;
+  }
+  // "toda sexta", "todo dia 5": é repetição, não uma data.
+  function ehRepeticao(n, ini) {
+    return /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?$/u.test(n.slice(0, ini));
+  }
+
+  function lerFrase(texto, hojeIso) {
+    const orig = typeof texto === 'string' ? texto : '';
+    const n = dobrar(orig);
+    const tomados = []; // [ini, fim) já usados por algum trecho
+    const livre = (a, b) => tomados.every(([x, y]) => b <= x || a >= y);
+    const datas = [], horas = [];
+    function varrer(re, aoAchar) {
+      re.lastIndex = 0;
+      for (const m of n.matchAll(re)) {
+        const ini = m.index, fim = m.index + m[0].length;
+        if (!livre(ini, fim)) continue;
+        const v = aoAchar(m, ini, fim);
+        if (v === null || v === undefined) continue;
+        tomados.push([ini, fim]);
+        (v.tipo === 'data' ? datas : horas).push({ ini, fim, valor: v.valor });
+      }
+    }
+    const data = (valor) => (valor ? { tipo: 'data', valor } : null);
+
+    varrer(RE_DDMM, (m, ini) => {
+      if (ehRepeticao(n, ini)) return null;
+      const d = +m[1], mes = +m[2];
+      if (!m[3]) {
+        if (m[1].length === 1 && m[2].length === 1) return null; // "2/3" é fração
+        return data(diaMesAdiante(d, mes, hojeIso));
+      }
+      const ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];
+      return data(dataValida(ano, mes, d));
+    });
+    varrer(RE_DE_MES, (m, ini) => {
+      if (ehRepeticao(n, ini)) return null;
+      const d = +m[1], mes = MES_NOME[m[2]];
+      return data(m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso));
+    });
+    varrer(RE_DIA_N, (m, ini) => (ehRepeticao(n, ini) ? null : data(diaNAdiante(+m[1], hojeIso))));
+    varrer(RE_DEPOIS, () => data(somaDias(hojeIso, 2)));
+    varrer(RE_AMANHA, () => data(somaDias(hojeIso, 1)));
+    varrer(RE_HOJE, () => data(hojeIso));
+    varrer(RE_SEMANA, (m, ini, fim) => {
+      if (ehRepeticao(n, ini)) return null;
+      const nome = m[1];
+      if (!m[2] && nome !== 'sabado' && nome !== 'domingo' && ORDINAL_ANTES_DE.has(palavraDepois(n, fim))) return null;
+      return data(proximaSemana(SEMANA_EXT[nome], hojeIso));
+    });
+    varrer(RE_SEMANA_ABREV, (m, ini) => (ehRepeticao(n, ini) ? null : data(proximaSemana(SEMANA_ABREV[m[1]], hojeIso))));
+
+    const hora = (h, min, periodo) => {
+      if (periodo === 'tarde' || periodo === 'noite') { if (h < 12) h += 12; else if (h === 12 && periodo === 'noite') h = 0; }
+      else if (periodo === 'manha' || periodo === 'madrugada') { if (h === 12) h = 0; else if (h > 12) return null; }
+      if (h > 23) return null;
+      return { tipo: 'hora', valor: p2(h) + ':' + p2(min) };
+    };
+    // "1h de aula", "por 2h", "8h por dia": duração, não horário (só quando não veio com "às").
+    const duracao = (m, ini, fim, prep, periodo) => {
+      if (prep || periodo) return false;
+      if (ANTES_DE_DURACAO.has(palavraAntes(n, ini))) return true;
+      const depois = n.slice(fim);
+      if (/^\s*\//.test(depois)) return true;
+      if (/^\s+por\s+(?:dia|semana|mes|noite|vez)(?![\p{L}\p{N}])/u.test(depois)) return true;
+      const pd = /^\s+de\s+([\p{L}]+)/u.exec(depois);
+      return !!(pd && !(pd[1] in SEMANA_EXT) && !(pd[1] in SEMANA_ABREV) && pd[1] !== 'hoje' && pd[1] !== 'amanha');
+    };
+    varrer(RE_MEIO_DIA, () => ({ tipo: 'hora', valor: '12:00' }));
+    varrer(RE_HORA_2P, (m, ini, fim) => (duracao(m, ini, fim, m[1], m[4]) ? null : hora(+m[2], +m[3], m[4])));
+    varrer(RE_HORA_H, (m, ini, fim) => (duracao(m, ini, fim, m[1], m[4]) ? null : hora(+m[2], m[3] ? +m[3] : 0, m[4])));
+    varrer(RE_HORA_AS, (m, ini, fim) => {
+      const comAcento = /à/i.test(orig.slice(ini, ini + m[1].length)); // "às", "até às"
+      if (!comAcento && !m[3]) {
+        // "as 9" sem acento e sem "h": só é hora se o que vem depois não é um substantivo ("as 3 caixas").
+        const prox = palavraDepois(n, fim);
+        if (prox && !DEPOIS_DA_HORA.has(prox)) return null;
+        if (/^\s*(?:\d|[%x*])/u.test(n.slice(fim))) return null;
+      }
+      return hora(+m[2], 0, m[3]);
+    });
+
+    const unico = (lista) => (lista.length && lista.every((x) => x.valor === lista[0].valor) ? lista[0].valor : null);
+    const dataLida = unico(datas), horaLida = unico(horas);
+    const trechos = [];
+    if (dataLida) datas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'data' }));
+    if (horaLida) horas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'hora' }));
+    trechos.sort((a, b) => a.ini - b.ini);
+    return { data: dataLida, hora: horaLida, trechos, tituloLimpo: tirarTrechos(orig, trechos) };
+  }
+
+  // O título sem os trechos: espaços e pontuação arrumados, e a maiúscula do começo (se havia) mantida ("iPhone" fica).
+  // Se não sobra nenhuma letra ou número ("amanhã 15h" sozinho), o título fica como estava (sem espaços nas pontas).
+  function tirarTrechos(texto, trechos) {
+    const orig = typeof texto === 'string' ? texto : '';
+    const lista = (trechos || []).slice().sort((a, b) => a.ini - b.ini);
+    let s = '', pos = 0;
+    for (const t of lista) {
+      if (t.ini < pos) continue;
+      s += orig.slice(pos, t.ini) + ' ';
+      pos = t.fim;
+    }
+    s += orig.slice(pos);
+    s = s.replace(/\s+/g, ' ')
+      .replace(/\(\s*\)/g, ' ')
+      .replace(/\s+([,.;:!?)])/g, '$1')
+      .replace(/([,;:])(?:\s*[,;:])+/g, '$1')
+      .replace(/\s*([-–—·|])(?:\s*[-–—·|])+\s*/g, ' $1 ')
+      .replace(/^[\s,.;:\-–—·|]+/, '')
+      .replace(/[\s,;:\-–—·|]+$/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!/[\p{L}\p{N}]/u.test(s)) return orig.trim();
+    const primeira = orig.trim()[0] || '';
+    const palavra = /^[\p{L}]+/u.exec(s);
+    if (primeira && primeira !== primeira.toLowerCase() && palavra && palavra[0] === palavra[0].toLowerCase() && s[0] !== s[0].toUpperCase()) {
+      s = s[0].toUpperCase() + s.slice(1);
+    }
+    return s;
+  }
+
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos };
 })();
 </script>
 <script id="ui">
