@@ -215,6 +215,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .contador{font-family:var(--mono);font-size:12px;color:var(--dim);text-align:right;margin:-6px 2px 10px}
 .contador.cheio{color:var(--caramelo)}
 .fotos{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
+.chips[hidden]{display:none}
 .foto{width:64px;height:64px;border-radius:10px;overflow:hidden;background:var(--bg);border:1.5px solid var(--border);flex-shrink:0}
 .foto img{display:block;width:100%;height:100%;object-fit:cover}
 .bt-foto{min-height:64px;border-style:dashed;border-radius:10px;padding:0 14px}
@@ -225,6 +226,29 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .btn{flex:1;background:var(--acao);color:var(--tinta);font-weight:900;border-radius:14px;padding:14px;font-size:15px}
 .btn:disabled{opacity:.4;cursor:default}
 .bt-apagar{border:1.5px solid var(--border);color:var(--caramelo);font-weight:800;border-radius:14px;padding:14px 18px;font-size:15px}
+/* "Marcar como feito" na edição: círculo como o da lista, cheio quando ligado */
+.chip-feito{display:inline-flex;align-items:center;gap:8px}
+.chip-feito i{width:18px;height:18px;border-radius:50%;border:2px solid #718384;position:relative;flex-shrink:0}
+.chip-feito[aria-pressed="true"] i{background:var(--acao);border-color:var(--acao)}
+.chip-feito[aria-pressed="true"] i:after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+
+/* ---------- ficha de leitura ---------- */
+.ficha h2{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.ficha.feito h2{text-decoration:line-through;text-decoration-color:var(--dim)}
+.fi-quando{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
+.fi-situacao{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;color:var(--acao)}
+.fi-situacao.atr{color:var(--caramelo)}
+.fi-cat{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:14px}
+.fi-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex-shrink:0}
+.fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
+.fi-acoes{flex-shrink:0;display:flex;flex-direction:column;padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.fi-mover{order:-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.fi-mover[hidden]{display:none}
+.fi-mover .chip:disabled{opacity:.4;cursor:default}
+.fi-botoes{display:flex;gap:8px}
+.fi-botoes button{flex:1;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
+.fi-botoes #fi-feito{flex:1.4}
+.fi-botoes .btn-sec[aria-expanded="true"]{background:var(--acao-bg)}
 
 /* ---------- ajustes ---------- */
 .aj-sec{margin-bottom:18px}
@@ -302,6 +326,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       </div>
       <div class="lbl" id="lbl-cat">Categoria</div>
       <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
+      <div class="chips" id="f-feito-linha" hidden><button type="button" class="chip chip-feito" id="f-feito" aria-pressed="false"><i aria-hidden="true"></i>Marcar como feito</button></div>
       <div class="lbl" id="lbl-nota">Anotação</div>
       <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
       <div class="contador" id="f-nota-cont" hidden></div>
@@ -317,6 +342,29 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       <button type="submit" class="btn" id="f-salvar">Salvar</button>
     </div>
   </form>
+</div>
+<div class="folha ficha" id="ficha" role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
+  <div class="folha-topo" id="ficha-topo"><i class="alca" aria-hidden="true"></i><h2 id="ficha-titulo" tabindex="-1"></h2></div>
+  <div class="folha-campos" id="ficha-corpo">
+    <p class="fi-quando" id="fi-quando"></p>
+    <p class="fi-situacao" id="fi-situacao" hidden></p>
+    <p class="fi-cat" id="fi-cat"><i aria-hidden="true"></i><span></span></p>
+    <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
+    <div id="fi-fotos-sec" hidden><div class="lbl" id="fi-lbl-fotos">Fotos</div><div class="fotos" id="fi-fotos" role="group" aria-labelledby="fi-lbl-fotos"></div></div>
+  </div>
+  <div class="fi-acoes">
+    <div class="fi-botoes">
+      <button type="button" class="btn-sec" id="fi-editar">Editar</button>
+      <button type="button" class="btn" id="fi-feito">Feito</button>
+      <button type="button" class="btn-sec" id="fi-mover-bt" aria-expanded="false" aria-controls="fi-mover">Mover</button>
+    </div>
+    <!-- depois dos botões na ordem do foco (vem logo após "Mover"), mas desenhado acima deles -->
+    <div class="fi-mover" id="fi-mover" role="group" aria-label="Mover para" hidden>
+      <button type="button" class="chip" id="fi-amanha">Amanhã</button>
+      <button type="button" class="chip" id="fi-semana">+1 semana</button>
+      <span class="outra"><button type="button" class="chip" id="fi-escolher">Escolher data…</button><input type="date" id="fi-data" tabindex="-1" aria-hidden="true"></span>
+    </div>
+  </div>
 </div>
 <div class="folha" id="ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
   <div class="folha-topo" id="ajustes-topo"><i class="alca" aria-hidden="true"></i><h2 id="ajustes-titulo" tabindex="-1">Ajustes</h2></div>
@@ -448,6 +496,24 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const d = deIso(iso);
     return DIAS[d.getDay()] + ' ' + d.getDate() + ' · ' + n + (n === 1 ? ' atrasado' : ' atrasados') + ' ↑';
   }
+  // ---- Ficha de leitura ----
+  const DIAS_EXT = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+  const MESES_EXT = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+  // Dia e hora por extenso: "Hoje, segunda, 7 de dezembro · 15:00", "Sexta, 25 de dezembro · sem horário".
+  // Ontem, hoje e amanhã vêm na frente; outro ano ganha "de 2027".
+  function quandoPorExtenso(iso, hora, hojeIso) {
+    const d = deIso(iso);
+    const n = diasEntre(hojeIso, iso);
+    const rel = n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n === -1 ? 'Ontem' : '';
+    const ano = d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' de ' + d.getFullYear() : '';
+    const dia = DIAS_EXT[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] + ano;
+    return (rel ? rel + ', ' + dia : dia[0].toUpperCase() + dia.slice(1)) + ' · ' + (hora || 'sem horário');
+  }
+  // Atalhos do "Mover" da ficha: Amanhã conta de hoje; +1 semana conta do dia do compromisso.
+  function destinosMover(iso, hojeIso) {
+    return { amanha: somaDias(hojeIso, 1), semana: somaDias(iso, 7) };
+  }
+
   function semana(tarefas, inicioIso) {
     const mapa = porDia(tarefas);
     return Array.from({ length: 7 }, (_, i) => {
@@ -615,7 +681,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, validarBackup, juntar };
 })();
 </script>
 <script id="ui">
@@ -892,7 +958,7 @@ function marcadoresTarefa(t) {
   const leitor = el('span', 'so-leitor', falado);
   return [mk, leitor];
 }
-// Barra de tarefa (usada na Linha e no Mês): texto abre a folha, círculo marca feito.
+// Barra de tarefa (usada na Linha e no Mês): texto abre a ficha de leitura, círculo marca feito.
 // atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
 function elTarefa(t, { atrasada = false } = {}) {
   const cat = catDe(t);
@@ -924,7 +990,7 @@ function elTarefa(t, { atrasada = false } = {}) {
     ti.append(sm);
   }
   abrir.append(ti);
-  abrir.addEventListener('click', () => abrirFolha(t));
+  abrir.addEventListener('click', () => abrirFicha(t.id));
 
   const ck = el('button', 'ck');
   ck.type = 'button';
@@ -955,6 +1021,26 @@ function alternarFeito(id, doBloco = false) {
       if (!x || !x.feito) return; // mudou depois (desmarcado, apagado, outra janela): não mexe
       x.feito = false;
       avisarFalha(salvar());
+      render();
+    },
+  });
+}
+// "Feito" / "Desfazer feito" da ficha: alterna, sempre com aviso e Desfazer. Gravar falhou: volta como era.
+function alternarFeitoComAviso(id) {
+  const t = estado.tarefas.find((x) => x.id === id);
+  if (!t) return;
+  const antes = !!t.feito;
+  t.feito = !antes;
+  if (!salvar()) { t.feito = antes; toast(MSG_FALHA); return; }
+  render();
+  toast(t.feito ? 'Marcado como feito' : 'Marcado como não feito', {
+    rotulo: 'Desfazer',
+    ms: 5000,
+    acao: () => {
+      const x = estado.tarefas.find((y) => y.id === id);
+      if (!x || !!x.feito === antes) return; // mudou depois (outra janela, edição): não mexe
+      x.feito = antes;
+      if (!salvar()) { x.feito = !antes; toast(MSG_FALHA); return; }
       render();
     },
   });
@@ -1371,7 +1457,7 @@ function renderLinha() {
   if (a) desenharPerto(novas.get(a[0]).offsetTop - a[1]);
   $corpo.scrollTop = a ? novas.get(a[0]).offsetTop - a[1] : y;
 }
-// Cartão da Semana: o texto abre a folha e o círculo marca feito (como na Linha). Segurar em qualquer ponto
+// Cartão da Semana: o texto abre a ficha e o círculo marca feito (como na Linha). Segurar em qualquer ponto
 // do cartão, inclusive no círculo, levanta para mover; o clique que vem depois de levantar é engolido.
 function elMini(t) {
   const cat = catDe(t);
@@ -1385,7 +1471,7 @@ function elMini(t) {
   lin.append(el('span', 'ti', t.titulo), ...marcadoresTarefa(t));
   abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'), lin);
   if (atrasada) abrir.append(el('span', 'so-leitor', ', atrasado'));
-  abrir.addEventListener('click', () => abrirFolha(t));
+  abrir.addEventListener('click', () => abrirFicha(t.id));
   const ck = el('button', 'ck');
   ck.type = 'button';
   ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
@@ -1774,7 +1860,7 @@ function moverPara(id, origem, destino) {
   t.data = destino;
   if (!salvar()) { t.data = origem; toast(MSG_FALHA); return false; }
   render();
-  toast('Movido para ' + rotuloDiaCurto(destino).toLowerCase(), {
+  toast('Movido para ' + rotuloDataAvulsa(destino).toLowerCase(), {
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
@@ -2006,6 +2092,7 @@ function render() {
   atualizarCabecalho();
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
+  if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
 }
 
 // ---- navegação ----
@@ -2081,13 +2168,15 @@ const $btFoto = document.getElementById('f-foto-bt');
 const $preparando = document.getElementById('f-preparando');
 const $fotosLimite = document.getElementById('f-fotos-limite');
 const $arquivoFoto = document.getElementById('f-arquivo-foto');
+const $feitoLinha = document.getElementById('f-feito-linha');
+const $feito = document.getElementById('f-feito');
 const ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const CONTADOR_A_PARTIR = 400; // o contador da anotação só aparece acima disto
 const TEXTO_LIMITE_FOTOS = 'Limite de ' + Nucleo.LIMITE_FOTOS + ' fotos';
 $nota.maxLength = Nucleo.LIMITE_NOTA;
 $fotosLimite.textContent = TEXTO_LIMITE_FOTOS;
 
-// { id, data, hora, cat, avulsa, urls, preparando, salvando, gravando, toastFoto } enquanto a folha de compromisso
+// { id, data, hora, cat, feito, avulsa, urls, preparando, salvando, gravando, toastFoto } enquanto a folha de compromisso
 // está aberta. Cada abertura é um objeto novo: código assíncrono confere `folha === minha` antes de mexer.
 let folha = null;
 // Fotos da folha aberta, na ordem: { id, blob, url, nova }. Nada vai para o IndexedDB antes do Salvar.
@@ -2340,9 +2429,10 @@ function removerFotoDaFolha(indice) {
   minha.toastFoto = toastAtual;
 }
 
-// ---- visualizador de fotos (tela cheia, acima da folha) ----
-// Mostra as fotos da folha aberta. Segue a foto pelo objeto (não pelo índice), porque a lista pode
-// mudar com ele aberto (Remover, Desfazer, foto que terminou de carregar ou sumiu do banco).
+// ---- visualizador de fotos (tela cheia, acima da folha ou da ficha) ----
+// Mostra as fotos da folha aberta (com Remover) ou as da ficha de leitura (só ver). Segue a foto pelo objeto
+// (não pelo índice), porque a lista pode mudar com ele aberto (Remover, Desfazer, foto que terminou de carregar
+// ou sumiu do banco, outra janela).
 const $visor = document.getElementById('visor');
 const $visorPalco = document.getElementById('visor-palco');
 const $visorImg = document.getElementById('visor-img');
@@ -2353,19 +2443,23 @@ const ZOOM_MAX = 4;
 const ZOOM_DUPLO = 2.5;
 const LIMIAR_TROCA = 60;   // px de arrasto lateral, sem zoom, para trocar de foto
 const TOQUE_DUPLO_MS = 300;
-// { foto, indice, mostrada, url, s (escala), tx, ty (deslocamento), puxa (arrasto lateral) } com ele aberto
+// { daFicha, foto, indice, mostrada, url, s (escala), tx, ty (deslocamento), puxa (arrasto lateral) } com ele aberto
 let visor = null;
 const toques = new Map(); // pointerId → { x, y } dos dedos no palco
 let gesto = null;         // gesto em andamento: { modo: 'pinca' | 'pan' | '?' | 'lado' | 'nada', ... }
 let ultimoToque = null;   // { t, x, y } do último toque simples, para o toque duplo
 const reduzirMovimento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function abrirVisualizador(indice) {
-  if (!folha || visor || painel !== $folha || !fotosFolha[indice]) return;
-  visor = { foto: fotosFolha[indice], indice, mostrada: null, url: null, s: 1, tx: 0, ty: 0, puxa: 0 };
+// A lista que o visualizador aberto mostra.
+function fotosDoVisor() { return visor && visor.daFicha ? (ficha ? ficha.fotos : []) : fotosFolha; }
+function abrirVisualizador(indice, daFicha = false) {
+  if (visor) return;
+  if (daFicha ? !ficha || painel !== $ficha || !ficha.fotos[indice] : !folha || painel !== $folha || !fotosFolha[indice]) return;
+  visor = { daFicha, foto: (daFicha ? ficha.fotos : fotosFolha)[indice], indice, mostrada: null, url: null, s: 1, tx: 0, ty: 0, puxa: 0 };
   toques.clear();
   gesto = ultimoToque = null;
-  $folha.inert = true; // o foco fica no visualizador (o #app já está inerte)
+  (daFicha ? $ficha : $folha).inert = true; // o foco fica no visualizador (o #app já está inerte)
+  $visorRemover.hidden = daFicha; // a ficha só lê: remover foto é na edição
   $visor.hidden = false;
   mostrarFoto();
   empilharVisor();
@@ -2384,8 +2478,16 @@ function fecharVisor(desfazerEntrada, devolverFoco) {
   $visor.hidden = true;
   $visorImg.classList.remove('anima');
   $visorImg.style.transform = '';
-  $visorImg.removeAttribute('src'); // a URL é da folha: ela revoga ao fechar
+  $visorImg.removeAttribute('src'); // a URL é da folha (ou da ficha): ela revoga ao fechar
   $visorCont.textContent = '';
+  if (v.daFicha) {
+    $ficha.inert = false;
+    if (!devolverFoco || !ficha) return;
+    const minis = $fiFotos.querySelectorAll('.foto');
+    const i = ficha.fotos.indexOf(v.foto);
+    (minis[i >= 0 ? i : Math.min(v.indice, minis.length - 1)] || $fiTitulo).focus({ preventScroll: true });
+    return;
+  }
   $folha.inert = false;
   if (!devolverFoco || !folha) return;
   // Volta à miniatura da foto que estava na tela; se ela saiu, à vizinha; sem fotos, ao botão ou ao título.
@@ -2399,12 +2501,13 @@ function fecharVisor(desfazerEntrada, devolverFoco) {
 // nenhuma sobrou → fecha.
 function atualizarVisor() {
   if (!visor) return;
-  const n = fotosFolha.length;
+  const lista = fotosDoVisor();
+  const n = lista.length;
   if (!n) { fecharVisor(true, true); return; }
-  let i = fotosFolha.indexOf(visor.foto);
+  let i = lista.indexOf(visor.foto);
   if (i < 0) {
     i = Math.min(visor.indice, n - 1);
-    visor.foto = fotosFolha[i];
+    visor.foto = lista[i];
   }
   visor.indice = i;
   mostrarFoto();
@@ -2422,7 +2525,7 @@ function mostrarFoto() {
     visor.url = foto.url;
     if (foto.url) $visorImg.src = foto.url; else $visorImg.removeAttribute('src');
   }
-  const txt = (visor.indice + 1) + ' / ' + fotosFolha.length;
+  const txt = (visor.indice + 1) + ' / ' + fotosDoVisor().length;
   if ($visorCont.textContent !== txt) $visorCont.textContent = txt;
 }
 
@@ -2456,8 +2559,9 @@ function zoomEm(s, px, py) {
 function trocarFoto(delta) {
   if (!visor) return false;
   const j = visor.indice + delta;
-  if (j < 0 || j >= fotosFolha.length) return false;
-  visor.foto = fotosFolha[j];
+  const lista = fotosDoVisor();
+  if (j < 0 || j >= lista.length) return false;
+  visor.foto = lista[j];
   visor.indice = j;
   mostrarFoto();
   if (!reduzirMovimento()) {
@@ -2524,7 +2628,7 @@ $visorPalco.addEventListener('pointermove', (e) => {
     gesto.modo = Math.abs(dx) > Math.abs(dy) ? 'lado' : 'nada';
   }
   if (gesto.modo === 'lado') {
-    const temVizinha = dx < 0 ? visor.indice < fotosFolha.length - 1 : visor.indice > 0;
+    const temVizinha = dx < 0 ? visor.indice < fotosDoVisor().length - 1 : visor.indice > 0;
     visor.puxa = temVizinha ? dx : dx * 0.3; // na ponta, só um pouco de elástico
     aplicarTransform(false);
   }
@@ -2569,7 +2673,7 @@ addEventListener('resize', () => { if (visor) { limitarDeslocamento(); aplicarTr
 $visorFechar.addEventListener('click', () => fecharVisor(true, true));
 // Remover vale ao salvar, com Desfazer no aviso; o visualizador vai para a vizinha (atualizarVisor).
 $visorRemover.addEventListener('click', () => {
-  if (!visor || !folha || folha.salvando) return;
+  if (!visor || visor.daFicha || !folha || folha.salvando) return;
   const i = fotosFolha.indexOf(visor.foto);
   if (i >= 0) removerFotoDaFolha(i);
 });
@@ -2601,6 +2705,7 @@ function abrirFolha(alvo) {
     data,
     hora: edicao ? edicao.hora || null : null,
     cat: edicao ? edicao.cat : ultimaCat(),
+    feito: edicao ? !!edicao.feito : false, // só na edição; vale ao salvar
     avulsa: data,
     urls: new Set(),   // object URLs desta folha, revogadas ao fechar
     preparando: false, // reduzindo fotos escolhidas
@@ -2617,6 +2722,8 @@ function abrirFolha(alvo) {
   $nota.value = edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
+  $feitoLinha.hidden = !edicao;
+  $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
   desenharDias();
   desenharHora();
   desenharCats();
@@ -2666,6 +2773,7 @@ addEventListener('popstate', () => {
   if (voltando) { // é o nosso history.go()
     voltando = false;
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
+    if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
     if (visor && !entradaVisor) empilharVisor();
     if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
@@ -2700,15 +2808,19 @@ function abrirPainel(elFolha, origem, foco) {
   foco.focus();
 }
 
+// Fecha só a camada de cima: a folha de edição aberta pela ficha devolve a ficha.
 function fecharPainel() {
   if (!painel) return;
+  const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
   descartarFolha();
   folha = null;
-  painel.classList.remove('aberta', 'arrastando');
-  painel.style.transform = '';
+  fechada.classList.remove('aberta', 'arrastando');
+  fechada.style.transform = '';
   painel = null;
+  if (fechada === $folha && ficha && ficha.porBaixo) { voltarParaFicha(); return; }
+  if (fechada === $ficha) descartarFicha();
   $veu.classList.remove('aberta');
   $app.inert = false;
   mostrarFab();
@@ -2753,6 +2865,7 @@ async function salvarFolha(e) {
   }
   // Tudo lido antes da primeira espera: o que se salva é a folha no instante do toque.
   const campos = { titulo, data: minha.data, hora: minha.hora, cat: minha.cat, nota: Nucleo.normalizarNota($nota.value) };
+  const feito = !!minha.feito; // só a edição grava (o compromisso novo nasce não feito)
   const lista = fotosFolha.slice();
   const novas = lista.filter((f) => f.nova);
   const ids = lista.map((f) => f.id);
@@ -2788,7 +2901,7 @@ async function salvarFolha(e) {
       const copia = Object.assign({}, t);
       const restaurar = () => { Object.keys(t).forEach((k) => delete t[k]); Object.assign(t, copia); };
       try {
-        Object.assign(t, campos, { fotos: ids });
+        Object.assign(t, campos, { fotos: ids, feito });
         ok = salvar();
       } catch (err) { restaurar(); throw err; }
       if (ok) {
@@ -2854,6 +2967,11 @@ $arquivoFoto.addEventListener('change', () => {
   adicionarFotos(arquivos);
 });
 $semHora.addEventListener('click', () => { folha.hora = null; $hora.value = ''; desenharHora(); });
+$feito.addEventListener('click', () => {
+  if (!folha || !folha.id) return;
+  folha.feito = !folha.feito;
+  $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
+});
 const lerHora = () => {
   if (!folha) return;
   folha.hora = /^\d{2}:\d{2}/.test($hora.value) ? $hora.value.slice(0, 5) : null;
@@ -2909,6 +3027,193 @@ function ligarAlca(topo, elFolha) {
   topo.addEventListener('pointercancel', soltar);
 }
 ligarAlca($folhaTopo, $folha);
+
+// ---- ficha de leitura ----
+// Tocar num compromisso (Linha, Atrasados, Semana, lista do Mês) abre a ficha: título, quando, categoria,
+// anotação inteira e fotos, com Editar, Feito e Mover. "Editar" abre a folha no lugar dela; fechar a folha
+// (Salvar, Voltar, véu, Esc) devolve a ficha atualizada, com a entrada dela no histórico.
+const $ficha = document.getElementById('ficha');
+const $fichaCorpo = document.getElementById('ficha-corpo');
+const $fiTitulo = document.getElementById('ficha-titulo');
+const $fiQuando = document.getElementById('fi-quando');
+const $fiSituacao = document.getElementById('fi-situacao');
+const $fiCat = document.getElementById('fi-cat');
+const $fiNotaSec = document.getElementById('fi-nota-sec');
+const $fiNota = document.getElementById('fi-nota');
+const $fiFotosSec = document.getElementById('fi-fotos-sec');
+const $fiFotos = document.getElementById('fi-fotos');
+const $fiEditar = document.getElementById('fi-editar');
+const $fiFeito = document.getElementById('fi-feito');
+const $fiMoverBt = document.getElementById('fi-mover-bt');
+const $fiMover = document.getElementById('fi-mover');
+const $fiAcoes = document.querySelector('#ficha .fi-acoes');
+const $fiAmanha = document.getElementById('fi-amanha');
+const $fiSemana = document.getElementById('fi-semana');
+const $fiData = document.getElementById('fi-data');
+// { id, fotos: [{ id, url }], chaveFotos, urls, quemAbriu, porBaixo, entrada } com a ficha aberta.
+// porBaixo: a folha de edição está aberta no lugar dela; entrada: a entrada da ficha no histórico enquanto isso.
+let ficha = null;
+
+function abrirFicha(id) {
+  if (painel) return;
+  const t = estado.tarefas.find((x) => x.id === id);
+  if (!t) return;
+  ficha = { id, fotos: [], chaveFotos: null, urls: new Set(), quemAbriu: null, porBaixo: false, entrada: false };
+  mostrarMover(false);
+  desenharFicha();
+  $fichaCorpo.scrollTop = 0;
+  abrirPainel($ficha, { id, data: t.data }, $fiTitulo);
+  ficha.quemAbriu = quemAbriu; // a folha de edição troca o quemAbriu; a ficha devolve o foco ao cartão
+}
+
+// Preenche a ficha com o compromisso como está agora. Sumiu (apagado, outra janela): a ficha fecha.
+function desenharFicha() {
+  if (!ficha || ficha.porBaixo) return;
+  const t = estado.tarefas.find((x) => x.id === ficha.id);
+  if (!t) { if (painel === $ficha) fecharPainel(); return; }
+  const hoje = hojeIso();
+  const atr = Nucleo.ehAtrasado(t, hoje);
+  $fiTitulo.textContent = t.titulo;
+  $ficha.classList.toggle('feito', !!t.feito);
+  $fiQuando.textContent = Nucleo.quandoPorExtenso(t.data, t.hora, hoje);
+  $fiSituacao.hidden = !t.feito && !atr;
+  $fiSituacao.textContent = t.feito ? 'Feito' : atr ? 'Atrasado' : '';
+  $fiSituacao.classList.toggle('atr', atr);
+  const cat = catDe(t);
+  $fiCat.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
+  $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
+  const nota = typeof t.nota === 'string' ? t.nota : '';
+  $fiNotaSec.hidden = !nota;
+  $fiNota.textContent = nota; // só texto: quebras de linha ficam (pre-wrap) e links não viram links
+  $fiFeito.textContent = t.feito ? 'Desfazer feito' : 'Feito';
+  const destinos = Nucleo.destinosMover(t.data, hoje);
+  if ($fiAmanha.disabled !== (destinos.amanha === t.data)) {
+    if (document.activeElement === $fiAmanha) $fiMoverBt.focus({ preventScroll: true });
+    $fiAmanha.disabled = destinos.amanha === t.data; // já é amanhã
+  }
+  desenharFotosFicha(t);
+}
+
+// As fotos só são relidas do banco quando a lista de ids muda.
+function desenharFotosFicha(t) {
+  const ids = Array.isArray(t.fotos) ? t.fotos : [];
+  const chave = ids.join('|');
+  if (chave === ficha.chaveFotos) return;
+  ficha.chaveFotos = chave;
+  ficha.urls.forEach((u) => URL.revokeObjectURL(u));
+  ficha.urls.clear();
+  ficha.fotos = ids.map((id) => ({ id, url: null }));
+  desenharMinisFicha();
+  if (ids.length) carregarFotosFicha(ficha, ficha.fotos);
+}
+function desenharMinisFicha() {
+  const n = ficha.fotos.length;
+  const antigas = [...$fiFotos.children];
+  const focoEm = antigas.indexOf(document.activeElement);
+  const minis = ficha.fotos.map((foto, i) => {
+    const b = el('button', 'foto');
+    b.type = 'button';
+    b.setAttribute('aria-label', 'Ver foto ' + (i + 1) + ' de ' + n);
+    if (foto.url) {
+      const img = el('img');
+      img.alt = '';
+      img.decoding = 'async';
+      img.src = foto.url;
+      b.append(img);
+    }
+    b.addEventListener('click', () => abrirVisualizador(i, true));
+    return b;
+  });
+  // Ordem importa: o foco muda antes de a miniatura focada sair, senão o Chrome o solta no body.
+  $fiFotos.append(...minis);
+  if (focoEm >= 0) (minis[Math.min(focoEm, n - 1)] || $fiTitulo).focus({ preventScroll: true });
+  antigas.forEach((b) => b.remove());
+  $fiFotosSec.hidden = !n;
+  atualizarVisor(); // o visualizador aberto pela ficha acompanha (foto carregada ou sumida)
+}
+// Lê do IndexedDB na ordem. Foto que não existe mais sai da ficha (o compromisso não é mexido aqui).
+async function carregarFotosFicha(minha, lista) {
+  let falhou = false;
+  for (const foto of lista) {
+    let blob;
+    try { blob = await Fotos.ler(foto.id); } catch (e) { console.warn('Agenda: não consegui ler a foto ' + foto.id, e); falhou = true; continue; }
+    if (ficha !== minha || minha.fotos !== lista) return; // a ficha fechou ou a lista mudou
+    if (!blob) lista.splice(lista.indexOf(foto), 1);
+    else { foto.url = URL.createObjectURL(blob); minha.urls.add(foto.url); }
+    if (!minha.porBaixo) desenharMinisFicha();
+  }
+  if (falhou && ficha === minha) avisarFotos();
+}
+function descartarFicha() {
+  if (!ficha) return;
+  ficha.urls.forEach((u) => URL.revokeObjectURL(u));
+  ficha.urls.clear();
+  ficha = null;
+  $fiFotos.replaceChildren();
+  $ficha.classList.remove('feito');
+  mostrarMover(false);
+}
+
+// "Editar": a ficha sai e a folha de edição abre no lugar; a entrada da ficha no histórico fica guardada.
+$fiEditar.addEventListener('click', () => {
+  if (painel !== $ficha || !ficha) return;
+  const t = estado.tarefas.find((x) => x.id === ficha.id);
+  if (!t) return;
+  ficha.porBaixo = true;
+  ficha.entrada = entradaPainel;
+  entradaPainel = false;
+  mostrarMover(false);
+  $ficha.classList.remove('aberta');
+  $ficha.inert = true;
+  painel = null;
+  abrirFolha(t);
+});
+// A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar".
+function voltarParaFicha() {
+  ficha.porBaixo = false;
+  painel = $ficha;
+  entradaPainel = ficha.entrada;
+  ficha.entrada = false;
+  quemAbriu = ficha.quemAbriu;
+  $ficha.inert = false;
+  $ficha.style.transform = '';
+  $ficha.classList.add('aberta');
+  desenharFicha(); // apagado na edição: fecha a ficha também
+  if (painel === $ficha) $fiEditar.focus({ preventScroll: true });
+}
+
+$fiFeito.addEventListener('click', () => {
+  if (painel === $ficha && ficha) alternarFeitoComAviso(ficha.id); // o render() redesenha a ficha
+});
+
+// "Mover": mostra os atalhos acima dos botões. Escolher um move, fecha os atalhos e avisa com Desfazer.
+function mostrarMover(abrir) {
+  if (!abrir && $fiMover.contains(document.activeElement)) $fiMoverBt.focus({ preventScroll: true });
+  $fiMover.hidden = !abrir;
+  $fiMoverBt.setAttribute('aria-expanded', abrir ? 'true' : 'false');
+  // Com os atalhos abertos, o aviso sobe para não cobri-los (fechados, ele já fica acima dos botões).
+  $toast.style.bottom = abrir && painel === $ficha ? ($fiAcoes.offsetHeight + 8) + 'px' : ''; // a altura já conta a borda segura
+}
+$fiMoverBt.addEventListener('click', () => mostrarMover($fiMover.hidden));
+function tarefaDaFicha() {
+  return painel === $ficha && ficha ? estado.tarefas.find((x) => x.id === ficha.id) || null : null;
+}
+function moverDaFicha(destino) {
+  const t = tarefaDaFicha();
+  if (!t) return;
+  mostrarMover(false);
+  if (destino !== t.data) moverPara(t.id, t.data, destino); // render() redesenha a ficha; o aviso traz Desfazer
+}
+$fiAmanha.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).amanha); });
+$fiSemana.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).semana); });
+document.getElementById('fi-escolher').addEventListener('click', () => {
+  const t = tarefaDaFicha();
+  if (!t) return;
+  $fiData.value = t.data;
+  try { $fiData.showPicker(); } catch (err) { $fiData.focus(); $fiData.click(); }
+});
+$fiData.addEventListener('change', () => { if (ISO_DIA.test($fiData.value)) moverDaFicha($fiData.value); });
+ligarAlca(document.getElementById('ficha-topo'), $ficha);
 
 // ---- ajustes: categorias e backup ----
 const CHAVE_BACKUP = 'agenda.ultimoBackup';
@@ -3225,7 +3530,11 @@ function virar() {
 // Com a folha aberta, a virada espera ela fechar para não redesenhar nem rolar por baixo dela.
 function tique() {
   if (hojeIso() !== diaAtual) {
-    if (painel) { viradaPendente = true; return; }
+    if (painel) {
+      viradaPendente = true;
+      if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
+      return;
+    }
     virar();
   } else if (aba === 'linha') {
     atualizarAgora();
@@ -3261,7 +3570,9 @@ addEventListener('storage', (e) => {
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
-  if (painel) fecharPainel(); // a folha editaria objetos do estado antigo
+  // A folha (e a ficha por baixo dela) editaria objetos do estado antigo: fecha. A ficha sozinha só lê:
+  // fica aberta e o render() a redesenha com os dados novos (ou a fecha, se o compromisso sumiu).
+  if (painel && painel !== $ficha) while (painel) fecharPainel();
   estado = r.estado;
   leituraFalhou = false; // agora há dados lidos de verdade
   render();
