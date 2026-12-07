@@ -1122,14 +1122,13 @@ function irParaAtrasadosDe(iso) {
   const sec = $corpo.querySelector('section.atrasados');
   const cartao = sec && sec.querySelector('.task[data-id="' + CSS.escape(atrasados[i].id) + '"]');
   if (!cartao) return;
-  const y0 = $corpo.getBoundingClientRect().top - $corpo.scrollTop;
-  const topoSec = sec.getBoundingClientRect().top - y0;
-  const rc = cartao.getBoundingClientRect();
   const faixa = sec.querySelector('.day');
-  let topo = topoSec;
-  if (rc.bottom - y0 - topoSec > $corpo.clientHeight) topo = rc.top - y0 - (faixa ? faixa.offsetHeight : 0);
-  rolagemDoCodigo();
-  $corpo.scrollTo({ top: topo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+  rolarAte(() => {
+    const y0 = $corpo.getBoundingClientRect().top - $corpo.scrollTop;
+    const topoSec = sec.getBoundingClientRect().top - y0;
+    const rc = cartao.getBoundingClientRect();
+    return rc.bottom - y0 - topoSec > $corpo.clientHeight ? rc.top - y0 - (faixa ? faixa.offsetHeight : 0) : topoSec;
+  }, !reduzirMovimento());
   cartao.querySelector('.abrir').focus({ preventScroll: true });
 }
 
@@ -1225,10 +1224,45 @@ function lerAncoras() {
 // posicionar a rolagem: a altura estimada de uma seção no topo da tela faria o conteúdo pular ao ser
 // desenhada. As mais distantes seguem estimadas; ao chegarem perto, a ancoragem de rolagem do navegador
 // compensa a diferença (ela acontece fora da tela).
+function desenharFaixa(de, ate) {
+  const perto = [...$corpo.querySelectorAll('section.dia.cv')].filter((s) => s.offsetTop < ate && s.offsetTop + s.offsetHeight > de);
+  perto.forEach((s) => s.classList.remove('cv'));
+  return perto.length;
+}
 function desenharPerto(y) {
   const h = $corpo.clientHeight;
-  const perto = [...$corpo.querySelectorAll('section.dia.cv')].filter((s) => s.offsetTop < y + 2 * h && s.offsetTop + s.offsetHeight > y - h);
-  perto.forEach((s) => s.classList.remove('cv'));
+  desenharFaixa(y - h, y + 2 * h);
+}
+// Antes de uma rolagem do código até destino() (o "Hoje", o toque num "atrasado ↑"): desenha de verdade as
+// seções do caminho entre a tela e o destino, e as de perto dele. Se ficassem estimadas, seriam desenhadas
+// durante a rolagem suave, com outra altura, e o destino calculado antes deixaria de valer. Como desenhar
+// muda o próprio destino, repete até não sobrar seção estimada no caminho. Devolve o destino final.
+// A folga vai além da tela porque o Chrome já desenha as seções 'auto' a até ~1,5 janela de distância.
+function desenharCaminho(destino) {
+  const m = 2 * Math.max($corpo.clientHeight, window.innerHeight);
+  let alvo = destino();
+  for (let k = 0; alvo !== null && k < 50; k++) {
+    const y = $corpo.scrollTop; // a ancoragem de rolagem pode mudá-lo ao desenhar seções acima da tela
+    if (!desenharFaixa(Math.min(y, alvo) - m, Math.max(y, alvo) + m)) break;
+    alvo = destino();
+  }
+  return alvo;
+}
+// Rolagem do código até destino() (posição de rolagem, ou null). Sem animação, vai direto: a ancoragem de
+// rolagem segura o que for desenhado depois. Suave, desenha antes o caminho (desenharCaminho); de longe (mais
+// de LONGE_TELAS telas), salta sem animação até ALCANCE_TELAS telas do destino e anima só o fim, para não
+// desenhar de uma vez um ano inteiro de seções.
+const LONGE_TELAS = 3, ALCANCE_TELAS = 2;
+function rolarAte(destino, suave) {
+  let alvo = destino();
+  if (alvo === null) return;
+  rolagemDoCodigo();
+  if (suave) {
+    const h = $corpo.clientHeight, y = $corpo.scrollTop;
+    if (Math.abs(alvo - y) > LONGE_TELAS * h) $corpo.scrollTop = alvo + (alvo > y ? -1 : 1) * ALCANCE_TELAS * h;
+    alvo = desenharCaminho(destino);
+  }
+  $corpo.scrollTo({ top: alvo, behavior: suave ? 'smooth' : 'auto' });
 }
 function renderLinha() {
   const y = $corpo.scrollTop;
@@ -1770,9 +1804,7 @@ function irParaHoje(suave) {
   if (aba === 'semana') { semanaInicio = null; forcarHoje = true; } // volta à semana de hoje, com a coluna de hoje à vista
   if (aba === 'mes') { mesIso = null; diaSel = null; }               // volta ao mês atual com hoje selecionado
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
-  const topo = posicaoHoje();
-  rolagemDoCodigo();
-  if (topo !== null) $corpo.scrollTo({ top: topo, behavior: suave && !reduzirMovimento() ? 'smooth' : 'auto' });
+  rolarAte(posicaoHoje, suave && !reduzirMovimento());
   atualizarCabecalho();
 }
 function trocarAba(nova) {
