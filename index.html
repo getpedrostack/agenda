@@ -929,6 +929,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Palavras que podem vir depois de "as 9" (sem acento e sem "h") para ele ainda ser hora: "as 9 com o Zé".
   // Qualquer outra palavra ("as 3 caixas") faz o número ser quantidade.
   const DEPOIS_DA_HORA = new Set(['com', 'no', 'na', 'nos', 'nas', 'em', 'e', 'pra', 'para', 'pro', 'de', 'do', 'da', 'ate', 'la', 'ou', 'hoje', 'amanha', 'depois', 'dia', 'hora', 'horas', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'seg', 'qua', 'qui', 'sex', 'sab', 'dom']);
+  const MEIA_DE = new Set(['duzia', 'duzias', 'hora', 'horas', 'entrada', 'entradas']); // "às 10 e meia dúzia"
   const ANTES_DE_DURACAO = new Set(['de', 'por', 'durante', 'em', 'ha', 'faz', 'cada', 'mais', 'menos', 'uns', 'umas', 'apos', 'dentro']);
   const FB_E = '(?<![\\p{L}\\p{N}])';  // fronteira antes
   const FB_D = '(?![\\p{L}\\p{N}])';   // fronteira depois
@@ -945,10 +946,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom)' + FB_D + '\\.?' + SEMANA_SEGUINTE, 'gu');
   const PERIODO = '(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada)' + FB_D + ')?';
   const PREP_HORA = '(?:(a\\s+partir\\s+das|ate\\s+as|ate|pelas|das|as)\\s+)?';
-  const RE_HORA_H = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3])(?:h|hs|hr|hrs)(?:([0-5]\\d)(?:min)?)?' + FB_D + PERIODO, 'gu');
+  // Minutos ditos depois da hora: "às 10 e meia", "15h e 15", "meio-dia e meia", "às 9 e quarenta e cinco (min)".
+  const MIN_PALAVRA = { meia: 30, cinco: 5, dez: 10, quinze: 15, vinte: 20, 'vinte e cinco': 25, trinta: 30, 'trinta e cinco': 35, quarenta: 40, 'quarenta e cinco': 45, cinquenta: 50, 'cinquenta e cinco': 55 };
+  const MIN_PALAVRAS = '(?:vinte|trinta|quarenta|cinquenta)\\s+e\\s+cinco|meia|cinco|dez|quinze|vinte|trinta|quarenta|cinquenta';
+  const MIN_E = '(?:\\s+e\\s+(' + MIN_PALAVRAS + '|[0-5]?\\d(?![/:.,]\\d))' + FB_D + '(?!-)(?:\\s+min(?:utos?)?' + FB_D + ')?)?';
+  // Sobrou "e" + número logo depois da hora (não deu para ler como minutos): a hora fica em dúvida.
+  const RE_E_NUMERO = new RegExp('^\\s+e\\s+(?:(?:' + MIN_PALAVRAS + ')' + FB_D + '|\\d)', 'u');
+  const RE_HORA_H = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3])(?:h|hs|hr|hrs)(?:([0-5]\\d)(?:min)?)?' + FB_D + MIN_E + PERIODO, 'gu');
   const RE_HORA_2P = new RegExp(FB_E + PREP_HORA + '([01]?\\d|2[0-3]):([0-5]\\d)(?:h|hs)?' + FB_D + PERIODO, 'gu');
-  const RE_HORA_AS = new RegExp(FB_E + '(as|das|pelas|ate\\s+as|a\\s+partir\\s+das)\\s+([01]?\\d|2[0-3])(?![\\p{L}\\p{N}:/.,]\\d|\\p{L}|\\p{N})' + PERIODO + '(?:\\s+horas?' + FB_D + ')?(?:\\s+em\\s+ponto' + FB_D + ')?', 'gu');
-  const RE_MEIO_DIA = new RegExp(FB_E + '(?:(?:ao|pelo|ate\\s+o|pro|para\\s+o)\\s+meio[-\\s]dia|(?:(?:ao|pelo|ate\\s+o|ate|pro|para\\s+o|as)\\s+)?meio-dia)' + FB_D, 'gu');
+  const RE_HORA_AS = new RegExp(FB_E + '(as|das|pelas|ate\\s+as|a\\s+partir\\s+das)\\s+([01]?\\d|2[0-3])(?![\\p{L}\\p{N}:/.,]\\d|\\p{L}|\\p{N})' + MIN_E + PERIODO + '(?:\\s+horas?' + FB_D + ')?(?:\\s+em\\s+ponto' + FB_D + ')?', 'gu');
+  const RE_MEIO_DIA = new RegExp(FB_E + '(?:(?:ao|pelo|ate\\s+o|pro|para\\s+o)\\s+meio[-\\s]dia|(?:(?:ao|pelo|ate\\s+o|ate|pro|para\\s+o|as)\\s+)?meio-dia)' + FB_D + MIN_E, 'gu');
 
   // Minúsculo e sem acento, com o mesmo comprimento do original (cada unidade vira uma): os índices valem nos dois.
   function dobrar(s) {
@@ -1004,8 +1011,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // "das 8 às 10", "20 a 25/06", "8h-10h": a ponta de uma faixa não é lida sozinha (o app não guarda o fim, e ler
   // só uma ponta deixaria lixo no título). Antes: um número solto (que não seja parte de data já lida) e um conector;
   // se o trecho já começa com "às"/"das"/"até", basta o número. Depois: conector e outro número.
-  const RE_FAIXA_ANTES = /(?<![\p{L}\p{N}\/:.,])\d{1,2}(?:h\d{0,2}|hs|:\d\d)?\s*(?:(?:a|as|ate|ao)\s+|[-–]\s*)$/u;
-  const RE_FAIXA_ANTES_NUM = /(?<![\p{L}\p{N}\/:.,])\d{1,2}(?:h\d{0,2}|hs|:\d\d)?\s+$/u;
+  const FAIXA_MIN = '(?:\\s+e\\s+(?:' + MIN_PALAVRAS + '|\\d{1,2}))?'; // "das 9 e meia às 11"
+  const RE_FAIXA_ANTES = new RegExp('(?<![\\p{L}\\p{N}/:.,])\\d{1,2}(?:h\\d{0,2}|hs|:\\d\\d)?' + FAIXA_MIN + '\\s*(?:(?:a|as|ate|ao)\\s+|[-–]\\s*)$', 'u');
+  const RE_FAIXA_ANTES_NUM = new RegExp('(?<![\\p{L}\\p{N}/:.,])\\d{1,2}(?:h\\d{0,2}|hs|:\\d\\d)?' + FAIXA_MIN + '\\s+$', 'u');
   const RE_COMECA_CONECTOR = /^(?:as|das|ate)\s/u;
   const RE_FAIXA_DEPOIS_HORA = /^\s*(?:(?:a|as|ate|ao)\s+|[-–]\s*)\d/u;
   const RE_FAIXA_DEPOIS_DATA = /^\s*(?:(?:a|ate|ao)\s+|[-–]\s*)\d{1,2}(?:\/\d{1,2})?(?![\p{L}\p{N}:])/u;
@@ -1100,29 +1108,56 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
     // "Pagar DAS 15h", "AS 3": preposição sem acento toda em maiúsculas é sigla, não "das"/"as".
     const prepSigla = (prep, ini) => !!prep && !/à/i.test(orig.slice(ini, ini + prep.length)) && /^\p{Lu}{2,}$/u.test(orig.slice(ini, ini + prep.length).replace(/\s+/g, ''));
-    const naoHora = (m, ini, fim) => prepSigla(m[1], ini) || faixa(ini, fim, 'hora') || duracao(m, ini, fim, m[1], m[4]);
-    varrer(RE_MEIO_DIA, () => ({ tipo: 'hora', valor: '12:00' }));
-    varrer(RE_HORA_2P, (m, ini, fim) => (naoHora(m, ini, fim) ? null : hora(+m[2], +m[3], m[4])));
+    const naoHora = (m, ini, fim, periodo) => prepSigla(m[1], ini) || faixa(ini, fim, 'hora') || duracao(m, ini, fim, m[1], periodo);
+    // Os minutos de "e meia"/"e N" (já dentro do trecho), ou null se a hora ficou em dúvida: "às 9 e 15 pessoas",
+    // "às 9 e meia dúzia", "15:30 e meia", "às 9h e 15h". Ler só "às 9" gravaria a hora errada com "e 15" no título;
+    // em dúvida, nenhuma hora da frase é lida.
+    let horaEmDuvida = false;
+    // Depois de "e N" (ou "e quinze"), uma palavra fora de DEPOIS_DA_HORA faz o número ser quantidade ("e 15
+    // pessoas"); "e meia" só fica em dúvida antes de "dúzia", "hora", "entrada".
+    const minutos = (fim, minE) => {
+      const prox = palavraDepois(n, fim);
+      const resto = n.slice(fim);
+      const quantidade = !!minE && (minE === 'meia' ? MEIA_DE.has(prox)
+        : ((!!prox && !DEPOIS_DA_HORA.has(prox)) || /^\s*(?:\d|[%x*])/u.test(resto)));
+      const ok = !RE_E_NUMERO.test(resto) && !quantidade;
+      if (!ok) { horaEmDuvida = true; return null; }
+      if (!minE) return 0;
+      const w = minE.replace(/\s+/g, ' ');
+      return w in MIN_PALAVRA ? MIN_PALAVRA[w] : +w;
+    };
+    varrer(RE_MEIO_DIA, (m, ini, fim) => {
+      const min = minutos(fim, m[1]);
+      return min === null ? null : { tipo: 'hora', valor: '12:' + p2(min) };
+    });
+    varrer(RE_HORA_2P, (m, ini, fim) => {
+      if (naoHora(m, ini, fim, m[4]) || minutos(fim, null) === null) return null;
+      return hora(+m[2], +m[3], m[4]);
+    });
     varrer(RE_HORA_H, (m, ini, fim) => {
-      if (naoHora(m, ini, fim)) return null;
-      if (!m[1] && !m[4] && +m[2] <= 5) return null; // "Torra 1h", "Aula 1h30": de 0 a 5 sem "às" nem período é duração
-      return hora(+m[2], m[3] ? +m[3] : 0, m[4]);
+      if (naoHora(m, ini, fim, m[5])) return null;
+      if (!m[1] && !m[5] && +m[2] <= 5) return null; // "Torra 1h", "Aula 1h30": de 0 a 5 sem "às" nem período é duração
+      if (m[3] && m[4]) { horaEmDuvida = true; return null; } // "15h30 e meia"
+      const min = m[3] ? (minutos(fim, null) === null ? null : +m[3]) : minutos(fim, m[4]);
+      return min === null ? null : hora(+m[2], min, m[5]);
     });
     varrer(RE_HORA_AS, (m, ini, fim) => {
       const comAcento = /à/i.test(orig.slice(ini, ini + m[1].length)); // "às", "até às"
       if (prepSigla(m[1], ini) || faixa(ini, fim, 'hora')) return null;
-      if (m[1] === 'das' && !m[3]) return null; // "Bloco das 10", "Ônibus das 6": nome, ou começo de faixa
-      if (!comAcento && !m[3]) {
+      if (m[1] === 'das' && !m[4]) return null; // "Bloco das 10", "Ônibus das 6": nome, ou começo de faixa
+      if (!comAcento && !m[4]) {
         // "as 9" sem acento e sem "h": só é hora se o que vem depois não é um substantivo ("as 3 caixas").
         const prox = palavraDepois(n, fim);
         if (prox && !DEPOIS_DA_HORA.has(prox)) return null;
         if (/^\s*(?:\d|[%x*])/u.test(n.slice(fim))) return null;
       }
-      return hora(+m[2], 0, m[3]);
+      if (m[3] && /\shoras?(?:\s+em\s+ponto)?$/u.test(m[0])) { horaEmDuvida = true; return null; } // "às 9 e meia hora"
+      const min = minutos(fim, m[3]);
+      return min === null ? null : hora(+m[2], min, m[4]);
     });
 
     const unico = (lista) => (lista.length && lista.every((x) => x.valor === lista[0].valor) ? lista[0].valor : null);
-    const dataLida = unico(datas), horaLida = unico(horas);
+    const dataLida = unico(datas), horaLida = horaEmDuvida ? null : unico(horas);
     const trechos = [];
     if (dataLida) datas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'data' }));
     if (horaLida) horas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'hora' }));
@@ -1132,16 +1167,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // O título sem os trechos: espaços e pontuação arrumados, e a maiúscula do começo (se havia) mantida ("iPhone" fica).
   // Se não sobra nenhuma letra ou número ("amanhã 15h" sozinho), o título fica como estava (sem espaços nas pontas).
+  // Emoticons (":)", ";)", ":-(", ":D") que o usuário digitou: guardados antes da arrumação e devolvidos intactos.
+  const RE_EMOTICON = /(?<!\p{N})[:;=][-'^]?[()DPpOo3/\\|*[\]]+(?![\p{L}\p{N}])/gu;
+  const GUARDA = '\uE000'; // caractere de uso privado: não é espaço, letra nem pontuação
   function tirarTrechos(texto, trechos) {
     const orig = typeof texto === 'string' ? texto : '';
     const lista = (trechos || []).slice().sort((a, b) => a.ini - b.ini);
+    const guardados = [];
+    const guardar = (pedaco) => (orig.includes(GUARDA) ? pedaco : pedaco.replace(RE_EMOTICON, (e) => { guardados.push(e); return GUARDA; }));
     let s = '', pos = 0;
     for (const t of lista) {
       if (t.ini < pos) continue;
-      s += orig.slice(pos, t.ini) + ' ';
+      s += guardar(orig.slice(pos, t.ini)) + ' ';
       pos = t.fim;
     }
-    s += orig.slice(pos);
+    s += guardar(orig.slice(pos));
     s = s.replace(/\s+/g, ' ')
       .replace(/\s+([,.;:!?)])/g, '$1')
       .replace(/([,;:])(?:\s*[,;:])+/g, '$1')
@@ -1154,6 +1194,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       .replace(/[\s,;:\-–—·|]+$/, '')
       .replace(/\s+/g, ' ')
       .trim();
+    let k = 0;
+    if (guardados.length) s = s.replace(/\uE000/g, () => guardados[k++]);
     if (!/[\p{L}\p{N}]/u.test(s)) return orig.trim();
     const primeira = orig.trim()[0] || '';
     const palavra = /^[\p{L}]+/u.exec(s);

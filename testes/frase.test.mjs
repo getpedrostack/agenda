@@ -377,3 +377,55 @@ test('frase: abreviação com ponto antes de maiúscula ainda é dia ("Sex. Dent
   nada('Ensaio 19h às 22h');
   nada('Pagar DAS 15h');
 });
+
+// ---- rodada 2: "e meia" / "e N" depois da hora; emoticons no título ----
+test('frase: "às 10 e meia", "meio-dia e meia", "15h e meia", "às 9 e 15" leem os minutos e saem inteiros do título', () => {
+  assert.deepEqual(ler('Ensaio às 10 e meia'), { data: null, hora: '10:30', titulo: 'Ensaio' });
+  assert.deepEqual(ler('Almoço meio-dia e meia'), { data: null, hora: '12:30', titulo: 'Almoço' });
+  assert.deepEqual(ler('Ensaio 15h e meia'), { data: null, hora: '15:30', titulo: 'Ensaio' });
+  assert.deepEqual(ler('Ensaio às 9 e 15'), { data: null, hora: '09:15', titulo: 'Ensaio' });
+  assert.deepEqual(ler('Ensaio às 10 e meia com Zé'), { data: null, hora: '10:30', titulo: 'Ensaio com Zé' });
+  assert.deepEqual(trechos('Ensaio às 10 e meia com Zé'), [['às 10 e meia', 'hora']]);
+});
+test('frase: minutos por extenso, com "min", sem acento e com período', () => {
+  assert.equal(ler('Ligar às 9 e quinze').hora, '09:15');
+  assert.equal(ler('Ligar às 9 e quarenta e cinco').hora, '09:45');
+  assert.equal(ler('Ligar às 9 e 05').hora, '09:05');
+  assert.equal(ler('Ligar às 9 e 15 min').hora, '09:15');
+  assert.deepEqual(ler('Ligar as 10 e meia amanhã'), { data: '2026-12-08', hora: '10:30', titulo: 'Ligar' });
+  assert.deepEqual(ler('Forró às 9 e meia da noite'), { data: null, hora: '21:30', titulo: 'Forró' });
+  assert.deepEqual(ler('Torra 7h e meia da manhã'), { data: null, hora: '07:30', titulo: 'Torra' });
+  assert.deepEqual(ler('Ensaio amanhã às 10h e meia no teatro'), { data: '2026-12-08', hora: '10:30', titulo: 'Ensaio no teatro' });
+});
+test('frase: "e N" que não dá para ler como minutos deixa a hora em dúvida (nada de hora errada com lixo no título)', () => {
+  nada('Ensaio às 9 e 15 pessoas');
+  nada('Reunião às 10 e meia dúzia de gente');
+  nada('Torra às 9h e 15h');
+  nada('Ensaio 15:30 e meia');
+  nada('Ensaio 15h30 e meia');
+  nada('Ligar às 9 e 75');
+  // a data da frase continua lida
+  assert.deepEqual(ler('Ensaio amanhã às 9 e 15 pessoas'), { data: '2026-12-08', hora: null, titulo: 'Ensaio às 9 e 15 pessoas' });
+  // duração e faixa continuam fora
+  nada('Torra 1h e meia');
+  nada('Estudo 2h e meia de aula');
+  nada('Ensaio das 9 e meia às 11');
+  nada('Ensaio às 10 e meia às 12');
+});
+test('frase: emoticons longe (ou perto) do trecho ficam como foram digitados', () => {
+  assert.equal(ler('Festa amanhã :)').titulo, 'Festa :)');
+  assert.equal(ler('Festa :) amanhã').titulo, 'Festa :)');
+  assert.equal(ler('Churrasco amanhã ;)').titulo, 'Churrasco ;)');
+  assert.equal(ler('Festa:) amanhã').titulo, 'Festa:)');
+  assert.equal(ler('Prova amanhã :( ').titulo, 'Prova :(');
+  assert.equal(ler('Festa amanhã :D').titulo, 'Festa :D');
+  // a pontuação deixada pelo corte continua arrumada
+  assert.equal(ler('Dentista, amanhã.').titulo, 'Dentista.');
+  assert.equal(ler('Show (dentista, sexta)').titulo, 'Show (dentista)');
+});
+test('frase: "e meia" seguido de outra palavra ainda é hora; "e meia-noite" e "e meia hora" não', () => {
+  assert.deepEqual(ler('Amanhã às 10 e meia ensaio geral'), { data: '2026-12-08', hora: '10:30', titulo: 'Ensaio geral' });
+  nada('Ensaio 10h e meia-noite');
+  nada('Estudar às 9 e meia hora de leitura');
+  nada('Show às 21h e meia entrada');
+});
