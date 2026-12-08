@@ -294,7 +294,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .rep-seta{flex:none;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0}
 .rep-linha[aria-expanded="true"] .rep-seta{transform:rotate(-135deg);margin-top:4px}
 .rep-corpo{padding-top:10px}
-.rep-corpo[hidden],.rep-dias[hidden],.rep-vezes[hidden]{display:none}
+.rep-corpo[hidden],.rep-dias[hidden],.rep-vezes[hidden],.rep-corpo .chip[hidden]{display:none}
 .rep-corpo .chip{padding:0 12px}
 .rep-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:10px}
 .rep-dias button{min-height:44px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);font-size:13px;font-weight:800}
@@ -439,6 +439,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
           <div class="rep-dias" id="f-rep-dias" role="group" aria-label="Nos dias" hidden></div>
           <div class="chips" id="f-rep-mes" role="group" aria-label="Dia do mês" hidden>
             <button type="button" class="chip" id="f-rep-dia-n">No dia 1</button>
+            <button type="button" class="chip" id="f-rep-dia-n2" hidden>No dia 1</button>
             <button type="button" class="chip" id="f-rep-ultimo">No último dia</button>
           </div>
           <div id="f-rep-fim-sec" hidden>
@@ -893,8 +894,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // ---- Recorrência: séries materializadas ----
   // Cada ocorrência é um compromisso normal com `serie: { id, regra, indice, ate, solta? }`:
-  //  - regra: { freq, intervalo, dias? (só 'semana'), ultimoDia? (só 'mes'), inicio, fim }. A ocorrência 0 é sempre
-  //    `inicio` (o dia do formulário, como o DTSTART do iCalendar); as seguintes são as datas do padrão depois dele.
+  //  - regra: { freq, intervalo, dias? (só 'semana'), ultimoDia? (só 'mes'), base? (só 'mes' no dia N e 'ano'), inicio,
+  //    fim }. A ocorrência 0 é sempre `inicio` (o dia do formulário, como o DTSTART do iCalendar); as seguintes são
+  //    as datas do padrão depois dele. `base`: a data de onde vêm o dia do mês ('mes') ou o dia e o mês ('ano'),
+  //    quando não é o `inicio` (a série editada a partir de uma ocorrência que está fora do dia da série continua
+  //    no dia dela); sem `base`, vêm do `inicio`.
   //  - indice: a posição da data em datasDaRegra; o id de uma ocorrência gerada é serie.id + '-' + indice, então
   //    duas janelas (ou duas completadas) geram os mesmos ids e nunca duplicam.
   //  - ate: até que dia a série já foi gerada, igual em todas as ocorrências. completarSeries só gera datas > ate:
@@ -921,7 +925,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     } else if (r.dias !== undefined) return false;
     if (r.ultimoDia !== undefined && typeof r.ultimoDia !== 'boolean') return false;
     if (r.freq !== 'mes' && r.ultimoDia === true) return false;
+    if (r.base !== undefined && !(isoValido(r.base) && temDiaFixo(r))) return false;
     return true;
+  }
+  // 'mes' no dia N e 'ano' seguem um dia fixo (o do `base`, ou do `inicio`); os outros tipos, não.
+  const temDiaFixo = (r) => r.freq === 'ano' || (r.freq === 'mes' && r.ultimoDia !== true);
+  const diaBase = (r) => r.base || r.inicio;
+  // O dia fixo de uma data num tipo: '9' ('mes') ou '12-09' ('ano').
+  function chaveDia(freq, iso) {
+    const d = deIso(iso);
+    return freq === 'ano' ? p2(d.getMonth() + 1) + '-' + p2(d.getDate()) : String(d.getDate());
+  }
+  // Tira o `base` que não muda nada (o `inicio` já cai no mesmo dia fixo). Muda r.
+  function ajustarBase(r) {
+    if (r.base !== undefined && temDiaFixo(r) && isoValido(r.base) && isoValido(r.inicio) && chaveDia(r.freq, r.base) === chaveDia(r.freq, r.inicio)) delete r.base;
+    return r;
   }
   function serieValida(s) {
     return ehObj(s) && typeof s.id === 'string' && s.id !== '' && s.id.length <= 64 && regraValida(s.regra) &&
@@ -945,7 +963,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Datas da regra, em ordem, até `ateIso` (inclusive) e respeitando o fim. A primeira é sempre `inicio`.
   // 'mes' no dia 29-31 cai no último dia do mês que não tem o dia; ultimoDia é sempre o último dia; 'ano' em 29/02
   // cai em 28/02 nos anos não bissextos; 'diasUteis' é seg a sex; 'semana' com intervalo 2 conta as semanas
-  // (domingo a sábado) a partir da semana de `inicio`. Regra inválida: [].
+  // (domingo a sábado) a partir da semana de `inicio`. Com `base`, o dia ('mes') ou o dia e o mês ('ano') vêm dele,
+  // a partir do mês (ou do ano) de `inicio`. Regra inválida: [].
   function datasDaRegra(regra, ateIso) {
     if (!regraValida(regra) || !isoValido(ateIso)) return [];
     const ini = regra.inicio;
@@ -975,11 +994,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         if (!dias.every((dia) => poe(somaDias(base, 7 * w + dia)))) break;
       }
     } else if (regra.freq === 'mes') {
-      const a = d0.getFullYear(), m = d0.getMonth(), dia = regra.ultimoDia ? 31 : d0.getDate();
+      const a = d0.getFullYear(), m = d0.getMonth(), dia = regra.ultimoDia ? 31 : deIso(diaBase(regra)).getDate();
       for (let k = 0; poe(diaNoMes(a, m + k, dia)); k++);
     } else {
-      const a = d0.getFullYear(), m = d0.getMonth(), dia = d0.getDate();
-      for (let k = 1; poe(diaNoMes(a + k, m, dia)); k++);
+      const b = deIso(diaBase(regra));
+      const a = d0.getFullYear(), m = b.getMonth(), dia = b.getDate();
+      for (let k = 0; poe(diaNoMes(a + k, m, dia)); k++); // k = 0: o próprio ano do início, se ainda vem depois dele
     }
     return out;
   }
@@ -988,7 +1008,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // ", 10 vezes".
   function descreverRegra(regra) {
     if (!regraValida(regra)) return '';
-    const d = deIso(regra.inicio);
+    const d = deIso(diaBase(regra));
     let s;
     if (regra.freq === 'dia') s = 'Todo dia';
     else if (regra.freq === 'diasUteis') s = 'Dias úteis';
@@ -1008,10 +1028,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (Array.isArray(r.dias)) r.dias.sort((a, b) => a - b);
     return r;
   }
-  // Mesma regra, sem contar `inicio` (a série editada a partir de uma ocorrência começa nela).
+  // Mesma regra, sem contar `inicio` (a série editada a partir de uma ocorrência começa nela), mas contando o dia
+  // fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`): "Todo mês no dia 9" não é "no dia 10".
   function mesmaRegra(a, b) {
     const chave = (r) => [r.freq, r.intervalo, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
-      r.fim.tipo, r.fim.data || '', r.fim.n || ''].join('|');
+      r.fim.tipo, r.fim.data || '', r.fim.n || '', temDiaFixo(r) && isoValido(diaBase(r)) ? chaveDia(r.freq, diaBase(r)) : ''].join('|');
     return chave(a) === chave(b);
   }
   function novoIdSerie(agora) {
@@ -1040,6 +1061,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function criarSerie(base, regra, hojeIso, agora) {
     const r = regraNormalizada(regra || {});
     if (base && base.data) r.inicio = base.data;
+    ajustarBase(r);
     if (!regraValida(r)) throw new Error('regra');
     const primeira = novaTarefa(Object.assign({}, base, { data: r.inicio }), agora);
     const sid = novoIdSerie(agora);
@@ -1167,8 +1189,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //       feito dela) e as próximas são geradas até hoje + 12 meses, menos nas datas que já têm uma ocorrência que
   //       ficou ou que o usuário apagou (o dia original delas), antes ou depois de D, porque X pode ir para antes
   //       de D: nada duplica e nada apagado volta.
-  //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, e
-  //       'vezes' conta o que faltava (n - indice). Com `regra` de 'vezes' igual à antiga, idem.
+  //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, 'mes' e
+  //       'ano' passam a seguir o dia novo (sem `base`), e 'vezes' conta o que faltava (n - indice). Com `regra` de
+  //       'vezes' igual à antiga, idem. Com `regra`, o `base` dela vale (o dia fixo pode ficar onde estava).
   //    c) `regra: null` ("Não repete" deste em diante): ver encerrarSerie.
   // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer } — nada é mutado; desfazerSerie
   // com `desfazer` devolve a lista exatamente como era. Lança 'id', 'titulo', 'data' ou 'regra'.
@@ -1216,10 +1239,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         if (r.dias.includes(de) && !r.dias.includes(para)) r.dias = r.dias.map((d) => (d === de ? para : d)).sort((a, b) => a - b);
       }
       if (r.fim.tipo === 'vezes') r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
+      delete r.base; // como na semana: o dia fixo vai com X para o dia novo
     } else if (ehObj(r.fim) && r.fim.tipo === 'vezes' && velha.fim.tipo === 'vezes' && r.fim.n === velha.fim.n) {
       r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
     }
     r.inicio = novaData;
+    ajustarBase(r);
     if (!regraValida(r)) throw new Error('regra');
     const ateNovo = maior(horizonteSeries(hojeIso), novaData);
     const datasNovas = datasDaRegra(r, ateNovo);
@@ -1399,14 +1424,38 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // ---- A linha "Repete" da folha ----
   // Formulário: { tipo: 'nao' | 'dia' | 'diasUteis' | 'semana' | 'semana2' | 'mes' | 'ano', dias: [0-6] ou null (o dia
-  // da semana do início), ultimoDia, fim: { tipo: 'nunca' | 'data' | 'vezes', data, n } }.
+  // da semana do início), ultimoDia, fim: { tipo: 'nunca' | 'data' | 'vezes', data, n }, ancora }.
+  // ancora: { tipo: 'mes' | 'ano', data, usar } ou null. Na edição de uma série "Todo mês no dia N" ou "Todo ano", a
+  // data de onde vem o dia fixo dela; `usar` false: o usuário escolheu o dia da data da folha. Só vale com o mesmo
+  // tipo (trocar para outro tipo segue a data da folha) e só quando a data da folha está fora do dia fixo.
   const TIPOS_REPETE = ['nao', 'dia', 'diasUteis', 'semana', 'semana2', 'mes', 'ano'];
   function formularioVazio() {
-    return { tipo: 'nao', dias: null, ultimoDia: false, fim: { tipo: 'nunca', data: null, n: 10 } };
+    return { tipo: 'nao', dias: null, ultimoDia: false, fim: { tipo: 'nunca', data: null, n: 10 }, ancora: null };
+  }
+  // A âncora que vale para o formulário (ver acima), ou null.
+  function ancoraDoFormulario(f) {
+    const a = ehObj(f) ? f.ancora : null;
+    if (!ehObj(a) || a.tipo !== f.tipo || !isoValido(a.data)) return null;
+    if (f.tipo !== 'ano' && !(f.tipo === 'mes' && f.ultimoDia !== true)) return null;
+    return a;
+  }
+  // As escolhas de dia fixo da folha quando a data dela está fora do dia da série: [o da série, o desta data], com
+  // { rotulo ('No dia 9' / 'Em 09/12'), usar, marcado }. [] quando há uma só (compromisso novo, outro tipo ou a data
+  // no dia da série). "No último dia" não entra: marcado diz qual das duas vale se ele não estiver escolhido.
+  function escolhasDoDia(f, dataIso) {
+    if (!ehObj(f) || (f.tipo !== 'mes' && f.tipo !== 'ano') || !isoValido(dataIso)) return [];
+    const a = ehObj(f.ancora) && f.ancora.tipo === f.tipo && isoValido(f.ancora.data) ? f.ancora : null;
+    if (!a || chaveDia(f.tipo, a.data) === chaveDia(f.tipo, dataIso)) return [];
+    const rotulo = (iso) => {
+      const d = deIso(iso);
+      return f.tipo === 'mes' ? 'No dia ' + d.getDate() : 'Em ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
+    };
+    const usar = a.usar !== false;
+    return [{ rotulo: rotulo(a.data), usar: true, marcado: usar }, { rotulo: rotulo(dataIso), usar: false, marcado: !usar }];
   }
   // A regra que o formulário descreve a partir de `inicio`; 'nao' (ou formulário estranho) → null. Semana sem dia
-  // escolhido usa o dia da semana do início; 'vezes' fica entre 1 e 999. O fim por data não é conferido aqui
-  // (problemaDaRegra).
+  // escolhido usa o dia da semana do início; 'vezes' fica entre 1 e 999; a âncora (se vale e cai noutro dia que o
+  // início) vira `base`. O fim por data não é conferido aqui (problemaDaRegra).
   function regraDoFormulario(f, inicio) {
     if (!ehObj(f) || !TIPOS_REPETE.includes(f.tipo) || f.tipo === 'nao' || !isoValido(inicio)) return null;
     const semanal = f.tipo === 'semana' || f.tipo === 'semana2';
@@ -1416,6 +1465,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       r.dias = dias.length ? dias : [deIso(inicio).getDay()];
     }
     if (f.tipo === 'mes' && f.ultimoDia === true) r.ultimoDia = true;
+    const a = ancoraDoFormulario(f);
+    if (a && a.usar !== false) ajustarBase(Object.assign(r, { base: a.data }));
     const fim = ehObj(f.fim) ? f.fim : {};
     if (fim.tipo === 'data') r.fim = { tipo: 'data', data: fim.data };
     else if (fim.tipo === 'vezes') r.fim = { tipo: 'vezes', n: Math.min(LIMITE_VEZES, Math.max(1, Math.round(Number(fim.n)) || 1)) };
@@ -1430,6 +1481,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (regra.freq === 'semana') f.dias = regra.dias.slice().sort((a, b) => a - b);
     f.ultimoDia = regra.ultimoDia === true;
     f.fim = { tipo: regra.fim.tipo, data: regra.fim.tipo === 'data' ? regra.fim.data : null, n: regra.fim.tipo === 'vezes' ? regra.fim.n : 10 };
+    if (temDiaFixo(regra)) f.ancora = { tipo: f.tipo, data: diaBase(regra), usar: true };
     return f;
   }
   // null (tudo certo), 'fimAntes' (a data final é antes do primeiro dia) ou 'invalida'.
@@ -1897,7 +1949,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
-    mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, problemaDaRegra, textoSerieCriada, regraPorExtenso };
+    mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso };
 })();
 </script>
 <script id="ui">
@@ -3597,6 +3649,7 @@ const $repTipos = document.getElementById('f-rep-tipos');
 const $repDias = document.getElementById('f-rep-dias');
 const $repMes = document.getElementById('f-rep-mes');
 const $repDiaN = document.getElementById('f-rep-dia-n');
+const $repDiaN2 = document.getElementById('f-rep-dia-n2');
 const $repUltimo = document.getElementById('f-rep-ultimo');
 const $repFimSec = document.getElementById('f-rep-fim-sec');
 const $repFim = document.getElementById('f-rep-fim');
@@ -3880,6 +3933,9 @@ function marcarCat() {
 // folha.rep é o formulário do núcleo (Nucleo.formularioVazio / formularioDaRegra); folha.repAberto: as escolhas à
 // vista; folha.repErro: o aviso do último Salvar ('fimAntes'). Fechada, a linha mostra só "Repete: <resumo>".
 // Na semana, `dias` null segue o dia da semana do Dia escolhido; tocar um dia fixa a escolha.
+// "Todo mês no dia N" e "Todo ano": na edição de uma ocorrência cuja data está fora do dia da série (movida, ou
+// a data da folha mudou), a linha oferece os dois dias, o da série (marcado) e o da data (Nucleo.escolhasDoDia).
+// Mudar só a data é mover só esta; escolher o dia da data é mudar a regra ("Este e os próximos").
 const ROTULOS_REPETE = { nao: 'Não repete', dia: 'Todo dia', diasUteis: 'Dias úteis', semana: 'Toda semana', semana2: 'A cada 2 semanas', mes: 'Todo mês', ano: 'Todo ano' };
 const LETRAS_DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const MSG_REPETE = { fimAntes: 'A data final é antes do primeiro dia. Escolha outra.', invalida: 'Confira a repetição.' };
@@ -3898,7 +3954,8 @@ function dataBR(iso) {
 }
 function tarefaEditada() { return folha && folha.id ? estado.tarefas.find((x) => x.id === folha.id) || null : null; }
 function regraDaFolha() { return folha ? Nucleo.regraDoFormulario(folha.rep, folha.data) : null; }
-// Na edição: a regra da folha é outra que a do compromisso (sem contar o início)? Num avulso, escolher uma regra conta.
+// Na edição: a regra da folha é outra que a do compromisso (sem contar o início, mas contando o dia fixo de "Todo mês"
+// e "Todo ano")? Num avulso, escolher uma regra conta.
 function repMudou() {
   const t = tarefaEditada();
   if (!t) return false;
@@ -3933,10 +3990,20 @@ function desenharRepete() {
   $repDias.hidden = !semanal;
   const dias = diasDaFolha();
   $repDias.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', dias.includes(Number(b.dataset.dia)) ? 'true' : 'false'));
-  $repMes.hidden = f.tipo !== 'mes';
-  $repDiaN.textContent = 'No dia ' + Nucleo.deIso(folha.data).getDate();
-  $repDiaN.setAttribute('aria-pressed', f.ultimoDia ? 'false' : 'true');
-  $repUltimo.setAttribute('aria-pressed', f.ultimoDia ? 'true' : 'false');
+  const escolhas = Nucleo.escolhasDoDia(f, folha.data);
+  const mensal = f.tipo === 'mes';
+  const ultimo = mensal && f.ultimoDia;
+  $repMes.hidden = !mensal && !escolhas.length; // no "Todo ano", só quando há dois dias para escolher
+  $repMes.setAttribute('aria-label', mensal ? 'Dia do mês' : 'Dia do ano');
+  $repDiaN.textContent = escolhas.length ? escolhas[0].rotulo : 'No dia ' + Nucleo.deIso(folha.data).getDate();
+  $repDiaN.setAttribute('aria-pressed', !ultimo && (!escolhas.length || escolhas[0].marcado) ? 'true' : 'false');
+  $repDiaN2.hidden = !escolhas.length;
+  if (escolhas.length) {
+    $repDiaN2.textContent = escolhas[1].rotulo;
+    $repDiaN2.setAttribute('aria-pressed', !ultimo && escolhas[1].marcado ? 'true' : 'false');
+  }
+  $repUltimo.hidden = !mensal;
+  $repUltimo.setAttribute('aria-pressed', ultimo ? 'true' : 'false');
   $repFimSec.hidden = !ligado;
   $repFim.querySelectorAll('[data-fim]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.fim === f.fim.tipo ? 'true' : 'false'));
   $repAteBt.textContent = f.fim.tipo === 'data' && f.fim.data ? 'Até ' + dataBR(f.fim.data) : 'Até uma data…';
@@ -3982,7 +4049,15 @@ $repDias.addEventListener('click', (e) => {
   folha.rep.dias = (dias.includes(d) ? dias.filter((x) => x !== d) : dias.concat(d)).sort((a, b2) => a - b2);
   mudouRepete();
 });
-$repDiaN.addEventListener('click', () => { if (folha) { folha.rep.ultimoDia = false; mudouRepete(); } });
+// O primeiro "No dia" é o da série (ou o único); o segundo, o da data da folha.
+function escolherDiaFixo(usar) {
+  if (!folha) return;
+  folha.rep.ultimoDia = false;
+  if (folha.rep.ancora && typeof folha.rep.ancora === 'object') folha.rep.ancora.usar = usar;
+  mudouRepete();
+}
+$repDiaN.addEventListener('click', () => escolherDiaFixo(true));
+$repDiaN2.addEventListener('click', () => escolherDiaFixo(false));
 $repUltimo.addEventListener('click', () => { if (folha) { folha.rep.ultimoDia = true; mudouRepete(); } });
 $repFim.addEventListener('click', (e) => {
   const b = e.target.closest('[data-fim]');

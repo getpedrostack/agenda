@@ -226,3 +226,146 @@ test('desfazerSerie tira o que o completar gerou na série nova depois da ediç�
   const c = N.completarSeries(t.tarefas, '2026-12-09', AGORA);
   assert.deepEqual(plano(N.desfazerSerie(c.tarefas, t.desfazer)), plano(a));
 });
+
+// ---------- T4, rodada 1: o dia fixo de "Todo mês no dia N" e "Todo ano" (base) ----------
+// Série "Todo mês no dia 9" desde 09/12 (e "Todo ano em 09/12"): a ocorrência de 09/01/2027 é editada.
+const serieDia9 = (freq = 'mes', o = {}) => N.criarSerie(base({ data: '2026-12-09' }), Object.assign(R({ freq, inicio: '2026-12-09' }), o), HOJE, AGORA);
+
+test('base: datasDaRegra, regraValida e descreverRegra seguem o dia da base a partir do início', () => {
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2027-01-10', base: '2026-12-09' }), '2027-04-30')),
+    ['2027-01-10', '2027-02-09', '2027-03-09', '2027-04-09']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2027-01-08', base: '2026-12-09' }), '2027-02-28')),
+    ['2027-01-08', '2027-01-09', '2027-02-09']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'mes', inicio: '2027-02-28', base: '2027-01-31' }), '2027-05-31')),
+    ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'ano', inicio: '2027-01-10', base: '2026-12-09' }), '2029-01-01')),
+    ['2027-01-10', '2027-12-09', '2028-12-09']);
+  assert.deepEqual(plano(N.datasDaRegra(R({ freq: 'ano', inicio: '2029-01-05', base: '2028-02-29' }), '2032-03-01')),
+    ['2029-01-05', '2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']);
+  assert.ok(N.regraValida(R({ freq: 'mes', base: '2026-12-09' })));
+  assert.ok(N.regraValida(R({ freq: 'ano', base: '2026-12-09' })));
+  for (const r of [R({ freq: 'semana', dias: [2], base: '2026-12-09' }), R({ freq: 'dia', base: '2026-12-09' }),
+    R({ freq: 'mes', ultimoDia: true, base: '2026-12-09' }), R({ freq: 'mes', base: '2026-02-30' }), R({ freq: 'ano', base: null })]) {
+    assert.equal(N.regraValida(r), false, JSON.stringify(r));
+  }
+  assert.equal(N.descreverRegra(R({ freq: 'mes', inicio: '2027-01-10', base: '2026-12-09' })), 'Todo mês no dia 9');
+  assert.equal(N.descreverRegra(R({ freq: 'ano', inicio: '2027-01-10', base: '2026-12-09' })), 'Todo ano em 09/12');
+});
+
+test('mesmaRegra conta o dia fixo: "no dia 9" não é "no dia 10"; o início sozinho não conta', () => {
+  assert.equal(N.mesmaRegra(R({ freq: 'mes', inicio: '2026-12-09' }), R({ freq: 'mes', inicio: '2027-01-10' })), false);
+  assert.equal(N.mesmaRegra(R({ freq: 'mes', inicio: '2026-12-09' }), R({ freq: 'mes', inicio: '2027-01-09' })), true);
+  assert.equal(N.mesmaRegra(R({ freq: 'mes', inicio: '2026-12-09' }), R({ freq: 'mes', inicio: '2027-01-10', base: '2026-12-09' })), true);
+  assert.equal(N.mesmaRegra(R({ freq: 'ano', inicio: '2026-12-09' }), R({ freq: 'ano', inicio: '2027-12-09' })), true);
+  assert.equal(N.mesmaRegra(R({ freq: 'ano', inicio: '2026-12-09' }), R({ freq: 'ano', inicio: '2027-01-10' })), false);
+  assert.equal(N.mesmaRegra(R({ freq: 'mes', ultimoDia: true, inicio: '2026-12-09' }), R({ freq: 'mes', ultimoDia: true, inicio: '2027-01-10' })), true);
+  assert.equal(N.mesmaRegra(R({ freq: 'semana', dias: [2], inicio: '2026-12-08' }), R({ freq: 'semana', dias: [2], inicio: '2026-12-15' })), true);
+});
+
+test('formulário na edição de "Todo mês no dia 9" com a data da folha em 10/01: os dois dias, e só o dia novo muda a regra', () => {
+  const orig = serieDia9()[0].serie.regra;
+  const f = N.formularioDaRegra(orig);
+  assert.deepEqual(plano(f.ancora), { tipo: 'mes', data: '2026-12-09', usar: true });
+  // a data da folha no dia da série: uma escolha só
+  assert.deepEqual(plano(N.escolhasDoDia(f, '2027-01-09')), []);
+  // fora do dia: o da série (marcado) e o da data
+  assert.deepEqual(plano(N.escolhasDoDia(f, '2027-01-10')), [
+    { rotulo: 'No dia 9', usar: true, marcado: true }, { rotulo: 'No dia 10', usar: false, marcado: false }]);
+  const igual = N.regraDoFormulario(f, '2027-01-10');
+  assert.equal(igual.base, '2026-12-09');
+  assert.ok(N.mesmaRegra(igual, orig)); // mudar só a data é mover só esta
+  assert.equal(N.descreverRegra(igual), 'Todo mês no dia 9');
+  f.ancora.usar = false; // tocou "No dia 10"
+  const nova = N.regraDoFormulario(f, '2027-01-10');
+  assert.equal(nova.base, undefined);
+  assert.equal(N.mesmaRegra(nova, orig), false);
+  assert.equal(N.descreverRegra(nova), 'Todo mês no dia 10');
+  assert.deepEqual(plano(N.escolhasDoDia(f, '2027-01-10').map((e) => e.marcado)), [false, true]);
+  // "Todo ano" e de volta para "Todo mês": a escolha continua a mesma
+  f.tipo = 'ano';
+  assert.deepEqual(plano(N.escolhasDoDia(f, '2027-01-10')), []); // a âncora é do "Todo mês"
+  assert.equal(N.descreverRegra(N.regraDoFormulario(f, '2027-01-10')), 'Todo ano em 10/01');
+  f.tipo = 'mes';
+  f.ancora.usar = true;
+  assert.ok(N.mesmaRegra(N.regraDoFormulario(f, '2027-01-10'), orig));
+  // "No último dia" não usa a âncora
+  f.ultimoDia = true;
+  assert.equal(N.regraDoFormulario(f, '2027-01-10').base, undefined);
+  // na data do dia da série a base é desnecessária e sai
+  f.ultimoDia = false;
+  assert.equal(N.regraDoFormulario(f, '2027-02-09').base, undefined);
+  // compromisso novo: sem âncora, segue a data
+  assert.deepEqual(plano(N.escolhasDoDia(Object.assign(N.formularioVazio(), { tipo: 'mes' }), '2027-01-10')), []);
+  // ida e volta de uma regra com base
+  const comBase = R({ freq: 'mes', inicio: '2027-01-10', base: '2026-12-09', fim: { tipo: 'vezes', n: 5 } });
+  const volta = N.regraDoFormulario(N.formularioDaRegra(comBase), comBase.inicio);
+  assert.ok(N.mesmaRegra(volta, comBase));
+  assert.equal(volta.base, '2026-12-09');
+});
+
+test('"Todo ano": a ocorrência com a data da folha noutro dia oferece "Em 09/12" e "Em 10/01"', () => {
+  const orig = serieDia9('ano')[0].serie.regra;
+  const f = N.formularioDaRegra(orig);
+  assert.deepEqual(plano(N.escolhasDoDia(f, '2027-01-10').map((e) => e.rotulo)), ['Em 09/12', 'Em 10/01']);
+  assert.ok(N.mesmaRegra(N.regraDoFormulario(f, '2027-01-10'), orig));
+  f.ancora.usar = false;
+  assert.equal(N.mesmaRegra(N.regraDoFormulario(f, '2027-01-10'), orig), false);
+  assert.equal(N.descreverRegra(N.regraDoFormulario(f, '2027-01-10')), 'Todo ano em 10/01');
+});
+
+test('editarOcorrencia na série "Todo mês no dia 9": mover é só esta; o dia novo muda a série deste em diante', () => {
+  const l = serieDia9();
+  const sid = l[0].serie.id;
+  const x = l.find((t) => t.data === '2027-01-09');
+  const f = N.formularioDaRegra(x.serie.regra);
+  // só a data: "Só este", a série fica no dia 9
+  const mv = N.editarOcorrencia(l, x.id, { data: '2027-01-10' }, { modo: 'so' }, HOJE, AGORA);
+  assert.equal(mv.tarefas.find((t) => t.id === x.id).serie.solta, true);
+  assert.ok(daSerie(mv.tarefas, sid).filter((t) => t.id !== x.id).every((t) => N.deIso(t.data).getDate() === 9));
+  // "No dia 10" (Este e os próximos): série nova no dia 10 a partir de 10/01; as de antes ficam no dia 9
+  f.ancora.usar = false;
+  const regra = N.regraDoFormulario(f, '2027-01-10');
+  const r = N.editarOcorrencia(l, x.id, { data: '2027-01-10' }, { modo: 'proximos', regra }, HOJE, AGORA);
+  const y = r.tarefas.find((t) => t.id === x.id);
+  assert.notEqual(y.serie.id, sid);
+  assert.equal(N.descreverRegra(y.serie.regra), 'Todo mês no dia 10');
+  assert.ok(daSerie(r.tarefas, y.serie.id).every((t) => N.deIso(t.data).getDate() === 10));
+  assert.deepEqual(plano(daSerie(r.tarefas, sid).map((t) => t.data)), ['2026-12-09']);
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(l));
+  // a data em 10/01, o dia 9 mantido e o término mudado: a série nova continua no dia 9
+  f.ancora.usar = true;
+  f.fim = { tipo: 'vezes', data: null, n: 4 };
+  const r2 = N.editarOcorrencia(l, x.id, { data: '2027-01-10' }, { modo: 'proximos', regra: N.regraDoFormulario(f, '2027-01-10') }, HOJE, AGORA);
+  const y2 = r2.tarefas.find((t) => t.id === x.id);
+  assert.equal(N.descreverRegra(y2.serie.regra), 'Todo mês no dia 9, 4 vezes');
+  assert.deepEqual(plano(daSerie(r2.tarefas, y2.serie.id).map((t) => t.data)), ['2027-01-10', '2027-02-09', '2027-03-09', '2027-04-09']);
+  semDuplicatas(r2.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r2.tarefas, r2.desfazer)), plano(l));
+  // o completar respeita a base (meses depois, nada fora do dia 9)
+  const c = N.completarSeries(r.tarefas, '2027-06-01', AGORA);
+  assert.ok(daSerie(c.tarefas, y.serie.id).every((t) => N.deIso(t.data).getDate() === 10));
+});
+
+test('"Todo mês no dia 31": mudar o término na ocorrência de fevereiro (28) não muda o dia da série', () => {
+  const l = N.criarSerie(base({ data: '2027-01-31' }), R({ freq: 'mes', inicio: '2027-01-31' }), HOJE, AGORA);
+  const x = l.find((t) => t.data === '2027-02-28');
+  const f = N.formularioDaRegra(x.serie.regra);
+  assert.deepEqual(plano(N.escolhasDoDia(f, x.data).map((e) => e.rotulo)), ['No dia 31', 'No dia 28']);
+  f.fim = { tipo: 'data', data: '2027-06-30', n: 10 };
+  const regra = N.regraDoFormulario(f, x.data);
+  const r = N.editarOcorrencia(l, x.id, {}, { modo: 'proximos', regra }, HOJE, AGORA);
+  const y = r.tarefas.find((t) => t.id === x.id);
+  assert.deepEqual(plano(daSerie(r.tarefas, y.serie.id).map((t) => t.data)), ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30']);
+  assert.equal(N.descreverRegra(y.serie.regra), 'Todo mês no dia 31, até 30/06/2027');
+});
+
+test('criarSerie tira a base que não muda nada; editarSerie sem regra leva o dia fixo junto com X (como na semana)', () => {
+  const l = N.criarSerie(base({ data: '2026-12-09' }), R({ freq: 'mes', inicio: '2026-12-09', base: '2025-03-09' }), HOJE, AGORA);
+  assert.equal(l[0].serie.regra.base, undefined);
+  const x = l.find((t) => t.data === '2027-01-09');
+  const r = N.editarSerie(l, x.id, { data: '2027-01-10' }, 'proximos', HOJE, AGORA);
+  const y = r.tarefas.find((t) => t.id === x.id);
+  assert.equal(y.serie.regra.base, undefined);
+  assert.equal(N.descreverRegra(y.serie.regra), 'Todo mês no dia 10');
+});
