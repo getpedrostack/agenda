@@ -7,7 +7,7 @@ compatibility_date = "2026-11-01"
 
 [[kv_namespaces]]
 binding = "AVISOS"
-id = "PREENCHER_NO_DEPLOY" # saída de `npx wrangler kv namespace create AVISOS`
+id = "101cce60c92d4edc8c971a659099942f" # namespace "AVISOS" (npx wrangler kv namespace create AVISOS)
 
 [triggers]
 crons = ["* * * * *"]
@@ -18,6 +18,6 @@ crons = ["* * * * *"]
 enabled = false
 
 [vars]
-VAPID_PUBLICA = "PREENCHER_NO_DEPLOY" # sai no stderr de `node gerar-vapid.mjs`; a mesma chave vai no app
+VAPID_PUBLICA = "BCkfh7Vj4C7IsSiBkX5W5ZGcM9MIRItOvPa-qGPMWKyWlhJbzHTxi5IPDJEPsX-KPgueGNGtUa2G9hXCs0HkDE0" # par da VAPID_PRIVADA (secret); a mesma chave vai no app (AVISOS_CHAVE_PUBLICA)
 VAPID_SUB = "https://getpedrostack.github.io/agenda/"
 # ORIGENS = "http://localhost:8080" # opcional, só para testes: origens extras separadas por vírgula
