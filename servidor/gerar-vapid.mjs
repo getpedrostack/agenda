@@ -1,9 +1,30 @@
 // Gera um par de chaves VAPID (ECDSA P-256) para o servidor de avisos.
-// Uso: node gerar-vapid.mjs   (Node 22, sem dependências)
+// Node 22, sem dependências. Nada é gravado em disco, a não ser a pública com --publica.
 //
-// Imprime a chave pública em base64url (65 bytes, não comprimida) e a JWK privada em
-// JSON numa linha só, pronta para colar em `npx wrangler secret put VAPID_PRIVADA`.
-// Nada é gravado em disco.
+// Uso, dentro de servidor/ (a privada vai direto para o secret, sem passar pela tela):
+//   node gerar-vapid.mjs | npx wrangler secret put VAPID_PRIVADA
+//   node gerar-vapid.mjs --publica <arquivo novo> | npx wrangler secret put VAPID_PRIVADA
+//
+// A JWK privada sai no stdout, numa linha, para o pipe. A pública (base64url, 65 bytes,
+// não comprimida) sai no stderr, ou no arquivo indicado com --publica, que não pode existir.
+// Com o stdout no terminal, o script se recusa a imprimir a privada.
+
+import { writeFileSync } from 'node:fs';
+
+const USO = 'Uso: node gerar-vapid.mjs [--publica <arquivo novo>] | npx wrangler secret put VAPID_PRIVADA';
+
+if (process.stdout.isTTY) {
+  console.error('Recusado: a chave privada não é impressa no terminal. Mande-a por pipe para o secret:');
+  console.error(`  ${USO}`);
+  process.exit(1);
+}
+
+const posicao = process.argv.indexOf('--publica');
+const arquivoPublica = posicao === -1 ? null : process.argv[posicao + 1];
+if (posicao !== -1 && (!arquivoPublica || arquivoPublica.startsWith('--'))) {
+  console.error(USO);
+  process.exit(1);
+}
 
 const par = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const publica = new Uint8Array(await crypto.subtle.exportKey('raw', par.publicKey));
@@ -22,11 +43,21 @@ if (!(await crypto.subtle.verify(algoritmo, par.publicKey, assinatura, amostra))
   throw new Error('a assinatura de teste não verificou');
 }
 
-console.log('VAPID_PUBLICA (vai em [vars] no wrangler.toml e no app, como applicationServerKey):');
-console.log(paraB64url(publica));
-console.log('');
-console.log('VAPID_PRIVADA (cole quando `npx wrangler secret put VAPID_PRIVADA` pedir; não salve em arquivo):');
-console.log(JSON.stringify(privada));
+// A pública vai primeiro: se o arquivo não puder ser criado, a privada não sai.
+const textoPublica = paraB64url(publica);
+if (arquivoPublica) {
+  try {
+    writeFileSync(arquivoPublica, `${textoPublica}\n`, { flag: 'wx' });
+  } catch (erro) {
+    console.error(`Não gravei ${arquivoPublica} (${erro.code ?? erro.message}). Nada foi impresso.`);
+    process.exit(1);
+  }
+  console.error(`VAPID_PUBLICA gravada em ${arquivoPublica}. Ela vai em [vars] no wrangler.toml e no app.`);
+} else {
+  console.error('VAPID_PUBLICA (vai em [vars] no wrangler.toml e no app, como applicationServerKey):');
+  console.error(textoPublica);
+}
+process.stdout.write(`${JSON.stringify(privada)}\n`);
 
 function paraB64url(bytes) {
   return Buffer.from(bytes).toString('base64url');

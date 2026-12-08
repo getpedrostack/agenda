@@ -1,0 +1,5 @@
+# Estado e cache do wrangler (dev local e deploy)
+.wrangler/
+# Valores locais do `wrangler dev`: chaves e convite de teste nunca vão para o repositório
+.dev.vars*
+.env*

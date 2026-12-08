@@ -5,13 +5,16 @@
 // o service worker do app lê o espelho local e mostra o aviso.
 //
 // Ambiente:
-//   AVISOS         KV. "d:<dispositivo>" guarda o registro; "indice", a lista de aparelhos.
+//   AVISOS         KV. "d:<dispositivo>" é o registro e só o PUT grava; "e:<dispositivo>" diz
+//                  até onde o aparelho já foi avisado e só o cron grava; "indice" lista os
+//                  aparelhos como pares [dispositivo, criadoEm].
 //   VAPID_PRIVADA  secret com a JWK privada P-256 em JSON.
+//   CONVITE        secret exigido para criar um registro (22 a 64 caracteres [A-Za-z0-9_-]).
 //   VAPID_PUBLICA  var com a chave pública não comprimida (65 bytes) em base64url.
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '1.0.0';
+const VERSAO = '2.0.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -20,26 +23,43 @@ const SEGUNDO = 1000;
 const MINUTO = 60 * SEGUNDO;
 const DIA = 24 * 60 * MINUTO;
 
+// Pedidos
 const LIMITE_CORPO = 64 * 1024; // bytes; acima disso, 413
 const MAX_HORARIOS = 500;
 const MAX_APARELHOS = 20;
 const JANELA_PASSADO = DIA; // horários aceitos de agora − 1 dia...
 const JANELA_FUTURO = 40 * DIA; // ...até agora + 40 dias, com as duas pontas
-const ANTECEDENCIA = 30 * SEGUNDO; // devido: enviadoAte < h ≤ agora + 30 s
-const DESISTENCIA = 30 * MINUTO; // o devido mais antigo falhando há mais de 30 min: desiste
-const PODA = DIA; // ao gravar depois de um envio, tira os horários < agora − 1 dia
-const VALIDADE_JWT = 12 * 60 * 60; // segundos: exp = agora + 12 h
+const MAX_ENDPOINT = 2048;
+const INTERVALO_TESTE = 10 * SEGUNDO; // /v1/teste: no máximo um a cada 10 s por aparelho
+
+// KV
+const VALIDADE = 45 * 24 * 60 * 60; // segundos: d: e e: somem sozinhos 45 dias depois da última gravação
+const RENOVAR = 7 * DIA; // o PUT igual regrava d: quando a última gravação tem mais de 7 dias
+const CARENCIA_INDICE = 10 * MINUTO; // aparelho sem d: só sai do índice 10 min depois de criado
+const LEITURA = { cacheTtl: 30 }; // o mínimo do KV: uma leitura velha dura no máximo 30 s no local
+const GRAVACAO = { expirationTtl: VALIDADE };
+
+// Cron. C é o scheduledTime.
+const ANTECEDENCIA = 30 * SEGUNDO; // devidos: base < h ≤ C + 30 s
+const COBERTURA = 90 * SEGUNDO; // envio aceito: e: = max{h : base < h ≤ C + 90 s}
+const JANELA_E = 35 * MINUTO; // só lê e: se houver horário em (C − 35 min, C + 30 s]
+const FORA_DO_SW = 40 * MINUTO; // devidos todos antes de C − 40 min: não manda push
+const DESISTENCIA = 30 * MINUTO; // 429, 5xx ou rede: desiste dos devidos com mais de 30 min
+const MARGEM_TTL = 43 * MINUTO; // TTL = clamp(min(devidos) + 43 min − C, 60 s, 1800 s)
+const TTL_MINIMO = 60; // segundos
+const TTL_MAXIMO = 1800; // segundos
+const VALIDADE_JWT = 12 * 60 * 60; // segundos: exp = C + 12 h
 const CONEXOES = 6; // conexões simultâneas por invocação no Workers
 const PRAZO_PUSH = 10 * SEGUNDO;
-const MAX_ENDPOINT = 2048;
+const MAX_MEMORIA = 1000; // entradas em cada mapa de memória do isolado
 
 const CHAVE_INDICE = 'indice';
-const CABECALHOS_PUSH = { TTL: '1800', Urgency: 'high', Topic: 'agenda' };
 const METODOS_CORS = 'GET, PUT, POST, DELETE, OPTIONS';
 
 const RE_DISPOSITIVO = /^[a-f0-9]{32}$/;
 const RE_CHAVE = /^[a-f0-9]{64}$/;
 const RE_HASH = /^[a-f0-9]{64}$/;
+const RE_CONVITE = /^[A-Za-z0-9_-]{22,64}$/;
 const RE_B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 const RE_ENDPOINT = /^[\x21-\x7e]+$/; // ASCII visível: sem espaço, CR, LF nem caractere de controle
 const RE_SUB = /^(https:\/\/|mailto:)\S+$/;
@@ -62,6 +82,7 @@ class ErroConfig extends Error {}
 
 const invalido = (detalhe) => new ErroHttp(400, { ok: false, erro: 'invalido', detalhe });
 const erroChave = () => new ErroHttp(403, { ok: false, erro: 'chave' });
+const erroConvite = () => new ErroHttp(403, { ok: false, erro: 'convite' });
 const erroTamanho = () =>
   new ErroHttp(413, { ok: false, erro: 'tamanho', detalhe: `o corpo passa de ${LIMITE_CORPO} bytes` });
 
@@ -152,40 +173,52 @@ function origensPermitidas(env) {
   return lista;
 }
 
-// PUT /v1/dispositivo
+// PUT /v1/dispositivo. Nunca grava e:, que é só do cron.
 async function registrar(request, env) {
   const agora = Date.now();
   const dados = await lerJson(request);
   const { dispositivo, chave } = validarIdentidade(dados);
-  const assinatura = dados.assinatura == null ? null : validarAssinatura(dados.assinatura);
+  const endpoint = dados.assinatura == null ? null : validarAssinatura(dados.assinatura);
   const horarios = validarHorarios(dados.horarios, agora);
   const kv = env.AVISOS;
 
   const chaveHash = await sha256Hex(chave);
   const anterior = await lerRegistro(kv, dispositivo);
-  if (anterior && !igualTempoConstante(anterior.chaveHash, chaveHash)) throw erroChave();
-  if (!anterior && !assinatura) throw invalido('assinatura: obrigatória para registrar um aparelho novo');
-
-  const indice = await lerIndice(kv);
-  const noIndice = indice.includes(dispositivo);
-  if (!noIndice && indice.length >= MAX_APARELHOS) throw new ErroHttp(429, { ok: false, erro: 'limite' });
+  if (anterior) {
+    // Registro que já existe: o convite é ignorado.
+    if (!igualTempoConstante(anterior.chaveHash, chaveHash)) throw erroChave();
+  } else {
+    await conferirConvite(env, dados.convite);
+    if (!endpoint) throw invalido('assinatura: obrigatória para registrar um aparelho novo');
+  }
 
   const registro = {
     chaveHash,
-    assinatura: assinatura ?? anterior.assinatura,
+    endpoint: endpoint ?? anterior.endpoint,
     horarios,
-    // Trocar os horários não mexe em enviadoAte. Um registro novo começa em "agora":
-    // horário que já passou na hora da inscrição não dispara push.
-    enviadoAte: anterior ? anterior.enviadoAte : agora,
+    // Um registro novo começa agora: horário anterior à inscrição não dispara push.
     criadoEm: anterior ? anterior.criadoEm : agora,
     atualizadoEm: agora,
   };
-  // Sem mudança, não grava: o plano grátis tem só 1.000 gravações por dia.
-  if (!anterior || mudou(anterior, registro)) {
-    await kv.put(chaveRegistro(dispositivo), JSON.stringify(registro));
+
+  // O aparelho tem de estar no índice com o criadoEm deste registro. Quem sumiu de lá
+  // (corrida entre gravações) volta aqui; quem foi apagado e se registrou de novo ganha o
+  // criadoEm novo, que o protege da carência de 10 min do cron.
+  let indice = await lerIndice(kv);
+  const entrada = indice.find(([id]) => id === dispositivo);
+  if (!entrada && indice.length >= MAX_APARELHOS) {
+    indice = await liberarVaga(kv, indice, agora);
+    if (indice.length >= MAX_APARELHOS) throw new ErroHttp(429, { ok: false, erro: 'limite' });
   }
-  // O aparelho que sumiu do índice (corrida entre gravações) volta no próximo PUT.
-  if (!noIndice) await kv.put(CHAVE_INDICE, JSON.stringify([...indice, dispositivo]));
+
+  // Sem mudança, não grava: o plano grátis tem só 1.000 gravações por dia. A exceção
+  // renova a expiração de 45 dias.
+  if (!anterior || mudou(anterior, registro) || agora - anterior.atualizadoEm > RENOVAR) {
+    await kv.put(chaveRegistro(dispositivo), JSON.stringify(registro), GRAVACAO);
+  }
+  if (!entrada || entrada[1] !== registro.criadoEm) {
+    await gravarIndice(kv, [...indice.filter(([id]) => id !== dispositivo), [dispositivo, registro.criadoEm]]);
+  }
 
   return { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
 }
@@ -200,6 +233,7 @@ async function remover(request, env) {
   if (registro) {
     if (!igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
     await apagarAparelho(kv, dispositivo);
+    await tirarDoIndice(kv, dispositivo);
   }
   return { ok: true };
 }
@@ -215,11 +249,23 @@ async function testar(request, env) {
   if (!registro) throw new ErroHttp(404, { ok: false, erro: 'sem_registro' });
   if (!igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
 
+  // No máximo um teste a cada 10 s por aparelho. A conta fica na memória deste isolado:
+  // é de melhor esforço, e só conta o teste que chegou a mandar push.
+  const ultimo = testesNaMemoria.get(dispositivo);
+  if (ultimo !== undefined && agora - ultimo < INTERVALO_TESTE) {
+    throw new ErroHttp(429, { ok: false, erro: 'limite', detalhe: 'no máximo um teste a cada 10 s' });
+  }
   const vapid = await prepararVapid(env);
-  const { endpoint } = registro.assinatura;
-  const status = await enviarPush(endpoint, await cabecalhoVapid(vapid, new URL(endpoint).origin, agora));
-  // 404/410: a inscrição morreu. Apaga como o cron faria.
-  if (status === 404 || status === 410) await apagarAparelho(kv, dispositivo);
+  lembrar(testesNaMemoria, dispositivo, agora);
+
+  const { endpoint } = registro;
+  const autorizacao = await cabecalhoVapid(vapid, new URL(endpoint).origin, agora);
+  const status = await enviarPush(endpoint, autorizacao, calcularTtl(agora, agora));
+  // 404/410: a inscrição morreu. Apaga como o DELETE.
+  if (status === 404 || status === 410) {
+    await apagarAparelho(kv, dispositivo);
+    await tirarDoIndice(kv, dispositivo);
+  }
   return { ok: true, status };
 }
 
@@ -286,7 +332,8 @@ function validarIdentidade(dados) {
   return { dispositivo, chave };
 }
 
-// Guarda só endpoint, p256dh e auth; qualquer outro campo é descartado.
+// Confere a assinatura inteira e devolve só o endpoint. Um push sem corpo não usa
+// p256dh nem auth, então as chaves são validadas e descartadas.
 function validarAssinatura(assinatura) {
   if (!eObjeto(assinatura)) throw invalido('assinatura: precisa ser um objeto');
   const { endpoint, keys } = assinatura;
@@ -313,7 +360,7 @@ function validarAssinatura(assinatura) {
   const auth = deB64url(keys.auth);
   if (!auth || auth.length !== 16) throw invalido('assinatura.keys.auth: precisa ser base64url de 16 bytes');
 
-  return { endpoint, keys: { p256dh: keys.p256dh, auth: keys.auth } };
+  return endpoint;
 }
 
 function hostPermitido(host) {
@@ -323,7 +370,7 @@ function hostPermitido(host) {
 
 // Inteiros em epoch ms dentro de [agora − 1 dia, agora + 40 dias]. Qualquer valor fora
 // (inclusive NaN, Infinity, decimal ou texto) recusa o pedido inteiro. Volta ordenada e
-// sem repetidos.
+// sem repetidos. Como o registro inteiro é trocado pela lista nova, o PUT é a poda.
 function validarHorarios(horarios, agora) {
   if (!Array.isArray(horarios)) throw invalido('horarios: precisa ser uma lista de números');
   if (horarios.length > MAX_HORARIOS) throw invalido(`horarios: no máximo ${MAX_HORARIOS}`);
@@ -342,12 +389,27 @@ function validarHorarios(horarios, agora) {
   return ordenados.filter((h, i) => i === 0 || h !== ordenados[i - 1]);
 }
 
+// O convite só é exigido para criar um registro. Compara os resumos SHA-256, de tamanho
+// fixo, sem sair no primeiro byte diferente.
+async function conferirConvite(env, convite) {
+  const esperado = typeof env.CONVITE === 'string' ? env.CONVITE.trim() : '';
+  if (!RE_CONVITE.test(esperado)) {
+    // Falha fechada: sem um CONVITE válido no servidor, ninguém se registra.
+    console.error('configuração: CONVITE ausente ou fora do formato; nenhum registro novo é aceito');
+    throw new ErroHttp(500, { ok: false, erro: 'interno' });
+  }
+  const recebido = typeof convite === 'string' ? convite.trim() : '';
+  const [a, b] = await Promise.all([sha256Hex(recebido), sha256Hex(esperado)]);
+  if (!igualTempoConstante(a, b)) throw erroConvite();
+}
+
 // ---------------------------------------------------------------- KV
 
 const chaveRegistro = (dispositivo) => `d:${dispositivo}`;
+const chaveEnviado = (dispositivo) => `e:${dispositivo}`;
 
 async function lerRegistro(kv, dispositivo) {
-  const texto = await kv.get(chaveRegistro(dispositivo));
+  const texto = await kv.get(chaveRegistro(dispositivo), LEITURA);
   if (texto === null) return null;
   let registro = null;
   try {
@@ -356,7 +418,7 @@ async function lerRegistro(kv, dispositivo) {
     // cai na conferência abaixo
   }
   if (!registroValido(registro)) {
-    console.error('registro corrompido, ignorado:', abreviar(dispositivo));
+    console.error('registro corrompido, tratado como ausente');
     return null;
   }
   return registro;
@@ -367,21 +429,27 @@ function registroValido(r) {
     eObjeto(r) &&
     typeof r.chaveHash === 'string' &&
     RE_HASH.test(r.chaveHash) &&
-    eObjeto(r.assinatura) &&
-    typeof r.assinatura.endpoint === 'string' &&
-    eObjeto(r.assinatura.keys) &&
-    typeof r.assinatura.keys.p256dh === 'string' &&
-    typeof r.assinatura.keys.auth === 'string' &&
+    typeof r.endpoint === 'string' &&
+    r.endpoint.startsWith('https://') &&
     Array.isArray(r.horarios) &&
     r.horarios.every((h) => Number.isSafeInteger(h)) &&
-    Number.isFinite(r.enviadoAte) &&
-    Number.isFinite(r.criadoEm)
+    Number.isFinite(r.criadoEm) &&
+    Number.isFinite(r.atualizadoEm)
   );
 }
 
+// e:<dispositivo>: até onde o aparelho já foi avisado. Ausente ou ilegível vale null.
+async function lerEnviado(kv, dispositivo) {
+  const texto = await kv.get(chaveEnviado(dispositivo), LEITURA);
+  const valor = texto === null ? NaN : Number(texto);
+  return Number.isFinite(valor) ? valor : null;
+}
+
+// O índice é uma lista de pares [dispositivo, criadoEm], com no máximo 20. A lista antiga,
+// só de dispositivos, também é aceita: cada um vale como criado em 0.
 // Nunca usa list(): o plano grátis só permite 1.000 por dia, e o cron roda 1.440 vezes.
 async function lerIndice(kv) {
-  const texto = await kv.get(CHAVE_INDICE);
+  const texto = await kv.get(CHAVE_INDICE, LEITURA);
   if (texto === null) return [];
   let lista;
   try {
@@ -393,44 +461,66 @@ async function lerIndice(kv) {
     console.error('índice corrompido, tratado como vazio');
     return [];
   }
-  return [...new Set(lista.filter((id) => typeof id === 'string' && RE_DISPOSITIVO.test(id)))];
+  const indice = [];
+  const vistos = new Set();
+  for (const item of lista) {
+    const [id, criadoEm] = typeof item === 'string' ? [item, 0] : Array.isArray(item) ? item : [];
+    if (typeof id !== 'string' || !RE_DISPOSITIVO.test(id) || !Number.isFinite(criadoEm) || vistos.has(id)) continue;
+    vistos.add(id);
+    indice.push([id, criadoEm]);
+  }
+  return indice;
 }
 
-async function tirarDoIndice(kv, dispositivos) {
+const gravarIndice = (kv, indice) => kv.put(CHAVE_INDICE, JSON.stringify(indice));
+
+async function tirarDoIndice(kv, dispositivo) {
   const indice = await lerIndice(kv);
-  const restante = indice.filter((id) => !dispositivos.has(id));
-  if (restante.length !== indice.length) await kv.put(CHAVE_INDICE, JSON.stringify(restante));
+  const restante = indice.filter(([id]) => id !== dispositivo);
+  if (restante.length !== indice.length) await gravarIndice(kv, restante);
 }
 
+// Antes do 429: tira do índice quem não tem mais registro (apagado, expirado ou corrompido)
+// e passou da carência. Lê no máximo um registro por aparelho do índice.
+async function liberarVaga(kv, indice, agora) {
+  const ausentes = new Set();
+  await emParalelo(indice, CONEXOES, async ([id, criadoEm]) => {
+    if (agora - criadoEm > CARENCIA_INDICE && (await lerRegistro(kv, id)) === null) ausentes.add(id);
+  });
+  return indice.filter(([id]) => !ausentes.has(id));
+}
+
+// Apaga d: e e:. Quem chama decide o que fazer com o índice.
 async function apagarAparelho(kv, dispositivo) {
   await kv.delete(chaveRegistro(dispositivo));
+  await kv.delete(chaveEnviado(dispositivo));
   enviadosNaMemoria.delete(dispositivo);
-  await tirarDoIndice(kv, new Set([dispositivo]));
 }
 
 function mudou(anterior, novo) {
-  const a = anterior.assinatura;
-  const b = novo.assinatura;
   return (
-    a.endpoint !== b.endpoint ||
-    a.keys?.p256dh !== b.keys.p256dh ||
-    a.keys?.auth !== b.keys.auth ||
+    anterior.endpoint !== novo.endpoint ||
     anterior.horarios.length !== novo.horarios.length ||
     anterior.horarios.some((h, i) => h !== novo.horarios[i])
   );
 }
 
-// ---------------------------------------------------------------- cron
+// ---------------------------------------------------------------- memória do isolado
 
-// Último enviadoAte entregue por aparelho, só nesta instância do Worker. É uma proteção
-// de melhor esforço: se a gravação no KV falhar (cota esgotada) ou a leitura vier
-// atrasada (o KV é eventualmente consistente), o minuto seguinte não repete o push.
+// Melhor esforço: some quando o isolado é reciclado, e cada isolado tem a sua.
+// - enviadosNaMemoria: o maior e: lido ou gravado por aparelho. Se a gravação de e: falhar
+//   (cota esgotada) ou a leitura vier atrasada, o minuto seguinte não repete o push; e o
+//   cron deixa de ler e: enquanto nada passa do que já foi avisado.
+// - testesNaMemoria: a hora do último POST /v1/teste que mandou push, por aparelho.
 const enviadosNaMemoria = new Map();
+const testesNaMemoria = new Map();
 
-function lembrarEnvio(dispositivo, enviadoAte) {
-  if (enviadosNaMemoria.size >= 1000) enviadosNaMemoria.clear();
-  enviadosNaMemoria.set(dispositivo, Math.max(enviadoAte, enviadosNaMemoria.get(dispositivo) ?? -Infinity));
+function lembrar(mapa, dispositivo, valor) {
+  if (mapa.size >= MAX_MEMORIA && !mapa.has(dispositivo)) mapa.clear();
+  mapa.set(dispositivo, Math.max(valor, mapa.get(dispositivo) ?? -Infinity));
 }
+
+// ---------------------------------------------------------------- cron
 
 async function rodarCron(env, agora) {
   if (!Number.isFinite(agora)) throw new Error('scheduledTime inválido');
@@ -438,8 +528,37 @@ async function rodarCron(env, agora) {
   const indice = await lerIndice(kv);
   if (indice.length === 0) return;
 
-  // A chave VAPID só é preparada se algum aparelho tiver horário devido, e o JWT
-  // é assinado uma vez por serviço de push (aud) em cada execução.
+  // O log só tem contagens: quantos pushes por status, quantos saíram do índice, quantos
+  // avanços sem push e quantos erros por tipo. Nenhum identificador.
+  const resumo = { status: {}, semPush: 0, foraDoIndice: 0, erros: {} };
+
+  // 1. O registro de cada aparelho, antes de qualquer push. Quem não tem registro (apagado,
+  //    expirado ou corrompido) e foi criado há mais de 10 min sai do índice aqui, numa
+  //    gravação só, feita com o índice que acabou de ser lido. O 404/410 de um push não mexe
+  //    no índice: o aparelho sai na execução seguinte. Assim o cron nunca regrava o índice
+  //    com uma cópia lida antes do push, que perderia um aparelho inscrito no meio dele.
+  const registros = new Map();
+  await emParalelo(indice, CONEXOES, async ([id]) => {
+    try {
+      registros.set(id, await lerRegistro(kv, id));
+    } catch (erro) {
+      contarErro(resumo, erro); // leitura falhou: o aparelho fica no índice e fica para o minuto seguinte
+    }
+  });
+  const sairao = new Set(
+    indice.filter(([id, criadoEm]) => registros.get(id) === null && agora - criadoEm > CARENCIA_INDICE).map(([id]) => id),
+  );
+  if (sairao.size > 0) {
+    try {
+      await gravarIndice(kv, indice.filter(([id]) => !sairao.has(id)));
+      resumo.foraDoIndice = sairao.size;
+    } catch (erro) {
+      contarErro(resumo, erro);
+    }
+  }
+
+  // 2. Um push por aparelho com horário devido. A chave VAPID só é preparada se algum
+  //    aparelho precisar, e o JWT é assinado uma vez por serviço de push (aud) na execução.
   let vapid = null;
   const autorizacoes = new Map();
   const autorizacao = (endpoint) => {
@@ -449,79 +568,84 @@ async function rodarCron(env, agora) {
     return autorizacoes.get(aud);
   };
 
-  const resumo = { enviados: 0, falhas: 0, desistencias: 0, apagados: 0, erros: 0 };
-  const apagados = new Set();
   let erroConfig = null;
-
-  await emParalelo(indice, CONEXOES, async (dispositivo) => {
+  const ativos = [...registros].filter(([, registro]) => registro !== null);
+  await emParalelo(ativos, CONEXOES, async ([id, registro]) => {
     try {
-      const resultado = await processarAparelho(kv, dispositivo, agora, autorizacao);
-      if (resultado === 'enviado') resumo.enviados++;
-      else if (resultado === 'falhou') resumo.falhas++;
-      else if (resultado === 'desistiu') resumo.desistencias++;
-      else if (resultado === 'apagado') {
-        resumo.apagados++;
-        apagados.add(dispositivo);
-      }
+      const resultado = await processarAparelho(kv, id, registro, agora, autorizacao);
+      if (resultado === 'semPush') resumo.semPush++;
+      else if (typeof resultado === 'number') resumo.status[resultado] = (resumo.status[resultado] ?? 0) + 1;
     } catch (erro) {
-      if (erro instanceof ErroConfig) {
-        erroConfig = erro.message;
-      } else {
-        resumo.erros++;
-        console.error('cron, aparelho', abreviar(dispositivo), descreverErro(erro));
-      }
+      if (erro instanceof ErroConfig) erroConfig = erro.message;
+      else contarErro(resumo, erro);
     }
   });
 
-  // Uma gravação só no índice para todos os apagados desta execução.
-  if (apagados.size > 0) await tirarDoIndice(kv, apagados);
   if (erroConfig) console.error('configuração VAPID: nenhum push enviado:', erroConfig);
-  if (Object.values(resumo).some((n) => n > 0)) {
-    console.log(JSON.stringify({ cron: new Date(agora).toISOString(), ...resumo }));
-  }
+  const houveAlgo =
+    Object.keys(resumo.status).length > 0 || resumo.semPush > 0 || resumo.foraDoIndice > 0 || Object.keys(resumo.erros).length > 0;
+  if (houveAlgo) console.log(JSON.stringify({ cron: new Date(agora).toISOString(), ...resumo }));
 }
 
-async function processarAparelho(kv, dispositivo, agora, autorizacao) {
-  const registro = await lerRegistro(kv, dispositivo);
-  if (!registro) return 'ausente'; // fica no índice: pode ser só atraso do KV
-
-  const base = Math.max(registro.enviadoAte, enviadosNaMemoria.get(dispositivo) ?? -Infinity);
+// Devolve o status do push, 'semPush' quando só avançou e:, ou null quando não havia nada.
+async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) {
   const limite = agora + ANTECEDENCIA;
-  const devidos = registro.horarios.filter((h) => h > base && h <= limite);
-  if (devidos.length === 0) return 'nada'; // sem gravação
+  const piso = Math.max(registro.criadoEm, enviadosNaMemoria.get(dispositivo) ?? -Infinity);
+  // Leitura preguiçosa: e: só é lido se houver horário em (C − 35 min, C + 30 s] acima do
+  // piso. Horário mais velho que isso já foi avisado ou abandonado (a desistência é aos 30 min).
+  if (!registro.horarios.some((h) => h > piso && h > agora - JANELA_E && h <= limite)) return null;
 
-  const { endpoint } = registro.assinatura;
-  const status = await enviarPush(endpoint, await autorizacao(endpoint));
-  if (status === 200 || status === 201 || status === 202) {
-    await avancar(kv, dispositivo, registro, devidos, agora);
-    return 'enviado';
+  const enviadoAte = await lerEnviado(kv, dispositivo);
+  if (enviadoAte !== null) lembrar(enviadosNaMemoria, dispositivo, enviadoAte);
+  const base = Math.max(piso, enviadoAte ?? -Infinity);
+  const devidos = registro.horarios.filter((h) => h > base && h <= limite);
+  if (devidos.length === 0) return null;
+  const maisAntigo = Math.min(...devidos);
+  const maisNovo = Math.max(...devidos);
+
+  // Devidos todos fora da janela do service worker: não manda push, só avança e:.
+  // Com a leitura preguiçosa de 35 min isto não chega a acontecer; fica como guarda.
+  if (maisNovo < agora - FORA_DO_SW) {
+    await avancar(kv, dispositivo, maisNovo);
+    return 'semPush';
   }
-  if (status === 404 || status === 410) {
-    await kv.delete(chaveRegistro(dispositivo));
-    enviadosNaMemoria.delete(dispositivo);
-    return 'apagado';
+
+  const { endpoint } = registro;
+  const status = await enviarPush(endpoint, await autorizacao(endpoint), calcularTtl(maisAntigo, agora));
+  if (status >= 200 && status <= 202) {
+    // Cobertura: o push acorda o service worker, que mostra tudo o que vence até a chegada
+    // + 2 min. O que vence até C + 90 s já foi mostrado e não pede outro push.
+    const cobertos = registro.horarios.filter((h) => h > base && h <= agora + COBERTURA);
+    await avancar(kv, dispositivo, Math.max(...cobertos));
+  } else if (status === 404 || status === 410) {
+    await apagarAparelho(kv, dispositivo); // sai do índice na execução seguinte
+  } else if (status >= 400 && status <= 499 && status !== 429) {
+    await avancar(kv, dispositivo, maisNovo); // recusado de vez: desiste na hora
+  } else {
+    // 429, 5xx, erro de rede (0) ou outro status: o minuto seguinte tenta de novo.
+    // Desiste só dos devidos com mais de 30 min.
+    const velhos = devidos.filter((h) => agora - h > DESISTENCIA);
+    if (velhos.length > 0) await avancar(kv, dispositivo, Math.max(...velhos));
   }
-  // 429, 5xx, outro status ou erro de rede: não avança e o próximo minuto tenta de novo.
-  // Se o devido mais antigo já passou de 30 minutos, avança mesmo assim, desistindo dele.
-  if (agora - Math.min(...devidos) > DESISTENCIA) {
-    await avancar(kv, dispositivo, registro, devidos, agora);
-    return 'desistiu';
-  }
-  return 'falhou';
+  return status;
 }
 
-async function avancar(kv, dispositivo, registro, devidos, agora) {
-  const enviadoAte = Math.max(...devidos);
-  lembrarEnvio(dispositivo, enviadoAte);
-  const novo = {
-    chaveHash: registro.chaveHash,
-    assinatura: registro.assinatura,
-    horarios: registro.horarios.filter((h) => h >= agora - PODA),
-    enviadoAte,
-    criadoEm: registro.criadoEm,
-    atualizadoEm: registro.atualizadoEm,
-  };
-  await kv.put(chaveRegistro(dispositivo), JSON.stringify(novo));
+// Só o cron grava e:. A memória vem antes, para valer mesmo se a gravação falhar.
+async function avancar(kv, dispositivo, enviadoAte) {
+  lembrar(enviadosNaMemoria, dispositivo, enviadoAte);
+  await kv.put(chaveEnviado(dispositivo), String(enviadoAte), GRAVACAO);
+}
+
+// TTL do push em segundos: até o devido mais antigo sair da janela de 45 min do service
+// worker, com 2 min de folga, entre 60 s e 1.800 s.
+function calcularTtl(maisAntigo, agora) {
+  const segundos = Math.floor((maisAntigo + MARGEM_TTL - agora) / SEGUNDO);
+  return Math.min(TTL_MAXIMO, Math.max(TTL_MINIMO, segundos));
+}
+
+function contarErro(resumo, erro) {
+  const tipo = descreverErro(erro);
+  resumo.erros[tipo] = (resumo.erros[tipo] ?? 0) + 1;
 }
 
 async function emParalelo(itens, limite, tarefa) {
@@ -534,18 +658,18 @@ async function emParalelo(itens, limite, tarefa) {
 
 // ---------------------------------------------------------------- Web Push e VAPID
 
-// Push sem corpo. Devolve o status HTTP, ou 0 quando não houve resposta (rede, prazo).
-async function enviarPush(endpoint, autorizacao) {
+// Push sem corpo. O Worker não define Content-Length: num POST sem corpo, o runtime manda 0.
+// Devolve o status HTTP, ou 0 quando não houve resposta (rede, prazo).
+async function enviarPush(endpoint, autorizacao, ttl) {
   let resposta;
   try {
     resposta = await fetch(endpoint, {
       method: 'POST',
-      headers: { ...CABECALHOS_PUSH, Authorization: autorizacao, 'Content-Length': '0' },
+      headers: { TTL: String(ttl), Urgency: 'high', Topic: 'agenda', Authorization: autorizacao },
       redirect: 'manual', // redirecionamento não leva o push para fora dos hosts permitidos
       signal: AbortSignal.timeout(PRAZO_PUSH),
     });
-  } catch (erro) {
-    console.warn('push sem resposta:', erro?.name ?? 'Erro');
+  } catch {
     return 0;
   }
   resposta.body?.cancel().catch(() => {});
@@ -680,8 +804,7 @@ function deB64url(texto) {
   return bytes;
 }
 
-const abreviar = (dispositivo) => `${String(dispositivo).slice(0, 6)}…`;
-
+// Nome e mensagem do erro, curtos e sem nada que pareça identificador (sequência hex longa).
 function descreverErro(erro) {
-  return `${erro?.name ?? 'Erro'}: ${String(erro?.message ?? '').slice(0, 200)}`;
+  return `${erro?.name ?? 'Erro'}: ${String(erro?.message ?? '')}`.replace(/[0-9a-f]{16,}/gi, '…').slice(0, 160);
 }
