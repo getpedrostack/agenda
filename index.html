@@ -1931,7 +1931,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Lugar + "N de <mês>" em minúscula só é nome na dúvida quando a data passa de MESES_PERTO meses à frente ("Missa na
   // Igreja 24 de dezembro" é data; "Feira na Avenida 7 de setembro", em dezembro, pode ser a avenida).
   const MESES_PERTO = 2;
-  // Depois do dia da semana, uma hora ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome.
+  // Depois do dia da semana, uma hora ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome, e faz o "do"/"da"
+  // antes do dia valer como "de" ("Consulta da sexta 14h").
   const RE_HORA_A_SEGUIR = /^\s+(?:(?:a\s+partir\s+das|ate\s+as|ate|pelas|das|as|ao|pelo)\s+)?(?:\d|meio[-\s]dia)/u;
   // Nome do dia que é festa: "sexta-feira santa", "sexta da paixão", "quarta de cinzas", "sábado de aleluia",
   // "domingo de Páscoa" (o dia não é o da semana que vem) e a faixa "seg a sex" (rotina, não um dia): não são lidos.
@@ -2121,24 +2122,29 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const festaOuFaixa = (iNome, fim) => RE_FESTA_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_ANTES.test(n.slice(0, iNome));
     // O dia da semana lido em [ini, fim) (o nome em [iNome, fimNome)) também pode ser nome. Sem "que vem" nem "da semana
     // que vem" depois, ele é só a sugestão "Talvez: …?", e o texto fica no título:
-    //  - com "do"/"da" antes ("Bar do Sábado", "Feira da Sexta");
+    //  - com "do"/"da" antes e sem hora logo depois ("Bar do Sábado", "Feira da Sexta");
     //  - em maiúscula, fora da 1ª palavra, seguido de palavra em maiúscula que não é hora ("Show do Sábado Maluco");
-    //  - em maiúscula logo depois de outra palavra em maiúscula, como última palavra ("Cine Sexta", "Filme no Cine
-    //    Sexta"). A 1ª palavra do título só conta se é de lugar: o teclado já a põe em maiúscula, e "Reunião Segunda"
-    //    e "Dentista Sexta 14h" são o dia.
-    // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), a data vale, mas o trecho fica no título. "no",
-    // "na", "nesta", "próxima" e o dia sozinho são lidos e saem do título.
+    //  - em maiúscula logo depois de palavra de lugar em maiúscula, como última palavra ("Cine Sexta", "Filme no Cine
+    //    Sexta", "Bar Sábado"). Outra palavra em maiúscula não basta, em qualquer posição: nome de pessoa, de time ou
+    //    de grupo ("Reunião com Ana Sexta", "Jogo do Sport Domingo") e a 1ª palavra, que o teclado já põe em
+    //    maiúscula ("Reunião Segunda", "Dentista Sexta 14h"), deixam o dia ser lido.
+    // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), ou com "do"/"da" e uma hora logo depois ("Consulta
+    // da sexta 14h", "Missa do domingo 10h"), a data vale, mas o trecho fica no título. "no", "na", "nesta", "próxima"
+    // e o dia sozinho são lidos e saem do título.
     const comoDiaDaSemana = (dia, ini, iNome, fimNome, fim) => {
       const prep = n.slice(ini, iNome).trim().split(/\s+/)[0];
       if (fim > fimNome) return dia; // "sexta que vem", "sexta da semana que vem": é a data
-      const seguidoDeNome = /^\s+\p{Lu}/u.test(orig.slice(fim)) && !RE_HORA_A_SEGUIR.test(n.slice(fim));
+      // A hora logo depois; o número de uma data já lida não conta ("Feira da Sexta 15 de novembro").
+      const aSeguir = RE_HORA_A_SEGUIR.exec(n.slice(fim));
+      const horaDepois = !!aSeguir && livre(fim, fim + aSeguir[0].length);
+      const seguidoDeNome = /^\s+\p{Lu}/u.test(orig.slice(fim)) && !aSeguir;
       const pa = /([\p{L}]+)(\.?)\s+$/u.exec(n.slice(0, iNome)); // a palavra logo antes do nome
-      const depoisDeNome = !!pa && maiuscula(pa.index) &&
-        (!naPrimeiraPalavra(pa.index) || LUGAR_ANTES_DE_DATA.has(pa[1]) || (pa[2] === '.' && LUGAR_ABREV.has(pa[1])));
+      const depoisDeLugar = !!pa && maiuscula(pa.index) && (LUGAR_ANTES_DE_DATA.has(pa[1]) || (pa[2] === '.' && LUGAR_ABREV.has(pa[1])));
       const ultima = !/[\p{L}\p{N}]/u.test(orig.slice(fim));
-      const nome = maiuscula(iNome) && !naPrimeiraPalavra(iNome) && (seguidoDeNome || (depoisDeNome && ultima));
-      if (prep === 'do' || prep === 'da' || nome) return Object.assign(duvida(dia.valor), { ini: iNome });
-      return prep === 'de' ? Object.assign(dia, { fica: true }) : dia;
+      const nome = maiuscula(iNome) && !naPrimeiraPalavra(iNome) && (seguidoDeNome || (depoisDeLugar && ultima));
+      const doDa = prep === 'do' || prep === 'da';
+      if (nome || (doDa && !horaDepois)) return Object.assign(duvida(dia.valor), { ini: iNome });
+      return prep === 'de' || doDa ? Object.assign(dia, { fica: true }) : dia;
     };
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini)) return null;
