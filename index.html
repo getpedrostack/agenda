@@ -284,6 +284,30 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .chip-feito i{width:18px;height:18px;border-radius:50%;border:2px solid #718384;position:relative;flex-shrink:0}
 .chip-feito[aria-pressed="true"] i{background:var(--acao);border-color:var(--acao)}
 .chip-feito[aria-pressed="true"] i:after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* T4: "Repete". Fechada é uma linha só ("Repete: Não repete"); tocada, abre as escolhas logo abaixo. */
+.rep{margin-bottom:10px}
+.rep-linha{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--border);border-radius:12px;text-align:left;font-size:14px;font-weight:700}
+.rep-linha svg{width:16px;height:16px;flex:none;color:var(--dim)}
+.rep-linha.ligada svg{color:var(--acao)}
+.rep-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-lbl{color:var(--dim);font-weight:600}
+.rep-seta{flex:none;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 4px 0}
+.rep-linha[aria-expanded="true"] .rep-seta{transform:rotate(-135deg);margin-top:4px}
+.rep-corpo{padding-top:10px}
+.rep-corpo[hidden],.rep-dias[hidden],.rep-vezes[hidden]{display:none}
+.rep-corpo .chip{padding:0 12px}
+.rep-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;margin-bottom:10px}
+.rep-dias button{min-height:44px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);font-size:13px;font-weight:800}
+.rep-dias button[aria-pressed="true"]{border-color:var(--acao);color:var(--acao);background:var(--acao-bg)}
+.rep-vezes{display:flex;align-items:center;gap:10px;margin:-2px 0 10px;font-size:13px;font-weight:700;color:var(--dim)}
+.rep-vezes .fld{width:88px;margin:0;font-family:var(--mono)}
+.rep-resumo{font-size:13px;font-weight:600;line-height:1.35;color:var(--dim);margin:0 2px 4px}
+.rep-resumo:empty{margin:0}
+.rep-resumo.erro{color:var(--caramelo);font-weight:700}
+/* pergunta "Só este / Este e os próximos": no lugar dos botões da folha, com os campos inertes */
+.folha-acoes[hidden]{display:none}
+.aj-conf.pergunta{flex-shrink:0;margin:8px 16px calc(14px + env(safe-area-inset-bottom))}
+.pergunta:focus{outline:none}
 
 /* ---------- ficha de leitura ---------- */
 .ficha h2{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
@@ -291,6 +315,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .fi-quando{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
 .fi-situacao{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;color:var(--acao)}
 .fi-situacao.atr{color:var(--caramelo)}
+.fi-repete{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.35;color:var(--text);margin-bottom:8px}
+.fi-repete svg{width:16px;height:16px;flex:none;color:var(--acao)}
+.fi-repete[hidden]{display:none}
 .fi-cat{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:14px}
 .fi-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex-shrink:0}
 .fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
@@ -397,6 +424,35 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       </div>
       <div class="lbl" id="lbl-cat">Categoria</div>
       <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
+      <div class="rep" id="f-rep">
+        <button type="button" class="rep-linha" id="f-rep-bt" aria-expanded="false" aria-controls="f-rep-corpo"><span class="rep-txt"><span class="rep-lbl">Repete:</span> <span id="f-rep-curto">Não repete</span></span><i class="rep-seta" aria-hidden="true"></i></button>
+        <div class="rep-corpo" id="f-rep-corpo" hidden>
+          <div class="chips" id="f-rep-tipos" role="group" aria-label="Repete">
+            <button type="button" class="chip" data-rep="nao">Não repete</button>
+            <button type="button" class="chip" data-rep="dia">Todo dia</button>
+            <button type="button" class="chip" data-rep="diasUteis">Dias úteis</button>
+            <button type="button" class="chip" data-rep="semana">Toda semana</button>
+            <button type="button" class="chip" data-rep="semana2">A cada 2 semanas</button>
+            <button type="button" class="chip" data-rep="mes">Todo mês</button>
+            <button type="button" class="chip" data-rep="ano">Todo ano</button>
+          </div>
+          <div class="rep-dias" id="f-rep-dias" role="group" aria-label="Nos dias" hidden></div>
+          <div class="chips" id="f-rep-mes" role="group" aria-label="Dia do mês" hidden>
+            <button type="button" class="chip" id="f-rep-dia-n">No dia 1</button>
+            <button type="button" class="chip" id="f-rep-ultimo">No último dia</button>
+          </div>
+          <div id="f-rep-fim-sec" hidden>
+            <div class="lbl" id="lbl-rep-fim">Termina</div>
+            <div class="chips" id="f-rep-fim" role="group" aria-labelledby="lbl-rep-fim">
+              <button type="button" class="chip" data-fim="nunca">Nunca</button>
+              <span class="outra"><button type="button" class="chip" data-fim="data" id="f-rep-ate-bt">Até uma data…</button><input type="date" id="f-rep-ate" tabindex="-1" aria-hidden="true"></span>
+              <button type="button" class="chip" data-fim="vezes" id="f-rep-vezes-bt">Após… vezes</button>
+            </div>
+            <div class="rep-vezes" id="f-rep-vezes-linha" hidden><label for="f-rep-vezes">Quantas vezes</label><input class="fld" type="number" id="f-rep-vezes" min="1" max="999" step="1" inputmode="numeric" enterkeyhint="done"></div>
+          </div>
+          <p class="rep-resumo" id="f-rep-resumo" aria-live="polite"></p>
+        </div>
+      </div>
       <div class="chips" id="f-feito-linha" hidden><button type="button" class="chip chip-feito" id="f-feito" aria-pressed="false"><i aria-hidden="true"></i>Marcar como feito</button></div>
       <div class="lbl" id="lbl-nota">Anotação</div>
       <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
@@ -429,6 +485,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <div class="folha-campos" id="ficha-corpo">
     <p class="fi-quando" id="fi-quando"></p>
     <p class="fi-situacao" id="fi-situacao" hidden></p>
+    <p class="fi-repete" id="fi-repete" hidden><span></span></p>
     <p class="fi-cat" id="fi-cat"><i aria-hidden="true"></i><span></span></p>
     <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
     <div id="fi-fotos-sec" hidden><div class="lbl" id="fi-lbl-fotos">Fotos</div><div class="fotos" id="fi-fotos" role="group" aria-labelledby="fi-lbl-fotos"></div></div>
@@ -1112,6 +1169,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //       de D: nada duplica e nada apagado volta.
   //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, e
   //       'vezes' conta o que faltava (n - indice). Com `regra` de 'vezes' igual à antiga, idem.
+  //    c) `regra: null` ("Não repete" deste em diante): ver encerrarSerie.
   // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer } — nada é mutado; desfazerSerie
   // com `desfazer` devolve a lista exatamente como era. Lança 'id', 'titulo', 'data' ou 'regra'.
   function editarSerie(tarefas, id, mudancas, modo, hojeIso, agora) {
@@ -1131,6 +1189,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return { tarefas: lista, removidas: [], mantidas: [], desfazer: reg };
     }
     const sid = x.serie.id, D = x.data, velha = x.serie.regra;
+    if (mudancas && mudancas.regra === null) return encerrarSerie(tarefas, x, m, reg);
     const novaData = m.data || D;
     let r = mudancas && mudancas.regra !== undefined ? regraNormalizada(mudancas.regra) : null;
     const mudouRegra = !!r && !(ehObj(r) && regraValida(Object.assign({}, r, { inicio: velha.inicio })) && mesmaRegra(r, velha));
@@ -1185,6 +1244,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (t.data >= D) fica.add(t);
     }
     const nid = novoIdSerie(agora);
+    reg.serieNova = nid; // o Desfazer tira também o que o completar tiver gerado nela depois
     const y = Object.assign(copia(x), m, { serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
     const removidas = [], mantidas = [];
     const lista = [];
@@ -1244,12 +1304,156 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // Desfazer de editarSerie/apagarSerie: tira as criadas e devolve cada tarefa como era, na posição em que estava.
   // Sem outras mudanças no meio, o resultado é igual à lista original.
+  // Com `serieNova` (a série que a edição abriu), tira também as ocorrências dela que o completar gerou depois
+  // (a virada da meia-noite com o aviso de Desfazer ainda na tela): nada fica órfão ao lado da série restaurada.
   function desfazerSerie(tarefas, registro) {
     const criadas = new Set(registro.criadas);
     const voltam = new Set(registro.antes.map((a) => a.tarefa.id));
-    const lista = tarefas.filter((t) => !(t && (criadas.has(t.id) || voltam.has(t.id))));
+    const nova = registro.serieNova || null;
+    const lista = tarefas.filter((t) => !(t && (criadas.has(t.id) || voltam.has(t.id) || (nova && ehObj(t.serie) && t.serie.id === nova))));
     registro.antes.slice().sort((a, b) => a.pos - b.pos).forEach((a) => lista.splice(Math.min(a.pos, lista.length), 0, copia(a.tarefa)));
     return lista;
+  }
+
+  // "Não repete" deste em diante (editarSerie com regra: null), a partir da ocorrência X de data D: X recebe as
+  // mudanças e vira um compromisso avulso (sem `serie`); as de data < D ficam e a regra delas termina na véspera de D;
+  // das outras (≥ D), as não soltas sem anotação, fotos e feito saem, e as soltas ou com algo próprio ficam como
+  // estão, marcadas `solta` (como em editarSerie b). O completar não gera mais nada: a regra cortada acaba antes de D.
+  function encerrarSerie(tarefas, x, m, reg) {
+    const sid = x.serie.id, D = x.data;
+    const cortada = regraCortada(x.serie.regra, D);
+    const y = Object.assign(copia(x), m);
+    delete y.serie;
+    const removidas = [], mantidas = [], lista = [];
+    tarefas.forEach((t, i) => {
+      if (t === x) { reg.antes.push({ pos: i, tarefa: copia(t) }); lista.push(y); return; }
+      if (!(t && ehObj(t.serie) && t.serie.id === sid)) { lista.push(t); return; }
+      if (t.data >= D && !t.serie.solta && !temDadosProprios(t)) { reg.antes.push({ pos: i, tarefa: copia(t) }); removidas.push(t); return; }
+      const serie = Object.assign({}, t.serie, { regra: copia(cortada) });
+      if (t.data >= D) { serie.solta = true; mantidas.push(t.id); }
+      if (JSON.stringify(serie) === JSON.stringify(t.serie)) { lista.push(t); return; }
+      reg.antes.push({ pos: i, tarefa: copia(t) });
+      lista.push(Object.assign(copia(t), { serie }));
+    });
+    return { tarefas: lista, removidas, mantidas, desfazer: reg };
+  }
+
+  // Um compromisso avulso passa a se repetir (a regra escolhida na edição): ele vira a ocorrência 0 da série nova,
+  // com o próprio id, criadoEm, anotação, fotos e feito, e as próximas são geradas até hoje + 12 meses. Lança 'id',
+  // 'titulo' ou 'regra'.
+  function tornarSerie(tarefas, id, mudancas, regra, hojeIso, agora) {
+    const pos = tarefas.findIndex((t) => t && t.id === id);
+    if (pos < 0) throw new Error('id');
+    const x = tarefas[pos];
+    const y = Object.assign(copia(x), normalizarMudancas(mudancas || {}));
+    delete y.serie;
+    const lista = criarSerie({ titulo: y.titulo, data: y.data, hora: y.hora, cat: y.cat, nota: y.nota, fotos: y.fotos }, regra, hojeIso, agora);
+    y.serie = lista[0].serie;
+    const reg = novoRegistro();
+    reg.antes.push({ pos, tarefa: copia(x) });
+    reg.serieNova = y.serie.id;
+    const resto = lista.slice(1);
+    resto.forEach((t) => reg.criadas.push(t.id));
+    const out = tarefas.slice();
+    out[pos] = y;
+    return { tarefas: out.concat(resto), removidas: [], mantidas: [], desfazer: reg };
+  }
+
+  // Salvar a folha de edição. opcoes.modo: 'so' | 'proximos'; opcoes.regra: undefined (a regra não mudou), null
+  // ("Não repete") ou a regra nova (só vale com 'proximos'; num avulso, cria a série). Mover nunca muda a série
+  // inteira: com 'proximos' e a regra igual, título, hora e categoria vão para as próximas, mas o dia novo vale só
+  // para X (que fica solta). Para mudar o dia da série, muda-se a regra. Devolve o mesmo que editarSerie.
+  function editarOcorrencia(tarefas, id, mudancas, opcoes, hojeIso, agora) {
+    const { modo = 'so', regra } = opcoes || {};
+    const x = tarefas.find((t) => t && t.id === id);
+    if (!x) throw new Error('id');
+    const m = Object.assign({}, mudancas || {});
+    delete m.regra;
+    const temSerie = ehObj(x.serie) && serieValida(x.serie);
+    if (!temSerie) {
+      if (ehObj(regra)) return tornarSerie(tarefas, id, m, regra, hojeIso, agora);
+      return editarSerie(tarefas, id, m, 'so', hojeIso, agora);
+    }
+    if (modo !== 'proximos') return editarSerie(tarefas, id, m, 'so', hojeIso, agora);
+    if (regra === null || ehObj(regra)) return editarSerie(tarefas, id, Object.assign(m, { regra }), 'proximos', hojeIso, agora);
+    if ('data' in m && m.data !== x.data) {
+      const semData = Object.assign({}, m);
+      delete semData.data;
+      const a = editarSerie(tarefas, id, semData, 'proximos', hojeIso, agora);
+      const b = editarSerie(a.tarefas, id, { data: m.data }, 'so', hojeIso, agora);
+      return { tarefas: b.tarefas, removidas: [], mantidas: [], desfazer: a.desfazer }; // a só substitui: posições iguais
+    }
+    return editarSerie(tarefas, id, m, 'proximos', hojeIso, agora);
+  }
+
+  // Na edição de uma ocorrência, o Salvar pergunta "Só este / Este e os próximos"? null: não pergunta (avulso,
+  // ocorrência solta, ou só dia, anotação, fotos ou feito mudaram: isso é só dela); 'ambos': as duas respostas;
+  // 'proximos': a regra mudou, e isso só vale deste em diante.
+  function perguntaSerie(t, mudancas, regraMudou) {
+    if (!t || !ehObj(t.serie) || !serieValida(t.serie)) return null;
+    if (regraMudou) return 'proximos';
+    if (t.serie.solta) return null;
+    const m = mudancas || {};
+    return CAMPOS_DA_SERIE.some((k) => k in m && !igual(m[k], t[k])) ? 'ambos' : null;
+  }
+
+  // ---- A linha "Repete" da folha ----
+  // Formulário: { tipo: 'nao' | 'dia' | 'diasUteis' | 'semana' | 'semana2' | 'mes' | 'ano', dias: [0-6] ou null (o dia
+  // da semana do início), ultimoDia, fim: { tipo: 'nunca' | 'data' | 'vezes', data, n } }.
+  const TIPOS_REPETE = ['nao', 'dia', 'diasUteis', 'semana', 'semana2', 'mes', 'ano'];
+  function formularioVazio() {
+    return { tipo: 'nao', dias: null, ultimoDia: false, fim: { tipo: 'nunca', data: null, n: 10 } };
+  }
+  // A regra que o formulário descreve a partir de `inicio`; 'nao' (ou formulário estranho) → null. Semana sem dia
+  // escolhido usa o dia da semana do início; 'vezes' fica entre 1 e 999. O fim por data não é conferido aqui
+  // (problemaDaRegra).
+  function regraDoFormulario(f, inicio) {
+    if (!ehObj(f) || !TIPOS_REPETE.includes(f.tipo) || f.tipo === 'nao' || !isoValido(inicio)) return null;
+    const semanal = f.tipo === 'semana' || f.tipo === 'semana2';
+    const r = { freq: semanal ? 'semana' : f.tipo, intervalo: f.tipo === 'semana2' ? 2 : 1, inicio };
+    if (semanal) {
+      const dias = Array.isArray(f.dias) ? [...new Set(f.dias.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
+      r.dias = dias.length ? dias : [deIso(inicio).getDay()];
+    }
+    if (f.tipo === 'mes' && f.ultimoDia === true) r.ultimoDia = true;
+    const fim = ehObj(f.fim) ? f.fim : {};
+    if (fim.tipo === 'data') r.fim = { tipo: 'data', data: fim.data };
+    else if (fim.tipo === 'vezes') r.fim = { tipo: 'vezes', n: Math.min(LIMITE_VEZES, Math.max(1, Math.round(Number(fim.n)) || 1)) };
+    else r.fim = { tipo: 'nunca' };
+    return r;
+  }
+  // O formulário que mostra uma regra existente (regraDoFormulario(formularioDaRegra(r), r.inicio) é a mesma regra).
+  function formularioDaRegra(regra) {
+    const f = formularioVazio();
+    if (!regraValida(regra)) return f;
+    f.tipo = regra.freq === 'semana' ? (regra.intervalo === 2 ? 'semana2' : 'semana') : regra.freq;
+    if (regra.freq === 'semana') f.dias = regra.dias.slice().sort((a, b) => a - b);
+    f.ultimoDia = regra.ultimoDia === true;
+    f.fim = { tipo: regra.fim.tipo, data: regra.fim.tipo === 'data' ? regra.fim.data : null, n: regra.fim.tipo === 'vezes' ? regra.fim.n : 10 };
+    return f;
+  }
+  // null (tudo certo), 'fimAntes' (a data final é antes do primeiro dia) ou 'invalida'.
+  function problemaDaRegra(regra) {
+    if (!ehObj(regra)) return 'invalida';
+    if (ehObj(regra.fim) && regra.fim.tipo === 'data' && isoValido(regra.fim.data) && isoValido(regra.inicio) && regra.fim.data < regra.inicio) return 'fimAntes';
+    return regraValida(regra) ? null : 'invalida';
+  }
+  const FREQ_FALADA = { dia: 'todo dia', diasUteis: 'em dias úteis', mes: 'todo mês', ano: 'todo ano' };
+  function freqFalada(regra) {
+    return regra.freq === 'semana' ? (regra.intervalo === 2 ? 'a cada 2 semanas' : 'toda semana') : FREQ_FALADA[regra.freq];
+  }
+  // Aviso da série criada: "Repete toda semana · 52 vezes até dez/2027" (datas: as das ocorrências geradas).
+  function textoSerieCriada(regra, datas) {
+    if (!regraValida(regra) || !datas || !datas.length) return 'Salvo';
+    const n = datas.length;
+    const d = deIso(datas.reduce(maior));
+    return 'Repete ' + freqFalada(regra) + ' · ' + n + (n === 1 ? ' vez' : ' vezes') + ' até ' + MESES[d.getMonth()] + '/' + d.getFullYear();
+  }
+  // Na ficha: "Repete toda semana (ter, qui)", "Repete em dias úteis, até 12/12/2027".
+  function regraPorExtenso(regra) {
+    const s = descreverRegra(regra);
+    if (!s) return '';
+    return 'Repete ' + (regra.freq === 'diasUteis' ? 'em dias úteis' + s.slice('Dias úteis'.length) : s[0].toLowerCase() + s.slice(1));
   }
 
   // ---- Folha de lançar: horas, sugestões, gravação e rascunho ----
@@ -1692,7 +1896,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
-    MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie };
+    MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
+    mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, problemaDaRegra, textoSerieCriada, regraPorExtenso };
 })();
 </script>
 <script id="ui">
@@ -1941,13 +2146,15 @@ function el(tag, classe, texto) {
 }
 const $corpo = document.getElementById('corpo');
 
-// Marcadores depois do título: ícone de página com anotação, ícone de câmera + N com fotos. Decorativos; o nome acessível ganha o texto.
+// Marcadores depois do título: setas em laço numa ocorrência de série (T4), ícone de página com anotação, ícone de
+// câmera + N com fotos. Decorativos; o nome acessível ganha o texto.
 const NS_SVG = 'http://www.w3.org/2000/svg';
 const ICONES = {
   nota: [['path', { d: 'M6 3h8l4 4v14H6z' }], ['path', { d: 'M14 3v4h4' }], ['path', { d: 'M9 12h6M9 16h6' }]],
   camera: [['path', { d: 'M3 8a2 2 0 0 1 2-2h2l1.5-2h7L17 6h2a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z' }], ['circle', { cx: 12, cy: 13, r: 3.5 }]],
   lixeira: [['path', { d: 'M3 6h18' }], ['path', { d: 'M8 6V4h8v2' }], ['path', { d: 'M6 6l1 14h10l1-14' }], ['path', { d: 'M10 11v6M14 11v6' }]],
   duplicar: [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]],
+  repete: [['path', { d: 'M17 2l4 4-4 4' }], ['path', { d: 'M3 11V9a3 3 0 0 1 3-3h15' }], ['path', { d: 'M7 22l-4-4 4-4' }], ['path', { d: 'M21 13v2a3 3 0 0 1-3 3H3' }]],
 };
 function icone(nome) {
   const s = document.createElementNS(NS_SVG, 'svg');
@@ -1962,10 +2169,12 @@ function icone(nome) {
 function marcadoresTarefa(t) {
   const n = (t.fotos || []).length;
   const temNota = typeof t.nota === 'string' && t.nota !== '';
-  const falado = (temNota ? ', com anotação' : '') + (n ? ', ' + plural(n, 'foto', 'fotos') : '');
-  if (!temNota && !n) return [];
+  const repete = !!(t.serie && typeof t.serie === 'object');
+  const falado = (repete ? ', repete' : '') + (temNota ? ', com anotação' : '') + (n ? ', ' + plural(n, 'foto', 'fotos') : '');
+  if (!temNota && !n && !repete) return [];
   const mk = el('span', 'mk');
   mk.setAttribute('aria-hidden', 'true');
+  if (repete) { const i = el('span', 'mk-i mk-rep'); i.append(icone('repete')); mk.append(i); }
   if (temNota) { const i = el('span', 'mk-i'); i.append(icone('nota')); mk.append(i); }
   if (n) { const i = el('span', 'mk-i'); i.append(icone('camera'), document.createTextNode(String(n))); mk.append(i); }
   const leitor = el('span', 'so-leitor', falado);
@@ -2098,21 +2307,22 @@ function alternarFeitoComAviso(id) {
 const $toast = document.getElementById('toast');
 let toastAtual = null;
 // aoExpirar: chamado quando o aviso some sem a ação ter sido tocada (tempo, outro aviso ou fecharToast).
-function toast(msg, { acao, rotulo, ms = 4000, aoExpirar } = {}) {
+// acoes: [{ rotulo, acao }] para mais de um botão ("Ver · Desfazer" da série criada); acao/rotulo é o caso de um só.
+function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar } = {}) {
   fecharToast();
   const meu = { aoExpirar };
   toastAtual = meu;
   $toast.replaceChildren(el('span', 'msg', msg));
-  if (acao) {
+  for (const a of acoes || (acao ? [{ rotulo, acao }] : [])) {
     const sep = el('span', 'sep', '·');
     sep.setAttribute('aria-hidden', 'true');
-    const bt = el('button', '', rotulo || 'OK');
+    const bt = el('button', '', a.rotulo || 'OK');
     bt.type = 'button';
     bt.addEventListener('click', () => {
       if (toastAtual !== meu) return;
       meu.aoExpirar = null;
       fecharToast();
-      acao();
+      a.acao();
     });
     $toast.append(sep, bt);
   }
@@ -2144,7 +2354,7 @@ function posicionarToast() {
   if (!toastAtual) return;
   $toast.style.bottom = '';
   if (!painel) return;
-  const acoes = painel === $folha ? ($falha.hidden ? $folha.querySelector('.folha-acoes') : $falha)
+  const acoes = painel === $folha ? (pergunta ? pergunta.caixa : $falha.hidden ? $folha.querySelector('.folha-acoes') : $falha)
     : painel === $ficha ? $fiAcoes : painel.querySelector('.folha-acoes');
   if (!acoes) return;
   acoes.style.marginTop = ($toast.offsetHeight + 16) + 'px';
@@ -2160,7 +2370,8 @@ function apagar(id) {
   const [t] = estado.tarefas.splice(i, 1);
   const ok = salvar();
   render();
-  toast(ok ? 'Compromisso apagado' : MSG_FALHA, {
+  // Numa ocorrência de série (arrastar, ou "Só este" na folha), só ela sai: a série continua.
+  toast(ok ? (t.serie ? 'Apagado só este' : 'Compromisso apagado') : MSG_FALHA, {
     rotulo: 'Desfazer',
     ms: 5000,
     // Definitivo (tempo, outro aviso, fechar): as fotos saem, menos as que algo vivo ainda referencia.
@@ -2959,26 +3170,37 @@ function terminarArraste(soltou) {
   mostrarFab();
 }
 // Só a data muda (id, hora, nota, fotos, categoria, feito e criadoEm ficam). Gravar falhou: volta e avisa.
+// Numa ocorrência de série, mover vale só para ela (nunca muda a série inteira): ela fica `solta`, e
+// "Este e os próximos" não a toca mais. Para mudar o dia da série, muda-se a regra na folha.
 function moverPara(id, origem, destino) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || t.data !== origem || destino === origem) return false;
+  const serieAntes = t.serie;
   t.data = destino;
-  if (!salvar()) { t.data = origem; toast(MSG_FALHA); return false; }
+  if (serieAntes) t.serie = Object.assign({}, serieAntes, { solta: true });
+  if (!salvar()) { t.data = origem; if (serieAntes) t.serie = serieAntes; toast(MSG_FALHA); return false; }
   render();
-  avisarMovido(id, origem, destino);
+  avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null);
   return true;
 }
-// "Movido para qua 9 dez · Desfazer" (arrastar na Semana, Mover da ficha, dia trocado na edição).
-// Desfazer devolve só a data, e só se ela ainda é a do destino.
-function avisarMovido(id, origem, destino) {
-  toast('Movido para ' + rotuloDataAvulsa(destino).toLowerCase(), {
+// "Movido para qua 9 dez · Desfazer" (arrastar na Semana, Mover da ficha, dia trocado na edição); numa ocorrência
+// de série, "Movido só este para qua 9 dez". Desfazer devolve só a data (e o `solta` de antes), e só se ela ainda é
+// a do destino.
+function avisarMovido(id, origem, destino, daSerie = null) {
+  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + rotuloDataAvulsa(destino).toLowerCase(), {
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
       if (!x || x.data !== destino) return; // mudou depois (editado, outra janela): não mexe
+      const serieAgora = x.serie;
       x.data = origem;
-      if (!salvar()) { x.data = destino; toast(MSG_FALHA); return; }
+      if (daSerie && x.serie) {
+        const s = Object.assign({}, x.serie);
+        if (daSerie.solta === undefined) delete s.solta; else s.solta = daSerie.solta;
+        x.serie = s;
+      }
+      if (!salvar()) { x.data = destino; x.serie = serieAgora; toast(MSG_FALHA); return; }
       // Na Semana, volta para a semana de origem (o cartão pode ter caído em outra) com a coluna à vista.
       if (aba === 'semana' && semanaInicio !== Nucleo.inicioSemana(origem)) {
         semanaInicio = Nucleo.inicioSemana(origem);
@@ -3367,6 +3589,23 @@ const $feito = document.getElementById('f-feito');
 const $leitura = document.getElementById('f-leitura');
 const $leituraTxt = document.getElementById('f-leitura-txt');
 const $manter = document.getElementById('f-manter');
+const $acoesFolha = $folha.querySelector('.folha-acoes');
+const $repBt = document.getElementById('f-rep-bt');
+const $repCurto = document.getElementById('f-rep-curto');
+const $repCorpo = document.getElementById('f-rep-corpo');
+const $repTipos = document.getElementById('f-rep-tipos');
+const $repDias = document.getElementById('f-rep-dias');
+const $repMes = document.getElementById('f-rep-mes');
+const $repDiaN = document.getElementById('f-rep-dia-n');
+const $repUltimo = document.getElementById('f-rep-ultimo');
+const $repFimSec = document.getElementById('f-rep-fim-sec');
+const $repFim = document.getElementById('f-rep-fim');
+const $repAte = document.getElementById('f-rep-ate');
+const $repAteBt = document.getElementById('f-rep-ate-bt');
+const $repVezesBt = document.getElementById('f-rep-vezes-bt');
+const $repVezesLinha = document.getElementById('f-rep-vezes-linha');
+const $repVezes = document.getElementById('f-rep-vezes');
+const $repResumo = document.getElementById('f-rep-resumo');
 const ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const CONTADOR_A_PARTIR = 400; // o contador da anotação só aparece acima disto
 const TEXTO_LIMITE_FOTOS = 'Limite de ' + Nucleo.LIMITE_FOTOS + ' fotos';
@@ -3421,6 +3660,8 @@ function desenharDias() {
     $outra.before(b);
     if (o.iso === focado) b.focus();
   }
+  folha.repErro = null; // o dia pode ter mudado: o aviso da data final é refeito no próximo Salvar
+  desenharRepete();     // "No dia N" e o dia da semana marcado acompanham o dia
 }
 // Chip aceso pela frase: pontinho e, para o leitor de tela, "lido do texto".
 function marcarLido(b) {
@@ -3634,6 +3875,142 @@ function desenharCats() {
 function marcarCat() {
   $cats.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === folha.cat ? 'true' : 'false'));
 }
+
+// ---- T4: "Repete" (recorrência) ----
+// folha.rep é o formulário do núcleo (Nucleo.formularioVazio / formularioDaRegra); folha.repAberto: as escolhas à
+// vista; folha.repErro: o aviso do último Salvar ('fimAntes'). Fechada, a linha mostra só "Repete: <resumo>".
+// Na semana, `dias` null segue o dia da semana do Dia escolhido; tocar um dia fixa a escolha.
+const ROTULOS_REPETE = { nao: 'Não repete', dia: 'Todo dia', diasUteis: 'Dias úteis', semana: 'Toda semana', semana2: 'A cada 2 semanas', mes: 'Todo mês', ano: 'Todo ano' };
+const LETRAS_DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
+const MSG_REPETE = { fimAntes: 'A data final é antes do primeiro dia. Escolha outra.', invalida: 'Confira a repetição.' };
+$repBt.prepend(icone('repete'));
+$repDias.append(...LETRAS_DIAS.map((l, i) => {
+  const b = el('button', '', l);
+  b.type = 'button';
+  b.dataset.dia = String(i);
+  b.setAttribute('aria-label', DIAS_LONGOS[i]);
+  b.setAttribute('aria-pressed', 'false');
+  return b;
+}));
+function dataBR(iso) {
+  const d = Nucleo.deIso(iso);
+  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+}
+function tarefaEditada() { return folha && folha.id ? estado.tarefas.find((x) => x.id === folha.id) || null : null; }
+function regraDaFolha() { return folha ? Nucleo.regraDoFormulario(folha.rep, folha.data) : null; }
+// Na edição: a regra da folha é outra que a do compromisso (sem contar o início)? Num avulso, escolher uma regra conta.
+function repMudou() {
+  const t = tarefaEditada();
+  if (!t) return false;
+  const nova = regraDaFolha();
+  const orig = t.serie && typeof t.serie === 'object' ? t.serie.regra : null;
+  if (!orig) return !!nova;
+  return !nova || !Nucleo.mesmaRegra(nova, orig);
+}
+function diasDaFolha() {
+  const f = folha.rep;
+  return Array.isArray(f.dias) && f.dias.length ? f.dias : [Nucleo.deIso(folha.data).getDay()];
+}
+// Resumo em texto (Nucleo.descreverRegra). Na edição com a regra igual, o da regra guardada (o dia do mês e do ano
+// vêm do início da série, não do dia desta ocorrência).
+function textoRepete() {
+  if (folha.rep.tipo === 'nao') return ROTULOS_REPETE.nao;
+  const t = tarefaEditada();
+  const regra = t && t.serie && !repMudou() ? t.serie.regra : regraDaFolha();
+  return Nucleo.descreverRegra(regra) || ROTULOS_REPETE[folha.rep.tipo];
+}
+function desenharRepete() {
+  if (!folha) return;
+  const f = folha.rep;
+  const ligado = f.tipo !== 'nao';
+  const resumo = textoRepete();
+  $repCurto.textContent = resumo;
+  $repBt.classList.toggle('ligada', ligado);
+  $repBt.setAttribute('aria-expanded', folha.repAberto ? 'true' : 'false');
+  $repCorpo.hidden = !folha.repAberto;
+  $repTipos.querySelectorAll('[data-rep]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rep === f.tipo ? 'true' : 'false'));
+  const semanal = f.tipo === 'semana' || f.tipo === 'semana2';
+  $repDias.hidden = !semanal;
+  const dias = diasDaFolha();
+  $repDias.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', dias.includes(Number(b.dataset.dia)) ? 'true' : 'false'));
+  $repMes.hidden = f.tipo !== 'mes';
+  $repDiaN.textContent = 'No dia ' + Nucleo.deIso(folha.data).getDate();
+  $repDiaN.setAttribute('aria-pressed', f.ultimoDia ? 'false' : 'true');
+  $repUltimo.setAttribute('aria-pressed', f.ultimoDia ? 'true' : 'false');
+  $repFimSec.hidden = !ligado;
+  $repFim.querySelectorAll('[data-fim]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.fim === f.fim.tipo ? 'true' : 'false'));
+  $repAteBt.textContent = f.fim.tipo === 'data' && f.fim.data ? 'Até ' + dataBR(f.fim.data) : 'Até uma data…';
+  const n = f.fim.n;
+  $repVezesBt.textContent = f.fim.tipo === 'vezes' ? 'Após ' + n + (n === 1 ? ' vez' : ' vezes') : 'Após… vezes';
+  $repVezesLinha.hidden = f.fim.tipo !== 'vezes';
+  if (document.activeElement !== $repVezes) $repVezes.value = String(n);
+  $repResumo.classList.toggle('erro', !!folha.repErro);
+  $repResumo.textContent = folha.repErro ? MSG_REPETE[folha.repErro] : ligado ? resumo : '';
+}
+function mudouRepete() {
+  folha.repErro = null;
+  desenharRepete();
+  limparFalha();
+}
+// Erro no Salvar: abre as escolhas, mostra o aviso e põe o foco no "Até…".
+function mostrarErroRepete(problema) {
+  folha.repErro = problema;
+  folha.repAberto = true;
+  desenharRepete();
+  const alvo = problema === 'fimAntes' ? $repAteBt : $repBt;
+  alvo.focus({ preventScroll: true });
+  $repCorpo.scrollIntoView({ block: 'nearest' });
+}
+$repBt.addEventListener('click', () => {
+  if (!folha) return;
+  folha.repAberto = !folha.repAberto;
+  desenharRepete();
+  if (folha.repAberto) $repCorpo.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+});
+$repTipos.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-rep]');
+  if (!b || !folha) return;
+  folha.rep.tipo = b.dataset.rep;
+  mudouRepete();
+});
+$repDias.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-dia]');
+  if (!b || !folha) return;
+  const d = Number(b.dataset.dia);
+  const dias = diasDaFolha();
+  if (dias.includes(d) && dias.length === 1) return; // ao menos um dia
+  folha.rep.dias = (dias.includes(d) ? dias.filter((x) => x !== d) : dias.concat(d)).sort((a, b2) => a - b2);
+  mudouRepete();
+});
+$repDiaN.addEventListener('click', () => { if (folha) { folha.rep.ultimoDia = false; mudouRepete(); } });
+$repUltimo.addEventListener('click', () => { if (folha) { folha.rep.ultimoDia = true; mudouRepete(); } });
+$repFim.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fim]');
+  if (!b || !folha) return;
+  if (b.dataset.fim === 'data') {
+    // o calendário do aparelho; só vira "Até …" quando uma data é escolhida
+    $repAte.min = folha.data;
+    $repAte.value = folha.rep.fim.data && folha.rep.fim.data >= folha.data ? folha.rep.fim.data : Nucleo.somaDias(folha.data, 30);
+    try { $repAte.showPicker(); } catch (err) { $repAte.focus(); $repAte.click(); }
+    return;
+  }
+  folha.rep.fim.tipo = b.dataset.fim;
+  mudouRepete();
+});
+$repAte.addEventListener('change', () => {
+  if (!folha || !ISO_DIA.test($repAte.value)) return;
+  folha.rep.fim.tipo = 'data';
+  folha.rep.fim.data = $repAte.value;
+  mudouRepete();
+});
+// Quantas vezes: enquanto digita, só vale um número de 1 a 999; ao sair do campo, volta ao que vale.
+$repVezes.addEventListener('input', () => {
+  if (!folha) return;
+  const n = Number($repVezes.value);
+  if (Number.isInteger(n) && n >= 1 && n <= 999) { folha.rep.fim.n = n; mudouRepete(); }
+});
+$repVezes.addEventListener('change', () => { if (folha) { $repVezes.value = String(folha.rep.fim.n); desenharRepete(); } });
+$repVezes.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $repVezes.blur(); } });
 
 // ---- sugestões da rotina (só no compromisso novo) ----
 // Com 2 letras ou mais, até 3 compromissos já lançados que casam com o título. Tocar preenche título,
@@ -4170,6 +4547,7 @@ function descartarFolha() {
   $leitura.querySelectorAll('.chip-ler').forEach((b) => b.remove());
   $leituraTxt.replaceChildren();
   fecharDupFolha();
+  fecharPergunta(false, false); // a entrada dela no histórico já saiu com a da folha (desempilharPainel)
 }
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
@@ -4203,6 +4581,12 @@ function abrirFolha(alvo, rascunho = null) {
     gravando: null,    // ids sendo gravados (a limpeza de órfãs não os apaga)
     toastFoto: null,   // aviso "Foto removida" desta folha
     focoVoltaAoBotao: false, // o foco saiu do botão escondido durante o "Preparando foto…"
+    // T4: o formulário "Repete" (o do rascunho, a regra da ocorrência editada ou "Não repete"); fechado ao abrir
+    rep: r ? (r.rep ? JSON.parse(JSON.stringify(r.rep)) : Nucleo.formularioVazio())
+      : edicao && edicao.serie ? Nucleo.formularioDaRegra(edicao.serie.regra) : Nucleo.formularioVazio(),
+    repAberto: !!(r && r.repAberto),
+    repErro: null,
+    pergunta: false,   // a pergunta "Só este / Este e os próximos" está aberta
   };
   if (r && !estado.cats.some((c) => c.id === folha.cat)) folha.cat = ultimaCat(); // a categoria sumiu nesse meio-tempo
   if (r) {
@@ -4245,12 +4629,13 @@ function tirarRascunho() {
   if (!folha || !folha.aoAbrir) return null;
   if (leituraTimer) lerTitulo(); // a leitura pendente entra no rascunho
   const agora = retratoFolha();
-  if (!Nucleo.folhaSuja(folha.aoAbrir, agora)) return null;
+  if (!Nucleo.folhaSuja(folha.aoAbrir, agora) && !repMudou()) return null; // na edição, mudar só a regra também conta
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
     data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
     horaTocada: folha.horaTocada, catTocada: folha.catTocada, copia: folha.copia, sobreFicha: folha.sobreFicha,
     leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null,
+    rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto,
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
   };
 }
@@ -4317,8 +4702,8 @@ function voltarHistorico(n) {
 }
 // Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto.
 function desempilharPainel() {
-  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0);
-  entradaPainel = entradaVisor = false;
+  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0);
+  entradaPainel = entradaVisor = entradaPergunta = false;
   voltarHistorico(n);
 }
 function desempilharVisor() {
@@ -4333,6 +4718,7 @@ addEventListener('popstate', () => {
     if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
     if (visor && !entradaVisor) empilharVisor();
+    if (pergunta && !entradaPergunta) entradaPergunta = empilharHistorico({ pergunta: 1 });
     if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
     return;
   }
@@ -4345,6 +4731,12 @@ addEventListener('popstate', () => {
     if (entradaVisor) entradaVisor = false;
     else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
     fecharVisor(false, true);
+    return;
+  }
+  if (pergunta) { // primeiro só a pergunta; a folha volta como estava
+    if (entradaPergunta) entradaPergunta = false;
+    else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
+    fecharPergunta(false);
     return;
   }
   if (!painel) return;
@@ -4426,6 +4818,170 @@ $btSalvar.addEventListener('pointerdown', () => { toqueNoSalvar = Date.now(); })
 function pedidoPeloBotao(e) {
   return e.submitter === $btSalvar && (document.activeElement === $btSalvar || Date.now() - toqueNoSalvar < 1500);
 }
+// ---- T4: série — gravar de uma vez, avisos e Desfazer exato ----
+// Troca a lista inteira (a mesma array: quem guarda `estado.tarefas` continua vendo) e grava; não gravou: volta.
+function aplicarLista(nova) {
+  const velha = estado.tarefas.slice();
+  estado.tarefas.splice(0, velha.length, ...nova);
+  let ok = false;
+  try { ok = salvar() === true; } finally {
+    if (!ok) estado.tarefas.splice(0, estado.tarefas.length, ...velha);
+  }
+  return ok;
+}
+// Retrato do que uma mudança de série deixou (as tarefas que o Desfazer toca), sem o `ate` (o completar da meia-noite
+// só avança ele). O Desfazer só vale se nada disso mudou depois (outra janela, outra edição).
+function chaveSemAte(t) {
+  if (!t) return null;
+  const c = Object.assign({}, t);
+  if (c.serie && typeof c.serie === 'object') { c.serie = Object.assign({}, c.serie); delete c.serie.ate; }
+  return JSON.stringify(c);
+}
+function retratoDaMudanca(reg) {
+  const porId = new Map(estado.tarefas.map((t) => [t.id, t]));
+  const ids = new Set([...reg.antes.map((a) => a.tarefa.id), ...reg.criadas]);
+  return [...ids].map((id) => [id, chaveSemAte(porId.get(id))]);
+}
+function desfazerMudancaSerie(reg, retrato) {
+  const porId = new Map(estado.tarefas.map((t) => [t.id, t]));
+  if (!retrato.every(([id, ch]) => chaveSemAte(porId.get(id)) === ch)) { toast('O compromisso mudou depois; nada foi desfeito.'); return; }
+  if (!aplicarLista(Nucleo.desfazerSerie(estado.tarefas, reg))) { toast(MSG_FALHA); return; }
+  render();
+  for (const a of reg.antes) {
+    const x = estado.tarefas.find((y) => y.id === a.tarefa.id);
+    if (x) { folhaAcompanha(x, 'data'); folhaAcompanha(x, 'feito'); }
+  }
+}
+// Fotos que saíram com a mudança: só são apagadas quando o Desfazer expira, e só as que nada vivo usa.
+function apagarFotosQueSairam(ids) {
+  if (!ids.length) return;
+  const vivas = new Set(idsFotosEmUso());
+  apagarFotosSemEsperar(ids.filter((id) => !vivas.has(id)));
+}
+// Série nova salva: "Repete toda semana · 52 vezes até dez/2027 · Ver · Desfazer". Desfazer tira a série inteira
+// (inclusive o que o completar da meia-noite tiver acrescentado nesse meio-tempo).
+function avisarSerieCriada(serie) {
+  const sid = serie[0].serie.id, primeiro = serie[0].id;
+  toast(Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data)), {
+    ms: 8000,
+    acoes: [
+      { rotulo: 'Ver', acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(primeiro); } },
+      { rotulo: 'Desfazer', acao: () => desfazerSerieCriada(sid) },
+    ],
+  });
+}
+function desfazerSerieCriada(sid) {
+  const daSerie = (t) => t.serie && typeof t.serie === 'object' && t.serie.id === sid;
+  const sai = estado.tarefas.filter(daSerie);
+  if (!sai.length) return;
+  if (!aplicarLista(estado.tarefas.filter((t) => !daSerie(t)))) { toast(MSG_FALHA); return; }
+  render();
+  apagarFotosQueSairam(Nucleo.idsFotos(sai)); // as fotos que vieram com ela (a criação foi desfeita)
+}
+// Edição de uma ocorrência (ou avulso que passou a repetir), com Desfazer que devolve tudo como era.
+function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
+  const depois = estado.tarefas.find((x) => x.id === antes.id);
+  const tinhaSerie = !!antes.serie;
+  const mudouDia = depois && depois.data !== antes.data;
+  const qual = (d) => rotuloDataAvulsa(d).toLowerCase();
+  let msg;
+  if (!tinhaSerie && depois && depois.serie) {
+    msg = Nucleo.textoSerieCriada(depois.serie.regra, estado.tarefas.filter((t) => t.serie && t.serie.id === depois.serie.id).map((t) => t.data));
+  } else if (tinhaSerie && modo === 'proximos' && dados.regra === null) {
+    msg = 'Não repete mais a partir deste';
+  } else if (tinhaSerie && modo === 'proximos' && dados.regra) {
+    msg = 'Regra nova deste em diante' + (res.mantidas.length ? ' · ' + plural(res.mantidas.length, 'ficou como estava', 'ficaram como estavam') : '');
+  } else if (tinhaSerie && modo === 'proximos') {
+    msg = 'Alterado este e os próximos' + (mudouDia ? ' · este foi para ' + qual(depois.data) : '');
+  } else if (mudouDia) {
+    msg = (tinhaSerie ? 'Movido só este para ' : 'Movido para ') + qual(depois.data);
+  } else {
+    const daSerie = ['titulo', 'hora', 'cat'].some((k) => k in dados.mudancas && (dados.mudancas[k] || null) !== (antes[k] || null));
+    msg = tinhaSerie && daSerie ? 'Alterado só este' : 'Alterações salvas';
+  }
+  const retrato = retratoDaMudanca(res.desfazer);
+  toast(msg, {
+    rotulo: 'Desfazer',
+    ms: 6000,
+    acao: () => desfazerMudancaSerie(res.desfazer, retrato),
+    aoExpirar: () => apagarFotosQueSairam(fotosSaem),
+  });
+}
+// "Este e os próximos" no Apagar da folha: esta e todas as da série com data ≥ a dela (Nucleo.apagarSerie).
+function apagarProximos(id) {
+  let res;
+  try { res = Nucleo.apagarSerie(estado.tarefas, id, 'proximos'); } catch (e) { return; }
+  if (!aplicarLista(res.tarefas)) { toast(MSG_FALHA); return; }
+  render();
+  const retrato = retratoDaMudanca(res.desfazer);
+  const fotos = Nucleo.idsFotos(res.removidas);
+  toast('Apagados este e os próximos (' + res.removidas.length + ')', {
+    rotulo: 'Desfazer',
+    ms: 6000,
+    acao: () => desfazerMudancaSerie(res.desfazer, retrato),
+    aoExpirar: () => apagarFotosQueSairam(fotos),
+  });
+}
+
+// ---- T4: a pergunta "Só este / Este e os próximos" ----
+// Fica no lugar dos botões da folha, com os campos inertes (a folha continua como estava). Tem entrada própria no
+// histórico: o Voltar (e o Esc, o véu, a alça e o Cancelar) fecha só ela e devolve a folha intacta.
+// opcoes: 'ambos' ou 'proximos' (a regra mudou: só deste em diante). aoResponder(modo) com 'so' | 'proximos'.
+let pergunta = null;          // { caixa, minha, foco } com a pergunta aberta
+let entradaPergunta = false;  // a pergunta tem uma entrada nossa no histórico, acima da da folha
+function abrirPergunta(tipo, opcoes, aoResponder) {
+  const minha = folha;
+  if (!minha || painel !== $folha) return;
+  fecharPergunta(true, false);
+  const apagando = tipo === 'apagar';
+  const caixa = el('div', 'aj-conf pergunta');
+  caixa.setAttribute('role', 'group');
+  caixa.setAttribute('aria-labelledby', 'pq-t');
+  caixa.setAttribute('aria-describedby', 'pq-d');
+  const t = el('p', '', apagando ? 'Apagar um compromisso que se repete' : 'Este compromisso se repete');
+  t.id = 'pq-t';
+  const d = el('small', '', opcoes === 'proximos' ? 'A regra nova vale deste em diante. Os anteriores ficam como estão.'
+    : apagando ? 'Apagar só este ou este e todos os próximos?' : 'Salvar as mudanças só neste ou neste e nos próximos?');
+  d.id = 'pq-d';
+  const responder = (modo) => {
+    if (folha !== minha || !pergunta) return;
+    fecharPergunta(true, false);
+    aoResponder(modo);
+  };
+  const bt = (classe, rotulo, modo) => {
+    const b = el('button', classe, rotulo);
+    b.type = 'button';
+    b.dataset.modo = modo;
+    b.addEventListener('click', () => (modo === 'cancelar' ? fecharPergunta() : responder(modo)));
+    return b;
+  };
+  const bSo = opcoes === 'proximos' ? null : bt(apagando ? 'bt-apagar' : 'btn', 'Só este', 'so');
+  const bProx = bt(apagando ? 'bt-apagar' : opcoes === 'proximos' ? 'btn' : 'btn-sec', 'Este e os próximos', 'proximos');
+  caixa.append(...[t, d, bSo, bProx, bt('btn-sec', 'Cancelar', 'cancelar')].filter(Boolean));
+  $acoesFolha.before(caixa);
+  $acoesFolha.hidden = true;
+  $campos.inert = true;
+  minha.pergunta = true;
+  pergunta = { caixa, minha, foco: apagando ? $btApagar : $btSalvar };
+  if (!voltando) entradaPergunta = empilharHistorico({ pergunta: 1 });
+  (bSo || bProx).focus();
+  posicionarToast();
+}
+// viaInterface: fechada por um botão (desfaz a entrada dela no histórico); false: o Voltar já a consumiu.
+function fecharPergunta(viaInterface = true, devolverFoco = true) {
+  if (!pergunta) return false;
+  const p = pergunta;
+  pergunta = null;
+  p.caixa.remove();
+  $acoesFolha.hidden = false;
+  $campos.inert = false;
+  p.minha.pergunta = false;
+  if (viaInterface && entradaPergunta) { entradaPergunta = false; voltarHistorico(1); }
+  if (devolverFoco && painel === $folha && folha === p.minha) p.foco.focus({ preventScroll: true });
+  posicionarToast();
+  return true;
+}
+
 async function salvarFolha(e) {
   e.preventDefault();
   if (!pedidoPeloBotao(e)) {
@@ -4433,7 +4989,7 @@ async function salvarFolha(e) {
     return;
   }
   const minha = folha;
-  if (!minha || minha.salvando || minha.preparando) return;
+  if (!minha || minha.salvando || minha.preparando || minha.pergunta) return;
   if (minha.leitura && leituraTimer) lerTitulo(); // o que foi digitado agora há pouco também vale
   const titulo = tituloParaSalvar(minha);
   if (!titulo) {
@@ -4452,6 +5008,31 @@ async function salvarFolha(e) {
   const mudancas = minha.id && minha.aoAbrir
     ? Object.assign(Nucleo.camposMudados(minha.aoAbrir, Object.assign({}, campos, { feito, fotos: ids })), { fotos: ids })
     : Object.assign({}, campos, { fotos: ids, feito });
+  // T4: a regra da folha. Compromisso novo: a regra (ou null). Edição: undefined se não mudou, null para "Não repete"
+  // ou a regra nova. Só a regra que vai ser usada é conferida.
+  const t = minha.id ? estado.tarefas.find((x) => x.id === minha.id) || null : null;
+  const regraForm = Nucleo.regraDoFormulario(minha.rep, campos.data);
+  const regraMudou = minha.id ? repMudou() : !!regraForm;
+  if (regraForm && regraMudou) {
+    const problema = Nucleo.problemaDaRegra(regraForm);
+    if (problema) { mostrarErroRepete(problema); return; }
+  }
+  const dados = {
+    campos, feito, lista, novas, ids, mudancas,
+    regra: minha.id ? (regraMudou ? regraForm : undefined) : regraForm,
+    // a edição passa pelo núcleo da série: ocorrência (com o Desfazer exato) ou avulso que passa a repetir
+    serie: !!(t && (t.serie || (regraMudou && regraForm))),
+  };
+  const pergunta = t ? Nucleo.perguntaSerie(t, mudancas, regraMudou) : null;
+  if (pergunta) {
+    abrirPergunta('salvar', pergunta, (modo) => gravarFolha(minha, dados, modo));
+    return;
+  }
+  gravarFolha(minha, dados, 'so');
+}
+async function gravarFolha(minha, dados, modo) {
+  const { campos, feito, novas, ids, mudancas } = dados;
+  if (folha !== minha || minha.salvando) return;
   const gravadas = [];
   let persistido = false;
   minha.salvando = true;
@@ -4480,7 +5061,31 @@ async function salvarFolha(e) {
     let r;
     if (minha.id) {
       if (!estado.tarefas.some((x) => x.id === minha.id)) { apagarFotosSemEsperar(gravadas); fecharPainel(); return; }
+      if (dados.serie) {
+        // Ocorrência de série (ou avulso que passa a repetir): o núcleo devolve a lista nova e o Desfazer exato.
+        const antes = estado.tarefas.find((x) => x.id === minha.id);
+        const res = Nucleo.editarOcorrencia(estado.tarefas, minha.id, mudancas, { modo, regra: dados.regra }, hojeIso(), new Date());
+        persistido = aplicarLista(res.tarefas);
+        if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
+        if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+        render();
+        fecharPainel();
+        // As fotos tiradas da folha (e as das ocorrências removidas) só saem do aparelho quando o Desfazer expira.
+        const saem = (antes.fotos || []).filter((id) => !ids.includes(id)).concat(Nucleo.idsFotos(res.removidas));
+        avisarEdicaoSerie(res, antes, modo, dados, saem);
+        return;
+      }
       r = Nucleo.aplicarOuDesfazer(estado.tarefas, { id: minha.id, campos: mudancas }, salvar);
+    } else if (dados.regra) {
+      // Compromisso novo que se repete: a série inteira (de hoje + 12 meses) entra de uma vez, ou nada entra.
+      const serie = Nucleo.criarSerie(Object.assign({}, campos, { fotos: ids }), dados.regra, hojeIso(), new Date());
+      persistido = aplicarLista(estado.tarefas.concat(serie));
+      if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
+      if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+      render();
+      fecharPainel();
+      avisarSerieCriada(serie);
+      return;
     } else {
       r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(Object.assign({}, campos, { fotos: ids }), new Date()) }, salvar);
     }
@@ -4576,15 +5181,27 @@ $data.addEventListener('change', () => {
 });
 $btApagar.addEventListener('click', () => {
   const id = folha && folha.id;
-  if (!id) return;
+  if (!id || folha.salvando || folha.pergunta) return;
+  const t = estado.tarefas.find((x) => x.id === id);
+  // Ocorrência de série: "Só este" (só ela sai) ou "Este e os próximos".
+  if (t && t.serie && typeof t.serie === 'object') {
+    abrirPergunta('apagar', 'ambos', (modo) => {
+      if (!estado.tarefas.some((x) => x.id === id)) { fecharPainel(); return; }
+      if (modo === 'proximos') apagarProximos(id); else apagar(id);
+      fecharPainel();
+    });
+    return;
+  }
   apagar(id);
   fecharPainel();
 });
-$veu.addEventListener('click', () => fecharPainel({ descartar: true }));
+// Véu, Esc e alça fecham a camada de cima: com a pergunta aberta, só ela.
+$veu.addEventListener('click', () => { if (!fecharPergunta()) fecharPainel({ descartar: true }); });
 document.addEventListener('keydown', (e) => {
   if (visor) { teclaNoVisor(e); return; } // Esc fecha só o visualizador; ←/→ trocam de foto
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
+  if (fecharPergunta()) return; // primeiro só a pergunta "Só este / Este e os próximos"
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
   fecharPainel({ descartar: true });
 });
@@ -4607,7 +5224,8 @@ function ligarAlca(topo, elFolha) {
     const fechar = e.type === 'pointerup' && alca.dy > 80;
     alca = null;
     elFolha.classList.remove('arrastando');
-    if (fechar) fecharPainel({ descartar: true }); else elFolha.style.transform = '';
+    if (fechar && !(elFolha === $folha && pergunta)) fecharPainel({ descartar: true });
+    else { elFolha.style.transform = ''; if (fechar) fecharPergunta(); }
   };
   topo.addEventListener('pointerup', soltar);
   topo.addEventListener('pointercancel', soltar);
@@ -4624,6 +5242,8 @@ const $fiTitulo = document.getElementById('ficha-titulo');
 const $fiQuando = document.getElementById('fi-quando');
 const $fiSituacao = document.getElementById('fi-situacao');
 const $fiCat = document.getElementById('fi-cat');
+const $fiRepete = document.getElementById('fi-repete');
+$fiRepete.prepend(icone('repete'));
 const $fiNotaSec = document.getElementById('fi-nota-sec');
 const $fiNota = document.getElementById('fi-nota');
 const $fiFotosSec = document.getElementById('fi-fotos-sec');
@@ -4666,6 +5286,10 @@ function desenharFicha() {
   $fiSituacao.hidden = !t.feito && !atr;
   $fiSituacao.textContent = t.feito ? 'Feito' : atr ? 'Atrasado' : '';
   $fiSituacao.classList.toggle('atr', atr);
+  // T4: a regra por extenso ("Repete toda semana (ter, qui)"); a ocorrência mudada sozinha diz isso.
+  const regra = t.serie && typeof t.serie === 'object' ? Nucleo.regraPorExtenso(t.serie.regra) : '';
+  $fiRepete.hidden = !regra;
+  $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : '') : '';
   const cat = catDe(t);
   $fiCat.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
   $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
@@ -4888,7 +5512,7 @@ function mostrarDupFolha(abrir) {
 }
 // Alteração não salva na folha de edição (ou foto ainda sendo preparada).
 function folhaComAlteracoes() {
-  return !!folha && (folha.preparando || !folha.aoAbrir || Nucleo.folhaSuja(folha.aoAbrir, retratoFolha()));
+  return !!folha && (folha.preparando || !folha.aoAbrir || Nucleo.folhaSuja(folha.aoAbrir, retratoFolha()) || repMudou());
 }
 $fDupBt.addEventListener('click', () => {
   if (painel !== $folha || !folha || !folha.id || folha.salvando) return;
