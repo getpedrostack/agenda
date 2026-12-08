@@ -67,6 +67,10 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.atrasada .t .ano{display:block}
 /* "Ver todos (N)" / "Mostrar menos" na faixa dos Atrasados: 44 px de altura sem aumentar a faixa */
 .day.atr .ver{min-height:44px;margin:-7px -4px -7px 0;padding:0 8px;color:var(--acao);font-size:12px;font-weight:700;white-space:nowrap;border-radius:12px;flex-shrink:0}
+/* U5: no fim do bloco, "Trazer os N para hoje" e "Marcar os N como feitos": chips discretos lado a lado;
+   sem espaço (360 px, N grande), cada um ocupa a linha toda, um em cima do outro */
+.atr-limpar{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
+.atr-limpar .chip{flex:1 1 auto;font-size:12px;padding:0 12px;white-space:nowrap}
 .task.atrasada .t .hr{display:block;margin-top:2px;text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
 .boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
@@ -1626,6 +1630,86 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return m;
   }
 
+  // ---- U5: limpar os atrasados de uma vez ----
+  // Retrato de um compromisso para comparar "ainda está como ficou": chaves em ordem fixa e sem o `serie.ate`
+  // (o completar da meia-noite só avança ele).
+  const canonico = (x) => (Array.isArray(x) ? x.map(canonico)
+    : ehObj(x) ? Object.keys(x).sort().reduce((o, k) => { o[k] = canonico(x[k]); return o; }, {}) : x);
+  function retratoSemAte(t) {
+    const c = canonico(t);
+    if (ehObj(c) && ehObj(c.serie)) delete c.serie.ate;
+    return JSON.stringify(c);
+  }
+  // Todos os atrasados de hojeIso (não só os que o bloco mostra). modo 'hoje': vão para hojeIso com a mesma hora, e
+  // uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': ficam feitos, cada um no seu
+  // dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o mesmo objeto.
+  // Devolve { tarefas, n, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que mudaram
+  // (data, feito, solta) e `depois` o retrato que a limpeza deixou. Sem atrasados: a mesma lista e n = 0.
+  // Modo desconhecido lança 'modo'.
+  function limparAtrasados(tarefas, hojeIso, modo) {
+    if (modo !== 'hoje' && modo !== 'feitos') throw new Error('modo');
+    const desfazer = [];
+    const lista = tarefas.map((t) => {
+      if (!ehObj(t) || !ehAtrasado(t, hojeIso)) return t;
+      const y = Object.assign({}, t), antes = {};
+      if (modo === 'feitos') {
+        antes.feito = t.feito;
+        y.feito = true;
+      } else {
+        antes.data = t.data;
+        y.data = hojeIso;
+        if (ehObj(t.serie)) {
+          antes.solta = t.serie.solta;
+          y.serie = Object.assign({}, t.serie, { solta: true });
+        }
+      }
+      desfazer.push({ id: t.id, antes, depois: retratoSemAte(y) });
+      return y;
+    });
+    if (!desfazer.length) return { tarefas, n: 0, desfazer };
+    return { tarefas: lista, n: desfazer.length, desfazer };
+  }
+  // Desfazer de limparAtrasados: cada compromisso que ainda está exatamente como a limpeza o deixou (fora o
+  // `serie.ate`) volta ao que era nos campos que ela mudou; os outros campos ficam como estão agora. Um que mudou
+  // depois (outra janela, edição, feito, movido) ou sumiu fica como está: o Desfazer não passa por cima. Não muta.
+  // Devolve { tarefas, desfeitos (ids), mantidos (quantos ficaram) }; sem nada a desfazer, a mesma lista.
+  function desfazerLimpeza(tarefas, desfazer) {
+    const porId = new Map(desfazer.map((d) => [d.id, d]));
+    const desfeitos = [];
+    const lista = tarefas.map((t) => {
+      const d = ehObj(t) ? porId.get(t.id) : null;
+      if (!d || retratoSemAte(t) !== d.depois) return t;
+      porId.delete(t.id);
+      desfeitos.push(t.id);
+      const y = Object.assign({}, t), a = d.antes;
+      if ('data' in a) y.data = a.data;
+      if ('feito' in a) { if (a.feito === undefined) delete y.feito; else y.feito = a.feito; }
+      if ('solta' in a && ehObj(y.serie)) {
+        const s = Object.assign({}, y.serie);
+        if (a.solta === undefined) delete s.solta; else s.solta = a.solta;
+        y.serie = s;
+      }
+      return y;
+    });
+    return { tarefas: desfeitos.length ? lista : tarefas, desfeitos, mantidos: desfazer.length - desfeitos.length };
+  }
+  // Textos do U5 para n atrasados: os dois botões do bloco e os avisos.
+  function textosLimpar(n) {
+    const um = n === 1;
+    return {
+      trazer: um ? 'Trazer para hoje' : 'Trazer os ' + n + ' para hoje',
+      feitos: um ? 'Marcar como feito' : 'Marcar os ' + n + ' como feitos',
+      trazidos: n + (um ? ' trazido para hoje' : ' trazidos para hoje'),
+      marcados: n + (um ? ' marcado como feito' : ' marcados como feitos'),
+    };
+  }
+  // Aviso depois do Desfazer: null quando tudo voltou; senão diz o que ficou como estava.
+  function textoDesfazerLimpeza(desfeitos, mantidos) {
+    if (!mantidos) return null;
+    if (!desfeitos) return mantidos === 1 ? 'O compromisso mudou depois; nada foi desfeito.' : 'Os compromissos mudaram depois; nada foi desfeito.';
+    return 'Desfeito em parte: ' + (mantidos === 1 ? '1 mudou depois e ficou como está.' : mantidos + ' mudaram depois e ficaram como estão.');
+  }
+
   // ---- Respostas ao salvar e hoje compacto ----
   // Dia em relação a hoje, em minúsculas: "hoje", "amanhã", "ontem", "sáb 22" (até 6 dias à frente) e, fora disso,
   // "qua 2 dez" (outro ano: "qua 2 dez 2027").
@@ -1949,7 +2033,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
-    mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso };
+    mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
+    limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza };
 })();
 </script>
 <script id="ui">
@@ -2668,7 +2753,69 @@ function elAtrasados(atrasados) {
     faixa.append(ver);
   }
   sec.append(faixa, lista);
+  if (atrasados.length >= 2) sec.append(elLimparAtrasados(atrasados.length));
   return sec;
+}
+// U5: no fim do bloco (fechado ou com "Ver todos"), com 2 ou mais atrasados: trazer todos para hoje ou marcar todos
+// como feitos. N conta todos os atrasados, não só os visíveis. Um toque, sem confirmação; o aviso tem Desfazer.
+function elLimparAtrasados(n) {
+  const tx = Nucleo.textosLimpar(n);
+  const caixa = el('div', 'atr-limpar');
+  for (const [modo, rotulo] of [['hoje', tx.trazer], ['feitos', tx.feitos]]) {
+    const bt = el('button', 'chip', rotulo);
+    bt.type = 'button';
+    bt.dataset.modo = modo;
+    bt.addEventListener('click', () => limparAtrasadosAgora(modo));
+    caixa.append(bt);
+  }
+  return caixa;
+}
+// Aplica a todos os atrasados de hoje e grava de uma vez (gravar falhou: nada muda). O bloco some; a Linha vai para
+// Hoje e o foco fica no primeiro compromisso trazido (ou, nos feitos, no começo de hoje).
+function limparAtrasadosAgora(modo) {
+  if (hojeIso() !== diaAtual) virar(); // a meia-noite passou e o tique ainda não redesenhou: "hoje" é o dia novo
+  const r = Nucleo.limparAtrasados(estado.tarefas, diaAtual, modo);
+  if (!r.n) { render(); return; }
+  if (!aplicarLista(r.tarefas)) { toast(MSG_FALHA); return; }
+  atrasadosAbertos = false;
+  render();
+  irParaHoje(false);
+  focarHoje(modo === 'hoje' ? new Set(r.desfazer.map((d) => d.id)) : null);
+  const tx = Nucleo.textosLimpar(r.n);
+  toast(modo === 'hoje' ? tx.trazidos : tx.marcados, {
+    rotulo: 'Desfazer',
+    ms: 8000,
+    acao: () => desfazerLimpezaAgora(r.desfazer, modo),
+  });
+}
+// Foco em Hoje: no primeiro cartão de `ids` (se houver), senão no primeiro cartão do dia ou no "+ compromisso hoje".
+function focarHoje(ids) {
+  const sec = secHoje();
+  if (!sec) return;
+  const cartoes = [...sec.querySelectorAll('.task[data-id]')];
+  const c = (ids && cartoes.find((x) => ids.has(x.dataset.id))) || cartoes[0] || null;
+  const alvo = c ? c.querySelector('.abrir') : sec.querySelector('.gap');
+  if (!alvo) return;
+  alvo.focus({ preventScroll: true });
+  const rc = $corpo.getBoundingClientRect(), ra = alvo.getBoundingClientRect();
+  if (ra.bottom > rc.bottom - FAB_FOLGA_PX) { rolagemDoCodigo(); $corpo.scrollTop += ra.bottom - (rc.bottom - FAB_FOLGA_PX); }
+}
+// Desfazer da limpeza: volta só o que ainda está como a limpeza deixou (o que outra janela ou uma edição mudou fica).
+// O bloco volta à tela, com o foco no mesmo botão.
+function desfazerLimpezaAgora(desfazer, modo) {
+  const r = Nucleo.desfazerLimpeza(estado.tarefas, desfazer);
+  if (r.desfeitos.length && !aplicarLista(r.tarefas)) { toast(MSG_FALHA); return; }
+  render();
+  for (const id of r.desfeitos) {
+    const x = estado.tarefas.find((y) => y.id === id);
+    if (x) { folhaAcompanha(x, 'data'); folhaAcompanha(x, 'feito'); }
+  }
+  const msg = Nucleo.textoDesfazerLimpeza(r.desfeitos.length, r.mantidos);
+  if (msg) toast(msg);
+  if (!r.desfeitos.length || aba !== 'linha' || painel) return;
+  irParaHoje(false);
+  const bt = $corpo.querySelector('section.atrasados .atr-limpar [data-modo="' + modo + '"]');
+  if (bt) bt.focus({ preventScroll: true });
 }
 // Abre ou fecha o bloco no lugar. Fechando com o bloco já rolado para cima, volta ao cabeçalho dele.
 function alternarAtrasados() {
