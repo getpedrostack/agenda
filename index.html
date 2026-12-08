@@ -2018,11 +2018,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     s += guardar(orig.slice(pos));
     s = s.replace(/\s+/g, ' ')
-      .replace(/\s+([,.;:!?)])/g, '$1')
+      .replace(/\s+([,.;:!?)\]])/g, '$1')
       .replace(/([,;:])(?:\s*[,;:])+/g, '$1')
-      .replace(/[,;:]+(?=[.!?)])/g, '')       // "Dentista,." → "Dentista."
+      .replace(/[,;:]+(?=[.!?)\]])/g, '')     // "Dentista,." → "Dentista."
       .replace(/([.!?])\s*[,;:]+/g, '$1')     // "Ligar., levar" → "Ligar. levar"
-      .replace(/\(\s*[,;:]*\s*\)/g, ' ')
+      .replace(/\(\s*[,;:]*\s*\)|\[\s*[,;:]*\s*\]/g, ' ') // "(sexta)" e "[15/12]" que ficaram vazios saem
       .replace(/\s+([,.;:!?])/g, '$1')        // "Show (sexta, 21h)." → "Show."
       .replace(/\s*([-–—·|])(?:\s*[-–—·|])+\s*/g, ' $1 ')
       .replace(/^[\s,.;:\-–—·|]+/, '')
@@ -2052,7 +2052,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // entra depois dela, numa linha nova, e ela não muda.
   const LIMITE_TITULO_RECEBIDO = 120;
   const RE_INVISIVEIS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g; // direção e BOM; o ZWJ dos emojis fica
-  const RE_CARIMBO_WA = /^\[(?=[^\]]*\d[:/.]\d)[\d/.,:\s-]{4,24}(?:[ap]\.?\s?m\.?)?\]\s*/i;
+  // Carimbo só no formato completo, com hora E data com ano ("[14:32, 07/12/2026]", "[07/12/26 14:32:05]",
+  // "[7/12/26, 2:32 PM]"). "[15/12] Ensaio" ou "[20:30] Show" não são carimbo: ficam inteiros, e a frase lê a data.
+  const RE_CARIMBO_WA = (() => {
+    const hora = /\d{1,2}[:.]\d{2}(?:[:.]\d{2})?(?:\s?[ap]\.?\s?m\.?)?/.source;
+    const data = /(?:\d{1,2}[/.-]\d{1,2}[/.-]\d{2,4}|\d{4}-\d{1,2}-\d{1,2})/.source;
+    return new RegExp('^\\[(?:' + hora + ',?\\s*' + data + '|' + data + ',?\\s*' + hora + ')\\]\\s*', 'i');
+  })();
   const RE_AUTOR_WA = /^[^:\n]{1,40}?:\s+/;
   const RE_SO_LINK = /^(?:https?:\/\/|www\.)\S+$/i;
   const RE_FORMATO_WA = /(^|[\s("'“‘])([*_~])(?=\S)([^*_~\n]*?\S)\2(?=$|[\s.,;:!?)"'”’])/g;
@@ -2124,8 +2130,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 // Antes de tudo, a URL é limpa: recarregar não reabre o texto, e ele não fica no histórico. A folha abre no fim do
 // boot (receberTexto). Com o app já aberto, o texto chega pelo launchQueue (launch_handler "focus-existing").
 const HREF_ENTRADA = location.href;
-const RECEBIDO_NA_ENTRADA = lerRecebido(HREF_ENTRADA);
-if (RECEBIDO_NA_ENTRADA) {
+const RECEBIDO_DA_URL = lerRecebido(HREF_ENTRADA);
+if (RECEBIDO_DA_URL) {
   try { history.replaceState(history.state, '', location.pathname); } catch (e) { console.warn('Agenda: não consegui limpar a URL', e); }
 }
 function lerRecebido(href) {
@@ -2133,6 +2139,77 @@ function lerRecebido(href) {
   try { p = new URL(href).searchParams; } catch (e) { return null; }
   if (!['title', 'text', 'url'].some((k) => p.has(k))) return null;
   return { title: p.get('title') || '', text: p.get('text') || '', url: p.get('url') || '' };
+}
+// Compartilhar com o app já aberto, sem launch_handler (o Chrome do Android não o suporta): a mesma aba carrega o app
+// de novo, numa entrada NOVA por cima das da página anterior (a tela principal e as camadas que estavam abertas). Sem
+// cuidado, o Voltar depois do recebido passaria por elas (a página anterior volta do bfcache) antes de sair.
+// Por isso, se há entradas do app antes desta na aba (navigation.entries), o texto vai para o sessionStorage e a aba
+// volta UMA entrada: à página anterior, no ponto em que ela estava. Ela o recebe no pageshow (voltou do bfcache:
+// fecha as camadas como no launchQueue, desfazendo as entradas delas) ou no boot (foi recarregada). A folha nova
+// empilha a sua entrada, e as que estavam à frente (esta página) somem. Recarregada numa entrada de camada (sem a
+// camada aberta), a página volta antes à 1ª entrada do app. Sem a Navigation API, o texto abre aqui, como antes.
+const CHAVE_RECEBIDO_PENDENTE = 'agenda.recebidoPendente';
+let RECEBIDO_NA_ENTRADA = null; // o texto a abrir no fim do boot
+let indoReceber = false;        // esta página vai sair para outra entrada do app, que abre o texto
+let saindo = false;             // pagehide: a página está saindo (ou indo para o bfcache)
+function lerPendente(apagar) {
+  try {
+    const t = sessionStorage.getItem(CHAVE_RECEBIDO_PENDENTE);
+    if (apagar) sessionStorage.removeItem(CHAVE_RECEBIDO_PENDENTE);
+    const r = t ? JSON.parse(t) : null;
+    return r && typeof r === 'object' ? { title: String(r.title || ''), text: String(r.text || ''), url: String(r.url || '') } : null;
+  } catch (e) { return null; }
+}
+function guardarPendente(r) {
+  try { sessionStorage.setItem(CHAVE_RECEBIDO_PENDENTE, JSON.stringify(r)); return true; } catch (e) { return false; }
+}
+function ehDoApp(href) {
+  try {
+    const u = new URL(href);
+    const caminho = (p) => p.replace(/index\.html$/, '');
+    return u.protocol === location.protocol && u.host === location.host && caminho(u.pathname) === caminho(location.pathname);
+  } catch (e) { return false; }
+}
+// Quantas entradas seguidas do app há antes da atual nesta aba (0 sem a Navigation API).
+function entradasDoAppAntes() {
+  try {
+    const nav = window.navigation;
+    if (!nav || typeof nav.entries !== 'function' || !nav.currentEntry || typeof nav.traverseTo !== 'function') return 0;
+    const lista = nav.entries();
+    const i = nav.currentEntry.index;
+    let k = i;
+    while (k > 0 && lista[k - 1] && lista[k - 1].url && ehDoApp(lista[k - 1].url)) k--;
+    return i - k;
+  } catch (e) { return 0; }
+}
+function entradaDeCamada(st) {
+  return !!(st && typeof st === 'object' && (st.painel || st.visor || st.pergunta || st.arraste));
+}
+function irParaEntrada(delta) {
+  indoReceber = true;
+  const falhou = () => setTimeout(receberAqui, 300); // a volta não aconteceu: o texto abre aqui
+  try {
+    const nav = window.navigation;
+    const alvo = nav.entries()[nav.currentEntry.index + delta];
+    nav.traverseTo(alvo.key).committed.catch(falhou);
+  } catch (e) { falhou(); return; }
+  setTimeout(receberAqui, 4000);
+}
+// A volta falhou ou chegou nesta mesma página (popstate): abre o texto aqui.
+function receberAqui() {
+  if (!indoReceber || saindo) return;
+  indoReceber = false;
+  receberNaEntrada(lerPendente(true));
+}
+{
+  const pendente = RECEBIDO_DA_URL || lerPendente(false);
+  const antes = pendente ? entradasDoAppAntes() : 0;
+  if (RECEBIDO_DA_URL && antes > 0 && guardarPendente(RECEBIDO_DA_URL)) irParaEntrada(-1);
+  else if (!RECEBIDO_DA_URL && pendente && antes > 0 && entradaDeCamada(history.state)) irParaEntrada(-antes);
+  else if (pendente) {
+    lerPendente(true);
+    RECEBIDO_NA_ENTRADA = pendente;
+  }
 }
 const CHAVE = 'agenda.v1';
 const CHAVE_CORROMPIDO = 'agenda.v1.corrompido';
@@ -5040,6 +5117,7 @@ function desempilharVisor() {
   voltarHistorico(1);
 }
 addEventListener('popstate', () => {
+  if (indoReceber) { receberAqui(); return; } // C1: a volta até a 1ª entrada do app ficou nesta página
   if (voltando) { // é o nosso history.go()
     voltando = false;
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
@@ -5843,15 +5921,22 @@ $colar.addEventListener('click', async () => {
 // as fotos já gravadas: uma foto nova (ainda só na memória) não sobrevive ao recarregar.
 const CHAVE_RASCUNHO_SESSAO = 'agenda.rascunhoSessao';
 addEventListener('pagehide', () => {
+  saindo = true;
   if (painel !== $folha || !folha || folha.salvando) return;
   const r = tirarRascunho();
   if (!r) return;
   r.fotos = r.fotos.filter((f) => !f.nova).map((f) => ({ id: f.id, blob: null, nova: false }));
   try { sessionStorage.setItem(CHAVE_RASCUNHO_SESSAO, JSON.stringify(r)); } catch (e) { /* sem espaço: segue sem */ }
 });
-// Voltou do bfcache com a folha ainda aberta: o rascunho guardado não vale.
+// Voltou do bfcache com a folha ainda aberta: o rascunho guardado não vale. E, se a volta foi a de um compartilhar
+// (o texto espera no sessionStorage), ele abre aqui, fechando as camadas como no launchQueue.
 addEventListener('pageshow', (e) => {
-  if (e.persisted) { try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); } catch (err) { /* nada */ } }
+  if (!e.persisted) return;
+  saindo = false;
+  indoReceber = false;
+  try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); } catch (err) { /* nada */ }
+  const pendente = lerPendente(true);
+  if (pendente) receberTexto(pendente);
 });
 function rascunhoDaSessao() {
   let texto = null;
@@ -6502,9 +6587,11 @@ if (textoCorrompido !== null) {
   toast(guardarCorrompido() ? 'Dados antigos ilegíveis foram guardados à parte.' : MSG_FALHA, { ms: 6000 });
 }
 // C1: o texto compartilhado (a URL já foi limpa no começo do script) e o rascunho que sobreviveu a um recarregar.
-{
+// Indo para outra entrada do app (indoReceber), nada abre aqui: a outra página abre o texto e o rascunho.
+if (!indoReceber) receberNaEntrada(RECEBIDO_NA_ENTRADA);
+function receberNaEntrada(recebido) {
   const rascunhoAntes = rascunhoDaSessao();
-  if (RECEBIDO_NA_ENTRADA) receberTexto(RECEBIDO_NA_ENTRADA);
+  if (recebido) receberTexto(recebido);
   if (rascunhoAntes) avisarRascunho(rascunhoAntes);
 }
 // App já aberto (launch_handler "focus-existing"): o texto chega aqui, sem recarregar. A 1ª chamada pode ser a do

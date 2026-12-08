@@ -41,6 +41,27 @@ test('recebido: cópia de mensagens do WhatsApp — carimbo sai; no título sai 
   assert.equal(N.lerFrase(rec({ text }).titulo, '2026-12-07').hora, '09:00');
   // colchetes que não são carimbo ficam
   assert.equal(rec({ text: '[Forró] Ensaio geral' }).titulo, '[Forró] Ensaio geral');
+  // outros formatos completos do carimbo (data antes da hora com vírgula, ano com 4 dígitos, a.m./p.m., espaço fino)
+  assert.equal(rec({ text: '[07/12/2026, 14:32:05] Maria: Torra' }).titulo, 'Torra');
+  assert.equal(rec({ text: '[2:32 p.m., 7/12/2026] Maria: Torra' }).titulo, 'Torra');
+  assert.equal(rec({ text: '[12/7/26, 2:32:05\u202fPM] Maria: Torra' }).titulo, 'Torra');
+});
+test('recebido: "[dd/mm]" e "[hh:mm]" no começo da linha não são carimbo — nada some, e a frase lê a data e a hora', () => {
+  assert.deepEqual(rec({ text: '[15/12] Ensaio: levar pandeiro' }), { titulo: '[15/12] Ensaio: levar pandeiro', nota: '', cortou: false });
+  const f = N.lerFrase(rec({ text: '[15/12] Ensaio' }).titulo, '2026-12-07');
+  assert.equal(f.data, '2026-12-15');
+  assert.equal(f.tituloLimpo, 'Ensaio'); // o colchete que ficou vazio sai, como o parêntese
+  assert.equal(N.lerFrase('Show [sexta, 21h] no Pátio', '2026-12-07').tituloLimpo, 'Show no Pátio');
+  assert.equal(N.lerFrase('[Forró] Ensaio sexta', '2026-12-07').tituloLimpo, '[Forró] Ensaio');
+  assert.deepEqual(rec({ text: '[20:30] Show no Pátio' }), { titulo: '[20:30] Show no Pátio', nota: '', cortou: false });
+  assert.equal(N.lerFrase(rec({ text: '[20:30] Show no Pátio' }).titulo, '2026-12-07').hora, '20:30');
+  assert.deepEqual(rec({ text: 'Agenda do mês\n[15/12] ensaio\n[22/12] show' }),
+    { titulo: 'Agenda do mês', nota: '[15/12] ensaio\n[22/12] show', cortou: false });
+  // só a data com ano, ou só a hora com segundos: também não são carimbo
+  assert.equal(rec({ text: '[15/12/2026] Ensaio: levar pandeiro' }).titulo, '[15/12/2026] Ensaio: levar pandeiro');
+  assert.equal(rec({ text: '[20:30:00] Show: Trio' }).titulo, '[20:30:00] Show: Trio');
+  // o autor só sai depois de um carimbo completo
+  assert.equal(rec({ text: 'Ensaio: levar pandeiro' }).titulo, 'Ensaio: levar pandeiro');
 });
 test('recebido: só um link → título vazio e o link na anotação; com title, o title vira o título', () => {
   assert.deepEqual(rec({ text: 'https://maps.app.goo.gl/AbC123' }), { titulo: '', nota: 'https://maps.app.goo.gl/AbC123', cortou: false });
