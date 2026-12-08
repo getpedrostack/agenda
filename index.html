@@ -109,7 +109,7 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .gap{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;font-weight:600;margin-bottom:6px}
 .vazio{font-size:12px;color:var(--dim);text-align:center;padding:6px 0 2px;letter-spacing:.5px}
 .vazio.atr-dia{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0;color:var(--caramelo);font-weight:700;border-radius:12px}
-.gap.anteriores{margin:8px 0 2px;color:var(--acao)}
+.gap.anteriores,.gap.posteriores{margin:8px 0 2px;color:var(--acao)}
 /* Seções de dia fora de hoje: desenhadas só perto da tela (agenda de um ano abre rápido); --alt é a altura
    estimada até lá. A contenção recorta a pintura na borda da seção, que por isso vai até a borda do corpo
    (o cartão arrastado para apagar e o contorno de foco não são cortados). */
@@ -230,6 +230,11 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .bt-colar{flex-shrink:0;margin-bottom:10px;border-radius:12px;padding:0 14px;color:var(--text)}
 .bt-colar[hidden]{display:none}
 .nota-aviso{font-size:12px;font-weight:600;color:var(--dim);margin:-6px 2px 10px}
+/* rascunho guardado (um texto compartilhado ou outra janela tirou a folha da frente): faixa discreta no alto */
+.guardado{display:flex;align-items:center;gap:8px;margin:0 0 10px;padding:0 0 0 12px;border:1.5px dashed var(--border);border-radius:12px;font-size:12px;font-weight:600;line-height:1.3;color:var(--dim)}
+.guardado[hidden]{display:none}
+.guardado p{flex:1;min-width:0}
+.guardado .chip{flex-shrink:0;border:0;color:var(--acao);font-size:12px;font-weight:800;padding:0 12px}
 .fld:focus{border-color:var(--acao);box-shadow:0 0 0 3px rgba(91,184,189,.18)}
 .lbl{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:4px 0 6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -415,6 +420,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
     <div class="folha-campos" id="folha-campos">
+      <div class="guardado" id="f-guardado" role="group" aria-labelledby="f-guardado-txt" hidden><p id="f-guardado-txt">Você tinha um compromisso não salvo</p><button type="button" class="chip" id="f-guardado-bt">Recuperar</button></div>
       <div class="tit-linha">
         <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
         <button type="button" class="chip bt-colar" id="f-colar" aria-label="Colar texto copiado" hidden>Colar</button>
@@ -623,19 +629,23 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     });
     return itens;
   }
-  // A Linha desenha só a partir de `desde`: o que é anterior fica de fora, e o "livres" que atravessa o corte
-  // é aparado para começar nele. `antes` é a data do item escondido mais recente (null se nada ficou de fora).
-  function cortarLinha(itens, desde) {
+  // A Linha desenha só de `desde` até `ate` (sem `ate`, até o fim): o que fica fora não entra, e o "livres" que
+  // atravessa um corte é aparado nele. `antes` é a data do item escondido mais recente antes de `desde`, e `depois`
+  // a do primeiro escondido depois de `ate` (null se nada ficou de fora daquele lado).
+  function cortarLinha(itens, desde, ate = null) {
     const fica = [];
-    let antes = null;
+    let antes = null, depois = null;
     for (const it of itens) {
       if (it.tipo === 'livres') {
-        if (it.ate < desde) continue;
-        fica.push(it.de < desde ? { tipo: 'livres', de: desde, ate: it.ate, n: diasEntre(desde, it.ate) + 1 } : it);
+        if (it.ate < desde || (ate !== null && it.de > ate)) continue;
+        const de = it.de < desde ? desde : it.de;
+        const fim = ate !== null && it.ate > ate ? ate : it.ate;
+        fica.push(de === it.de && fim === it.ate ? it : { tipo: 'livres', de, ate: fim, n: diasEntre(de, fim) + 1 });
       } else if (it.data < desde) antes = it.data;
+      else if (ate !== null && it.data > ate) { if (depois === null) depois = it.data; }
       else fica.push(it);
     }
-    return { itens: fica, antes };
+    return { itens: fica, antes, depois };
   }
   function curto(iso) {
     const d = deIso(iso);
@@ -882,9 +892,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (obj.versao !== undefined && obj.versao !== 1 && obj.versao !== 2 && obj.versao !== 3) {
       return { ok: false, erro: 'Este arquivo não é um backup da Agenda.' };
     }
-    // Aqui a série malformada recusa o arquivo (ao contrário de carregar): importar é uma escolha, e a agenda
-    // atual fica intacta; um arquivo com série quebrada foi mexido à mão ou está corrompido.
-    if (!obj.tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
+    // Série malformada: como no carregar, sai só o campo `serie` e o compromisso entra (avulso); numa restauração,
+    // uma série quebrada não pode levar junto os compromissos bons. seriesDescartadas conta as séries (pelo id dela,
+    // ou o compromisso, se nem id havia) para o aviso da importação.
+    const descartadas = new Set();
+    const tarefas = obj.tarefas.map((t) => {
+      const c = semSerieInvalida(t);
+      if (c !== t) descartadas.add(ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id);
+      return c;
+    });
+    if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     if (!catsOk(obj.cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
     let fotos = {};
     if (obj.versao === 2 || obj.versao === 3) {
@@ -893,14 +910,38 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       }
       fotos = Object.assign({}, obj.fotos);
     }
-    return { ok: true, tarefas: copia(obj.tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO), fotos };
+    return { ok: true, tarefas: copia(tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO), fotos, seriesDescartadas: descartadas.size };
+  }
+  // Aviso da importação sobre as séries com defeito ('' quando não houve nenhuma).
+  function textoSeriesDescartadas(n) {
+    if (!n) return '';
+    return n === 1 ? '1 série com defeito virou compromissos que não repetem.' : n + ' séries com defeito viraram compromissos que não repetem.';
   }
 
+  // Juntar: os atuais ficam e entram os do backup cujo id não existe aqui. Uma série S que existe aqui e foi cortada
+  // ("Este e os próximos" com regra nova, "Apagar este e os próximos", "Não repete mais") não ganha de volta as
+  // ocorrências do backup que ficam depois do fim atual dela (data depois do fim por data, ou índice além do que a
+  // regra atual gera): sem isso, juntar um backup de antes da mudança duplicaria a série ao lado da série nova.
+  // Avulsos e séries que não existem aqui entram como antes.
   function juntar(estado, backup) {
     const ids = new Set(estado.tarefas.map((t) => t.id));
     const catIds = new Set(estado.cats.map((c) => c.id));
+    const limites = new Map(); // id da série atual → { fimData, nMax }
+    for (const [sid, membros] of gruposDeSerie(estado.tarefas)) {
+      const ate = membros.map((t) => t.serie.ate || t.data).reduce(maior);
+      const regra = regraDaSerie(membros, ate);
+      if (regra.fim.tipo === 'data') limites.set(sid, { fimData: regra.fim.data, nMax: datasDaRegra(regra, regra.fim.data).length });
+      else if (regra.fim.tipo === 'vezes') limites.set(sid, { fimData: null, nMax: regra.fim.n });
+    }
+    const vem = (t) => {
+      if (!t || ids.has(t.id)) return false;
+      const lim = ehObj(t.serie) && serieValida(t.serie) ? limites.get(t.serie.id) : null;
+      if (!lim) return true;
+      if (lim.fimData !== null && t.data > lim.fimData) return false;
+      return t.serie.indice < lim.nMax;
+    };
     return {
-      tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter((t) => !ids.has(t.id)))),
+      tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter(vem))),
       cats: copia(estado.cats).concat(copia((backup.cats || []).filter((c) => !catIds.has(c.id)))),
     };
   }
@@ -1017,8 +1058,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return out;
   }
 
-  // "Toda semana (ter, qui)", "Todo mês no último dia", "Todo ano em 12/12", com o término: ", até 12/12/2027" ou
-  // ", 10 vezes".
+  // "Toda semana (ter, qui)", "Todo mês no último dia", "Todo ano em 12/12", com o término depois de " · ":
+  // "Toda semana (ter, qui) · até 12/12/2027" ou "Todo dia · 10 vezes".
   function descreverRegra(regra) {
     if (!regraValida(regra)) return '';
     const d = deIso(diaBase(regra));
@@ -1031,8 +1072,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     else s = 'Todo ano em ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
     if (regra.fim.tipo === 'data') {
       const f = deIso(regra.fim.data);
-      s += ', até ' + p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear();
-    } else if (regra.fim.tipo === 'vezes') s += ', ' + regra.fim.n + (regra.fim.n === 1 ? ' vez' : ' vezes');
+      s += ' · até ' + p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear();
+    } else if (regra.fim.tipo === 'vezes') s += ' · ' + regra.fim.n + (regra.fim.n === 1 ? ' vez' : ' vezes');
     return s;
   }
 
@@ -1353,6 +1394,31 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return lista;
   }
 
+  // Desfazer do aviso "Repete … · Desfazer" de uma série recém-criada (sid): a 1ª ocorrência (a do formulário, índice
+  // 0) fica, como compromisso avulso (sem `serie`), com a anotação e as fotos. Das outras, saem só as que ainda estão
+  // como foram geradas: `retratos` (id → retratoSemAte da criação) diz como eram; uma que o completar acrescentou
+  // depois (sem retrato) sai se não tem anotação, fotos, feito nem mudança à parte. As que ganharam algo nesse
+  // meio-tempo ficam, também como avulsas: nada mais se repete. Não muta. Devolve { tarefas, removidas, mantidas
+  // (ids das outras que ficaram) }; sem nada da série, a mesma lista.
+  function desfazerSerieNova(tarefas, sid, retratos = {}) {
+    const removidas = [], mantidas = [], lista = [];
+    let achou = false;
+    for (const t of tarefas) {
+      if (!(t && ehObj(t.serie) && t.serie.id === sid)) { lista.push(t); continue; }
+      achou = true;
+      const primeira = t.serie.indice === 0;
+      const comoGerada = !primeira && (Object.prototype.hasOwnProperty.call(retratos, t.id)
+        ? retratoSemAte(t) === retratos[t.id]
+        : !temDadosProprios(t) && !t.serie.solta);
+      if (comoGerada) { removidas.push(t); continue; }
+      const y = Object.assign({}, t);
+      delete y.serie;
+      if (!primeira) mantidas.push(t.id);
+      lista.push(y);
+    }
+    return achou ? { tarefas: lista, removidas, mantidas } : { tarefas, removidas, mantidas };
+  }
+
   // "Não repete" deste em diante (editarSerie com regra: null), a partir da ocorrência X de data D: X recebe as
   // mudanças e vira um compromisso avulso (sem `serie`); as de data < D ficam e a regra delas termina na véspera de D;
   // das outras (≥ D), as não soltas sem anotação, fotos e feito saem, e as soltas ou com algo próprio ficam como
@@ -1514,7 +1580,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const d = deIso(datas.reduce(maior));
     return 'Repete ' + freqFalada(regra) + ' · ' + n + (n === 1 ? ' vez' : ' vezes') + ' até ' + MESES[d.getMonth()] + '/' + d.getFullYear();
   }
-  // Na ficha: "Repete toda semana (ter, qui)", "Repete em dias úteis, até 12/12/2027".
+  // Na ficha: "Repete toda semana (ter, qui)", "Repete em dias úteis · até 12/12/2027".
   function regraPorExtenso(regra) {
     const s = descreverRegra(regra);
     if (!s) return '';
@@ -1526,15 +1592,25 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const HORA_OK = /^\d{2}:\d{2}$/;
   const JANELA_HORAS = 120; // dias para trás (por t.data) contados nas horas frequentes
 
-  // As n horas mais usadas (2 vezes ou mais) nos compromissos de hoje-120 dias em diante, desempate pela
-  // hora menor; o que faltar vem do padrão, sem repetir. Saem em ordem crescente.
+  // A série de uma ocorrência (o id), ou null num avulso.
+  const idDaSerie = (t) => (ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? t.serie.id : null);
+  // Ocorrência que a série gerou sozinha para depois de hoje (índice > 0): não é um lançamento. O lançamento (o avulso,
+  // ou a 1ª ocorrência da série, a do formulário) conta em qualquer data.
+  const geradaAdiante = (t, hojeIso) => !!idDaSerie(t) && t.serie.indice > 0 && t.data > hojeIso;
+  // As n horas mais usadas (2 vezes ou mais) nos compromissos de hoje-120 dias em diante, sem as ocorrências geradas
+  // depois de hoje, desempate pela hora menor; o que faltar vem do padrão, sem repetir. Uma série conta uma vez só,
+  // com a hora da ocorrência mais recente que conta. Saem em ordem crescente.
   function horasFrequentes(tarefas, hojeIso, n = 3) {
     const desde = somaDias(hojeIso, -JANELA_HORAS);
     const conta = new Map();
+    const series = new Map(); // id da série → a ocorrência mais recente que conta
     for (const t of tarefas) {
-      if (!t || typeof t.hora !== 'string' || !HORA_OK.test(t.hora) || typeof t.data !== 'string' || t.data < desde) continue;
+      if (!t || typeof t.hora !== 'string' || !HORA_OK.test(t.hora) || typeof t.data !== 'string' || t.data < desde || geradaAdiante(t, hojeIso)) continue;
+      const sid = idDaSerie(t);
+      if (sid) { const u = series.get(sid); if (!u || t.data > u.data) series.set(sid, t); continue; }
       conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
     }
+    for (const t of series.values()) conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
     const horas = [...conta].filter(([, c]) => c >= 2)
       .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
       .slice(0, n).map(([h]) => h);
@@ -1559,18 +1635,24 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Até n compromissos já lançados cujo título casa com o que se digita (2 letras ou mais), do mais recente
   // para o mais antigo, sem repetir título. Cada um traz a categoria mais recente que ainda existe (ou null)
   // e a hora mais comum dele (empate: a mais recente; pode ser null). Se o texto já é igual a um título, nada.
-  function sugerirTitulos(tarefas, texto, n = 3, cats = []) {
+  // Com hojeIso, as ocorrências que uma série gerou para depois de hoje não contam (não são lançamentos; o lançamento,
+  // avulso ou a 1ª da série, conta em qualquer data), e cada série conta uma vez só (a ocorrência mais recente que
+  // conta), para uma série diária não passar na frente nem engolir a hora dos lançamentos de verdade.
+  function sugerirTitulos(tarefas, texto, n = 3, cats = [], hojeIso = null) {
     const q = chaveTitulo(texto || '');
     if (q.length < 2) return [];
     const existe = new Set(cats.map((c) => c.id));
     const recentes = tarefas
-      .filter((t) => t && typeof t.titulo === 'string' && t.titulo.trim() && typeof t.data === 'string')
+      .filter((t) => t && typeof t.titulo === 'string' && t.titulo.trim() && typeof t.data === 'string' && !(hojeIso !== null && geradaAdiante(t, hojeIso)))
       .sort((a, b) => (a.data !== b.data ? (a.data < b.data ? 1 : -1) : (b.criadoEm || 0) - (a.criadoEm || 0)));
     const grupos = new Map(); // chave do título → ocorrências, da mais recente para a mais antiga
+    const seriesVistas = new Set();
     for (const t of recentes) {
       const k = chaveTitulo(t.titulo);
       if (k === q) return [];
       if (!casaPalavra(k, q)) continue;
+      const sid = idDaSerie(t);
+      if (sid) { if (seriesVistas.has(sid)) continue; seriesVistas.add(sid); }
       if (!grupos.has(k)) grupos.set(k, []);
       grupos.get(k).push(t);
     }
@@ -1649,17 +1731,36 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (ehObj(c) && ehObj(c.serie)) delete c.serie.ate;
     return JSON.stringify(c);
   }
-  // Todos os atrasados de hojeIso (não só os que o bloco mostra). modo 'hoje': vão para hojeIso com a mesma hora, e
-  // uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': ficam feitos, cada um no seu
-  // dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o mesmo objeto.
-  // Devolve { tarefas, n, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que mudaram
-  // (data, feito, solta) e `depois` o retrato que a limpeza deixou. Sem atrasados: a mesma lista e n = 0.
+  // Os atrasados que "Trazer para hoje" leva (ids). Avulsos: todos. Série: nenhum, se ela já tem uma ocorrência em
+  // hoje (o "Remédio" diário não empilha cópias em hoje); senão, só o atrasado mais recente dela. Os outros
+  // atrasados de série ficam no bloco (dá para marcá-los como feitos).
+  function idsATrazer(tarefas, hojeIso) {
+    const comHoje = new Set(), ultimo = new Map(); // série → o atrasado mais recente dela
+    const ids = [];
+    for (const t of tarefas) {
+      if (!ehObj(t)) continue;
+      const sid = ehObj(t.serie) && typeof t.serie.id === 'string' ? t.serie.id : null;
+      if (sid && t.data === hojeIso) comHoje.add(sid);
+      if (!ehAtrasado(t, hojeIso)) continue;
+      if (!sid) { ids.push(t.id); continue; }
+      const u = ultimo.get(sid);
+      if (!u || t.data > u.data || (t.data === u.data && compararNoDia(t, u) > 0)) ultimo.set(sid, t);
+    }
+    for (const [sid, t] of ultimo) if (!comHoje.has(sid)) ids.push(t.id);
+    return new Set(ids);
+  }
+  // Todos os atrasados de hojeIso (não só os que o bloco mostra). modo 'hoje': os de idsATrazer vão para hojeIso com a
+  // mesma hora, e uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': todos ficam feitos,
+  // cada um no seu dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o
+  // mesmo objeto. Devolve { tarefas, n, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que
+  // mudaram (data, feito, solta) e `depois` o retrato que a limpeza deixou. Nada a fazer: a mesma lista e n = 0.
   // Modo desconhecido lança 'modo'.
   function limparAtrasados(tarefas, hojeIso, modo) {
     if (modo !== 'hoje' && modo !== 'feitos') throw new Error('modo');
     const desfazer = [];
+    const trazer = modo === 'hoje' ? idsATrazer(tarefas, hojeIso) : null;
     const lista = tarefas.map((t) => {
-      if (!ehObj(t) || !ehAtrasado(t, hojeIso)) return t;
+      if (!ehObj(t) || !ehAtrasado(t, hojeIso) || (trazer && !trazer.has(t.id))) return t;
       const y = Object.assign({}, t), antes = {};
       if (modo === 'feitos') {
         antes.feito = t.feito;
@@ -1702,11 +1803,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     });
     return { tarefas: desfeitos.length ? lista : tarefas, desfeitos, mantidos: desfazer.length - desfeitos.length };
   }
-  // Textos do U5 para n atrasados: os dois botões do bloco e os avisos.
-  function textosLimpar(n) {
+  // Textos do U5 para n compromissos: os dois botões do bloco e os avisos. `total` (os atrasados do bloco) só muda o
+  // "Trazer" de um só: com mais atrasados no bloco, "Trazer 1 para hoje" diz que os outros ficam.
+  function textosLimpar(n, total = n) {
     const um = n === 1;
     return {
-      trazer: um ? 'Trazer para hoje' : 'Trazer os ' + n + ' para hoje',
+      trazer: um ? (total > 1 ? 'Trazer 1 para hoje' : 'Trazer para hoje') : 'Trazer os ' + n + ' para hoje',
       feitos: um ? 'Marcar como feito' : 'Marcar os ' + n + ' como feitos',
       trazidos: n + (um ? ' trazido para hoje' : ' trazidos para hoje'),
       marcados: n + (um ? ' marcado como feito' : ' marcados como feitos'),
@@ -1761,6 +1863,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     'voz', 'vozes', 'corda', 'cordas', 'faixa', 'musica', 'cancao', 'tema', 'nota', 'guitarra', 'sanfona', 'zabumba', 'triangulo', 'violao', 'viola', 'rabeca', 'pandeiro', 'bateria', 'flauta', 'teclado', 'baixo', 'lote', 'torra', 'entrada', 'posicao']);
   // Artigo ou possessivo logo antes do nome do dia (sem preposição de data): "a quinta faixa", "o dom", "seu dom".
   const ARTIGO = new Set(['a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'meu', 'minha', 'teu', 'tua', 'seu', 'sua', 'nosso', 'nossa']);
+  // "Av. 7 de Setembro", "Praça 15 de Novembro", "Hospital 9 de Julho": logo antes do número, uma palavra de lugar ou
+  // de instituição faz do "N de <mês>" um nome, não uma data. Sem acento e minúsculas; as abreviações só com ponto.
+  const LUGAR_ANTES_DE_DATA = new Set(['av', 'avenida', 'rua', 'praca', 'pca', 'largo', 'travessa', 'estrada', 'rodovia', 'ponte', 'viaduto',
+    'alameda', 'ladeira', 'beco', 'praia', 'hospital', 'colegio', 'escola', 'creche', 'faculdade', 'universidade', 'instituto', 'clube',
+    'shopping', 'edificio', 'condominio', 'residencial', 'parque', 'jardim', 'mercado', 'bairro', 'vila', 'conjunto', 'terminal', 'estacao',
+    'rodoviaria', 'aeroporto', 'estadio', 'ginasio', 'teatro', 'cinema', 'igreja', 'paroquia', 'capela', 'galeria', 'clinica', 'policlinica',
+    'maternidade', 'sitio', 'fazenda', 'engenho', 'distrito', 'loteamento', 'associacao', 'gremio', 'sociedade']);
+  const LUGAR_ABREV = new Set(['r', 'tv', 'trav', 'est', 'rod', 'al', 'lgo', 'ed', 'cond', 'pq', 'jd', 'cj', 'esc', 'col', 'hosp', 'inst']);
+  // Nome do dia que é festa: "sexta-feira santa", "sexta da paixão", "quarta de cinzas", "sábado de aleluia",
+  // "domingo de Páscoa" (o dia não é o da semana que vem) e a faixa "seg a sex" (rotina, não um dia): não são lidos.
+  const RE_FESTA_DEPOIS = /^\s+(?:santa|da\s+paixao|de\s+cinzas|de\s+aleluia|de\s+pascoa|de\s+ramos|de\s+carnaval|gorda)(?![\p{L}\p{N}])/u;
+  const DIA_DA_FAIXA = '(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?|sab(?:ado)?|dom(?:ingo)?)(?:[-\\s]feira)?';
+  const RE_FAIXA_DIAS_DEPOIS = new RegExp('^\\.?\\s*(?:a|ate|-|–)\\s*' + DIA_DA_FAIXA + '(?![\\p{L}\\p{N}])', 'u');
+  const RE_FAIXA_DIAS_ANTES = new RegExp('(?<![\\p{L}\\p{N}])' + DIA_DA_FAIXA + '\\.?\\s*(?:a|ate|-|–)\\s*$', 'u');
   // Palavras que podem vir depois de "as 9" (sem acento e sem "h") para ele ainda ser hora: "as 9 com o Zé".
   // Qualquer outra palavra ("as 3 caixas") faz o número ser quantidade.
   const DEPOIS_DA_HORA = new Set(['com', 'no', 'na', 'nos', 'nas', 'em', 'e', 'pra', 'para', 'pro', 'de', 'do', 'da', 'ate', 'la', 'ou', 'hoje', 'amanha', 'depois', 'dia', 'hora', 'horas', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado', 'domingo', 'seg', 'qua', 'qui', 'sex', 'sab', 'dom']);
@@ -1868,7 +1984,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const n = dobrar(orig);
     const tomados = []; // [ini, fim) já usados por algum trecho
     const livre = (a, b) => tomados.every(([x, y]) => b <= x || a >= y);
-    const datas = [], horas = [];
+    const datas = [], horas = [], duvidas = [];
+    // aoAchar devolve { tipo: 'data' | 'hora', valor }, { tipo: 'duvida', valor } (data que pode ser nome de lugar ou
+    // de festa: só sugerida, nunca aplicada nem tirada do título), NADA (o trecho não é data e ninguém mais o lê) ou
+    // null (não é este; outro padrão ainda pode ler o trecho).
     function varrer(re, aoAchar) {
       re.lastIndex = 0;
       for (const m of n.matchAll(re)) {
@@ -1877,10 +1996,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         const v = aoAchar(m, ini, fim);
         if (v === null || v === undefined) continue;
         tomados.push([ini, fim]);
-        (v.tipo === 'data' ? datas : horas).push({ ini, fim, valor: v.valor });
+        if (v.tipo === 'nada') continue;
+        // v.ini: onde começa o que a faixa mostra (a dúvida de um dia da semana não leva a preposição: "Sábado")
+        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor });
       }
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
+    const duvida = (valor) => (valor ? { tipo: 'duvida', valor } : null);
+    const NADA = { tipo: 'nada' };
+    const maiuscula = (i) => /\p{Lu}/u.test(orig[i] || '');
+    const naPrimeiraPalavra = (i) => !/[\p{L}\p{N}]/u.test(orig.slice(0, i));
 
     const faixa = (ini, fim, tipo) => ehFaixa(n, ini, fim, tipo, tomados);
     varrer(RE_DDMM, (m, ini, fim) => {
@@ -1896,7 +2021,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     varrer(RE_DE_MES, (m, ini, fim) => {
       if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
       const d = +m[1], mes = MES_NOME[m[2]];
-      return data(m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso));
+      const valor = m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso);
+      // A palavra logo antes do número ("Av." conta com o ponto). Lugar ou instituição ("Rua 25 de Março",
+      // "Hospital 9 de Julho"), ou mês em maiúscula depois de outra palavra em maiúscula que não abre o título
+      // ("Escola Estadual 15 de Novembro"): nome próprio na dúvida, só sugerido.
+      const iNum = ini + m[0].search(/\d/);
+      const iMes = n.indexOf(m[2], iNum + m[1].length);
+      const antes = /([\p{L}]+)(\.?)\s*$/u.exec(n.slice(0, iNum));
+      const lugar = !!antes && (LUGAR_ANTES_DE_DATA.has(antes[1]) || (antes[2] === '.' && LUGAR_ABREV.has(antes[1])));
+      const nome = !!antes && maiuscula(iMes) && maiuscula(antes.index) && !naPrimeiraPalavra(antes.index);
+      return lugar || nome ? duvida(valor) : data(valor);
     });
     varrer(RE_DIA_N, (m, ini, fim) => (ehRepeticao(n, ini) || faixa(ini, fim, 'data') ? null : data(diaNAdiante(+m[1], hojeIso))));
     varrer(RE_DEPOIS, () => data(somaDias(hojeIso, 2)));
@@ -1905,18 +2039,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     // Sem preposição de data, o nome logo depois de artigo é ordinal ou substantivo ("a quinta faixa", "o dom").
     const depoisDeArtigo = (m, ini) => n.startsWith(m[1], ini) && ARTIGO.has(palavraAntes(n, ini));
     const diaDaSemana = (dow, seguinte) => data(seguinte ? naSemanaSeguinte(dow, hojeIso) : proximaSemana(dow, hojeIso));
+    // "sexta-feira santa", "quarta de cinzas" (festa) e "seg a sex", "de segunda até sexta" (faixa de dias): não é o
+    // dia da semana que vem; o trecho fica no título e ninguém mais o lê. iNome: onde começa o nome do dia (o "até"
+    // de uma faixa pode ter entrado no trecho como preposição).
+    const festaOuFaixa = (iNome, fim) => RE_FESTA_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_ANTES.test(n.slice(0, iNome));
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini)) return null;
       const nome = m[1];
+      const iNome = n.indexOf(nome, ini);
       if (!m[2] && nome !== 'sabado' && nome !== 'domingo') {
-        const fimNome = n.indexOf(nome, ini) + nome.length;
-        if (ORDINAL_ANTES_DE.has(palavraDepois(n, fimNome)) || depoisDeArtigo(m, ini)) return null;
+        if (ORDINAL_ANTES_DE.has(palavraDepois(n, iNome + nome.length)) || depoisDeArtigo(m, ini)) return null;
       }
-      return diaDaSemana(SEMANA_EXT[nome], m[3]);
+      if (festaOuFaixa(iNome, fim)) return NADA;
+      const dia = diaDaSemana(SEMANA_EXT[nome], m[3]);
+      // "Show do Sábado Maluco": nome do dia em maiúscula no meio do título, seguido de palavra em maiúscula, é nome.
+      if (maiuscula(iNome) && !naPrimeiraPalavra(iNome) && /^\s+\p{Lu}/u.test(orig.slice(fim))) return Object.assign(duvida(dia.valor), { ini: iNome });
+      return dia;
     });
-    varrer(RE_SEMANA_ABREV, (m, ini) => {
+    varrer(RE_SEMANA_ABREV, (m, ini, fim) => {
       if (ehRepeticao(n, ini) || depoisDeArtigo(m, ini)) return null;
       if (/\d\s*$/u.test(n.slice(0, ini))) return null; // "30 seg": segundos
+      if (festaOuFaixa(n.indexOf(m[1], ini), fim)) return NADA;
       const fimAbrev = n.indexOf(m[1], ini) + m[1].length;
       // "Dom Bosco", "Dom Pedro": nome próprio ("Sex. Dentista" não: depois do ponto o teclado põe maiúscula)
       if (/^\s+\p{Lu}/u.test(orig.slice(fimAbrev))) return null;
@@ -1997,7 +2140,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (dataLida) datas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'data' }));
     if (horaLida) horas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'hora' }));
     trechos.sort((a, b) => a.ini - b.ini);
-    return { data: dataLida, hora: horaLida, trechos, tituloLimpo: tirarTrechos(orig, trechos) };
+    // A data na dúvida só vale como sugestão, e só quando nenhuma outra data foi dita: "Feira na Av. 7 de Setembro
+    // amanhã" é amanhã, e o nome fica.
+    const dataDuvida = datas.length ? null : unico(duvidas);
+    const duvidaLida = dataDuvida ? { data: dataDuvida, trechos: duvidas.map((x) => ({ ini: x.ini, fim: x.fim, tipo: 'data' })) } : null;
+    return { data: dataLida, hora: horaLida, trechos, tituloLimpo: tirarTrechos(orig, trechos), duvida: duvidaLida };
   }
 
   // O título sem os trechos: espaços e pontuação arrumados, e a maiúscula do começo (se havia) mantida ("iPhone" fica).
@@ -2120,7 +2267,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
-    limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido };
+    limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
+    idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas };
 })();
 </script>
 <script id="ui">
@@ -2465,15 +2613,20 @@ const ICONES = {
   duplicar: [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]],
   repete: [['path', { d: 'M17 2l4 4-4 4' }], ['path', { d: 'M3 11V9a3 3 0 0 1 3-3h15' }], ['path', { d: 'M7 22l-4-4 4-4' }], ['path', { d: 'M21 13v2a3 3 0 0 1-3 3H3' }]],
 };
+// Cada ícone é montado uma vez e clonado depois (a Linha desenha um por cartão de série).
+const iconesProntos = {};
 function icone(nome) {
-  const s = document.createElementNS(NS_SVG, 'svg');
-  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
-  for (const [tag, atr] of ICONES[nome]) {
-    const f = document.createElementNS(NS_SVG, tag);
-    for (const [k, v] of Object.entries(atr)) f.setAttribute(k, v);
-    s.append(f);
+  if (!iconesProntos[nome]) {
+    const s = document.createElementNS(NS_SVG, 'svg');
+    for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
+    for (const [tag, atr] of ICONES[nome]) {
+      const f = document.createElementNS(NS_SVG, tag);
+      for (const [k, v] of Object.entries(atr)) f.setAttribute(k, v);
+      s.append(f);
+    }
+    iconesProntos[nome] = s;
   }
-  return s;
+  return iconesProntos[nome].cloneNode(true);
 }
 function marcadoresTarefa(t) {
   const n = (t.fotos || []).length;
@@ -2534,10 +2687,7 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
 
   barra.append(abrir, ck);
   const slot = el('div', 'task-slot');
-  const fundo = el('div', 'apagar-fundo');
-  fundo.setAttribute('aria-hidden', 'true');
-  fundo.append(icone('lixeira'), el('span', '', 'Apagar'));
-  slot.append(fundo, barra);
+  slot.append(barra); // o fundo "Apagar" entra no primeiro toque (ligarArrasteApagar)
   arrastarParaApagar(barra, slot, t.id);
   return slot;
 }
@@ -2615,9 +2765,11 @@ function alternarFeitoComAviso(id) {
 // Um aviso por vez: um novo substitui o anterior, e a ação do anterior deixa de valer.
 const $toast = document.getElementById('toast');
 let toastAtual = null;
+let guardados = []; // rascunhos guardados sem prazo, do mais antigo ao mais novo (ver "rascunhos guardados")
 // aoExpirar: chamado quando o aviso some sem a ação ter sido tocada (tempo, outro aviso ou fecharToast).
 // acoes: [{ rotulo, acao }] para mais de um botão ("Ver · Desfazer" da série criada); acao/rotulo é o caso de um só.
-function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar } = {}) {
+// semPrazo: não some com o tempo (o "Compromisso não salvo" de um rascunho guardado); outro aviso passa na frente.
+function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = false } = {}) {
   fecharToast();
   const meu = { aoExpirar };
   toastAtual = meu;
@@ -2637,7 +2789,7 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar } = {}) {
   }
   $toast.classList.add('visivel');
   posicionarToast();
-  meu.timer = setTimeout(() => { if (toastAtual === meu) fecharToast(); }, ms);
+  meu.timer = semPrazo ? 0 : setTimeout(() => { if (toastAtual === meu) fecharToast(); }, ms);
 }
 function fecharToast() {
   if (!toastAtual) return;
@@ -2648,6 +2800,7 @@ function fecharToast() {
   $toast.classList.remove('visivel');
   setTimeout(() => { if (!toastAtual) $toast.replaceChildren(); }, 250);
   if (t.aoExpirar) t.aoExpirar();
+  if (guardados.length) setTimeout(mostrarAvisoGuardado, 300); // o aviso do rascunho guardado volta depois deste
 }
 function avisarFalha(ok) {
   if (!ok) toast(MSG_FALHA);
@@ -2706,7 +2859,22 @@ function apagar(id) {
 const LIMIAR_GESTO = 10;
 const LIMITE_APAGAR = 0.4;
 const VOLTA_MS = 180;
+// O gesto só é montado no primeiro toque do cartão (um ouvinte por cartão até lá): a Linha redesenha centenas
+// de cartões a cada ação, e quase nenhum é arrastado.
 function arrastarParaApagar(barra, slot, id) {
+  const primeiroToque = (e) => {
+    barra.removeEventListener('pointerdown', primeiroToque);
+    ligarArrasteApagar(barra, slot, id)(e);
+  };
+  barra.addEventListener('pointerdown', primeiroToque);
+}
+// Liga o gesto no cartão (e põe atrás dele o fundo café com "Apagar") e devolve o tratador do pointerdown (o do
+// primeiro toque é repassado a ele).
+function ligarArrasteApagar(barra, slot, id) {
+  const fundo = el('div', 'apagar-fundo');
+  fundo.setAttribute('aria-hidden', 'true');
+  fundo.append(icone('lixeira'), el('span', '', 'Apagar'));
+  slot.prepend(fundo);
   let pid = null, x0 = 0, y0 = 0, dx = 0, horizontal = false, arrastou = false, passou = false, timerVolta = 0;
   const marcarPassou = (sim) => {
     if (sim === passou) return;
@@ -2732,11 +2900,12 @@ function arrastarParaApagar(barra, slot, id) {
       if (reduzirMovimento()) limpar(); else timerVolta = setTimeout(limpar, VOLTA_MS);
     }
   };
-  barra.addEventListener('pointerdown', (e) => {
+  const tocou = (e) => {
     if (horizontal || (e.pointerType === 'mouse' && e.button !== 0)) return;
     // Um gesto anterior que não terminou aqui (soltou fora da barra) é descartado.
     pid = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; arrastou = false;
-  });
+  };
+  barra.addEventListener('pointerdown', tocou);
   barra.addEventListener('pointermove', (e) => {
     if (e.pointerId !== pid) return;
     if (e.pointerType === 'mouse' && e.buttons === 0) { terminar(false); return; } // botão solto fora daqui
@@ -2772,6 +2941,7 @@ function arrastarParaApagar(barra, slot, id) {
     e.stopPropagation();
     e.preventDefault();
   }, true);
+  return tocou;
 }
 
 // "na sexta", "no sábado"
@@ -2878,6 +3048,60 @@ function carregarAnteriores(doBotao) {
   }
 }
 
+// Futuro sob demanda: a Linha desenha até LINHA_FUTURO_SEMANAS semanas depois de hoje (cada série tem 12 meses
+// gerados, e uma diária sozinha daria ~365 cartões em todo redesenho). "Mostrar mais semanas" (ou rolar pelo dedo até
+// perto do fim) avança LINHA_MAIS_SEMANAS por vez, e sempre até o próximo item escondido. Como o recuo do passado,
+// vale só na memória e zera ao trocar de aba; o corte anda com a virada do dia (conta de hoje). O "Ver" de um
+// compromisso além do corte o estende até ele; Hoje, a virada e os Atrasados nunca ficam além dele.
+const LINHA_FUTURO_SEMANAS = 6;
+const LINHA_MAIS_SEMANAS = 4;
+let linhaAte = null;    // data do corte escolhida ao carregar mais; null: o padrão
+let linhaDepois = null; // data do primeiro item escondido depois do corte (null: nada escondido)
+function ateLinha() {
+  const padrao = Nucleo.somaDias(diaAtual, 7 * LINHA_FUTURO_SEMANAS);
+  return linhaAte !== null && linhaAte > padrao ? linhaAte : padrao;
+}
+function elPosteriores() {
+  const bt = el('button', 'gap posteriores', 'Mostrar mais semanas');
+  bt.type = 'button';
+  bt.addEventListener('click', () => carregarPosteriores(true));
+  return bt;
+}
+// Desenha mais futuro abaixo do que está na tela (a rolagem fica onde está). Pelo botão, o foco vai para o primeiro
+// dia que apareceu (ou, se não sobrou nenhum, para o botão).
+function carregarPosteriores(doBotao) {
+  if (aba !== 'linha' || linhaDepois === null) return;
+  const corte = ateLinha();
+  const avanco = Nucleo.somaDias(corte, 7 * LINHA_MAIS_SEMANAS);
+  linhaAte = avanco > linhaDepois ? avanco : linhaDepois;
+  render();
+  if (doBotao) {
+    const novo = [...$corpo.querySelectorAll('section.dia')].find((sec) => sec.dataset.data > corte);
+    const alvo = (novo && (novo.querySelector('.task .abrir') || novo.querySelector('.mais'))) || $corpo.querySelector('.posteriores');
+    if (alvo) alvo.focus({ preventScroll: true });
+  }
+}
+// Perto do fim pelo dedo (não pelo Hoje nem por um redesenho): o IntersectionObserver diz se o "Mostrar mais
+// semanas" está a até meia tela abaixo da vista, e quem carrega é a rolagem (o mesmo tratador do passado). Carregar
+// direto no aviso do observador podia cair entre o toque e o clique: o botão saía de baixo do dedo.
+let observadorFim = null;
+let fimPerto = false;
+function observarFim() {
+  if (typeof IntersectionObserver !== 'function') return;
+  if (!observadorFim) {
+    observadorFim = new IntersectionObserver((entradas) => {
+      fimPerto = entradas.some((x) => x.isIntersecting);
+    }, { root: $corpo, rootMargin: '0px 0px 50% 0px' });
+  }
+  observadorFim.disconnect();
+  fimPerto = false;
+  const bt = aba === 'linha' ? $corpo.querySelector('.posteriores') : null;
+  if (bt) observadorFim.observe(bt);
+}
+function carregarSePerto() {
+  if (fimPerto && aba === 'linha' && !painel && linhaDepois !== null && Date.now() - gestoEm < FAB_GESTO_MS) carregarPosteriores(false);
+}
+
 // Toque num "dom 29 · 1 atrasado ↑": abre o bloco se o compromisso desse dia estiver entre os escondidos
 // e rola até ele (o cabeçalho do bloco no topo, ou o cartão, se não couber junto).
 function irParaAtrasadosDe(iso) {
@@ -2925,15 +3149,18 @@ function elAtrasados(atrasados) {
     faixa.append(ver);
   }
   sec.append(faixa, lista);
-  if (atrasados.length >= 2) sec.append(elLimparAtrasados(atrasados.length));
+  if (atrasados.length >= 2) sec.append(elLimparAtrasados(atrasados.length, Nucleo.idsATrazer(estado.tarefas, diaAtual).size));
   return sec;
 }
-// U5: no fim do bloco (fechado ou com "Ver todos"), com 2 ou mais atrasados: trazer todos para hoje ou marcar todos
-// como feitos. N conta todos os atrasados, não só os visíveis. Um toque, sem confirmação; o aviso tem Desfazer.
-function elLimparAtrasados(n) {
-  const tx = Nucleo.textosLimpar(n);
+// U5: no fim do bloco (fechado ou com "Ver todos"), com 2 ou mais atrasados: trazer para hoje ou marcar todos como
+// feitos. "Marcar" conta todos os atrasados, não só os visíveis; "Trazer" conta só os que vêm de fato (de uma série,
+// nenhum se ela já tem ocorrência hoje, e no máximo o mais recente: o remédio diário não empilha cópias em hoje) e
+// some quando nada pode vir. Um toque, sem confirmação; o aviso tem Desfazer.
+function elLimparAtrasados(n, nTrazer) {
   const caixa = el('div', 'atr-limpar');
-  for (const [modo, rotulo] of [['hoje', tx.trazer], ['feitos', tx.feitos]]) {
+  const modos = [['hoje', Nucleo.textosLimpar(nTrazer, n).trazer], ['feitos', Nucleo.textosLimpar(n).feitos]];
+  for (const [modo, rotulo] of modos) {
+    if (modo === 'hoje' && !nTrazer) continue;
     const bt = el('button', 'chip', rotulo);
     bt.type = 'button';
     bt.dataset.modo = modo;
@@ -3129,8 +3356,9 @@ function renderLinha() {
   const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
   if (atrasados.length <= ATRASADOS_VISIVEIS) atrasadosAbertos = false; // sem o botão, o bloco volta a nascer fechado
   const frag = document.createDocumentFragment();
-  const { itens, antes } = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), desdeLinha());
+  const { itens, antes, depois } = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), desdeLinha(), ateLinha());
   linhaAntes = antes;
+  linhaDepois = depois;
   if (antes !== null) frag.append(elAnteriores());
   for (const item of itens) {
     if (item.tipo === 'dia' && item.data === diaAtual && atrasados.length) frag.append(elAtrasados(atrasados));
@@ -3138,6 +3366,7 @@ function renderLinha() {
       : item.tipo === 'atrasado' ? elDiaAtrasado(item)
       : el('div', 'vazio', Nucleo.rotuloLivres(item.de, item.ate, item.n)));
   }
+  if (depois !== null) frag.append(elPosteriores());
   frag.append(el('div', 'fim'));
   $corpo.replaceChildren(frag);
   atualizarAgora();
@@ -3598,6 +3827,8 @@ function verSalvo(id) {
       if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) atrasadosAbertos = true;
     } else if (t.data < desdeLinha()) {
       linhaDesde = t.data;
+    } else if (t.data > ateLinha()) {
+      linhaAte = t.data; // além do corte do futuro: desenha até ele
     }
     render();
   } else if (aba === 'semana') {
@@ -3870,6 +4101,7 @@ function render() {
   if (aba === 'linha') renderLinha();
   else if (aba === 'semana') renderSemana();
   else renderMes();
+  observarFim();
   atualizarCabecalho();
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
@@ -3889,6 +4121,7 @@ function trocarAba(nova) {
   aba = nova;
   gravarArmazenado(CHAVE_ABA, aba);
   linhaDesde = null;
+  linhaAte = null;
   $corpo.scrollTop = 0;
   render();
   irParaHoje(false);
@@ -4106,6 +4339,15 @@ function escolherDia(iso, avulsa = false) {
 function aceitarDiaLido() {
   const L = folha && folha.leitura;
   if (!L || !L.sug.data) return;
+  if (L.sug.duvida) { // a data na dúvida: é como tocar o chip do dia (fica escolhido, e o texto fica no título)
+    porDiaLido(L.sug.data);
+    L.diaEscolhido = true;
+    L.sug.data = null;
+    L.sug.duvida = false;
+    desenharDias();
+    desenharLeitura();
+    return;
+  }
   L.data = { base: { data: folha.data, avulsa: folha.avulsa } };
   porDiaLido(L.sug.data);
   L.sug.data = null;
@@ -4125,11 +4367,12 @@ function porDiaLido(iso) {
 //   data/hora: { base } enquanto a frase manda no campo (base é o que volta se o trecho sair do título);
 //   cala.data/cala.hora: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
 //   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
+//   sug.duvida: o sug.data é a data na dúvida (nome de lugar ou de festa): aceitar só escolhe o dia;
 //   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
 const ESPERA_LEITURA = 250; // ms depois da última tecla
 let leituraTimer = 0;
 function novaLeitura(diaEscolhido) {
-  return { diaEscolhido, horaEscolhida: false, data: null, hora: null, cala: { data: null, hora: null }, sug: { data: null, hora: null }, manter: false, r: null, texto: '', chave: { data: null, hora: null } };
+  return { diaEscolhido, horaEscolhida: false, data: null, hora: null, cala: { data: null, hora: null }, sug: { data: null, hora: null, duvida: false }, manter: false, r: null, texto: '', chave: { data: null, hora: null } };
 }
 function agendarLeitura() {
   clearTimeout(leituraTimer);
@@ -4155,6 +4398,10 @@ function lerTitulo() {
     if (L.diaEscolhido && dia !== folha.data) L.sug.data = dia;
     else { L.data = { base: { data: folha.data, avulsa: folha.avulsa } }; porDiaLido(dia); }
   }
+  // A data que pode ser nome de lugar ou de festa ("Av. 7 de Setembro", "Show do Sábado Maluco") nunca é aplicada nem
+  // sai do título: no máximo vira o "Ler: …?" tocável, como o do "+" de um dia (aceitar escolhe o dia; o texto fica).
+  L.sug.duvida = false;
+  if (!dia && !L.data && !L.cala.data && r.duvida && r.duvida.data !== folha.data) { L.sug.data = r.duvida.data; L.sug.duvida = true; }
   // hora
   if (L.cala.hora && L.cala.hora !== L.chave.hora) L.cala.hora = null;
   const hora = L.cala.hora ? null : r.hora;
@@ -4186,7 +4433,8 @@ function desenharLeitura() {
   const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora);
   $leitura.classList.toggle('vazia', vazia);
   if (vazia) { $leituraTxt.replaceChildren(); $manter.hidden = true; return; }
-  const sugTr = L.r ? L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora)) : [];
+  const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora))
+    .concat(L.sug.duvida && L.r.duvida ? L.r.duvida.trechos : []);
   const lidos = (tr.length ? tr : sugTr).map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
   const daPraTirar = tr.length > 0 && Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
   // Com "Ler: …?" na faixa, os rótulos encurtam para o que foi lido continuar à vista em 360 px.
@@ -4414,7 +4662,7 @@ $repVezes.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isCom
 // O texto procurado é o título sem o dia e a hora da frase ("amanhã 15h dent" procura "dent").
 function atualizarSugestoes() {
   const texto = folha && folha.leitura ? Nucleo.lerFrase($titulo.value, hojeIso()).tituloLimpo : $titulo.value;
-  const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, texto, 3, estado.cats) : [];
+  const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, texto, 3, estado.cats, hojeIso()) : [];
   $sugestoes.replaceChildren(...lista.map(elSugestao));
   $sugestoes.hidden = !lista.length;
   if (lista.length) $sugestoes.scrollLeft = 0;
@@ -4539,6 +4787,7 @@ function apagarFotosSemEsperar(ids) {
 function idsFotosEmUso() {
   const ids = Nucleo.idsFotos(estado.tarefas);
   ids.push(...fotosImportacao);
+  for (const r of guardados) r.fotos.forEach((f) => ids.push(f.id)); // os rascunhos guardados ainda podem voltar
   if (folha) {
     fotosFolha.forEach((f) => ids.push(f.id));
     if (folha.gravando) ids.push(...folha.gravando);
@@ -4948,10 +5197,9 @@ function descartarFolha() {
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
 // rascunho: o que estava na folha fechada sem salvar ("Recuperar"); ela reabre exatamente assim, fotos incluídas.
-// manterRascunho: o aviso "Recuperar" em vigor fica (C1: a folha aberta virou rascunho para dar lugar a esta).
-function abrirFolha(alvo, rascunho = null, manterRascunho = false) {
+function abrirFolha(alvo, rascunho = null) {
   if (painel) return;
-  if (!manterRascunho && toastRascunho && toastAtual === toastRascunho) fecharToast(); // outra folha: o rascunho anterior se vai
+  if (toastRascunho && toastAtual === toastRascunho) fecharToast(); // outra folha: o "Recuperar" de 6 s se vai (U28)
   const r = rascunho;
   const edicao = alvo && alvo.id ? estado.tarefas.find((t) => t.id === alvo.id) || null : null;
   const data = edicao ? edicao.data : alvo && alvo.data ? alvo.data : hojeIso();
@@ -4967,7 +5215,10 @@ function abrirFolha(alvo, rascunho = null, manterRascunho = false) {
     catTocada: r ? r.catTocada : false,
     // U1b: só no compromisso novo; o dia vindo do "+" de um dia é escolha do usuário (a frase só sugere)
     // C2: a cópia do "Duplicar" é compromisso novo, mas a frase não é lida no título copiado
-    leitura: edicao || (r && r.copia) ? null : r && r.leitura ? JSON.parse(JSON.stringify(r.leitura)) : novaLeitura(!!(alvo && alvo.data)),
+    // Rascunho de um compromisso que sumiu (semLeitura): vira novo, mas o título já era dele e não é relido
+    leitura: edicao || (r && (r.copia || r.semLeitura)) ? null : r && r.leitura ? JSON.parse(JSON.stringify(r.leitura)) : novaLeitura(!!(alvo && alvo.data)),
+    semLeitura: !!(r && r.semLeitura),
+    recebido: (r && r.recebido) || null, // C1: como a folha estava quando o texto chegou (receberTexto)
     copia: !!(r && r.copia),            // folha nova aberta pelo "Duplicar"
     sobreFicha: (r && r.sobreFicha) || null, // id da ficha por baixo dela (o "Recuperar" a reabre por cima da ficha)
     aoAbrir: r ? r.aoAbrir : null, // retrato ao abrir (folhaSuja); o rascunho guarda o da primeira abertura
@@ -5033,11 +5284,15 @@ function tirarRascunho() {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
     data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
     horaTocada: folha.horaTocada, catTocada: folha.catTocada, copia: folha.copia, sobreFicha: folha.sobreFicha,
-    leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null,
-    rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto,
+    leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null, semLeitura: !!folha.semLeitura,
+    rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto, repMudou: !!folha.id && repMudou(),
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
+    // um texto recebido que ninguém mexeu ainda (o original continua no app de onde veio): sai primeiro do limite
+    recebido: folha.recebido || null, recebidoIntacto: !!folha.recebido && folha.recebido === retratoRecebido(),
   };
 }
+// O que a folha recebida tem agora (para saber se foi mexida desde que o texto chegou).
+function retratoRecebido() { return JSON.stringify([retratoFolha(), folha.rep]); }
 // Um Desfazer (feito, data) tocado com a folha de edição do mesmo compromisso aberta: o aviso fica por cima dela.
 // O retrato ao abrir e a base passam a ser o compromisso desfeito; o campo, se não foi mexido na folha, mostra o
 // valor desfeito. Assim o Salvar não refaz o que foi desfeito, e um rascunho dessa folha continua recuperável.
@@ -5052,35 +5307,139 @@ function folhaAcompanha(t, campo) {
   folha.aoAbrir[campo] = novo;
   folha.base = JSON.stringify(t);
 }
-let toastRascunho = null; // o aviso "Compromisso não salvo · Recuperar" em vigor
+// U28: fechar de propósito (Voltar, véu, alça) com algo escrito dá 6 s de "Recuperar".
+let toastRascunho = null;    // o aviso "Compromisso não salvo · Recuperar" em vigor
+let rascunhoDoAviso = null;  // o rascunho dele
 function avisarRascunho(r) {
-  toast('Compromisso não salvo', { rotulo: 'Recuperar', ms: 6000, acao: () => recuperarRascunho(r), aoExpirar: () => { toastRascunho = null; } });
+  toast('Compromisso não salvo', { rotulo: 'Recuperar', ms: 6000, acao: () => recuperarRascunho(r), aoExpirar: () => { toastRascunho = null; rascunhoDoAviso = null; } });
   toastRascunho = toastAtual;
+  rascunhoDoAviso = r;
 }
-// Reabre a folha preenchida. Na edição, só se o compromisso ainda existe e não mudou desde que a folha abriu.
+
+// ---- rascunhos guardados (C1 e outra janela) ----
+// Uma folha com alterações que sai sem o usuário pedir (chegou um texto compartilhado, o compromisso mudou em outra
+// janela, a página recarregou) não vira o "Recuperar" de 6 s: o rascunho fica guardado até o usuário recuperá-lo ou
+// descartá-lo de propósito. Nem o tempo, nem outro aviso, nem outro compartilhar o levam. Numa folha de compromisso,
+// uma faixa no alto diz "Você tinha um compromisso não salvo · Recuperar" (Recuperar troca as duas de lugar: a aberta
+// fica guardada); sem folha, o aviso "Compromisso não salvo · Recuperar · Descartar" fica na tela sem prazo (um outro
+// aviso passa na frente e ele volta depois). Recuperar e Descartar valem para o mais novo.
+// Até 2: o 2º compartilhar não perde o 1º rascunho. No 3º, sai primeiro o texto recebido que ninguém mexeu (o
+// original continua no WhatsApp), e só depois o mais antigo; uma lista maior pediria escolher qual recuperar, e cada
+// rascunho guarda na memória as fotos novas dele.
+// Na página só vivem na memória; ao recarregar (pagehide → sessionStorage) vão só o texto e as fotos já gravadas.
+const MAX_GUARDADOS = 2;
+const $guardado = document.getElementById('f-guardado');
+const $guardadoTxt = document.getElementById('f-guardado-txt');
+let avisoGuardado = null; // o toast "Compromisso não salvo · Recuperar · Descartar" na tela
+function guardarRascunho(r) {
+  if (!r) return;
+  r.deslocado = true; // não foi fechado de propósito: o Recuperar nunca o descarta (ver recuperarRascunho)
+  guardados.push(r);
+  while (guardados.length > MAX_GUARDADOS) {
+    const i = guardados.findIndex((x) => x.recebidoIntacto);
+    guardados.splice(i >= 0 ? i : 0, 1);
+  }
+  mostrarGuardados();
+}
+// A faixa da folha e o aviso sem prazo acompanham a lista (e quem está aberto).
+function mostrarGuardados() {
+  const n = guardados.length;
+  $guardado.hidden = !(n && painel === $folha);
+  $guardadoTxt.textContent = n === 1 ? 'Você tinha um compromisso não salvo' : 'Você tinha ' + n + ' compromissos não salvos';
+  if (avisoGuardado && toastAtual === avisoGuardado && (!n || painel)) fecharToast();
+  else if (avisoGuardado && toastAtual === avisoGuardado) mostrarAvisoGuardado(true); // a contagem mudou
+  else mostrarAvisoGuardado();
+}
+function mostrarAvisoGuardado(refazer = false) {
+  if (!guardados.length || painel || (toastAtual && !refazer)) return;
+  const n = guardados.length;
+  toast(n === 1 ? 'Compromisso não salvo' : n + ' compromissos não salvos', {
+    semPrazo: true,
+    acoes: [{ rotulo: 'Recuperar', acao: recuperarGuardado }, { rotulo: 'Descartar', acao: descartarGuardado }],
+    aoExpirar: () => { avisoGuardado = null; },
+  });
+  avisoGuardado = toastAtual;
+}
+function recuperarGuardado() {
+  const r = guardados.pop();
+  if (!r) return;
+  mostrarGuardados();
+  recuperarRascunho(r);
+}
+// Descartar de propósito: só o mais novo, com Desfazer.
+function descartarGuardado() {
+  const r = guardados.pop();
+  if (!r) return;
+  mostrarGuardados();
+  toast('Compromisso não salvo descartado', {
+    rotulo: 'Desfazer',
+    ms: 5000,
+    acao: () => guardarRascunho(r),
+  });
+}
+// O retrato canônico da base de um rascunho (null se ilegível).
+function retratoDaBase(base) {
+  try { return Nucleo.retratoSemAte(JSON.parse(base)); } catch (e) { return null; }
+}
+// Rascunho guardado de uma edição cujo compromisso mudou (ou sumiu) desde então: o que o usuário mudou na folha vai
+// por cima da versão de agora, e o resto vem dela. Sumiu: vira um compromisso novo com o que estava escrito (a frase
+// não relê o título; Repete só fica se ele tinha mudado a regra; as fotos já guardadas que estão na memória entram
+// como novas, com id novo, para não depender do que a outra janela apagar).
+function rascunhoSobre(r, t) {
+  const escrito = { id: r.id, titulo: r.titulo, nota: r.nota, data: r.data, hora: r.hora, cat: r.cat, feito: r.feito, fotos: r.fotos.map((f) => f.id) };
+  const mudou = Nucleo.camposMudados(r.aoAbrir, escrito);
+  if (!t) {
+    return Object.assign({}, r, {
+      id: null, base: null, sobreFicha: null, copia: false, semLeitura: true, leitura: null, feito: false,
+      aoAbrir: { id: null, titulo: '', nota: '', data: r.data, hora: null, cat: r.cat, feito: false, fotos: [] },
+      horaTocada: true, catTocada: true, rep: r.repMudou ? r.rep : Nucleo.formularioVazio(), repAberto: false, repMudou: false,
+      fotos: r.fotos.map((f) => (!f.nova && f.blob ? { id: Fotos.novoId(), blob: f.blob, nova: true } : f)),
+    });
+  }
+  const atual = { id: t.id, titulo: t.titulo, nota: typeof t.nota === 'string' ? t.nota : '', data: t.data, hora: t.hora || null,
+    cat: t.cat, feito: !!t.feito, fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
+  const pega = (k) => (k in mudou ? r[k] : atual[k]);
+  return Object.assign({}, r, {
+    base: JSON.stringify(t), aoAbrir: atual,
+    titulo: pega('titulo'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'), feito: pega('feito'),
+    avulsa: 'data' in mudou ? r.avulsa : t.data,
+    rep: r.repMudou ? r.rep : t.serie && typeof t.serie === 'object' ? Nucleo.formularioDaRegra(t.serie.regra) : Nucleo.formularioVazio(),
+    fotos: 'fotos' in mudou ? r.fotos : atual.fotos.map((id) => ({ id, blob: null, nova: false })),
+  });
+}
+// Reabre a folha preenchida. Na edição, a conferência ignora o `serie.ate` (a meia-noite só avança ele) e a ordem
+// das chaves. Mudou de verdade ou sumiu: o rascunho fechado de propósito (U28) é descartado; o guardado (que saiu sem
+// o usuário pedir) vai por cima da versão de agora (rascunhoSobre), com um aviso para conferir.
 function recuperarRascunho(r) {
   toastRascunho = null;
-  let t = null;
+  rascunhoDoAviso = null;
+  let t = null, aviso = null;
   if (r.id) {
     t = estado.tarefas.find((x) => x.id === r.id) || null;
-    if (!t || JSON.stringify(t) !== r.base) { toast('O compromisso mudou; rascunho descartado'); return; }
+    if (!t || Nucleo.retratoSemAte(t) !== retratoDaBase(r.base)) {
+      if (!r.deslocado) { toast('O compromisso mudou; rascunho descartado'); return; }
+      aviso = t ? 'O compromisso mudou depois. Confira antes de salvar.' : 'O compromisso foi apagado. Salvar cria um novo.';
+      r = rascunhoSobre(r, t);
+    }
   }
-  // Uma folha aberta por cima do aviso (C1: o texto recebido a abriu): ela troca de lugar com o rascunho. Fecha
-  // guardando o que tem (vira o "Recuperar" da vez) e o rascunho reabre sem apagar esse aviso novo.
-  let manter = false;
+  // Uma folha aberta (o texto recebido, ou outra): troca de lugar com o rascunho e fica guardada.
   if (painel === $folha) {
-    fecharPainel({ descartar: true });
-    manter = !!toastRascunho;
+    const meu = tirarRascunho();
+    fecharCamada();
+    if (meu) guardarRascunho(meu);
   }
-  if (t && painel === $ficha && ficha && ficha.id === t.id) { folhaSobreFicha(t, r, manter); return; } // como o "Editar" da ficha
-  if (!t && r.sobreFicha && painel === $ficha && ficha && ficha.id === r.sobreFicha) { // a cópia, por cima da ficha
+  if (t && r.id && painel === $ficha && ficha && ficha.id === t.id) folhaSobreFicha(t, r); // como o "Editar" da ficha
+  else if (!r.id && r.sobreFicha && painel === $ficha && ficha && ficha.id === r.sobreFicha) { // a cópia, por cima da ficha
     ficha.focoVolta = $fiDupBt;
-    folhaSobreFicha({ data: r.data }, r, manter);
-    return;
+    folhaSobreFicha({ data: r.data }, r);
+  } else {
+    while (painel) fecharPainel();
+    abrirFolha(r.id ? t : { data: r.data }, r);
   }
-  while (painel) fecharPainel();
-  abrirFolha(t || { data: r.data }, r, manter);
+  if (aviso) toast(aviso, { ms: 6000 });
 }
+
+$guardado.querySelector('button').addEventListener('click', () => { if (painel === $folha && folha && !folha.salvando && !folha.pergunta) recuperarGuardado(); });
 
 // ---- Voltar do Android ----
 // Cada folha aberta empilha uma entrada no histórico: o Voltar (botão ou gesto) fecha a folha
@@ -5162,6 +5521,7 @@ function abrirPainel(elFolha, origem, foco) {
   empilharPainel();
   foco.focus();
   posicionarToast(); // um aviso que já estava na tela sobe para cima dos botões da folha
+  mostrarGuardados(); // com algo aberto, o rascunho guardado sai do aviso (e, na folha, vai para a faixa)
 }
 
 // Fecha só a camada de cima: a folha de edição aberta pela ficha devolve a ficha.
@@ -5182,7 +5542,7 @@ function fecharCamada() {
   fechada.classList.remove('aberta', 'arrastando');
   fechada.style.transform = '';
   painel = null;
-  if (fechada === $folha && ficha && ficha.porBaixo) { voltarParaFicha(); return; }
+  if (fechada === $folha && ficha && ficha.porBaixo) { voltarParaFicha(); mostrarGuardados(); return; }
   if (fechada === $ficha) descartarFicha();
   $veu.classList.remove('aberta');
   $app.inert = false;
@@ -5193,6 +5553,7 @@ function fecharCamada() {
     virar();
   }
   devolverFoco();
+  mostrarGuardados(); // sem folha, o rascunho guardado volta ao aviso
 }
 // Volta ao elemento que abriu a folha; se ele foi redesenhado, à barra da tarefa ou ao "+ tarefa" do dia.
 function devolverFoco() {
@@ -5264,25 +5625,29 @@ function apagarFotosQueSairam(ids) {
   const vivas = new Set(idsFotosEmUso());
   apagarFotosSemEsperar(ids.filter((id) => !vivas.has(id)));
 }
-// Série nova salva: "Repete toda semana · 52 vezes até dez/2027 · Ver · Desfazer". Desfazer tira a série inteira
-// (inclusive o que o completar da meia-noite tiver acrescentado nesse meio-tempo).
+// Série nova salva: "Repete toda semana · 52 vezes até dez/2027 · Ver · Desfazer". Desfazer desfaz a repetição, não
+// o compromisso: o primeiro (o do formulário) fica, avulso, com a anotação e as fotos; das outras ocorrências saem só
+// as que ainda estão como foram geradas (inclusive o que a meia-noite acrescentou nesse meio-tempo), e uma que ganhou
+// feito, anotação ou foto fica, também avulsa (Nucleo.desfazerSerieNova). Depois: "Não repete mais".
 function avisarSerieCriada(serie) {
   const sid = serie[0].serie.id, primeiro = serie[0].id;
+  const retratos = Object.fromEntries(serie.slice(1).map((t) => [t.id, Nucleo.retratoSemAte(t)]));
   toast(Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data)), {
     ms: 8000,
     acoes: [
       { rotulo: 'Ver', acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(primeiro); } },
-      { rotulo: 'Desfazer', acao: () => desfazerSerieCriada(sid) },
+      { rotulo: 'Desfazer', acao: () => desfazerSerieCriada(sid, retratos) },
     ],
   });
 }
-function desfazerSerieCriada(sid) {
-  const daSerie = (t) => t.serie && typeof t.serie === 'object' && t.serie.id === sid;
-  const sai = estado.tarefas.filter(daSerie);
-  if (!sai.length) return;
-  if (!aplicarLista(estado.tarefas.filter((t) => !daSerie(t)))) { toast(MSG_FALHA); return; }
+function desfazerSerieCriada(sid, retratos) {
+  const res = Nucleo.desfazerSerieNova(estado.tarefas, sid, retratos);
+  if (res.tarefas === estado.tarefas) return; // a série não existe mais (apagada, outra janela)
+  if (!aplicarLista(res.tarefas)) { toast(MSG_FALHA); return; }
   render();
-  apagarFotosQueSairam(Nucleo.idsFotos(sai)); // as fotos que vieram com ela (a criação foi desfeita)
+  apagarFotosQueSairam(Nucleo.idsFotos(res.removidas)); // as geradas intactas não têm fotos; nada vivo sai
+  const m = res.mantidas.length;
+  toast('Não repete mais' + (m ? ' · ' + (m === 1 ? 'ficou 1 que tinha mudado' : 'ficaram ' + m + ' que tinham mudado') : ''));
 }
 // Edição de uma ocorrência (ou avulso que passou a repetir), com Desfazer que devolve tudo como era.
 function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
@@ -5778,7 +6143,7 @@ $fiEditar.addEventListener('click', () => {
   if (t) folhaSobreFicha(t);
 });
 // A folha (edição, ou a cópia do "Duplicar": alvo { data }) abre por cima da ficha, que fica guardada por baixo.
-function folhaSobreFicha(alvo, rascunho = null, manterRascunho = false) {
+function folhaSobreFicha(alvo, rascunho = null) {
   ficha.porBaixo = true;
   ficha.entrada = entradaPainel;
   entradaPainel = false;
@@ -5786,7 +6151,7 @@ function folhaSobreFicha(alvo, rascunho = null, manterRascunho = false) {
   $ficha.classList.remove('aberta');
   $ficha.inert = true;
   painel = null;
-  abrirFolha(alvo, rascunho, manterRascunho);
+  abrirFolha(alvo, rascunho);
 }
 // A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar" (ou em "Duplicar").
 function voltarParaFicha() {
@@ -5859,14 +6224,27 @@ ligarAlca(document.getElementById('ficha-topo'), $ficha);
 // ---- C1: receber o texto compartilhado e "Colar" ----
 // Abre uma folha NOVA com o texto (Nucleo.textoRecebido): a 1ª linha no título, lida pela frase (U1b) na hora, e o
 // resto na anotação. Ela nasce "com algo escrito": fechar sem salvar guarda o rascunho (U28). O que estava aberto
-// fecha antes, camada por camada (o histórico fica só com a entrada da folha nova); uma folha com alterações vira
-// "Compromisso não salvo · Recuperar", e o Recuperar troca as duas de lugar (recuperarRascunho).
+// fecha antes, camada por camada (o histórico fica só com a entrada da folha nova); uma folha com alterações fica
+// guardada sem prazo (guardarRascunho), com a faixa "Você tinha um compromisso não salvo · Recuperar" na folha nova,
+// e o Recuperar troca as duas de lugar (recuperarRascunho). O "Recuperar" de 6 s que estava na tela também fica.
 const MSG_NOTA_CORTADA = 'O texto passava de ' + Nucleo.LIMITE_NOTA + ' caracteres: a anotação ficou com o começo.';
 function receberTexto(recebido) {
   const r = Nucleo.textoRecebido(recebido);
   if (!r.titulo && !r.nota) return false; // nada para lançar
   if (arraste) cancelarArraste();
-  while (painel) fecharPainel({ descartar: painel === $folha });
+  if (rascunhoDoAviso && toastRascunho && toastAtual === toastRascunho) {
+    const antes = rascunhoDoAviso;
+    toastRascunho = null;
+    rascunhoDoAviso = null;
+    fecharToast();
+    guardarRascunho(antes);
+  }
+  while (painel) {
+    if (painel !== $folha) { fecharPainel(); continue; }
+    const meu = tirarRascunho();
+    fecharCamada();
+    guardarRascunho(meu);
+  }
   const hoje = hojeIso();
   const cat = ultimaCat();
   abrirFolha(null, {
@@ -5874,9 +6252,10 @@ function receberTexto(recebido) {
     aoAbrir: { id: null, titulo: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
     titulo: r.titulo, nota: r.nota, data: hoje, avulsa: hoje, hora: null, cat, feito: false,
     horaTocada: false, catTocada: false, leitura: null, rep: null, repAberto: false, fotos: [],
-  }, true);
+  });
   if (painel !== $folha || !folha) return false;
   lerTitulo(); // o dia e a hora do título já acesos ao abrir
+  folha.recebido = retratoRecebido();
   atualizarSalvar();
   mostrarCorteNota(r.cortou);
   if (!r.titulo) $titulo.focus(); // só um link: o título fica para escrever
@@ -5916,41 +6295,49 @@ $colar.addEventListener('click', async () => {
   atualizarSugestoes();
 });
 
-// Rascunho entre carregamentos: se o compartilhar recarregar a página (o navegador não entrega o texto ao app já
-// aberto), a folha com alterações vai para o sessionStorage ao sair e volta como "Recuperar" no boot. Só o texto e
-// as fotos já gravadas: uma foto nova (ainda só na memória) não sobrevive ao recarregar.
+// Rascunhos entre carregamentos: se o compartilhar recarregar a página (o navegador não entrega o texto ao app já
+// aberto), a folha com alterações vai para o sessionStorage ao sair, e os rascunhos guardados também; no boot, voltam
+// como guardados (sem prazo). O "Recuperar" de 6 s que estava na tela (folha fechada de propósito) vai junto, mas só
+// volta se o recarregar foi o de um compartilhar (chegou texto): num recarregar comum ele some, como antes. Só o texto
+// e as fotos já gravadas: uma foto nova (ainda só na memória) não sobrevive ao recarregar.
 const CHAVE_RASCUNHO_SESSAO = 'agenda.rascunhoSessao';
+const CHAVE_GUARDADOS_SESSAO = 'agenda.rascunhosGuardados';
+const paraSessao = (r) => Object.assign({}, r, { fotos: r.fotos.filter((f) => !f.nova).map((f) => ({ id: f.id, blob: null, nova: false })) });
 addEventListener('pagehide', () => {
   saindo = true;
+  const lista = guardados.slice();
+  if (rascunhoDoAviso && toastRascunho && toastAtual === toastRascunho) lista.push(Object.assign({}, rascunhoDoAviso, { u28: true }));
+  try {
+    if (lista.length) sessionStorage.setItem(CHAVE_GUARDADOS_SESSAO, JSON.stringify(lista.map(paraSessao)));
+  } catch (e) { /* sem espaço: segue sem */ }
   if (painel !== $folha || !folha || folha.salvando) return;
   const r = tirarRascunho();
   if (!r) return;
-  r.fotos = r.fotos.filter((f) => !f.nova).map((f) => ({ id: f.id, blob: null, nova: false }));
-  try { sessionStorage.setItem(CHAVE_RASCUNHO_SESSAO, JSON.stringify(r)); } catch (e) { /* sem espaço: segue sem */ }
+  try { sessionStorage.setItem(CHAVE_RASCUNHO_SESSAO, JSON.stringify(paraSessao(r))); } catch (e) { /* sem espaço: segue sem */ }
 });
-// Voltou do bfcache com a folha ainda aberta: o rascunho guardado não vale. E, se a volta foi a de um compartilhar
-// (o texto espera no sessionStorage), ele abre aqui, fechando as camadas como no launchQueue.
+// Voltou do bfcache com a folha ainda aberta: os rascunhos da sessão não valem (os da memória continuam). E, se a volta
+// foi a de um compartilhar (o texto espera no sessionStorage), ele abre aqui, fechando as camadas como no launchQueue.
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   saindo = false;
   indoReceber = false;
-  try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); } catch (err) { /* nada */ }
+  try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); sessionStorage.removeItem(CHAVE_GUARDADOS_SESSAO); } catch (err) { /* nada */ }
   const pendente = lerPendente(true);
   if (pendente) receberTexto(pendente);
 });
-function rascunhoDaSessao() {
-  let texto = null;
-  try {
-    texto = sessionStorage.getItem(CHAVE_RASCUNHO_SESSAO);
-    sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO);
-  } catch (e) { return null; }
-  if (!texto) return null;
-  try {
-    const r = JSON.parse(texto);
-    const ok = r && typeof r === 'object' && typeof r.titulo === 'string' && typeof r.nota === 'string' &&
-      ISO_DIA.test(r.data || '') && Array.isArray(r.fotos) && r.aoAbrir && typeof r.aoAbrir === 'object';
-    return ok ? r : null;
-  } catch (e) { return null; }
+// Os rascunhos que sobreviveram a um recarregar, do mais antigo ao mais novo (lidos uma vez e apagados).
+function rascunhosDaSessao() {
+  const ler = (chave) => {
+    try {
+      const texto = sessionStorage.getItem(chave);
+      sessionStorage.removeItem(chave);
+      return texto ? JSON.parse(texto) : null;
+    } catch (e) { return null; }
+  };
+  const ok = (r) => !!r && typeof r === 'object' && typeof r.titulo === 'string' && typeof r.nota === 'string' &&
+    ISO_DIA.test(r.data || '') && Array.isArray(r.fotos) && !!r.aoAbrir && typeof r.aoAbrir === 'object';
+  const lista = ler(CHAVE_GUARDADOS_SESSAO);
+  return (Array.isArray(lista) ? lista : []).concat([ler(CHAVE_RASCUNHO_SESSAO)]).filter(ok);
 }
 
 // ---- C2: Duplicar (ficha e folha de edição) ----
@@ -6344,7 +6731,8 @@ function pedirConfirmacao(backup) {
   caixa.setAttribute('aria-labelledby', 'aj-conf-t');
   const t = el('p', '', plural(n, 'compromisso', 'compromissos') + ' no arquivo');
   t.id = 'aj-conf-t';
-  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.');
+  const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
+  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : ''));
   const bSub = el('button', 'bt-apagar', 'Substituir tudo');
   bSub.type = 'button';
   const bJun = el('button', 'btn', 'Juntar');
@@ -6414,7 +6802,8 @@ async function importar(backup, juntar) {
   render();
   desenharAjustes();
   const n = estado.tarefas.length - antes;
-  toast('Backup importado: ' + (juntar ? plural(n, 'compromisso adicionado', 'compromissos adicionados') : plural(estado.tarefas.length, 'compromisso', 'compromissos')), {
+  const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
+  toast('Backup importado: ' + (juntar ? plural(n, 'compromisso adicionado', 'compromissos adicionados') : plural(estado.tarefas.length, 'compromisso', 'compromissos')) + (descartadas ? '. ' + descartadas : ''), {
     rotulo: 'Desfazer',
     ms: 8000,
     acao: () => {
@@ -6502,8 +6891,9 @@ $corpo.addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     cabecalhoPendente = false;
     atualizarCabecalho();
-    // Chegando perto do topo pelo dedo (não pelo Hoje nem por um redesenho), carrega mais passado.
+    // Chegando perto do topo pelo dedo (não pelo Hoje nem por um redesenho), carrega mais passado; perto do fim, mais futuro.
     if (linhaAntes !== null && $corpo.scrollTop < $corpo.clientHeight / 2 && Date.now() - gestoEm < FAB_GESTO_MS) carregarAnteriores(false);
+    else carregarSePerto();
   });
 }, { passive: true });
 $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
@@ -6523,9 +6913,24 @@ addEventListener('storage', (e) => {
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
-  // A folha (e a ficha por baixo dela) editaria objetos do estado antigo: fecha. A ficha sozinha só lê:
-  // fica aberta e o render() a redesenha com os dados novos (ou a fecha, se o compromisso sumiu).
-  if (painel && painel !== $ficha) while (painel) fecharPainel();
+  // A folha de compromisso aberta não perde o que está nela (a outra janela grava sozinha na virada do dia e ao
+  // abrir, quando completa as séries). Se o compromisso dela não mudou lá nos campos que se veem (o serie.ate, que
+  // o completar avança, não conta), ela fica aberta e só o estado muda por baixo; uma folha nova sempre fica. Se ele
+  // mudou de verdade ou sumiu, ela fecha (e a ficha por baixo, se houver) e o que estava escrito fica guardado
+  // ("Compromisso não salvo · Recuperar", sem prazo; o Recuperar põe o escrito por cima da versão nova).
+  // Ajustes editaria objetos do estado antigo: fecha. A ficha sozinha só lê: fica aberta e o render() a redesenha
+  // com os dados novos (ou a fecha, se o compromisso sumiu).
+  if (painel === $folha && folha) {
+    const velho = folha.id ? estado.tarefas.find((x) => x.id === folha.id) || null : null;
+    const novo = folha.id ? r.estado.tarefas.find((x) => x.id === folha.id) || null : null;
+    if (!folha.id || (velho && novo && Nucleo.retratoSemAte(velho) === Nucleo.retratoSemAte(novo))) {
+      if (novo) folha.base = JSON.stringify(novo); // o Recuperar confere com a versão de agora
+    } else {
+      const meu = tirarRascunho();
+      while (painel) fecharPainel();
+      guardarRascunho(meu);
+    }
+  } else if (painel && painel !== $ficha) while (painel) fecharPainel();
   estado = r.estado;
   leituraFalhou = false; // agora há dados lidos de verdade
   render();
@@ -6590,9 +6995,8 @@ if (textoCorrompido !== null) {
 // Indo para outra entrada do app (indoReceber), nada abre aqui: a outra página abre o texto e o rascunho.
 if (!indoReceber) receberNaEntrada(RECEBIDO_NA_ENTRADA);
 function receberNaEntrada(recebido) {
-  const rascunhoAntes = rascunhoDaSessao();
+  for (const r of rascunhosDaSessao()) if (!r.u28 || recebido) guardarRascunho(r);
   if (recebido) receberTexto(recebido);
-  if (rascunhoAntes) avisarRascunho(rascunhoAntes);
 }
 // App já aberto (launch_handler "focus-existing"): o texto chega aqui, sem recarregar. A 1ª chamada pode ser a do
 // próprio carregamento, já tratado acima.

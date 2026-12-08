@@ -429,3 +429,77 @@ test('frase: "e meia" seguido de outra palavra ainda é hora; "e meia-noite" e "
   nada('Estudar às 9 e meia hora de leitura');
   nada('Show às 21h e meia entrada');
 });
+
+// ---- revisão final da onda 2: nome de lugar e de festa não vira data (um falso positivo tira texto do título e
+// joga o compromisso meses à frente; um falso negativo só deixa o dia por escolher). Hoje = segunda, 07/12/2026.
+const duvida = (s, hoje = HOJE) => { const r = N.lerFrase(s, hoje); return r.duvida ? JSON.parse(JSON.stringify(r.duvida)) : null; };
+test('frase: "N de <mês>" logo depois de palavra de lugar ou instituição não é lido; vira só sugestão e o título fica', () => {
+  const casos = [
+    ['Feira na Av. 7 de Setembro', '2027-09-07', '7 de Setembro'],
+    ['Ato na Praça 15 de Novembro', '2027-11-15', '15 de Novembro'],
+    ['Loja na Rua 25 de Março', '2027-03-25', '25 de Março'],
+    ['Hospital 9 de Julho exame', '2027-07-09', '9 de Julho'],
+    ['Encontro na R. 15 de novembro', '2027-11-15', '15 de novembro'],
+    ['Feira na Avenida 7 de setembro', '2027-09-07', '7 de setembro'],
+    ['Reunião Escola 15 de dezembro', '2026-12-15', '15 de dezembro'],
+    ['Visita ao Edifício 25 de Janeiro', '2027-01-25', '25 de Janeiro'],
+  ];
+  for (const [s, data, trecho] of casos) {
+    assert.deepEqual(ler(s), { data: null, hora: null, titulo: s }, s);
+    const d = duvida(s);
+    assert.equal(d.data, data, s);
+    assert.deepEqual(d.trechos.map((x) => s.slice(x.ini, x.fim)), [trecho], s);
+  }
+});
+test('frase: "Colégio 7 de Setembro 14h" lê só a hora; a data fica como sugestão e o nome no título', () => {
+  assert.deepEqual(ler('Colégio 7 de Setembro 14h'), { data: null, hora: '14:00', titulo: 'Colégio 7 de Setembro' });
+  assert.equal(duvida('Colégio 7 de Setembro 14h').data, '2027-09-07');
+});
+test('frase: mês em maiúscula logo depois de outra palavra em maiúscula (que não abre o título) é nome', () => {
+  assert.deepEqual(ler('Reunião na Escola Estadual 15 de Novembro'), { data: null, hora: null, titulo: 'Reunião na Escola Estadual 15 de Novembro' });
+  assert.equal(duvida('Reunião na Escola Estadual 15 de Novembro').data, '2027-11-15');
+  assert.equal(duvida('Show no Teatro Guaíra 15 de Novembro').data, '2027-11-15');
+  // a primeira palavra do título não conta (o teclado já põe maiúscula): continua data
+  assert.deepEqual(ler('Aniversário 25 de Dezembro'), { data: '2026-12-25', hora: null, titulo: 'Aniversário' });
+  // mês minúsculo depois de nome próprio: data
+  assert.equal(ler('Aniversário da Ana 25 de dezembro').data, '2026-12-25');
+});
+test('frase: dia da semana em maiúscula no meio do título seguido de palavra em maiúscula é nome ("Sábado Maluco")', () => {
+  assert.deepEqual(ler('Show do Sábado Maluco'), { data: null, hora: null, titulo: 'Show do Sábado Maluco' });
+  assert.equal(duvida('Show do Sábado Maluco').data, '2026-12-12');
+  // no fim do título, ou seguido de minúscula ou de hora: continua o dia
+  assert.equal(ler('Show do Sábado').data, '2026-12-12');
+  assert.equal(ler('Reunião Sexta-Feira 10h').data, '2026-12-11');
+  assert.equal(ler('Sábado Maluco no Pátio').data, '2026-12-12', 'na primeira palavra, o teclado pôs a maiúscula');
+});
+test('frase: "sexta-feira santa", "da paixão" e outras festas não são lidas nem sugeridas', () => {
+  for (const s of ['Sexta-feira santa', 'Sexta-feira da paixão', 'Missa sexta santa', 'Quarta-feira de cinzas', 'Sábado de Aleluia', 'Almoço domingo de Páscoa', 'Bloco terça de carnaval']) {
+    const r = N.lerFrase(s, HOJE);
+    assert.equal(r.data, null, s);
+    assert.equal(r.duvida, null, s);
+    assert.equal(r.tituloLimpo, s, s);
+  }
+  assert.deepEqual(ler('Missa sexta-feira santa 19h'), { data: null, hora: '19:00', titulo: 'Missa sexta-feira santa' });
+});
+test('frase: faixa de dias da semana ("seg a sex", "de segunda a sexta") é rotina, não um dia', () => {
+  assert.deepEqual(ler('Seg a sex 8h academia'), { data: null, hora: '08:00', titulo: 'Seg a sex academia' });
+  assert.deepEqual(ler('Plantão de segunda a sexta'), { data: null, hora: null, titulo: 'Plantão de segunda a sexta' });
+  assert.equal(ler('Aula seg-sex 7h').data, null);
+  assert.equal(ler('Obra de segunda-feira até sexta-feira').data, null);
+  assert.equal(N.lerFrase('Seg a sex 8h academia', HOJE).duvida, null);
+  // "até sexta" sozinho continua sendo o dia (prazo)
+  assert.equal(ler('Entregar até sexta').data, '2026-12-11');
+});
+test('frase: uma data dita sem dúvida vale e a do nome fica no título ("Feira na Av. 7 de Setembro amanhã")', () => {
+  assert.deepEqual(ler('Feira na Av. 7 de Setembro amanhã'), { data: '2026-12-08', hora: null, titulo: 'Feira na Av. 7 de Setembro' });
+  assert.equal(duvida('Feira na Av. 7 de Setembro amanhã'), null, 'sem sugestão: o dia já foi dito');
+  assert.deepEqual(ler('Reunião na Escola 15 de Novembro sexta'), { data: '2026-12-11', hora: null, titulo: 'Reunião na Escola 15 de Novembro' });
+});
+test('frase: os positivos de antes continuam ("dentista 15 de dezembro", "dia 7 de setembro reunião", "ensaio sexta 19h")', () => {
+  assert.deepEqual(ler('dentista 15 de dezembro'), { data: '2026-12-15', hora: null, titulo: 'dentista' });
+  assert.deepEqual(ler('dia 7 de setembro reunião'), { data: '2027-09-07', hora: null, titulo: 'reunião' });
+  assert.deepEqual(ler('ensaio sexta 19h'), { data: '2026-12-11', hora: '19:00', titulo: 'ensaio' });
+  assert.deepEqual(ler('Dentista 15 de dezembro'), { data: '2026-12-15', hora: null, titulo: 'Dentista' });
+  assert.deepEqual(ler('Ato na praça no dia 15 de novembro'), { data: '2027-11-15', hora: null, titulo: 'Ato na praça' }, '"no dia" deixa claro que é data');
+  assert.equal(duvida('dentista 15 de dezembro'), null);
+});

@@ -76,7 +76,7 @@ test('rotuloAtrasadoDia', () => {
 test('cortarLinha: sem nada antes do corte, nada muda', () => {
   const L = linha([t('a', '2026-12-04', true), t('b', '2026-12-10')], '2026-12-05');
   const r = plano(N.cortarLinha(L, '2026-11-21'));
-  assert.deepEqual(r, { itens: L, antes: null });
+  assert.deepEqual(r, { itens: L, antes: null, depois: null });
 });
 
 test('cortarLinha: esconde o que é anterior ao corte e apara o livre que atravessa', () => {
@@ -106,4 +106,51 @@ test('cortarLinha: cortes sucessivos só acrescentam itens no começo (nada some
     if (!r.antes) { assert.deepEqual(r.itens, L); break; }
     desde = N.somaDias(desde, -28) < r.antes ? N.somaDias(desde, -28) : r.antes;
   }
+});
+
+// ---- futuro sob demanda: a Linha desenha até `ate` (hoje + N semanas) e o resto vem com "Mostrar mais semanas" ----
+test('cortarLinha com ate: esconde o que vem depois e apara o livre que atravessa', () => {
+  const L = linha([t('a', '2026-12-05'), t('b', '2026-12-10'), t('c', '2027-01-20'), t('d', '2027-03-01')], '2026-12-05');
+  const r = plano(N.cortarLinha(L, '2026-11-21', '2027-01-16'));
+  assert.deepEqual(tipos(r.itens), ['dia 2026-12-05', 'liv 2026-12-06..2026-12-09', 'dia 2026-12-10', 'liv 2026-12-11..2027-01-16']);
+  assert.equal(r.itens[3].n, 37);
+  assert.equal(r.depois, '2027-01-20', 'o primeiro item escondido depois do corte');
+  assert.equal(r.antes, null);
+  // o corte no próprio dia mantém o dia; sem nada depois, depois = null
+  const r2 = plano(N.cortarLinha(L, '2026-11-21', '2027-01-20'));
+  assert.equal(r2.itens[r2.itens.length - 1].data, '2027-01-20');
+  assert.equal(r2.depois, '2027-03-01');
+  const r3 = plano(N.cortarLinha(L, '2026-11-21', '2027-03-01'));
+  assert.deepEqual(r3, { itens: L, antes: null, depois: null });
+});
+
+test('cortarLinha com desde e ate juntos: um livre que atravessa os dois cortes fica só no meio', () => {
+  const L = linha([t('a', '2026-10-01', true), t('d', '2027-03-01')], '2026-12-05');
+  const r = plano(N.cortarLinha(L, '2026-11-21', '2027-01-16'));
+  assert.deepEqual(tipos(r.itens), ['liv 2026-11-21..2026-12-04', 'dia 2026-12-05', 'liv 2026-12-06..2027-01-16']);
+  assert.equal(r.antes, '2026-10-01');
+  assert.equal(r.depois, '2027-03-01');
+});
+
+test('cortarLinha: avançar o corte do futuro (como "Mostrar mais semanas") só acrescenta no fim e cada dia aparece uma vez', () => {
+  const hoje = '2026-12-05';
+  const ts = [];
+  for (let i = 0; i < 300; i++) ts.push(t('z' + i, N.somaDias(hoje, (i * 3) % 400)));
+  for (let i = 0; i < 20; i++) ts.push(t('p' + i, N.somaDias(hoje, -i), i % 2 === 0));
+  const L = linha(ts, hoje);
+  const desde = N.somaDias(hoje, -14);
+  let ate = N.somaDias(hoje, 42), anterior = null, voltas = 0;
+  for (;;) {
+    const r = plano(N.cortarLinha(L, desde, ate));
+    const chaves = r.itens.filter((i) => i.tipo !== 'livres').map((i) => i.data);
+    assert.equal(new Set(chaves).size, chaves.length, 'nenhum dia repetido');
+    assert.ok(chaves.every((d) => d >= desde && d <= ate));
+    if (anterior) assert.deepEqual(chaves.slice(0, anterior.length), anterior, 'o que já estava continua, na mesma ordem');
+    anterior = chaves;
+    voltas++;
+    if (!r.depois) { assert.deepEqual(r.itens, plano(N.cortarLinha(L, desde)).itens); break; }
+    const mais = N.somaDias(ate, 28);
+    ate = mais > r.depois ? mais : r.depois; // sempre ao menos até o próximo escondido
+  }
+  assert.ok(voltas > 3);
 });

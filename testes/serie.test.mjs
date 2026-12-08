@@ -122,7 +122,7 @@ test('regraValida recusa formas inválidas', () => {
   for (const r of ruins) assert.equal(N.regraValida(r), false, JSON.stringify(r));
 });
 
-test('serieValida e tarefaValida (via validarBackup): série boa passa, série malformada recusa', () => {
+test('serieValida e tarefaValida (via validarBackup): série boa passa; série malformada sai só do compromisso', () => {
   const s = { id: 'sabc', regra: R({ freq: 'dia' }), indice: 0, ate: '2027-12-07' };
   assert.equal(N.serieValida(s), true);
   assert.equal(N.serieValida({ ...s, solta: true }), true);
@@ -132,7 +132,10 @@ test('serieValida e tarefaValida (via validarBackup): série boa passa, série m
     { ...s, solta: 'sim' }, { ...s, ate: '2027-02-30' }, { ...s, regra: R({ freq: 'hora' }) }, { ...s, regra: undefined }]) {
     assert.equal(N.serieValida(ruim), false, JSON.stringify(ruim));
     const r = N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a', { serie: ruim })], fotos: {} });
-    assert.deepEqual(plano(r), { ok: false, erro: 'Backup com compromisso inválido.' });
+    assert.equal(r.ok, true, JSON.stringify(ruim));
+    assert.equal(r.tarefas.length, 1);
+    assert.equal('serie' in r.tarefas[0], false, 'o compromisso fica, sem a série');
+    assert.equal(r.seriesDescartadas, 1);
   }
   const ok = N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a', { serie: s })], fotos: {} });
   assert.equal(ok.ok, true);
@@ -165,9 +168,9 @@ test('descreverRegra', () => {
     [R({ freq: 'ano', inicio: '2026-12-12' }), 'Todo ano em 12/12'],
     [R({ freq: 'ano', inicio: '2027-03-05' }), 'Todo ano em 05/03'],
     [R({ freq: 'semana', dias: [6, 0] }), 'Toda semana (dom, sáb)'],
-    [R({ freq: 'dia', fim: { tipo: 'data', data: '2027-12-12' } }), 'Todo dia, até 12/12/2027'],
-    [R({ freq: 'mes', inicio: '2026-12-12', fim: { tipo: 'vezes', n: 10 } }), 'Todo mês no dia 12, 10 vezes'],
-    [R({ freq: 'diasUteis', fim: { tipo: 'vezes', n: 1 } }), 'Dias úteis, 1 vez'],
+    [R({ freq: 'dia', fim: { tipo: 'data', data: '2027-12-12' } }), 'Todo dia · até 12/12/2027'],
+    [R({ freq: 'mes', inicio: '2026-12-12', fim: { tipo: 'vezes', n: 10 } }), 'Todo mês no dia 12 · 10 vezes'],
+    [R({ freq: 'diasUteis', fim: { tipo: 'vezes', n: 1 } }), 'Dias úteis · 1 vez'],
     [R({ freq: 'hora' }), ''],
   ];
   for (const [r, s] of casos) assert.equal(N.descreverRegra(r), s);
@@ -458,10 +461,10 @@ test('editarSerie "proximos" mudando o dia de X sem regra: toda semana troca o d
   const nova = porData(daSerie(r.tarefas, y.serie.id));
   assert.equal(nova.length, 7);
   assert.ok(nova.every((t) => N.deIso(t.data).getDay() === 3));
-  assert.equal(N.descreverRegra(y.serie.regra), 'Toda semana (qua), 7 vezes');
+  assert.equal(N.descreverRegra(y.serie.regra), 'Toda semana (qua) · 7 vezes');
   const velhas = daSerie(r.tarefas, sid);
   assert.equal(velhas.length, 3);
-  assert.ok(velhas.every((t) => N.descreverRegra(t.serie.regra) === 'Toda semana (ter), 3 vezes'));
+  assert.ok(velhas.every((t) => N.descreverRegra(t.serie.regra) === 'Toda semana (ter) · 3 vezes'));
   assert.equal(r.tarefas.length, 10);
   assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(lista));
 });
@@ -586,7 +589,7 @@ test('apagarSerie "proximos" com vezes: as que ficam dizem quantas são', () => 
   const lista = umaSerie(R({ freq: 'mes', fim: { tipo: 'vezes', n: 12 } }));
   const r = N.apagarSerie(lista, lista[5].id, 'proximos');
   assert.equal(r.tarefas.length, 5);
-  assert.ok(r.tarefas.every((t) => N.descreverRegra(t.serie.regra) === 'Todo mês no dia 8, 5 vezes'));
+  assert.ok(r.tarefas.every((t) => N.descreverRegra(t.serie.regra) === 'Todo mês no dia 8 · 5 vezes'));
 });
 
 test('desfazerSerie com outra mudança no meio: devolve as tarefas sem perder a outra', () => {
@@ -623,6 +626,126 @@ test('backup v3: exportar → validar → juntar → completar não duplica; v1 
   }
   // v3 exige o mapa de fotos como a v2
   assert.deepEqual(plano(N.validarBackup({ app: 'agenda', versao: 3, tarefas: [] })), { ok: false, erro: 'Backup com foto inválida.' });
+});
+
+// ---------- revisão final da onda 2: juntar depois de "Este e os próximos" e backup com série quebrada ----------
+const CATS1 = [{ id: 'c1', nome: 'X', cor: '#112233' }];
+const porSemana = (lista) => {
+  const m = new Map();
+  for (const t of lista) { const w = N.inicioSemana(t.data); m.set(w, (m.get(w) || 0) + 1); }
+  return [...m].filter(([, n]) => n > 1);
+};
+
+test('juntar: backup de antes de "Este e os próximos" com regra nova não duplica a série (perda-node/a2.mjs)', () => {
+  // a reprodução da revisão, com hoje = terça 08/12/2026
+  const hoje = '2026-12-08', ag = new Date(2026, 11, 8, 10);
+  const regra = { freq: 'semana', intervalo: 1, dias: [2], inicio: hoje, fim: { tipo: 'nunca' } };
+  let ts = N.criarSerie({ titulo: 'Ensaio', data: hoje, hora: '19:00', cat: 'c1', nota: '', fotos: [] }, regra, hoje, ag);
+  const sidVelha = ts[0].serie.id;
+  const backup = N.validarBackup(JSON.parse(N.exportar({ tarefas: ts, cats: CATS1 }, ag, {}).conteudo));
+  assert.equal(backup.ok, true);
+  const r = N.editarOcorrencia(ts, ts[2].id, { titulo: 'Ensaio', data: '2026-12-23' }, { modo: 'proximos', regra: Object.assign({}, regra, { dias: [3] }) }, hoje, ag);
+  ts = r.tarefas;
+  assert.equal(r.removidas.length, 50);
+  const j = N.juntar({ tarefas: ts, cats: CATS1 }, backup);
+  assert.equal(j.tarefas.length, ts.length, 'nada do backup volta: as ocorrências antigas depois do corte ficam de fora');
+  const c = N.completarSeries(j.tarefas, hoje, ag);
+  assert.deepEqual(plano(porSemana(c.tarefas)), [], 'nenhuma semana com dois "Ensaio"');
+  semDuplicatas(c.tarefas);
+  assert.equal(daSerie(c.tarefas, sidVelha).length, 2, 'a série antiga fica só com as de antes do corte (08 e 15/12)');
+  // um mês depois, completar continua sem duplicar
+  assert.deepEqual(plano(porSemana(N.completarSeries(c.tarefas, '2027-01-08', new Date(2027, 0, 8, 10)).tarefas)), []);
+});
+
+test('juntar: série cortada por vezes e por "Apagar este e os próximos" também não volta depois do fim', () => {
+  // vezes: a série de 20 vezes vira "8 vezes" com regra nova na 9ª
+  const dez = umaSerie(R({ freq: 'semana', dias: [2], fim: { tipo: 'vezes', n: 20 } }));
+  const backup = N.validarBackup(JSON.parse(N.exportar({ tarefas: dez, cats: CATS1 }, AGORA, {}).conteudo));
+  const r = N.editarSerie(dez, dez[8].id, { regra: R({ freq: 'semana', dias: [4], fim: { tipo: 'vezes', n: 20 } }) }, 'proximos', HOJE, AGORA);
+  const velha = daSerie(r.tarefas, dez[0].serie.id);
+  assert.deepEqual(plano(velha[0].serie.regra.fim), { tipo: 'vezes', n: 8 });
+  const j = N.juntar({ tarefas: r.tarefas, cats: CATS1 }, backup);
+  assert.equal(j.tarefas.length, r.tarefas.length);
+  // apagar este e os próximos a partir da 5ª: as de depois não voltam; uma apagada antes do corte volta (é o Juntar)
+  const s = umaSerie();
+  const bk = N.validarBackup(JSON.parse(N.exportar({ tarefas: s, cats: CATS1 }, AGORA, {}).conteudo));
+  const a = N.apagarSerie(s, s[4].id, 'proximos');
+  const semA2 = a.tarefas.filter((t) => t.id !== s[2].id);
+  const j2 = N.juntar({ tarefas: semA2, cats: CATS1 }, bk);
+  assert.deepEqual(plano(j2.tarefas.map((t) => t.id).sort()), plano(a.tarefas.map((t) => t.id).sort()));
+});
+
+test('juntar: avulsos e séries que não existem aqui entram como antes; a mesma série sem corte também', () => {
+  const s = umaSerie();
+  const bk = N.validarBackup(JSON.parse(N.exportar({ tarefas: s.concat([tar('avulso-velho')]), cats: CATS1 }, AGORA, {}).conteudo));
+  // aqui: nada da série (apagada inteira) e outro avulso
+  const j = N.juntar({ tarefas: [tar('meu')], cats: CATS1 }, bk);
+  assert.equal(j.tarefas.length, 1 + s.length + 1, 'a série inteira e o avulso do backup entram');
+  // aqui: a mesma série, sem corte, faltando três do meio (apagadas): voltam, como sempre no Juntar
+  const faltando = s.filter((_, i) => i < 10 || i > 12);
+  const j2 = N.juntar({ tarefas: faltando, cats: CATS1 }, bk);
+  assert.equal(j2.tarefas.length, s.length + 1);
+  semDuplicatas(j2.tarefas);
+});
+
+test('validarBackup: série malformada vira compromisso avulso e é contada uma vez por série; o resto do arquivo entra', () => {
+  const s = umaSerie().slice(0, 3);
+  const quebrada = s.map((t) => Object.assign({}, t, { serie: Object.assign({}, t.serie, { regra: { freq: 'hora' } }) }));
+  const outra = [tar('o1', { serie: null }), tar('o2', { serie: 'lixo' })];
+  const r = N.validarBackup({ app: 'agenda', versao: 3, tarefas: quebrada.concat(outra, [tar('boa')], umaSerie().slice(0, 2)), fotos: {} });
+  assert.equal(r.ok, true);
+  assert.equal(r.tarefas.length, 8);
+  assert.equal(r.seriesDescartadas, 3, 'a série quebrada (3 compromissos) conta 1; cada compromisso sem id de série conta 1');
+  assert.ok(r.tarefas.slice(0, 5).every((t) => !('serie' in t)));
+  assert.equal(r.tarefas[0].titulo, 'Aula');
+  assert.ok(r.tarefas.slice(6).every((t) => N.serieValida(t.serie)), 'as séries boas ficam');
+  assert.equal(N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a')], fotos: {} }).seriesDescartadas, 0);
+  // compromisso quebrado de outro jeito continua recusando o arquivo
+  assert.deepEqual(plano(N.validarBackup({ app: 'agenda', versao: 3, tarefas: [tar('a', { serie: null }), { id: 'z' }], fotos: {} })), { ok: false, erro: 'Backup com compromisso inválido.' });
+  assert.equal(N.textoSeriesDescartadas(0), '');
+  assert.equal(N.textoSeriesDescartadas(1), '1 série com defeito virou compromissos que não repetem.');
+  assert.equal(N.textoSeriesDescartadas(2), '2 séries com defeito viraram compromissos que não repetem.');
+});
+
+test('desfazerSerieNova: a 1ª fica avulsa com anotação e fotos; saem só as geradas intactas; as mudadas ficam avulsas', () => {
+  const s = N.criarSerie({ titulo: 'Remédio', data: '2026-12-08', hora: '08:00', cat: 'saude', nota: 'tomar com água', fotos: ['f1234567ab'] },
+    R({ freq: 'dia' }), HOJE, AGORA);
+  const sid = s[0].serie.id;
+  const retratos = Object.fromEntries(s.slice(1).map((t) => [t.id, N.retratoSemAte(t)]));
+  const outras = [tar('avulso')];
+  // nesse meio-tempo: a 3ª ganhou feito, a 4ª uma anotação, a 5ª foi movida (só este); a meia-noite acrescentou uma
+  let ts = outras.concat(s).map((t) => (t.id === sid + '-2' ? { ...t, feito: true } : t.id === sid + '-3' ? { ...t, nota: 'levar receita' }
+    : t.id === sid + '-4' ? { ...t, data: '2026-12-20', serie: { ...t.serie, solta: true } } : t));
+  ts = N.completarSeries(ts, '2026-12-08', AGORA).tarefas;
+  const ultima = ts[ts.length - 1];
+  assert.equal(ultima.serie.id, sid);
+  const antes = plano(ts);
+  const r = N.desfazerSerieNova(ts, sid, retratos);
+  assert.deepEqual(plano(ts), antes, 'não muta');
+  assert.equal(r.tarefas.length, 5, 'avulso + a 1ª + três mudadas');
+  assert.ok(r.tarefas.every((t) => !t.serie || t.serie.id !== sid), 'nada mais da série');
+  const primeira = r.tarefas.find((t) => t.id === sid + '-0');
+  assert.equal(primeira.nota, 'tomar com água');
+  assert.deepEqual(plano(primeira.fotos), ['f1234567ab']);
+  assert.ok(!('serie' in primeira));
+  assert.deepEqual(plano(r.mantidas).sort(), [sid + '-2', sid + '-3', sid + '-4'].sort());
+  assert.ok(r.removidas.some((t) => t.id === ultima.id), 'a acrescentada pela meia-noite, intacta, sai');
+  assert.equal(r.tarefas[0], ts[0], 'o resto é o mesmo objeto');
+  // completar depois não recria nada
+  assert.equal(N.completarSeries(r.tarefas, '2027-01-08', AGORA).acrescentadas, 0);
+  // série que não existe mais: a mesma lista
+  const nada = N.desfazerSerieNova(outras, sid, retratos);
+  assert.equal(nada.tarefas, outras);
+});
+
+test('retratoSemAte: ignora o serie.ate e a ordem das chaves; qualquer outro campo conta', () => {
+  const [t] = umaSerie();
+  const c = N.completarSeries([t], '2027-02-07', AGORA).tarefas[0];
+  assert.notEqual(c.serie.ate, t.serie.ate);
+  assert.equal(N.retratoSemAte(c), N.retratoSemAte(t));
+  assert.equal(N.retratoSemAte(Object.fromEntries(Object.entries(plano(t)).reverse())), N.retratoSemAte(t));
+  assert.notEqual(N.retratoSemAte({ ...t, nota: 'x' }), N.retratoSemAte(t));
+  assert.notEqual(N.retratoSemAte({ ...t, serie: { ...t.serie, solta: true } }), N.retratoSemAte(t));
 });
 
 // ---------- desempenho e espaço ----------

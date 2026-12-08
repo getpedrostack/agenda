@@ -37,7 +37,7 @@ test('horasFrequentes: as mais usadas ganham; empate vai para a hora menor; padr
 test('horasFrequentes: janela de 120 dias por t.data (o dia 120 entra, o 121 não); futuro conta', () => {
   const ts = [t('2026-08-09', '06:30'), t('2026-08-09', '06:30'), // 120 dias antes de 07/12
     t('2026-08-08', '05:00'), t('2026-08-08', '05:00'),            // 121 dias: fora
-    t('2027-01-10', '22:00'), t('2027-01-17', '22:00')];           // futuro: dentro
+    t('2027-01-10', '22:00'), t('2027-01-17', '22:00')];           // futuro: dentro (lançados)
   assert.deepEqual(plano(N.horasFrequentes(ts, HOJE, 3)), ['06:30', '08:00', '22:00']);
 });
 
@@ -207,4 +207,62 @@ test('camposMudados + aplicarOuDesfazer: Desfazer depois de abrir a folha sobrev
   assert.equal(r.ok, true);
   assert.equal(lista[0].feito, false);
   assert.equal(lista[0].nota, 'levar zabumba');
+});
+
+// ---- revisão final da onda 2: as ocorrências futuras de uma série não são lançamentos ----
+test('horasFrequentes: as horas reais de lançar não somem com uma série diária e uma semanal (final-rev/integ.mjs)', () => {
+  const hoje = '2026-12-08', agora = new Date(2026, 11, 8, 10);
+  const ts = [];
+  for (let d = -100; d < 0; d += 10) {
+    ts.push(N.novaTarefa({ titulo: 'Torra ' + d, data: N.somaDias(hoje, d), hora: '15:00', cat: 'torrefacao' }, agora));
+    ts.push(N.novaTarefa({ titulo: 'Ensaio', data: N.somaDias(hoje, d + 1), hora: '19:00', cat: 'forro' }, agora));
+    ts.push(N.novaTarefa({ titulo: 'Reunião', data: N.somaDias(hoje, d + 2), hora: '10:00', cat: 'pessoal' }, agora));
+  }
+  assert.deepEqual(plano(N.horasFrequentes(ts, hoje, 3)), ['10:00', '15:00', '19:00']);
+  const diaria = N.criarSerie({ titulo: 'Remédio', data: hoje, hora: '08:00', cat: 'saude' }, { freq: 'dia', intervalo: 1, inicio: hoje, fim: { tipo: 'nunca' } }, hoje, agora);
+  const semanal = N.criarSerie({ titulo: 'Academia', data: hoje, hora: '06:30', cat: 'saude' }, { freq: 'semana', intervalo: 1, dias: [1, 3, 5], inicio: hoje, fim: { tipo: 'nunca' } }, hoje, agora);
+  assert.deepEqual(plano(N.horasFrequentes(ts.concat(diaria, semanal), hoje, 3)), ['10:00', '15:00', '19:00']);
+});
+
+test('horasFrequentes: cada série conta uma vez só (pela ocorrência mais recente até hoje), mesmo com um mês de passado', () => {
+  const ini = N.somaDias(HOJE, -40);
+  const serie = N.criarSerie({ titulo: 'Remédio', data: ini, hora: '08:00', cat: 'saude' }, { freq: 'dia', intervalo: 1, inicio: ini, fim: { tipo: 'nunca' } }, ini, new Date(2026, 9, 28, 8));
+  const outra = N.criarSerie({ titulo: 'Remédio da noite', data: ini, hora: '08:00', cat: 'saude' }, { freq: 'dia', intervalo: 1, inicio: ini, fim: { tipo: 'nunca' } }, ini, new Date(2026, 9, 28, 8));
+  const lancados = [t('2026-12-01', '21:00'), t('2026-12-02', '21:00')];
+  // uma série: 08:00 conta 1 (não chega a 2); duas séries com a mesma hora: 08:00 conta 2
+  assert.deepEqual(plano(N.horasFrequentes(lancados.concat(serie), HOJE, 3)), ['08:00', '15:00', '21:00']);
+  assert.deepEqual(plano(N.horasFrequentes(lancados.concat(serie), HOJE, 1)), ['21:00']);
+  assert.deepEqual(plano(N.horasFrequentes(lancados.concat(serie, outra), HOJE, 2)), ['08:00', '21:00']);
+});
+
+test('sugerirTitulos com hoje: o futuro não conta e uma série conta uma vez, com a hora dos lançamentos de verdade', () => {
+  const hoje = '2026-12-08', agora = new Date(2026, 11, 8, 10);
+  const ts = [N.novaTarefa({ titulo: 'Reunião', data: '2026-12-01', hora: '10:00', cat: 'pessoal' }, agora),
+    N.novaTarefa({ titulo: 'Reunião', data: '2026-11-20', hora: '10:00', cat: 'pessoal' }, agora)];
+  const diaria = N.criarSerie({ titulo: 'Remédio', data: hoje, hora: '08:00', cat: 'saude' }, { freq: 'dia', intervalo: 1, inicio: hoje, fim: { tipo: 'nunca' } }, hoje, agora);
+  // a série de hoje em diante: sem `hoje`, as 366 ocorrências futuras vinham como "as mais recentes"
+  const sem = plano(N.sugerirTitulos(ts.concat(diaria), 'Re', 3, CATS));
+  assert.deepEqual(sem.map((s) => s.titulo), ['Remédio', 'Reunião']);
+  const com = plano(N.sugerirTitulos(ts.concat(diaria), 'Re', 3, CATS, hoje));
+  assert.deepEqual(com.map((s) => s.titulo), ['Remédio', 'Reunião'], 'a ocorrência de hoje conta (uma vez)');
+  // série que começa amanhã: a 1ª ocorrência (o lançamento) conta, as geradas depois dela não passam na frente
+  const futura = N.criarSerie({ titulo: 'Rega das plantas', data: N.somaDias(hoje, 1), hora: '07:00', cat: 'pessoal' }, { freq: 'dia', intervalo: 1, inicio: N.somaDias(hoje, 1), fim: { tipo: 'nunca' } }, hoje, agora);
+  const outraFutura = N.novaTarefa({ titulo: 'Revisão do carro', data: N.somaDias(hoje, 3), hora: '09:00', cat: 'pessoal' }, agora);
+  assert.deepEqual(plano(N.sugerirTitulos(ts.concat(futura, [outraFutura]), 'Re', 3, CATS, hoje)).map((s) => s.titulo), ['Revisão do carro', 'Rega das plantas', 'Reunião'],
+    'o avulso lançado para daqui a 3 dias e a série que começa amanhã contam; a ordem não é a das 365 geradas');
+  // a hora de um título que é série e também lançamento: a série conta uma vez
+  const misto = [N.novaTarefa({ titulo: 'Treino', data: '2026-12-01', hora: '18:00', cat: 'pessoal' }, agora),
+    N.novaTarefa({ titulo: 'Treino', data: '2026-12-03', hora: '18:00', cat: 'pessoal' }, agora)]
+    .concat(N.criarSerie({ titulo: 'Treino', data: '2026-11-01', hora: '06:00', cat: 'pessoal' }, { freq: 'dia', intervalo: 1, inicio: '2026-11-01', fim: { tipo: 'nunca' } }, '2026-11-01', agora));
+  assert.equal(plano(N.sugerirTitulos(misto, 'tre', 3, CATS, hoje))[0].hora, '18:00');
+});
+
+test('horasFrequentes: o lançamento no futuro conta (avulso ou a 1ª da série); as geradas depois de hoje não', () => {
+  const amanha = N.somaDias(HOJE, 1);
+  const serie = N.criarSerie({ titulo: 'Fisioterapia', data: amanha, hora: '15:00', cat: 'saude' }, { freq: 'semana', intervalo: 1, dias: [N.deIso(amanha).getDay()], inicio: amanha, fim: { tipo: 'nunca' } }, HOJE, new Date(2026, 11, 7, 10));
+  const avulso = t(N.somaDias(HOJE, 5), '15:00');
+  // a série conta uma vez (a 1ª, amanhã) e o avulso de daqui a 5 dias também: 15:00 duas vezes
+  assert.deepEqual(plano(N.horasFrequentes(serie.concat([avulso]), HOJE, 1)), ['15:00']);
+  // só a série (52 geradas adiante): 15:00 uma vez, não é frequente
+  assert.deepEqual(plano(N.horasFrequentes(serie, HOJE, 1)), ['08:00']);
 });

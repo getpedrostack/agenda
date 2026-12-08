@@ -83,8 +83,8 @@ test('textoSerieCriada e regraPorExtenso', () => {
   assert.equal(N.textoSerieCriada(R({ freq: 'mes' }), ['2026-12-08']).startsWith('Repete todo mês'), true);
   assert.equal(N.textoSerieCriada(R({ freq: 'ano' }), ['2026-12-08']).startsWith('Repete todo ano'), true);
   assert.equal(N.regraPorExtenso(R({ freq: 'semana', dias: [4, 2] })), 'Repete toda semana (ter, qui)');
-  assert.equal(N.regraPorExtenso(R({ freq: 'diasUteis', fim: { tipo: 'data', data: '2027-12-12' } })), 'Repete em dias úteis, até 12/12/2027');
-  assert.equal(N.regraPorExtenso(R({ freq: 'mes', ultimoDia: true, fim: { tipo: 'vezes', n: 3 } })), 'Repete todo mês no último dia, 3 vezes');
+  assert.equal(N.regraPorExtenso(R({ freq: 'diasUteis', fim: { tipo: 'data', data: '2027-12-12' } })), 'Repete em dias úteis · até 12/12/2027');
+  assert.equal(N.regraPorExtenso(R({ freq: 'mes', ultimoDia: true, fim: { tipo: 'vezes', n: 3 } })), 'Repete todo mês no último dia · 3 vezes');
   assert.equal(N.regraPorExtenso(R({ freq: 'ano' })), 'Repete todo ano em 08/12');
   assert.equal(N.regraPorExtenso(null), '');
 });
@@ -338,7 +338,7 @@ test('editarOcorrencia na série "Todo mês no dia 9": mover é só esta; o dia 
   f.fim = { tipo: 'vezes', data: null, n: 4 };
   const r2 = N.editarOcorrencia(l, x.id, { data: '2027-01-10' }, { modo: 'proximos', regra: N.regraDoFormulario(f, '2027-01-10') }, HOJE, AGORA);
   const y2 = r2.tarefas.find((t) => t.id === x.id);
-  assert.equal(N.descreverRegra(y2.serie.regra), 'Todo mês no dia 9, 4 vezes');
+  assert.equal(N.descreverRegra(y2.serie.regra), 'Todo mês no dia 9 · 4 vezes');
   assert.deepEqual(plano(daSerie(r2.tarefas, y2.serie.id).map((t) => t.data)), ['2027-01-10', '2027-02-09', '2027-03-09', '2027-04-09']);
   semDuplicatas(r2.tarefas);
   assert.deepEqual(plano(N.desfazerSerie(r2.tarefas, r2.desfazer)), plano(l));
@@ -357,7 +357,7 @@ test('"Todo mês no dia 31": mudar o término na ocorrência de fevereiro (28) n
   const r = N.editarOcorrencia(l, x.id, {}, { modo: 'proximos', regra }, HOJE, AGORA);
   const y = r.tarefas.find((t) => t.id === x.id);
   assert.deepEqual(plano(daSerie(r.tarefas, y.serie.id).map((t) => t.data)), ['2027-02-28', '2027-03-31', '2027-04-30', '2027-05-31', '2027-06-30']);
-  assert.equal(N.descreverRegra(y.serie.regra), 'Todo mês no dia 31, até 30/06/2027');
+  assert.equal(N.descreverRegra(y.serie.regra), 'Todo mês no dia 31 · até 30/06/2027');
 });
 
 test('criarSerie tira a base que não muda nada; editarSerie sem regra leva o dia fixo junto com X (como na semana)', () => {
