@@ -1,0 +1,6 @@
+{
+  "name": "agenda-avisos",
+  "private": true,
+  "description": "Servidor de avisos da Agenda (Cloudflare Worker). Sem dependências; existe só para o Node tratar worker.js como ES module.",
+  "type": "module"
+}
