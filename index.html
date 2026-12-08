@@ -225,6 +225,11 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .folha-campos{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 16px}
 .fld{display:block;width:100%;background:var(--bg);border:1.5px solid var(--border);border-radius:12px;padding:12px;font:inherit;font-size:15px;font-weight:600;color:var(--text);margin-bottom:10px;outline:none}
 .fld::placeholder{color:var(--dim);font-weight:500}
+.tit-linha{display:flex;gap:8px;align-items:stretch}
+.tit-linha .fld{flex:1 1 auto;min-width:0}
+.bt-colar{flex-shrink:0;margin-bottom:10px;border-radius:12px;padding:0 14px;color:var(--text)}
+.bt-colar[hidden]{display:none}
+.nota-aviso{font-size:12px;font-weight:600;color:var(--dim);margin:-6px 2px 10px}
 .fld:focus{border-color:var(--acao);box-shadow:0 0 0 3px rgba(91,184,189,.18)}
 .lbl{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:4px 0 6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
@@ -410,7 +415,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
     <div class="folha-campos" id="folha-campos">
-      <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
+      <div class="tit-linha">
+        <input class="fld" id="f-titulo" type="text" placeholder="O que é o compromisso?" aria-label="Título" aria-describedby="f-erro" enterkeyhint="next">
+        <button type="button" class="chip bt-colar" id="f-colar" aria-label="Colar texto copiado" hidden>Colar</button>
+      </div>
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
       <div class="leitura vazia" id="f-leitura" hidden>
         <p class="leitura-txt" id="f-leitura-txt" role="status" aria-live="polite"></p>
@@ -462,6 +470,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       <div class="lbl" id="lbl-nota">Anotação</div>
       <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
       <div class="contador" id="f-nota-cont" hidden></div>
+      <p class="nota-aviso" id="f-nota-aviso" role="status" hidden></p>
       <div class="lbl" id="lbl-fotos">Fotos</div>
       <div class="fotos" id="f-fotos" role="group" aria-labelledby="lbl-fotos">
         <button type="button" class="chip bt-foto" id="f-foto-bt">+ Adicionar foto</button>
@@ -2031,14 +2040,100 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return s;
   }
 
+  // ---- C1: texto recebido (o "Compartilhar" do WhatsApp com a Agenda, ou o "Colar" da folha nova) ----
+  // { title, text, url } → { titulo, nota, cortou }. A 1ª linha não vazia do texto (que não seja só um link) vai
+  // para o título; o resto, para a anotação. Sem essa linha (texto vazio ou só links), o title, se veio, é o título.
+  // Um title que não virou título e não está no texto abre a anotação; a url que não está no texto a fecha.
+  // A cópia de mensagens do WhatsApp ("[14:32, 07/12/2026] Maria: …") perde o carimbo (a frase o leria como dia e
+  // hora); no título sai também o autor. O título perde as marcas *negrito*, _itálico_ e ~tachado~ do WhatsApp.
+  // Título acima de LIMITE_TITULO_RECEBIDO: cortado numa palavra com "…", e a linha inteira abre a anotação.
+  // A anotação: linhas sem espaços no fim, no máximo uma linha em branco seguida, cortada em LIMITE_NOTA (cortou).
+  // semTitulo: tudo vai para a anotação (o título já tem texto). notaAntes: a anotação que já existe; o recebido
+  // entra depois dela, numa linha nova, e ela não muda.
+  const LIMITE_TITULO_RECEBIDO = 120;
+  const RE_INVISIVEIS = /[\u200e\u200f\u202a-\u202e\u2066-\u2069\ufeff]/g; // direção e BOM; o ZWJ dos emojis fica
+  const RE_CARIMBO_WA = /^\[(?=[^\]]*\d[:/.]\d)[\d/.,:\s-]{4,24}(?:[ap]\.?\s?m\.?)?\]\s*/i;
+  const RE_AUTOR_WA = /^[^:\n]{1,40}?:\s+/;
+  const RE_SO_LINK = /^(?:https?:\/\/|www\.)\S+$/i;
+  const RE_FORMATO_WA = /(^|[\s("'“‘])([*_~])(?=\S)([^*_~\n]*?\S)\2(?=$|[\s.,;:!?)"'”’])/g;
+  // Corta em n unidades sem partir um emoji (par substituto) ao meio.
+  function cortarTexto(s, n) {
+    if (s.length <= n) return s;
+    let fim = n;
+    const c = s.charCodeAt(fim - 1);
+    if (c >= 0xd800 && c <= 0xdbff) fim--;
+    return s.slice(0, fim);
+  }
+  function semCarimbo(linha, semAutor) {
+    const m = RE_CARIMBO_WA.exec(linha);
+    if (!m) return linha;
+    const resto = linha.slice(m[0].length);
+    return semAutor ? resto.replace(RE_AUTOR_WA, '') : resto;
+  }
+  function textoRecebido(recebido, { semTitulo = false, notaAntes = '' } = {}) {
+    const rec = ehObj(recebido) ? recebido : {};
+    const limpo = (v) => (typeof v === 'string' ? v : '').replace(/\r\n?|[\u2028\u2029]/g, '\n').replace(RE_INVISIVEIS, '');
+    const texto = limpo(rec.text);
+    const title = limpo(rec.title).replace(/\s+/g, ' ').trim();
+    const url = limpo(rec.url).trim();
+    const linhas = texto.split('\n');
+    const umaLinha = (s) => s.replace(/\s+/g, ' ').trim();
+    let titulo = '';
+    let iTitulo = -1;
+    if (!semTitulo) {
+      iTitulo = linhas.findIndex((l) => { const s = umaLinha(semCarimbo(l, true)); return s !== '' && !RE_SO_LINK.test(s); });
+      titulo = iTitulo >= 0 ? umaLinha(semCarimbo(linhas[iTitulo], true).replace(RE_FORMATO_WA, '$1$3')) : title;
+    }
+    const usouTitle = !semTitulo && iTitulo < 0 && title !== '';
+    const partes = [];
+    if (title && !usouTitle && !texto.includes(title)) partes.push(title);
+    if (titulo.length > LIMITE_TITULO_RECEBIDO) {
+      partes.push(titulo); // a linha inteira fica na anotação: nada se perde
+      let corte = cortarTexto(titulo, LIMITE_TITULO_RECEBIDO - 1);
+      const esp = corte.lastIndexOf(' ');
+      if (esp >= LIMITE_TITULO_RECEBIDO * 0.6) corte = corte.slice(0, esp);
+      titulo = corte.replace(/[\s,;:.\-–—]+$/, '') + '…';
+    }
+    linhas.forEach((l, i) => { if (i !== iTitulo) partes.push(semCarimbo(l, false)); });
+    if (url && !texto.includes(url) && !title.includes(url)) partes.push(url);
+    const bloco = [];
+    for (const p of partes) {
+      const s = p.replace(/\s+$/, '');
+      if (s.trim()) bloco.push(s);
+      else if (bloco.length && bloco[bloco.length - 1] !== '') bloco.push('');
+    }
+    while (bloco.length && bloco[bloco.length - 1] === '') bloco.pop();
+    const novo = bloco.join('\n').trim();
+    const antes = typeof notaAntes === 'string' ? notaAntes : '';
+    let nota = !novo ? antes : antes.trim() ? antes.replace(/\s+$/, '') + '\n' + novo : novo;
+    let cortou = false;
+    if (nota.length > LIMITE_NOTA) { nota = cortarTexto(nota, LIMITE_NOTA).replace(/\s+$/, ''); cortou = true; }
+    return { titulo, nota, cortou };
+  }
+
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
-    limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza };
+    limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido };
 })();
 </script>
 <script id="ui">
 // UI: lê/grava o localStorage e desenha a aba atual a partir de `estado`.
+
+// ---- C1: texto recebido pelo "Compartilhar" (share_target do manifest, GET com title, text e url) ----
+// Antes de tudo, a URL é limpa: recarregar não reabre o texto, e ele não fica no histórico. A folha abre no fim do
+// boot (receberTexto). Com o app já aberto, o texto chega pelo launchQueue (launch_handler "focus-existing").
+const HREF_ENTRADA = location.href;
+const RECEBIDO_NA_ENTRADA = lerRecebido(HREF_ENTRADA);
+if (RECEBIDO_NA_ENTRADA) {
+  try { history.replaceState(history.state, '', location.pathname); } catch (e) { console.warn('Agenda: não consegui limpar a URL', e); }
+}
+function lerRecebido(href) {
+  let p;
+  try { p = new URL(href).searchParams; } catch (e) { return null; }
+  if (!['title', 'text', 'url'].some((k) => p.has(k))) return null;
+  return { title: p.get('title') || '', text: p.get('text') || '', url: p.get('url') || '' };
+}
 const CHAVE = 'agenda.v1';
 const CHAVE_CORROMPIDO = 'agenda.v1.corrompido';
 const CHAVE_ABA = 'agenda.aba';
@@ -3778,6 +3873,8 @@ const $btSalvar = document.getElementById('f-salvar');
 const $btNovo = document.getElementById('bt-novo');
 const $nota = document.getElementById('f-nota');
 const $notaCont = document.getElementById('f-nota-cont');
+const $notaAviso = document.getElementById('f-nota-aviso');
+const $colar = document.getElementById('f-colar');
 const $fotos = document.getElementById('f-fotos');
 const $btFoto = document.getElementById('f-foto-bt');
 const $preparando = document.getElementById('f-preparando');
@@ -4774,9 +4871,10 @@ function descartarFolha() {
 
 // alvo: tarefa existente (editar), { data } (novo nesse dia) ou nada (novo hoje).
 // rascunho: o que estava na folha fechada sem salvar ("Recuperar"); ela reabre exatamente assim, fotos incluídas.
-function abrirFolha(alvo, rascunho = null) {
+// manterRascunho: o aviso "Recuperar" em vigor fica (C1: a folha aberta virou rascunho para dar lugar a esta).
+function abrirFolha(alvo, rascunho = null, manterRascunho = false) {
   if (painel) return;
-  if (toastRascunho && toastAtual === toastRascunho) fecharToast(); // outra folha: o rascunho anterior se vai
+  if (!manterRascunho && toastRascunho && toastAtual === toastRascunho) fecharToast(); // outra folha: o rascunho anterior se vai
   const r = rascunho;
   const edicao = alvo && alvo.id ? estado.tarefas.find((t) => t.id === alvo.id) || null : null;
   const data = edicao ? edicao.data : alvo && alvo.data ? alvo.data : hojeIso();
@@ -4825,6 +4923,8 @@ function abrirFolha(alvo, rascunho = null) {
   $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
   $fDupBt.hidden = !edicao;
+  $colar.hidden = !PODE_COLAR || !!edicao || folha.copia; // C1: só na folha nova (a cópia do Duplicar já vem escrita)
+  $notaAviso.hidden = true;
   fecharDupFolha();
   $feitoLinha.hidden = !edicao;
   $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
@@ -4888,15 +4988,21 @@ function recuperarRascunho(r) {
     t = estado.tarefas.find((x) => x.id === r.id) || null;
     if (!t || JSON.stringify(t) !== r.base) { toast('O compromisso mudou; rascunho descartado'); return; }
   }
-  if (painel === $folha) return; // não acontece: abrir uma folha já fecha o aviso
-  if (t && painel === $ficha && ficha && ficha.id === t.id) { folhaSobreFicha(t, r); return; } // como o "Editar" da ficha
+  // Uma folha aberta por cima do aviso (C1: o texto recebido a abriu): ela troca de lugar com o rascunho. Fecha
+  // guardando o que tem (vira o "Recuperar" da vez) e o rascunho reabre sem apagar esse aviso novo.
+  let manter = false;
+  if (painel === $folha) {
+    fecharPainel({ descartar: true });
+    manter = !!toastRascunho;
+  }
+  if (t && painel === $ficha && ficha && ficha.id === t.id) { folhaSobreFicha(t, r, manter); return; } // como o "Editar" da ficha
   if (!t && r.sobreFicha && painel === $ficha && ficha && ficha.id === r.sobreFicha) { // a cópia, por cima da ficha
     ficha.focoVolta = $fiDupBt;
-    folhaSobreFicha({ data: r.data }, r);
+    folhaSobreFicha({ data: r.data }, r, manter);
     return;
   }
   while (painel) fecharPainel();
-  abrirFolha(t || { data: r.data }, r);
+  abrirFolha(t || { data: r.data }, r, manter);
 }
 
 // ---- Voltar do Android ----
@@ -5594,7 +5700,7 @@ $fiEditar.addEventListener('click', () => {
   if (t) folhaSobreFicha(t);
 });
 // A folha (edição, ou a cópia do "Duplicar": alvo { data }) abre por cima da ficha, que fica guardada por baixo.
-function folhaSobreFicha(alvo, rascunho = null) {
+function folhaSobreFicha(alvo, rascunho = null, manterRascunho = false) {
   ficha.porBaixo = true;
   ficha.entrada = entradaPainel;
   entradaPainel = false;
@@ -5602,7 +5708,7 @@ function folhaSobreFicha(alvo, rascunho = null) {
   $ficha.classList.remove('aberta');
   $ficha.inert = true;
   painel = null;
-  abrirFolha(alvo, rascunho);
+  abrirFolha(alvo, rascunho, manterRascunho);
 }
 // A folha aberta pela ficha fechou: a ficha volta com os dados novos e o foco em "Editar" (ou em "Duplicar").
 function voltarParaFicha() {
@@ -5671,6 +5777,96 @@ document.getElementById('fi-escolher').addEventListener('click', () => {
 });
 $fiData.addEventListener('change', () => { if (ISO_DIA.test($fiData.value)) moverDaFicha($fiData.value); });
 ligarAlca(document.getElementById('ficha-topo'), $ficha);
+
+// ---- C1: receber o texto compartilhado e "Colar" ----
+// Abre uma folha NOVA com o texto (Nucleo.textoRecebido): a 1ª linha no título, lida pela frase (U1b) na hora, e o
+// resto na anotação. Ela nasce "com algo escrito": fechar sem salvar guarda o rascunho (U28). O que estava aberto
+// fecha antes, camada por camada (o histórico fica só com a entrada da folha nova); uma folha com alterações vira
+// "Compromisso não salvo · Recuperar", e o Recuperar troca as duas de lugar (recuperarRascunho).
+const MSG_NOTA_CORTADA = 'O texto passava de ' + Nucleo.LIMITE_NOTA + ' caracteres: a anotação ficou com o começo.';
+function receberTexto(recebido) {
+  const r = Nucleo.textoRecebido(recebido);
+  if (!r.titulo && !r.nota) return false; // nada para lançar
+  if (arraste) cancelarArraste();
+  while (painel) fecharPainel({ descartar: painel === $folha });
+  const hoje = hojeIso();
+  const cat = ultimaCat();
+  abrirFolha(null, {
+    id: null, base: null, copia: false, sobreFicha: null,
+    aoAbrir: { id: null, titulo: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
+    titulo: r.titulo, nota: r.nota, data: hoje, avulsa: hoje, hora: null, cat, feito: false,
+    horaTocada: false, catTocada: false, leitura: null, rep: null, repAberto: false, fotos: [],
+  }, true);
+  if (painel !== $folha || !folha) return false;
+  lerTitulo(); // o dia e a hora do título já acesos ao abrir
+  atualizarSalvar();
+  mostrarCorteNota(r.cortou);
+  if (!r.titulo) $titulo.focus(); // só um link: o título fica para escrever
+  return true;
+}
+function mostrarCorteNota(cortou) {
+  $notaAviso.textContent = cortou ? MSG_NOTA_CORTADA : '';
+  $notaAviso.hidden = !cortou;
+}
+
+// "Colar" (só na folha nova, se o navegador deixa ler a área de transferência): o mesmo tratamento do texto
+// recebido. Título vazio: a 1ª linha vai para ele e o resto para a anotação; título já escrito: tudo vai para a
+// anotação. O que já estava na anotação fica, e o colado entra depois, numa linha nova.
+const PODE_COLAR = !!(navigator.clipboard && typeof navigator.clipboard.readText === 'function');
+$colar.addEventListener('click', async () => {
+  const minha = folha;
+  if (!minha || minha.id || minha.salvando || minha.pergunta) return;
+  let texto;
+  try { texto = await navigator.clipboard.readText(); } catch (e) {
+    if (folha === minha) toast('Não consegui ler a área de transferência');
+    return;
+  }
+  if (folha !== minha || minha.salvando || minha.pergunta) return;
+  if (leituraTimer) lerTitulo();
+  const comTitulo = !!$titulo.value.trim();
+  const r = Nucleo.textoRecebido({ text: texto }, { semTitulo: comTitulo, notaAntes: $nota.value });
+  if (!r.titulo && r.nota === $nota.value) { toast('Nada para colar'); return; }
+  if (r.titulo) {
+    $titulo.value = r.titulo;
+    lerTitulo();
+  }
+  $nota.value = r.nota;
+  atualizarNota();
+  mostrarCorteNota(r.cortou);
+  atualizarSalvar();
+  limparFalha();
+  atualizarSugestoes();
+});
+
+// Rascunho entre carregamentos: se o compartilhar recarregar a página (o navegador não entrega o texto ao app já
+// aberto), a folha com alterações vai para o sessionStorage ao sair e volta como "Recuperar" no boot. Só o texto e
+// as fotos já gravadas: uma foto nova (ainda só na memória) não sobrevive ao recarregar.
+const CHAVE_RASCUNHO_SESSAO = 'agenda.rascunhoSessao';
+addEventListener('pagehide', () => {
+  if (painel !== $folha || !folha || folha.salvando) return;
+  const r = tirarRascunho();
+  if (!r) return;
+  r.fotos = r.fotos.filter((f) => !f.nova).map((f) => ({ id: f.id, blob: null, nova: false }));
+  try { sessionStorage.setItem(CHAVE_RASCUNHO_SESSAO, JSON.stringify(r)); } catch (e) { /* sem espaço: segue sem */ }
+});
+// Voltou do bfcache com a folha ainda aberta: o rascunho guardado não vale.
+addEventListener('pageshow', (e) => {
+  if (e.persisted) { try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); } catch (err) { /* nada */ } }
+});
+function rascunhoDaSessao() {
+  let texto = null;
+  try {
+    texto = sessionStorage.getItem(CHAVE_RASCUNHO_SESSAO);
+    sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO);
+  } catch (e) { return null; }
+  if (!texto) return null;
+  try {
+    const r = JSON.parse(texto);
+    const ok = r && typeof r === 'object' && typeof r.titulo === 'string' && typeof r.nota === 'string' &&
+      ISO_DIA.test(r.data || '') && Array.isArray(r.fotos) && r.aoAbrir && typeof r.aoAbrir === 'object';
+    return ok ? r : null;
+  } catch (e) { return null; }
+}
 
 // ---- C2: Duplicar (ficha e folha de edição) ----
 // "Duplicar" mostra os atalhos +1 semana, +2 semanas, Mês que vem e Escolher data… (Nucleo.destinosDuplicar).
@@ -6304,6 +6500,25 @@ if (leituraFalhou) toast('Não foi possível ler os dados do aparelho.', { ms: 6
 // agenda.v1 ilegível: guarda o texto à parte já no início (agenda.v1 fica intocado) e avisa uma vez.
 if (textoCorrompido !== null) {
   toast(guardarCorrompido() ? 'Dados antigos ilegíveis foram guardados à parte.' : MSG_FALHA, { ms: 6000 });
+}
+// C1: o texto compartilhado (a URL já foi limpa no começo do script) e o rascunho que sobreviveu a um recarregar.
+{
+  const rascunhoAntes = rascunhoDaSessao();
+  if (RECEBIDO_NA_ENTRADA) receberTexto(RECEBIDO_NA_ENTRADA);
+  if (rascunhoAntes) avisarRascunho(rascunhoAntes);
+}
+// App já aberto (launch_handler "focus-existing"): o texto chega aqui, sem recarregar. A 1ª chamada pode ser a do
+// próprio carregamento, já tratado acima.
+if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
+  let primeiraChamada = true;
+  window.launchQueue.setConsumer((params) => {
+    const alvo = params && params.targetURL;
+    const daEntrada = primeiraChamada && alvo === HREF_ENTRADA;
+    primeiraChamada = false;
+    if (!alvo || daEntrada) return;
+    const recebido = lerRecebido(alvo);
+    if (recebido) receberTexto(recebido);
+  });
 }
 // PWA: service worker só em http(s) (em file:// não há SW).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {

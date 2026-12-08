@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW
    só mexe nos caches com o prefixo 'agenda-shell-'. */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v5';
+const CACHE = PREFIXO + 'v6';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -55,11 +55,11 @@ function doCache(req) {
 
 // Documento: rede primeiro, com prazo. Rede lenta, falha ou resposta de erro (ex.: 404 durante
 // um deploy do Pages) → cópia em cache. Sem cópia em cache → a resposta da rede, seja qual for.
-async function documento(req, rede) {
+async function documento(chave, rede) {
   const prazo = new Promise(r => setTimeout(r, ESPERA_REDE, null));
   const r = await Promise.race([rede.catch(() => null), prazo]);
   if (r && r.ok) return r.redirected ? Response.redirect(r.url, 302) : r;
-  const hit = (await doCache(req)) || (await doCache('./index.html'));
+  const hit = (await doCache(chave)) || (await doCache('./index.html'));
   if (hit) return hit;
   if (r) return r;
   return rede.catch(() => Response.error());
@@ -76,10 +76,13 @@ self.addEventListener('fetch', e => {
   if (isDoc) {
     // cache:'no-cache' revalida com o servidor: um publish novo não fica preso no cache HTTP.
     // (Um Request de navegação não aceita init; por isso a URL.)
-    const { resp, fim } = buscar(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }), req,
+    // Sem a query: o texto compartilhado (C1, ?title=&text=&url=) não vai para a rede nem para o cache; a página é
+    // a mesma, e offline a navegação com parâmetros cai na cópia guardada.
+    const semQuery = url.origin + url.pathname;
+    const { resp, fim } = buscar(new Request(semQuery, { cache: 'no-cache', credentials: 'same-origin' }), semQuery,
       r => r.status === 200 && !r.redirected);
     e.waitUntil(fim);
-    e.respondWith(documento(req, resp));
+    e.respondWith(documento(semQuery, resp));
     return;
   }
 
