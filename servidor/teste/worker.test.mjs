@@ -558,8 +558,9 @@ describe('TTL do push', () => {
       [[AGORA - 20 * MIN, AGORA], 23 * 60], // vale o devido mais antigo
       [[AGORA - 29 * MIN - 30 * SEG], 13 * 60 + 30],
       [[AGORA - 34 * MIN], 9 * 60],
-      [[AGORA - 42 * MIN, AGORA], 60], // 1 min: o piso exato
-      [[AGORA - 50 * MIN, AGORA - 10 * MIN], 60], // daria −7 min
+      [[AGORA - 34 * MIN - 30 * SEG], 8 * 60 + 30], // ainda na janela de leitura
+      [[AGORA - 42 * MIN, AGORA], 1800], // sobra de uma parada não encurta o TTL do aviso novo
+      [[AGORA - 50 * MIN, AGORA - 10 * MIN], 1800], // vale o devido recente: 33 min, no teto
     ];
     for (const [horarios, ttl] of casos) {
       const env = novoEnv();
@@ -1210,14 +1211,30 @@ describe('POST /v1/teste', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok e a versão 2.0.0, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.1.0 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.0.0' });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.1.0', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });
+  });
+
+  test('GET /v1/saude acusa VAPID ou CONVITE errados só com booleanos, sem vazar valores', async () => {
+    const semConvite = await chamar(novoEnv({ CONVITE: undefined }), 'GET', '/v1/saude');
+    assert.deepEqual(semConvite.json.config, { vapid: true, convite: false });
+    const conviteCurto = await chamar(novoEnv({ CONVITE: 'curto' }), 'GET', '/v1/saude');
+    assert.equal(conviteCurto.json.config.convite, false);
+    const outra = await gerarParVapid();
+    const parTrocado = await chamar(novoEnv({ VAPID_PRIVADA: outra.privada }), 'GET', '/v1/saude');
+    assert.deepEqual(parTrocado.json.config, { vapid: false, convite: true });
+    const vazia = await chamar(novoEnv({ VAPID_PRIVADA: '' }), 'GET', '/v1/saude');
+    assert.equal(vazia.json.config.vapid, false);
+    for (const r of [semConvite, conviteCurto, parTrocado, vazia]) {
+      assert.equal(r.status, 200);
+      assert.doesNotMatch(r.texto, new RegExp(CONVITE + '|' + JSON.parse(VAPID.privada).d));
+    }
   });
 
   test('rota desconhecida: 404; método errado: 405 com Allow', async () => {

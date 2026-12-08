@@ -119,7 +119,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
    node gerar-vapid.mjs | npx wrangler secret put VAPID_PRIVADA
    ```
 
-   A chave pública aparece na tela (stderr). Copie-a para `VAPID_PUBLICA` no `wrangler.toml` e para `AVISOS_CHAVE_PUBLICA` no app. Se preferir um arquivo, use `node gerar-vapid.mjs --publica <arquivo novo> | npx wrangler secret put VAPID_PRIVADA`. Se o Worker ainda não existir, o wrangler o cria sozinho. Se o comando falhar, rode de novo: vale a pública da última execução.
+   A chave pública aparece na tela (stderr). Copie-a para `VAPID_PUBLICA` no `wrangler.toml` e para `AVISOS_CHAVE_PUBLICA` no app. Se preferir um arquivo, use `node gerar-vapid.mjs --publica <arquivo novo> | npx wrangler secret put VAPID_PRIVADA`. Se o Worker ainda não existir, o wrangler o cria sozinho. Se o comando falhar, rode de novo com um arquivo **novo** (o script recusa sobrescrever um arquivo e, nesse caso, o wrangler gravaria uma `VAPID_PRIVADA` vazia): vale a pública da última execução.
 4. O convite também vai por pipe:
 
    ```
@@ -128,7 +128,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.0.0"}`.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.1.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`.
 

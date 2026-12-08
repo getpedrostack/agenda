@@ -14,7 +14,7 @@
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '2.0.0';
+const VERSAO = '2.1.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -270,8 +270,17 @@ async function testar(request, env) {
 }
 
 // GET /v1/saude
-async function saude() {
-  return { ok: true, versao: VERSAO };
+// config diz só se a VAPID e o CONVITE estão válidos (booleanos, nunca os valores), para o
+// deploy conferir a configuração sem depender de log.
+async function saude(request, env) {
+  let vapid = true;
+  try {
+    await prepararVapid(env);
+  } catch {
+    vapid = false;
+  }
+  const convite = typeof env.CONVITE === 'string' && RE_CONVITE.test(env.CONVITE.trim());
+  return { ok: true, versao: VERSAO, config: { vapid, convite } };
 }
 
 // ---------------------------------------------------------------- corpo e validação
@@ -600,8 +609,11 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
   const base = Math.max(piso, enviadoAte ?? -Infinity);
   const devidos = registro.horarios.filter((h) => h > base && h <= limite);
   if (devidos.length === 0) return null;
-  const maisAntigo = Math.min(...devidos);
   const maisNovo = Math.max(...devidos);
+  // O TTL segue o devido mais antigo dentro da janela de leitura (C − 35 min). Um devido
+  // mais velho, que sobrou de uma parada, não pode encurtar para 60 s o push de um aviso novo.
+  const recentes = devidos.filter((h) => h > agora - JANELA_E);
+  const maisAntigo = Math.min(...(recentes.length ? recentes : devidos));
 
   // Devidos todos fora da janela do service worker: não manda push, só avança e:.
   // Com a leitura preguiçosa de 35 min isto não chega a acontecer; fica como guarda.
