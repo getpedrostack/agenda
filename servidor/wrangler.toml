@@ -1,0 +1,18 @@
+# Servidor de avisos da Agenda. Passo a passo do deploy no README.md.
+# Nenhum segredo aqui: a chave privada VAPID vai só por `npx wrangler secret put VAPID_PRIVADA`.
+
+name = "agenda-avisos"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "AVISOS"
+id = "PREENCHER_NO_DEPLOY" # saída de `npx wrangler kv namespace create AVISOS`
+
+[triggers]
+crons = ["* * * * *"]
+
+[vars]
+VAPID_PUBLICA = "PREENCHER_NO_DEPLOY" # saída de `node gerar-vapid.mjs`; a mesma chave vai no app
+VAPID_SUB = "https://getpedrostack.github.io/agenda/"
+# ORIGENS = "http://localhost:8080" # opcional, só para testes: origens extras separadas por vírgula
