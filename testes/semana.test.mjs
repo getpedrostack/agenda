@@ -23,12 +23,12 @@ test('separarAtrasados continua usando a mesma regra', () => {
 
 test('pontosRegua: até 3 cores na ordem do dia; com mais de 3, 2 cores e "+"', () => {
   const cats = [{ id: 'pessoal', nome: 'P', cor: '#111111' }, { id: 'forro', nome: 'F', cor: '#222222' }];
-  assert.deepEqual(plano(N.pontosRegua([], cats)), { cores: [], mais: false });
+  assert.deepEqual(plano(N.pontosRegua([], cats)), { cores: [], mais: false, naoRolou: [] });
   // ordem do dia: sem hora primeiro, depois por hora
   const tres = [t('a', 'x', { hora: '10:00', cat: 'forro' }), t('b', 'x', { hora: null }), t('c', 'x', { hora: '08:00', cat: 'sumiu' })];
-  assert.deepEqual(plano(N.pontosRegua(tres, cats)), { cores: ['#111111', '#5bb8bd', '#222222'], mais: false });
+  assert.deepEqual(plano(N.pontosRegua(tres, cats)), { cores: ['#111111', '#5bb8bd', '#222222'], mais: false, naoRolou: [false, false, false] });
   const quatro = tres.concat([t('d', 'x', { hora: '23:00' })]);
-  assert.deepEqual(plano(N.pontosRegua(quatro, cats)), { cores: ['#111111', '#5bb8bd'], mais: true });
+  assert.deepEqual(plano(N.pontosRegua(quatro, cats)), { cores: ['#111111', '#5bb8bd'], mais: true, naoRolou: [false, false] });
   assert.equal(quatro.length, 4); // não reordena a lista recebida
   assert.equal(quatro[0].id, 'a');
 });

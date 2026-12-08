@@ -17,6 +17,7 @@
   --cobre:#ba744d;--caramelo:#da9c5e;--pessego:#fad9b8;
   --bg:#0a1c20;--surface:#0f272c;--surface-2:#14323a;--border:#23474f;--text:#f7efe6;--dim:#b3c0be;
   --acao:#5bb8bd;--acao-bg:#0f3036;--tinta:#062024;--cafe:#3b2417;
+  --cinza:#718384; /* cinza neutro: borda dos círculos e o "não rolou" (o caramelo é do Forró) */
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -106,6 +107,16 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.feito .ti{text-decoration:line-through}
 .task.feito .ck i{background:var(--acao);border-color:var(--acao)}
 .task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* C4 "não rolou": título riscado em cinza, etiqueta pequena em cinza neutro e um × fino no círculo (sem tracejado).
+   A etiqueta fica na linha da categoria; no cartão compacto (que esconde essa linha) uma cópia dela vai depois do
+   título (.etq-nr-c, decorativa: a da linha da categoria continua para o leitor de tela). */
+.task.nao-rolou{border-left-color:color-mix(in srgb,var(--c,var(--acao)) 45%,var(--surface))}
+.task.nao-rolou .tt,.mini.nao-rolou .ti{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
+.etq-nr{display:inline-block;padding:0 6px;border:1px solid var(--cinza);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;color:var(--dim);white-space:nowrap;text-decoration:none;vertical-align:1px}
+.task .etq-nr-c{display:none}
+.task.compacta .etq-nr-c{display:inline-block;flex:none;margin-left:6px}
+.nao-rolou .ck i:before,.nao-rolou .ck i:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;border-radius:1px;background:var(--dim);transform:rotate(45deg)}
+.nao-rolou .ck i:after{transform:rotate(-45deg)}
 .gap{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;font-weight:600;margin-bottom:6px}
 .vazio{font-size:12px;color:var(--dim);text-align:center;padding:6px 0 2px;letter-spacing:.5px}
 .vazio.atr-dia{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0;color:var(--caramelo);font-weight:700;border-radius:12px}
@@ -146,6 +157,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini.atrasada .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .mini .ti{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
 .mini.feito .ti{text-decoration:line-through;opacity:.6}
+.mini .etq-nr{margin-top:4px}
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .mk .mk-i{display:inline-flex;align-items:center;gap:2px}
 .mk svg{width:14px;height:14px;flex:none}
@@ -164,6 +176,9 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .regua .rd.hoje{background:var(--acao);color:var(--tinta)}
 .regua .rd.hoje small,.regua .rd.hoje .pts b{color:var(--tinta)}
 .regua .rd.hoje .pts i{background:var(--tinta)}
+/* ponto de um "não rolou" (régua da Semana e Mês): vazado, só o contorno */
+.regua .rd .pts i.vazado,.cell .pts i.vazado{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c,var(--acao))}
+.regua .rd.hoje .pts i.vazado,.cell.hoje .pts i.vazado{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta)}
 .regua .rd.vista::after{content:"";position:absolute;left:25%;right:25%;bottom:1px;height:2px;border-radius:2px;background:var(--dim)}
 .regua .rd.hoje.vista::after{background:var(--tinta)}
 /* dica de primeiro uso (Semana e Mês): some para sempre ao fechar */
@@ -298,6 +313,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .chip-feito i{width:18px;height:18px;border-radius:50%;border:2px solid #718384;position:relative;flex-shrink:0}
 .chip-feito[aria-pressed="true"] i{background:var(--acao);border-color:var(--acao)}
 .chip-feito[aria-pressed="true"] i:after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* C4: "Não rolou" ao lado (só hoje e passado): círculo com o × fino, cinza; ligado, na cor do chip ligado */
+.chip-nr{display:inline-flex;align-items:center;gap:8px}
+.chip-nr[hidden]{display:none}
+.chip-nr i{width:18px;height:18px;border-radius:50%;border:2px solid var(--cinza);position:relative;flex-shrink:0}
+.chip-nr i:before,.chip-nr i:after{content:"";position:absolute;left:50%;top:50%;width:10px;height:1.5px;margin:-.75px 0 0 -5px;border-radius:1px;background:var(--cinza);transform:rotate(45deg)}
+.chip-nr i:after{transform:rotate(-45deg)}
+.chip-nr[aria-pressed="true"] i{border-color:currentColor}
+.chip-nr[aria-pressed="true"] i:before,.chip-nr[aria-pressed="true"] i:after{background:currentColor}
 /* T4: "Repete". Fechada é uma linha só ("Repete: Não repete"); tocada, abre as escolhas logo abaixo. */
 .rep{margin-bottom:10px}
 .rep-linha{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;padding:0 12px;border:1.5px solid var(--border);border-radius:12px;text-align:left;font-size:14px;font-weight:700}
@@ -326,21 +349,29 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 /* ---------- ficha de leitura ---------- */
 .ficha h2{font-size:19px;line-height:1.3;overflow-wrap:anywhere}
 .ficha.feito h2{text-decoration:line-through;text-decoration-color:var(--dim)}
+.ficha.nao-rolou h2{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
 .fi-quando{font-size:15px;font-weight:700;line-height:1.35;margin-bottom:6px}
 .fi-situacao{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;margin-bottom:6px;color:var(--acao)}
 .fi-situacao.atr{color:var(--caramelo)}
+.fi-situacao.nr{color:var(--dim)}
 .fi-repete{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;line-height:1.35;color:var(--text);margin-bottom:8px}
 .fi-repete svg{width:16px;height:16px;flex:none;color:var(--acao)}
 .fi-repete[hidden]{display:none}
 .fi-cat{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:14px}
 .fi-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex-shrink:0}
 .fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
-/* Editar · Feito · Mover · Duplicar (só o ícone) na linha de baixo; os atalhos abertos ocupam a linha de cima */
-.fi-acoes{flex-shrink:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,1fr) 48px;column-gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
-.fi-mover{grid-row:1;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+/* Em cima, Feito e Não rolou (C4: em 360 px não cabem cinco botões com texto numa linha, e "Desfazer feito" já
+   quebrava); embaixo, Editar · Mover · Duplicar (só o ícone), no lugar de sempre. Os atalhos abertos (Mover,
+   Duplicar) ficam entre as duas linhas, logo acima dos botões deles. Sem o Não rolou (dia futuro), Feito ocupa a
+   linha toda. */
+.fi-acoes{flex-shrink:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 48px;column-gap:8px;padding:8px 16px calc(14px + env(safe-area-inset-bottom));border-top:1px solid var(--border)}
+.fi-estado{grid-row:1;grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);column-gap:8px;margin-bottom:8px}
+.fi-estado>button{min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
+.fi-estado>button[hidden]{display:none}
+.fi-mover{grid-row:2;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .fi-mover[hidden]{display:none}
 .fi-mover .chip:disabled{opacity:.4;cursor:default}
-.fi-acoes>button{grid-row:2;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
+.fi-acoes>button{grid-row:3;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
 .fi-acoes>.bt-icone{display:flex;align-items:center;justify-content:center;padding:0}
 .bt-icone svg{width:22px;height:22px}
 .fi-acoes>.btn-sec[aria-expanded="true"],.folha-acoes .bt-dup[aria-expanded="true"]{background:var(--acao-bg)}
@@ -472,7 +503,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
           <p class="rep-resumo" id="f-rep-resumo" aria-live="polite"></p>
         </div>
       </div>
-      <div class="chips" id="f-feito-linha" hidden><button type="button" class="chip chip-feito" id="f-feito" aria-pressed="false"><i aria-hidden="true"></i>Marcar como feito</button></div>
+      <div class="chips" id="f-feito-linha" hidden><button type="button" class="chip chip-feito" id="f-feito" aria-pressed="false"><i aria-hidden="true"></i>Marcar como feito</button><button type="button" class="chip chip-nr" id="f-nao-rolou" aria-pressed="false" hidden><i aria-hidden="true"></i>Não rolou</button></div>
       <div class="lbl" id="lbl-nota">Anotação</div>
       <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
       <div class="contador" id="f-nota-cont" hidden></div>
@@ -510,11 +541,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
     <div id="fi-fotos-sec" hidden><div class="lbl" id="fi-lbl-fotos">Fotos</div><div class="fotos" id="fi-fotos" role="group" aria-labelledby="fi-lbl-fotos"></div></div>
   </div>
-  <!-- grade: os botões na linha de baixo; cada grupo de atalhos vem logo depois do seu botão na ordem do foco,
-       mas é desenhado acima dos botões -->
+  <!-- grade: Feito e Não rolou em cima, os outros botões na linha de baixo; cada grupo de atalhos vem logo depois do
+       seu botão na ordem do foco, mas é desenhado acima dos botões de baixo -->
   <div class="fi-acoes">
+    <div class="fi-estado">
+      <button type="button" class="btn" id="fi-feito">Feito</button>
+      <button type="button" class="btn-sec" id="fi-nao-rolou" hidden>Não rolou</button>
+    </div>
     <button type="button" class="btn-sec" id="fi-editar">Editar</button>
-    <button type="button" class="btn" id="fi-feito">Feito</button>
     <button type="button" class="btn-sec" id="fi-mover-bt" aria-expanded="false" aria-controls="fi-mover">Mover</button>
     <div class="fi-mover" id="fi-mover" role="group" aria-label="Mover para" hidden>
       <button type="button" class="chip" id="fi-amanha">Amanhã</button>
@@ -582,11 +616,38 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function ordenarDia(tarefas) {
     return tarefas.slice().sort(compararNoDia);
   }
-  // Atrasados: de dia anterior a hoje e não feitos, por data e depois na ordem do dia.
+  // ---- C4: "Não rolou", o terceiro estado ----
+  // 'feito', 'naoRolou' ou 'aberto'. Quem diz "feito" é o `feito` (o app v2 publicado só lê ele): feito: true ⇔ feito.
+  // Não rolou é feito: false com estado: 'naoRolou'. O campo `estado` aceita 'feito', mas o app só grava o 'naoRolou'
+  // (o feito continua só no `feito`): assim o v2, que ignora `estado`, nunca deixa os dois campos discordando.
+  const ESTADOS = ['aberto', 'feito', 'naoRolou'];
+  function estadoDe(t) {
+    if (!t) return 'aberto';
+    if (t.feito) return 'feito';
+    return t.estado === 'naoRolou' ? 'naoRolou' : 'aberto';
+  }
+  // Põe na própria tarefa os dois campos coerentes com o estado `e` (sem `e`, o que ela já diz): feito → feito: true;
+  // não rolou → feito: false e estado: 'naoRolou'; aberto → feito: false. Fora do não rolou, sem `estado`. Devolve a
+  // tarefa. Estado desconhecido lança 'estado'.
+  function aplicarEstado(t, e = estadoDe(t)) {
+    if (!ESTADOS.includes(e)) throw new Error('estado');
+    t.feito = e === 'feito';
+    if (e === 'naoRolou') t.estado = 'naoRolou'; else delete t.estado;
+    return t;
+  }
+  // O mesmo, numa cópia (a tarefa de entrada não muda).
+  function comEstado(t, e) {
+    return aplicarEstado(Object.assign({}, t), e === undefined ? estadoDe(t) : e);
+  }
+  // "Não rolou" só vale para hoje e dias passados: num dia futuro o botão não aparece.
+  function aceitaNaoRolou(data, hojeIso) {
+    return typeof data === 'string' && data <= hojeIso;
+  }
+  // Atrasados: de dia anterior a hoje e em aberto (nem feitos nem "não rolou"), por data e depois na ordem do dia.
   // `resto` é todo o resto, na ordem de entrada: cada tarefa fica em exatamente um dos dois.
-  // Atrasado: de dia anterior a hoje e ainda não feito (a mesma regra em Linha, Semana e Mês).
+  // Atrasado: de dia anterior a hoje e ainda em aberto (a mesma regra em Linha, Semana e Mês).
   function ehAtrasado(t, hojeIso) {
-    return t.data < hojeIso && !t.feito;
+    return t.data < hojeIso && estadoDe(t) === 'aberto';
   }
   function separarAtrasados(tarefas, hojeIso) {
     const atrasados = [], resto = [];
@@ -682,12 +743,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function destinosMover(iso, hojeIso) {
     return { amanha: somaDias(hojeIso, 1), semana: somaDias(iso, 7) };
   }
-  // C2, atalhos do "Duplicar". +1 e +2 semanas contam do dia do compromisso; só o ATRASADO (dia passado e não
-  // feito, a regra de ehAtrasado) conta de hoje. Um feito de dia passado conta do dia dele e, se +1 semana ainda
-  // cair no passado, avança semana a semana até hoje ou depois, mantendo o dia da semana ("fiz na quinta passada,
-  // repetir na próxima quinta"). +2 semanas é sempre uma semana depois de +1 semana. "Mês que vem": o mesmo dia do
-  // mês, no mês seguinte ao do compromisso (dia 31 → último dia do mês); se esse dia já passou, o primeiro mês em
-  // que ele ainda vem. `feito` ausente vale como não feito.
+  // C2, atalhos do "Duplicar". +1 e +2 semanas contam do dia do compromisso; só o ATRASADO (dia passado e em
+  // aberto, a regra de ehAtrasado) conta de hoje. Um feito (ou "não rolou") de dia passado conta do dia dele e, se +1
+  // semana ainda cair no passado, avança semana a semana até hoje ou depois, mantendo o dia da semana ("fiz na
+  // quinta passada, repetir na próxima quinta"). +2 semanas é sempre uma semana depois de +1 semana. "Mês que vem": o
+  // mesmo dia do mês, no mês seguinte ao do compromisso (dia 31 → último dia do mês); se esse dia já passou, o
+  // primeiro mês em que ele ainda vem. `feito` é "não está em aberto" (feito ou não rolou); ausente vale como aberto.
   function destinosDuplicar(iso, hojeIso, feito) {
     let semana;
     if (iso >= hojeIso) semana = somaDias(iso, 7);
@@ -732,15 +793,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return { data, doMes: deIso(data).getMonth() === mes0 };
     });
   }
+  // Pontos do Mês: até 3 cores, na ordem do dia, e `mais` com mais de 3. `naoRolou[i]` diz se o ponto i é de um
+  // "não rolou" (a tela o desenha vazado).
   function pontosDia(tarefas, iso, cats) {
     const doDia = ordenarDia(tarefas.filter((t) => t.data === iso));
     const cor = (id) => {
       const c = cats.find((x) => x.id === id);
       return c ? c.cor : COR_PADRAO;
     };
-    return { cores: doDia.slice(0, 3).map((t) => cor(t.cat)), mais: doDia.length > 3 };
+    const vistos = doDia.slice(0, 3);
+    return { cores: vistos.map((t) => cor(t.cat)), mais: doDia.length > 3, naoRolou: vistos.map((t) => estadoDe(t) === 'naoRolou') };
   }
   // Pontos da régua da Semana: até 3 cores, na ordem do dia; com mais de 3, só 2 cores e o terceiro vira "+".
+  // `naoRolou` como no Mês.
   function pontosRegua(tarefasDoDia, cats) {
     const cor = (id) => {
       const c = cats.find((x) => x.id === id);
@@ -748,7 +813,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
     const doDia = ordenarDia(tarefasDoDia);
     const mais = doDia.length > 3;
-    return { cores: doDia.slice(0, mais ? 2 : 3).map((t) => cor(t.cat)), mais };
+    const vistos = doDia.slice(0, mais ? 2 : 3);
+    return { cores: vistos.map((t) => cor(t.cat)), mais, naoRolou: vistos.map((t) => estadoDe(t) === 'naoRolou') };
   }
 
   // ---- Arrastar para mover (Semana) ----
@@ -794,14 +860,24 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const notaOk = (n) => n === undefined || (typeof n === 'string' && n.length <= LIMITE_NOTA);
   const fotosOk = (f) => f === undefined || (Array.isArray(f) && f.length <= LIMITE_FOTOS &&
     f.every((id) => typeof id === 'string' && id !== '') && new Set(f).size === f.length);
+  const estadoOk = (e) => e === undefined || e === 'feito' || e === 'naoRolou';
   const tarefaValida = (t) => ehObj(t) && typeof t.id === 'string' && t.id !== '' &&
     typeof t.titulo === 'string' && typeof t.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.data) &&
-    notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie));
+    notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie)) && estadoOk(t.estado);
   // Série malformada não derruba a agenda: o compromisso fica, só sem o campo `serie` (vira um compromisso avulso).
   function semSerieInvalida(t) {
     if (!ehObj(t) || t.serie === undefined || serieValida(t.serie)) return t;
     const c = Object.assign({}, t);
     delete c.serie;
+    return c;
+  }
+  // `estado` ao ler (carregar, validarBackup): fica só o não rolou de verdade (estado: 'naoRolou' sem feito). Um valor
+  // inválido sai (o compromisso fica, como na série), 'naoRolou' com feito: true vira feito, e 'feito' sai porque não
+  // diz nada a mais (quem diz feito é o `feito`). Sem nada a tirar, a mesma tarefa.
+  function semEstadoInvalido(t) {
+    if (!ehObj(t) || !('estado' in t) || (t.estado === 'naoRolou' && !t.feito)) return t;
+    const c = Object.assign({}, t);
+    delete c.estado;
     return c;
   }
   const COR_HEX = /^#[0-9a-f]{6}$/i;
@@ -819,7 +895,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
-    const tarefas = obj.tarefas.map(semSerieInvalida);
+    const tarefas = obj.tarefas.map((t) => semEstadoInvalido(semSerieInvalida(t)));
     if (!tarefas.every(tarefaValida) || !catsOk(obj.cats)) {
       return { estado: estadoInicial(), corrompido: true };
     }
@@ -894,12 +970,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     // Série malformada: como no carregar, sai só o campo `serie` e o compromisso entra (avulso); numa restauração,
     // uma série quebrada não pode levar junto os compromissos bons. seriesDescartadas conta as séries (pelo id dela,
-    // ou o compromisso, se nem id havia) para o aviso da importação.
+    // ou o compromisso, se nem id havia) para o aviso da importação. O `estado` passa pelo mesmo filtro do carregar.
     const descartadas = new Set();
     const tarefas = obj.tarefas.map((t) => {
       const c = semSerieInvalida(t);
       if (c !== t) descartadas.add(ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id);
-      return c;
+      return semEstadoInvalido(c);
     });
     if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     if (!catsOk(obj.cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
@@ -1146,7 +1222,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       serie: { id: sid, regra: copia(regra), indice, ate },
     };
   }
-  const temDadosProprios = (t) => normalizarNota(t.nota) !== '' || (Array.isArray(t.fotos) && t.fotos.length > 0) || !!t.feito;
+  // Ocorrência com algo só dela (anotação, fotos, feito ou "não rolou"): "Este e os próximos" nunca a apaga nem a refaz.
+  const temDadosProprios = (t) => normalizarNota(t.nota) !== '' || (Array.isArray(t.fotos) && t.fotos.length > 0) || estadoDe(t) !== 'aberto';
 
   // Série nova a partir do formulário: as ocorrências de `inicio` (= base.data) até hoje + 12 meses. A primeira é a
   // do formulário (com anotação e fotos); as outras copiam título, hora e categoria. Regra inválida (ou que não
@@ -1263,14 +1340,31 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if ('nota' in m) o.nota = normalizarNota(m.nota);
     if ('fotos' in m) o.fotos = Array.isArray(m.fotos) ? m.fotos.slice() : [];
     if ('feito' in m) o.feito = !!m.feito;
+    if ('estado' in m) {
+      if (!ESTADOS.includes(m.estado)) throw new Error('estado');
+      o.estado = m.estado;
+    }
     return o;
+  }
+  // Aplica as mudanças (já normalizadas) em `y` (uma cópia, ou a própria tarefa) e devolve `y`. Nas mudanças, `estado`
+  // é o pedido de estado ('aberto' | 'feito' | 'naoRolou') e vira os dois campos coerentes; `feito: true` tira o não
+  // rolou; mudar a data tira o não rolou, a não ser que o próprio pedido diga 'naoRolou' (C4: "mudar a data limpa").
+  function aplicarCampos(y, m) {
+    const eraNaoRolou = estadoDe(y) === 'naoRolou';
+    const mudouData = 'data' in m && m.data !== y.data;
+    for (const k of Object.keys(m)) if (k !== 'estado') y[k] = m[k];
+    if ('estado' in m) aplicarEstado(y, m.estado);
+    else if (y.feito && 'estado' in y) delete y.estado;
+    else if (eraNaoRolou && mudouData) aplicarEstado(y, 'aberto');
+    return y;
   }
   const CAMPOS_DA_SERIE = ['titulo', 'hora', 'cat'];
   const igual = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
   // Registro para o Desfazer: as tarefas como eram (com a posição na lista) e os ids criados.
   function novoRegistro() { return { antes: [], criadas: [] }; }
 
-  // Editar uma ocorrência. mudancas: { titulo?, data?, hora?, cat?, nota?, fotos?, feito?, regra? }.
+  // Editar uma ocorrência. mudancas: { titulo?, data?, hora?, cat?, nota?, fotos?, feito?, estado?, regra? } (`estado`:
+  // o pedido de estado, ver aplicarCampos; feito e não rolou são só da ocorrência, como a anotação e as fotos).
   //  - 'so' (Só este): muda só ela; se título, dia, hora ou categoria mudaram, ela vira `solta`. `regra` é ignorada.
   //  - 'proximos' (Este e os próximos), a partir da ocorrência X de data D:
   //    a) sem mudar a regra nem o dia: título, hora e categoria vão para X e para as não soltas com data ≥ D, sem
@@ -1300,7 +1394,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const guardar = (t, i) => reg.antes.push({ pos: i, tarefa: copia(t) });
     const temSerie = ehObj(x.serie) && serieValida(x.serie);
     if (modo !== 'proximos' || !temSerie) {
-      const y = Object.assign(copia(x), m);
+      const y = aplicarCampos(copia(x), m);
       if (temSerie && ['titulo', 'data', 'hora', 'cat'].some((k) => k in m && !igual(m[k], x[k]))) y.serie.solta = true;
       guardar(x, pos);
       const lista = tarefas.slice();
@@ -1317,7 +1411,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const campos = {};
       for (const k of CAMPOS_DA_SERIE) if (k in m) campos[k] = m[k];
       const lista = tarefas.map((t, i) => {
-        if (t === x) { guardar(t, i); return Object.assign(copia(t), m); }
+        if (t === x) { guardar(t, i); return aplicarCampos(copia(t), m); }
         if (t && ehObj(t.serie) && t.serie.id === sid && !t.serie.solta && t.data >= D &&
           Object.keys(campos).some((k) => !igual(campos[k], t[k]))) {
           guardar(t, i);
@@ -1376,7 +1470,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
     const nid = novoIdSerie(agora);
     reg.serieNova = nid; // o Desfazer tira também o que o completar tiver gerado nela depois
-    const y = Object.assign(copia(x), m, { data: novaData, serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
+    // X com as mudanças e, se a regra a levou sozinha para outro dia (`movida`), também esse dia (o não rolou sai).
+    const y = aplicarCampos(aplicarCampos(copia(x), m), { data: novaData });
+    y.serie = { id: nid, regra: copia(r), indice: 0, ate: ateNovo }; // sem `solta`
     const removidas = [], mantidas = [];
     const lista = [];
     tarefas.forEach((t, i) => {
@@ -1478,7 +1574,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function encerrarSerie(tarefas, x, m, reg) {
     const sid = x.serie.id, D = x.data;
     const cortada = regraCortada(x.serie.regra, D);
-    const y = Object.assign(copia(x), m);
+    const y = aplicarCampos(copia(x), m);
     delete y.serie;
     const removidas = [], mantidas = [], lista = [];
     tarefas.forEach((t, i) => {
@@ -1495,13 +1591,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   // Um compromisso avulso passa a se repetir (a regra escolhida na edição): ele vira a ocorrência 0 da série nova,
-  // com o próprio id, criadoEm, anotação, fotos e feito, e as próximas são geradas até hoje + 12 meses. Lança 'id',
-  // 'titulo' ou 'regra'.
+  // com o próprio id, criadoEm, anotação, fotos e estado (feito, não rolou), e as próximas são geradas até hoje + 12
+  // meses. Lança 'id', 'titulo' ou 'regra'.
   function tornarSerie(tarefas, id, mudancas, regra, hojeIso, agora) {
     const pos = tarefas.findIndex((t) => t && t.id === id);
     if (pos < 0) throw new Error('id');
     const x = tarefas[pos];
-    const y = Object.assign(copia(x), normalizarMudancas(mudancas || {}));
+    const y = aplicarCampos(copia(x), normalizarMudancas(mudancas || {}));
     delete y.serie;
     const lista = criarSerie({ titulo: y.titulo, data: y.data, hora: y.hora, cat: y.cat, nota: y.nota, fotos: y.fotos }, regra, hojeIso, agora);
     y.serie = lista[0].serie;
@@ -1536,7 +1632,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const semData = Object.assign({}, m);
       delete semData.data;
       const a = editarSerie(tarefas, id, semData, 'proximos', hojeIso, agora);
-      const b = editarSerie(a.tarefas, id, { data: m.data }, 'so', hojeIso, agora);
+      // o estado pedido vai junto com o dia: mudar o dia sozinho tiraria o "não rolou" que a folha pediu para o dia novo
+      const soDia = 'estado' in m ? { data: m.data, estado: m.estado } : { data: m.data };
+      const b = editarSerie(a.tarefas, id, soDia, 'so', hojeIso, agora);
       return { tarefas: b.tarefas, removidas: [], mantidas: [], desfazer: a.desfazer }; // a só substitui: posições iguais
     }
     return editarSerie(tarefas, id, m, 'proximos', hojeIso, agora);
@@ -1723,7 +1821,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // Salvar da folha: aplica na lista e grava. Se gravar() não devolver true (ou lançar), a lista volta a ser
   // exatamente o que era: o compromisso novo sai e o editado volta inteiro. Nada fica "fantasma" na memória.
-  // mudanca: { nova } (compromisso novo, já montado) ou { id, campos } (edição).
+  // mudanca: { nova } (compromisso novo, já montado) ou { id, campos } (edição; `campos` como em aplicarCampos).
   function aplicarOuDesfazer(tarefas, mudanca, gravar) {
     if (mudanca.nova) {
       const nova = mudanca.nova;
@@ -1737,7 +1835,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const t = tarefas.find((x) => x.id === mudanca.id);
     if (!t) return { ok: false, tarefa: null, antes: null };
     const antes = Object.assign({}, t);
-    Object.assign(t, mudanca.campos);
+    aplicarCampos(t, mudanca.campos);
     let ok = false;
     try { ok = gravar() === true; } finally {
       if (!ok) { Object.keys(t).forEach((k) => delete t[k]); Object.assign(t, antes); }
@@ -1745,7 +1843,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return { ok, tarefa: t, antes };
   }
 
-  // A folha tem algo que se perderia ao fechar? retrato: { id, titulo, nota, data, hora, cat, feito, fotos: [ids] }.
+  // A folha tem algo que se perderia ao fechar? retrato: { id, titulo, nota, data, hora, cat, feito, naoRolou,
+  // fotos: [ids] } (feito e naoRolou: os dois botões da folha, que se excluem; naoRolou ausente vale false).
   // Compromisso novo: só conta o que foi escrito ou anexado (título, anotação, fotos); trocar só o dia não conta.
   // Edição: qualquer diferença do que estava ao abrir.
   function folhaSuja(aoAbrir, agora) {
@@ -1758,9 +1857,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Na edição, o Salvar grava só o que a folha mudou em relação ao retrato ao abrir (já normalizado: título sem
   // espaços nas pontas, anotação normalizada, hora null, feito booleano). Assim um Desfazer tocado com a folha
   // aberta (feito, data) não é refeito por um Salvar que não mexeu nesse campo.
+  // C4: quando o não rolou entra, sai ou continua num dia novo, vai também `estado` (o pedido: 'aberto' | 'feito' |
+  // 'naoRolou'; ver aplicarCampos). Entre aberto e feito basta o `feito`, como sempre foi.
   function camposMudados(aoAbrir, agora) {
     const tit = (x) => (typeof x.titulo === 'string' ? x.titulo.trim() : '');
     const fotos = (x) => (Array.isArray(x.fotos) ? x.fotos : []);
+    const est = (x) => (x.feito ? 'feito' : x.naoRolou ? 'naoRolou' : 'aberto');
     const m = {};
     if (tit(aoAbrir) !== tit(agora)) m.titulo = tit(agora);
     if (normalizarNota(aoAbrir.nota) !== normalizarNota(agora.nota)) m.nota = normalizarNota(agora.nota);
@@ -1768,6 +1870,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if ((aoAbrir.hora || null) !== (agora.hora || null)) m.hora = agora.hora || null;
     if (aoAbrir.cat !== agora.cat) m.cat = agora.cat;
     if (!!aoAbrir.feito !== !!agora.feito) m.feito = !!agora.feito;
+    if ((est(aoAbrir) === 'naoRolou' || est(agora) === 'naoRolou') && (est(aoAbrir) !== est(agora) || 'data' in m)) m.estado = est(agora);
     const fa = fotos(aoAbrir), fb = fotos(agora);
     if (fa.length !== fb.length || fa.some((id, i) => id !== fb[i])) m.fotos = fb.slice();
     return m;
@@ -1896,10 +1999,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     while (i < doDia.length && (!doDia[i].hora || doDia[i].hora <= hhmm)) i++;
     return i;
   }
-  // Cartões de hoje que encolhem para uma linha: feitos, ou com hora que já chegou (os que ficam acima do AGORA).
-  // Sem hora e não feito continua cheio: ainda vale para o dia.
+  // Cartões de hoje que encolhem para uma linha: feitos ou "não rolou" (resolvidos), ou com hora que já chegou (os que
+  // ficam acima do AGORA). Sem hora e em aberto continua cheio: ainda vale para o dia.
   function compactasHoje(tarefas, hojeIso, hhmm) {
-    return tarefas.filter((t) => t.data === hojeIso && (!!t.feito || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
+    return tarefas.filter((t) => t.data === hojeIso && (estadoDe(t) !== 'aberto' || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
+  }
+  // Aviso de uma troca de estado (ficha, círculo): "Marcado como feito", "Marcado como não feito", "Marcado como não
+  // rolou"; o não rolou desfeito diz para onde o compromisso voltou: "De volta aos atrasados" (dia passado) ou "De
+  // volta para hoje".
+  function textoEstado(depois, antes, data, hojeIso) {
+    if (depois === 'feito') return 'Marcado como feito';
+    if (depois === 'naoRolou') return 'Marcado como não rolou';
+    if (antes === 'naoRolou') return data < hojeIso ? 'De volta aos atrasados' : 'De volta para ' + diaRelativo(data, hojeIso);
+    return 'Marcado como não feito';
   }
 
   // ---- U1b: entender a frase ("amanhã 15h dentista") ----
@@ -2378,7 +2490,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
-    idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas };
+    idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
+    estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado };
 })();
 </script>
 <script id="ui">
@@ -2758,9 +2871,10 @@ function marcadoresTarefa(t) {
 // Devolve o slot (.task-slot), que guarda atrás do cartão o fundo "Apagar" do arrastar; o data-id fica no .task.
 function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   const cat = catDe(t);
+  const est = Nucleo.estadoDe(t);
   // Atrasado fora do bloco (lista do dia do Mês): hora sublinhada em cobre e "atrasado" escrito.
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
-  const barra = el('div', 'task' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : ''));
+  const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : ''));
   barra.dataset.id = t.id;
   barra.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
 
@@ -2780,18 +2894,24 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   }
   const ti = el('span', 'ti');
   ti.append(el('span', 'tt', t.titulo), ...marcadoresTarefa(t));
-  if (cat || vencida) {
+  const naoRolou = est === 'naoRolou';
+  if (cat || vencida || naoRolou) {
     const sm = el('small', '', cat ? cat.nome + (t.hora ? '' : ' · sem horário') : '');
     if (vencida) sm.append(el('span', 'atr', (cat ? ' · ' : '') + 'atrasado'));
+    if (naoRolou) sm.append(cat ? ' ' : '', el('span', 'etq-nr', 'não rolou'));
     ti.append(sm);
+  }
+  if (naoRolou) { // a cópia do cartão compacto (ver .etq-nr-c)
+    const c = el('span', 'etq-nr etq-nr-c', 'não rolou');
+    c.setAttribute('aria-hidden', 'true');
+    ti.append(c);
   }
   abrir.append(ti);
   abrir.addEventListener('click', () => abrirFicha(t.id));
 
   const ck = el('button', 'ck');
   ck.type = 'button';
-  ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
-  ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
+  marcarCirculo(ck, est);
   ck.append(el('i'));
   ck.addEventListener('click', () => alternarFeito(t.id, atrasada));
 
@@ -2808,10 +2928,13 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
 // círculo do mesmo compromisso.
 // doBloco: marcado no bloco "Atrasados", o compromisso vai para o seu dia passado (fora da tela);
 // o aviso confirma e oferece desfazer, como no apagar.
+// C4: num "não rolou", o círculo desfaz o não rolou (volta a ficar em aberto, e atrasado se for de dia passado),
+// sempre com aviso e Desfazer.
 function alternarFeito(id, doBloco = false) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t) return;
-  t.feito = !t.feito;
+  if (Nucleo.estadoDe(t) === 'naoRolou') { mudarEstadoComAviso(id, 'aberto', () => focarCirculo(id)); return; }
+  Nucleo.aplicarEstado(t, t.feito ? 'aberto' : 'feito');
   const ok = salvar();
   if (!(aba === 'linha' && t.data >= diaAtual && marcarFeitoNoLugar(t))) {
     render();
@@ -2824,7 +2947,7 @@ function alternarFeito(id, doBloco = false) {
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
       if (!x || !x.feito) return; // mudou depois (desmarcado, apagado, outra janela): não mexe
-      x.feito = false;
+      Nucleo.aplicarEstado(x, 'aberto');
       avisarFalha(salvar());
       render();
       focarCirculo(id);
@@ -2832,14 +2955,25 @@ function alternarFeito(id, doBloco = false) {
     },
   });
 }
-// Atualiza no lugar o cartão já desenhado; false se ele não está na tela.
+// O círculo diz o que o toque faz: marcar ou desmarcar como feito (botão de alternar, com aria-pressed) ou, num "não
+// rolou", desfazer o não rolou (botão comum: ali o feito não está nem ligado nem desligado).
+function marcarCirculo(ck, est) {
+  if (est === 'naoRolou') {
+    ck.removeAttribute('aria-pressed');
+    ck.setAttribute('aria-label', 'Desfazer não rolou');
+    return;
+  }
+  ck.setAttribute('aria-pressed', est === 'feito' ? 'true' : 'false');
+  ck.setAttribute('aria-label', est === 'feito' ? 'Desmarcar como feito' : 'Marcar como feito');
+}
+// Atualiza no lugar o cartão já desenhado (feito ↔ em aberto); false se ele não está na tela ou se o cartão era de
+// um "não rolou" (a etiqueta muda o desenho: aí é redesenhado).
 function marcarFeitoNoLugar(t) {
   const cartoes = $corpo.querySelectorAll('.task[data-id="' + CSS.escape(t.id) + '"]');
+  if (Nucleo.estadoDe(t) === 'naoRolou' || [...cartoes].some((c) => c.classList.contains('nao-rolou'))) return false;
   cartoes.forEach((c) => {
     c.classList.toggle('feito', !!t.feito);
-    const ck = c.querySelector('.ck');
-    ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
-    ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
+    marcarCirculo(c.querySelector('.ck'), Nucleo.estadoDe(t));
   });
   return cartoes.length > 0;
 }
@@ -2849,23 +2983,38 @@ function focarCirculo(id) {
   const ck = $corpo.querySelector('.task' + sel + ', .mini' + sel);
   if (ck) ck.focus({ preventScroll: true });
 }
-// "Feito" / "Desfazer feito" da ficha: alterna, sempre com aviso e Desfazer. Gravar falhou: volta como era.
-function alternarFeitoComAviso(id) {
+// Os campos do estado como estão (para voltar exatamente a eles se a gravação falhar).
+function retratoEstado(t) { return { feito: t.feito, temFeito: 'feito' in t, estado: t.estado, temEstado: 'estado' in t }; }
+function voltarEstado(t, r) {
+  if (r.temFeito) t.feito = r.feito; else delete t.feito;
+  if (r.temEstado) t.estado = r.estado; else delete t.estado;
+}
+// "Feito" / "Desfazer feito" e "Não rolou" / "Rolou, sim" da ficha, e o círculo de um "não rolou": muda o estado,
+// sempre com aviso e Desfazer. Gravar falhou: volta como era. O Desfazer só vale se o compromisso ainda está como
+// ficou (o mesmo estado, no mesmo dia: um "não rolou" nunca volta para um dia que ficou no futuro).
+// depois: o que fazer depois de redesenhar (o círculo devolve o foco a ele mesmo).
+function mudarEstadoComAviso(id, novo, depois = null) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t) return;
-  const antes = !!t.feito;
-  t.feito = !antes;
-  if (!salvar()) { t.feito = antes; toast(MSG_FALHA); return; }
+  const antes = Nucleo.estadoDe(t);
+  if (antes === novo) return;
+  const r = retratoEstado(t);
+  Nucleo.aplicarEstado(t, novo);
+  if (!salvar()) { voltarEstado(t, r); toast(MSG_FALHA); return; }
   render();
-  toast(t.feito ? 'Marcado como feito' : 'Marcado como não feito', {
+  if (depois) depois();
+  const dia = t.data;
+  toast(Nucleo.textoEstado(novo, antes, dia, diaAtual), {
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
-      if (!x || !!x.feito === antes) return; // mudou depois (outra janela, edição): não mexe
-      x.feito = antes;
-      if (!salvar()) { x.feito = !antes; toast(MSG_FALHA); return; }
+      if (!x || Nucleo.estadoDe(x) !== novo || x.data !== dia) return; // mudou depois (outra janela, edição): não mexe
+      const rx = retratoEstado(x);
+      Nucleo.aplicarEstado(x, antes);
+      if (!salvar()) { voltarEstado(x, rx); toast(MSG_FALHA); return; }
       render();
+      if (depois) depois();
       folhaAcompanha(x, 'feito');
     },
   });
@@ -3509,8 +3658,9 @@ function renderLinha() {
 // do cartão, inclusive no círculo, levanta para mover; o clique que vem depois de levantar é engolido.
 function elMini(t) {
   const cat = catDe(t);
+  const est = Nucleo.estadoDe(t);
   const atrasada = Nucleo.ehAtrasado(t, diaAtual);
-  const b = el('div', 'mini' + (t.feito ? ' feito' : '') + (atrasada ? ' atrasada' : ''));
+  const b = el('div', 'mini' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : ''));
   b.dataset.id = t.id;
   b.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
   const abrir = el('button', 'abrir');
@@ -3519,11 +3669,11 @@ function elMini(t) {
   lin.append(el('span', 'ti', t.titulo), ...marcadoresTarefa(t));
   abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'), lin);
   if (atrasada) abrir.append(el('span', 'so-leitor', ', atrasado'));
+  if (est === 'naoRolou') abrir.append(el('span', 'so-leitor', ', '), el('span', 'etq-nr', 'não rolou')); // etiqueta embaixo do título
   abrir.addEventListener('click', () => abrirFicha(t.id));
   const ck = el('button', 'ck');
   ck.type = 'button';
-  ck.setAttribute('aria-pressed', t.feito ? 'true' : 'false');
-  ck.setAttribute('aria-label', t.feito ? 'Desmarcar como feito' : 'Marcar como feito');
+  marcarCirculo(ck, est);
   ck.append(el('i'));
   ck.addEventListener('click', () => alternarFeito(t.id)); // a Semana é redesenhada no lugar e o foco volta ao círculo
   b.append(abrir, ck);
@@ -3613,9 +3763,22 @@ function renderSemana() {
 function rotuloRegua(dia, hoje) {
   const d = Nucleo.deIso(dia.data);
   const nAtr = dia.tarefas.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
+  const nNr = dia.tarefas.filter((t) => Nucleo.estadoDe(t) === 'naoRolou').length;
   return DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() +
     (dia.data === hoje ? ', hoje' : '') + ', ' + rotuloContagem(dia.tarefas.length).toLowerCase() +
-    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '');
+    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '') + (nNr ? ', ' + nNr + ' não rolou' : '');
+}
+// Os pontos de um dia (régua da Semana e células do Mês): um por compromisso, vazado no "não rolou".
+function elPontos(p) {
+  const pts = el('span', 'pts');
+  pts.setAttribute('aria-hidden', 'true');
+  p.cores.forEach((cor, i) => {
+    const ponto = el('i', p.naoRolou && p.naoRolou[i] ? 'vazado' : undefined);
+    ponto.style.setProperty('--c', cor);
+    pts.append(ponto);
+  });
+  if (p.mais) pts.append(el('b', '', '+'));
+  return pts;
 }
 function elRegua(dias, hoje) {
   const regua = el('div', 'regua');
@@ -3632,12 +3795,7 @@ function elRegua(dias, hoje) {
     letra.setAttribute('aria-hidden', 'true');
     const num = el('span', '', String(d.getDate()));
     num.setAttribute('aria-hidden', 'true');
-    const pts = el('span', 'pts');
-    pts.setAttribute('aria-hidden', 'true');
-    const p = Nucleo.pontosRegua(dia.tarefas, estado.cats);
-    p.cores.forEach((cor) => { const i = el('i'); i.style.setProperty('--c', cor); pts.append(i); });
-    if (p.mais) pts.append(el('b', '', '+'));
-    b.append(letra, num, pts);
+    b.append(letra, num, elPontos(Nucleo.pontosRegua(dia.tarefas, estado.cats)));
     b.addEventListener('click', () => irParaColuna(dia.data));
     regua.append(b);
   }
@@ -3899,21 +4057,25 @@ function terminarArraste(soltou) {
 // Só a data muda (id, hora, nota, fotos, categoria, feito e criadoEm ficam). Gravar falhou: volta e avisa.
 // Numa ocorrência de série, mover vale só para ela (nunca muda a série inteira): ela fica `solta`, e
 // "Este e os próximos" não a toca mais. Para mudar o dia da série, muda-se a regra na folha.
+// C4: mudar a data limpa o "não rolou" (ele vale para o dia em que não rolou); o Desfazer devolve os dois.
 function moverPara(id, origem, destino) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || t.data !== origem || destino === origem) return false;
   const serieAntes = t.serie;
+  const estadoAntes = retratoEstado(t);
+  const eraNaoRolou = Nucleo.estadoDe(t) === 'naoRolou';
   t.data = destino;
   if (serieAntes) t.serie = Object.assign({}, serieAntes, { solta: true });
-  if (!salvar()) { t.data = origem; if (serieAntes) t.serie = serieAntes; toast(MSG_FALHA); return false; }
+  if (eraNaoRolou) Nucleo.aplicarEstado(t, 'aberto');
+  if (!salvar()) { t.data = origem; if (serieAntes) t.serie = serieAntes; voltarEstado(t, estadoAntes); toast(MSG_FALHA); return false; }
   render();
-  avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null);
+  avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null, eraNaoRolou);
   return true;
 }
 // "Movido para qua 9 dez · Desfazer" (arrastar na Semana, Mover da ficha, dia trocado na edição); numa ocorrência
-// de série, "Movido só este para qua 9 dez". Desfazer devolve só a data (e o `solta` de antes), e só se ela ainda é
-// a do destino.
-function avisarMovido(id, origem, destino, daSerie = null) {
+// de série, "Movido só este para qua 9 dez". Desfazer devolve só a data (e o `solta` de antes, e o "não rolou" que o
+// mover tirou: eraNaoRolou), e só se ela ainda é a do destino.
+function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false) {
   toast((daSerie ? 'Movido só este para ' : 'Movido para ') + rotuloDataAvulsa(destino).toLowerCase(), {
     rotulo: 'Desfazer',
     ms: 5000,
@@ -3921,13 +4083,17 @@ function avisarMovido(id, origem, destino, daSerie = null) {
       const x = estado.tarefas.find((y) => y.id === id);
       if (!x || x.data !== destino) return; // mudou depois (editado, outra janela): não mexe
       const serieAgora = x.serie;
+      const estadoAgora = retratoEstado(x);
       x.data = origem;
       if (daSerie && x.serie) {
         const s = Object.assign({}, x.serie);
         if (daSerie.solta === undefined) delete s.solta; else s.solta = daSerie.solta;
         x.serie = s;
       }
-      if (!salvar()) { x.data = destino; x.serie = serieAgora; toast(MSG_FALHA); return; }
+      // o não rolou volta junto, se ele ainda está em aberto (marcado feito depois disso, fica feito)
+      const voltaNaoRolou = eraNaoRolou && Nucleo.estadoDe(x) === 'aberto';
+      if (voltaNaoRolou) Nucleo.aplicarEstado(x, 'naoRolou');
+      if (!salvar()) { x.data = destino; x.serie = serieAgora; voltarEstado(x, estadoAgora); toast(MSG_FALHA); return; }
       // Na Semana, volta para a semana de origem (o cartão pode ter caído em outra) com a coluna à vista.
       if (aba === 'semana' && semanaInicio !== Nucleo.inicioSemana(origem)) {
         semanaInicio = Nucleo.inicioSemana(origem);
@@ -3936,6 +4102,7 @@ function avisarMovido(id, origem, destino, daSerie = null) {
       render();
       if (aba === 'semana') mostrarColuna(origem);
       folhaAcompanha(x, 'data');
+      if (voltaNaoRolou) folhaAcompanha(x, 'feito');
     },
   });
 }
@@ -4069,15 +4236,16 @@ function mostrarListaDoDia() {
   rolagemDoCodigo();
   $corpo.scrollTo({ top: alvo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
 }
-function rotuloCelula(iso, n, nAtr = 0) {
+function rotuloCelula(iso, n, nAtr = 0, nNr = 0) {
   const d = Nucleo.deIso(iso);
   return d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + ', ' + rotuloContagem(n).toLowerCase() +
-    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '');
+    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '') + (nNr ? ', ' + nNr + ' não rolou' : '');
 }
 function elCelula(c, hoje) {
   const doDia = estado.tarefas.filter((t) => t.data === c.data);
   const n = doDia.length;
   const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
+  const nNr = doDia.filter((t) => Nucleo.estadoDe(t) === 'naoRolou').length;
   const cls = ['cell'];
   if (c.data === hoje) cls.push('hoje');
   else if (!c.doMes) cls.push('out');
@@ -4087,18 +4255,12 @@ function elCelula(c, hoje) {
   const b = el('button', cls.join(' '));
   b.type = 'button';
   b.dataset.data = c.data;
-  b.setAttribute('aria-label', rotuloCelula(c.data, n, nAtr));
+  b.setAttribute('aria-label', rotuloCelula(c.data, n, nAtr, nNr));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
   if (c.data === hoje) b.setAttribute('aria-current', 'date');
   b.append(el('span', '', String(Nucleo.deIso(c.data).getDate())));
-  const p = Nucleo.pontosDia(estado.tarefas, c.data, estado.cats);
-  if (p.cores.length) {
-    const pts = el('span', 'pts');
-    pts.setAttribute('aria-hidden', 'true');
-    p.cores.forEach((cor) => { const i = el('i'); i.style.setProperty('--c', cor); pts.append(i); });
-    if (p.mais) pts.append(el('b', '', '+'));
-    b.append(pts);
-  }
+  const p = Nucleo.pontosDia(doDia, c.data, estado.cats);
+  if (p.cores.length) b.append(elPontos(p));
   b.addEventListener('click', () => selecionarDia(c.data));
   return b;
 }
@@ -4319,6 +4481,7 @@ const $fotosLimite = document.getElementById('f-fotos-limite');
 const $arquivoFoto = document.getElementById('f-arquivo-foto');
 const $feitoLinha = document.getElementById('f-feito-linha');
 const $feito = document.getElementById('f-feito');
+const $naoRolou = document.getElementById('f-nao-rolou');
 const $leitura = document.getElementById('f-leitura');
 const $leituraTxt = document.getElementById('f-leitura-txt');
 const $manter = document.getElementById('f-manter');
@@ -4346,8 +4509,8 @@ const TEXTO_LIMITE_FOTOS = 'Limite de ' + Nucleo.LIMITE_FOTOS + ' fotos';
 $nota.maxLength = Nucleo.LIMITE_NOTA;
 $fotosLimite.textContent = TEXTO_LIMITE_FOTOS;
 
-// { id, data, hora, cat, feito, avulsa, urls, preparando, salvando, gravando, toastFoto } enquanto a folha de compromisso
-// está aberta. Cada abertura é um objeto novo: código assíncrono confere `folha === minha` antes de mexer.
+// { id, data, hora, cat, feito, naoRolou, avulsa, urls, preparando, salvando, gravando, toastFoto } enquanto a folha de
+// compromisso está aberta. Cada abertura é um objeto novo: código assíncrono confere `folha === minha` antes de mexer.
 let folha = null;
 // Fotos da folha aberta, na ordem: { id, blob, url, nova }. Nada vai para o IndexedDB antes do Salvar.
 let fotosFolha = [];
@@ -4396,6 +4559,19 @@ function desenharDias() {
   }
   folha.repErro = null; // o dia pode ter mudado: o aviso da data final é refeito no próximo Salvar
   desenharRepete();     // "No dia N" e o dia da semana marcado acompanham o dia
+  desenharEstadoFolha(); // o "Não rolou" só aparece com o dia em hoje ou antes
+}
+// "Marcar como feito" e "Não rolou" (só na edição; os dois se excluem). "Não rolou" só com o dia da folha em hoje ou no
+// passado, ou se já está ligado. Sumindo com o foco nele, o foco vai para o "Marcar como feito".
+function desenharEstadoFolha() {
+  if (!folha) return;
+  const edicao = !!folha.id;
+  $feitoLinha.hidden = !edicao;
+  $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
+  const comNaoRolou = edicao && (!!folha.naoRolou || Nucleo.aceitaNaoRolou(folha.data, hojeIso()));
+  if (!comNaoRolou && document.activeElement === $naoRolou) $feito.focus({ preventScroll: true });
+  $naoRolou.hidden = !comNaoRolou;
+  $naoRolou.setAttribute('aria-pressed', folha.naoRolou ? 'true' : 'false');
 }
 // Chip aceso pela frase: pontinho e, para o leitor de tela, "lido do texto".
 function marcarLido(b) {
@@ -4458,6 +4634,7 @@ function escolherDia(iso, avulsa = false) {
       else { L.data.base = { data: iso, avulsa: folha.avulsa }; L.diaEscolhido = true; } // tocou o dia aceso: fica
     } else L.diaEscolhido = true;
   }
+  if (iso !== folha.data) folha.naoRolou = false; // C4: mudar a data limpa o "não rolou"
   folha.data = iso;
   if (avulsa) folha.avulsa = iso;
   desenharDias();
@@ -5342,7 +5519,8 @@ function abrirFolha(alvo, rascunho = null) {
     data: r ? r.data : data,
     hora: r ? r.hora : edicao ? edicao.hora || null : null,
     cat: r ? r.cat : edicao ? edicao.cat : ultimaCat(),
-    feito: r ? r.feito : edicao ? !!edicao.feito : false, // só na edição; vale ao salvar
+    feito: r ? r.feito : edicao ? Nucleo.estadoDe(edicao) === 'feito' : false, // só na edição; vale ao salvar
+    naoRolou: r ? !!r.naoRolou : edicao ? Nucleo.estadoDe(edicao) === 'naoRolou' : false, // C4, idem
     avulsa: r ? r.avulsa : data,
     horas: Nucleo.horasFrequentes(estado.tarefas, hojeIso(), 3), // fixas enquanto a folha está aberta
     horaTocada: r ? r.horaTocada : false, // hora/categoria escolhidas à mão: a sugestão não passa por cima
@@ -5388,10 +5566,8 @@ function abrirFolha(alvo, rascunho = null) {
   $colar.hidden = !PODE_COLAR || !!edicao || folha.copia; // C1: só na folha nova (a cópia do Duplicar já vem escrita)
   $notaAviso.hidden = true;
   fecharDupFolha();
-  $feitoLinha.hidden = !edicao;
-  $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
   if (!folha.aoAbrir) folha.aoAbrir = retratoFolha();
-  desenharDias();
+  desenharDias(); // também os botões "Marcar como feito" e "Não rolou" (desenharEstadoFolha)
   desenharHora();
   desenharCats();
   desenharFotos();
@@ -5407,7 +5583,8 @@ function abrirFolha(alvo, rascunho = null) {
 // ---- rascunho: fechar a folha sem salvar não perde o que foi escrito ----
 // Só na memória (campos e as fotos, com os blobs das novas) e só enquanto o aviso "Recuperar" vale.
 function retratoFolha() {
-  return { id: folha.id, titulo: $titulo.value, nota: $nota.value, data: folha.data, hora: folha.hora, cat: folha.cat, feito: folha.feito, fotos: fotosFolha.map((f) => f.id) };
+  return { id: folha.id, titulo: $titulo.value, nota: $nota.value, data: folha.data, hora: folha.hora, cat: folha.cat, feito: folha.feito,
+    naoRolou: !!folha.naoRolou, fotos: fotosFolha.map((f) => f.id) };
 }
 function tirarRascunho() {
   if (!folha || !folha.aoAbrir) return null;
@@ -5416,7 +5593,7 @@ function tirarRascunho() {
   if (!Nucleo.folhaSuja(folha.aoAbrir, agora) && !repMudou()) return null; // na edição, mudar só a regra também conta
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, nota: agora.nota,
-    data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito,
+    data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito, naoRolou: !!folha.naoRolou,
     horaTocada: folha.horaTocada, catTocada: folha.catTocada, copia: folha.copia, sobreFicha: folha.sobreFicha,
     leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null, semLeitura: !!folha.semLeitura,
     rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto, repMudou: !!folha.id && repMudou(),
@@ -5430,13 +5607,26 @@ function retratoRecebido() { return JSON.stringify([retratoFolha(), folha.rep]);
 // Um Desfazer (feito, data) tocado com a folha de edição do mesmo compromisso aberta: o aviso fica por cima dela.
 // O retrato ao abrir e a base passam a ser o compromisso desfeito; o campo, se não foi mexido na folha, mostra o
 // valor desfeito. Assim o Salvar não refaz o que foi desfeito, e um rascunho dessa folha continua recuperável.
+// 'feito' acompanha o estado inteiro (C4): "Marcar como feito" e "Não rolou" são um campo só, de dois botões.
 function folhaAcompanha(t, campo) {
   if (!folha || folha.id !== t.id || !folha.aoAbrir) return;
-  const novo = campo === 'feito' ? !!t.feito : t[campo];
+  if (campo === 'feito') {
+    const est = Nucleo.estadoDe(t);
+    const intocado = !!folha.feito === !!folha.aoAbrir.feito && !!folha.naoRolou === !!folha.aoAbrir.naoRolou;
+    if (intocado) {
+      folha.feito = est === 'feito';
+      folha.naoRolou = est === 'naoRolou';
+      desenharEstadoFolha();
+    }
+    folha.aoAbrir.feito = est === 'feito';
+    folha.aoAbrir.naoRolou = est === 'naoRolou';
+    folha.base = JSON.stringify(t);
+    return;
+  }
+  const novo = t[campo];
   if (folha[campo] === folha.aoAbrir[campo]) {
     folha[campo] = novo;
     if (campo === 'data') { folha.avulsa = novo; desenharDias(); }
-    else $feito.setAttribute('aria-pressed', novo ? 'true' : 'false');
   }
   folha.aoAbrir[campo] = novo;
   folha.base = JSON.stringify(t);
@@ -5520,22 +5710,28 @@ function retratoDaBase(base) {
 // não relê o título; Repete só fica se ele tinha mudado a regra; as fotos já guardadas que estão na memória entram
 // como novas, com id novo, para não depender do que a outra janela apagar).
 function rascunhoSobre(r, t) {
-  const escrito = { id: r.id, titulo: r.titulo, nota: r.nota, data: r.data, hora: r.hora, cat: r.cat, feito: r.feito, fotos: r.fotos.map((f) => f.id) };
+  const escrito = { id: r.id, titulo: r.titulo, nota: r.nota, data: r.data, hora: r.hora, cat: r.cat, feito: r.feito, naoRolou: !!r.naoRolou,
+    fotos: r.fotos.map((f) => f.id) };
   const mudou = Nucleo.camposMudados(r.aoAbrir, escrito);
   if (!t) {
     return Object.assign({}, r, {
-      id: null, base: null, sobreFicha: null, copia: false, semLeitura: true, leitura: null, feito: false,
+      id: null, base: null, sobreFicha: null, copia: false, semLeitura: true, leitura: null, feito: false, naoRolou: false,
       aoAbrir: { id: null, titulo: '', nota: '', data: r.data, hora: null, cat: r.cat, feito: false, fotos: [] },
       horaTocada: true, catTocada: true, rep: r.repMudou ? r.rep : Nucleo.formularioVazio(), repAberto: false, repMudou: false,
       fotos: r.fotos.map((f) => (!f.nova && f.blob ? { id: Fotos.novoId(), blob: f.blob, nova: true } : f)),
     });
   }
+  const est = Nucleo.estadoDe(t);
   const atual = { id: t.id, titulo: t.titulo, nota: typeof t.nota === 'string' ? t.nota : '', data: t.data, hora: t.hora || null,
-    cat: t.cat, feito: !!t.feito, fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
+    cat: t.cat, feito: est === 'feito', naoRolou: est === 'naoRolou', fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
   const pega = (k) => (k in mudou ? r[k] : atual[k]);
+  // feito e não rolou são um campo só: o rascunho manda nos dois se mexeu em qualquer um; o "não rolou" de agora não
+  // vai para o dia que o rascunho mudou (mudar a data limpa o não rolou)
+  const mudouEstado = 'feito' in mudou || 'estado' in mudou;
   return Object.assign({}, r, {
     base: JSON.stringify(t), aoAbrir: atual,
-    titulo: pega('titulo'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'), feito: pega('feito'),
+    titulo: pega('titulo'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'),
+    feito: mudouEstado ? !!r.feito : atual.feito, naoRolou: mudouEstado ? !!r.naoRolou : atual.naoRolou && pega('data') === t.data,
     avulsa: 'data' in mudou ? r.avulsa : t.data,
     rep: r.repMudou ? r.rep : t.serie && typeof t.serie === 'object' ? Nucleo.formularioDaRegra(t.serie.regra) : Nucleo.formularioVazio(),
     fotos: 'fotos' in mudou ? r.fotos : atual.fotos.map((id) => ({ id, blob: null, nova: false })),
@@ -5907,13 +6103,14 @@ async function salvarFolha(e) {
   // Tudo lido antes da primeira espera: o que se salva é a folha no instante do toque.
   const campos = { titulo, data: minha.data, hora: minha.hora, cat: minha.cat, nota: Nucleo.normalizarNota($nota.value) };
   const feito = !!minha.feito; // só a edição grava (o compromisso novo nasce não feito)
+  const naoRolou = !!minha.id && !!minha.naoRolou; // C4: idem (só na edição)
   const lista = fotosFolha.slice();
   const novas = lista.filter((f) => f.nova);
   const ids = lista.map((f) => f.id);
   // Edição: só os campos mexidos na folha (um Desfazer tocado com ela aberta não é refeito); as fotos vão sempre,
   // porque a lista da folha já tirou as que não existem mais no aparelho.
   const mudancas = minha.id && minha.aoAbrir
-    ? Object.assign(Nucleo.camposMudados(minha.aoAbrir, Object.assign({}, campos, { feito, fotos: ids })), { fotos: ids })
+    ? Object.assign(Nucleo.camposMudados(minha.aoAbrir, Object.assign({}, campos, { feito, naoRolou, fotos: ids })), { fotos: ids })
     : Object.assign({}, campos, { fotos: ids, feito });
   // T4: a regra da folha. Compromisso novo: a regra (ou null). Edição: undefined se não mudou, null para "Não repete"
   // ou a regra nova. Só a regra que vai ser usada é conferida.
@@ -6012,8 +6209,10 @@ async function gravarFolha(minha, dados, modo) {
     const salva = r.tarefa;
     // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia.
     if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(salva.id); } });
-    else if (r.antes.data !== salva.data) avisarMovido(salva.id, r.antes.data, salva.data);
-    else toast('Alterações salvas');
+    else if (r.antes.data !== salva.data) {
+      // o "não rolou" que a data nova tirou volta com o Desfazer do movido
+      avisarMovido(salva.id, r.antes.data, salva.data, null, Nucleo.estadoDe(r.antes) === 'naoRolou' && Nucleo.estadoDe(salva) === 'aberto');
+    } else toast('Alterações salvas');
     // Só apaga o que nada vivo (outra tarefa, folha, importação) ainda referencia, medido agora.
     if (removidas.length) {
       const vivas = new Set(idsFotosEmUso());
@@ -6061,10 +6260,18 @@ $arquivoFoto.addEventListener('change', () => {
   adicionarFotos(arquivos);
 });
 $semHora.addEventListener('click', () => escolherHora(null));
+// "Marcar como feito" e "Não rolou" se excluem: ligar um desliga o outro. Valem ao salvar.
 $feito.addEventListener('click', () => {
   if (!folha || !folha.id) return;
   folha.feito = !folha.feito;
-  $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
+  if (folha.feito) folha.naoRolou = false;
+  desenharEstadoFolha();
+});
+$naoRolou.addEventListener('click', () => {
+  if (!folha || !folha.id) return;
+  folha.naoRolou = !folha.naoRolou;
+  if (folha.naoRolou) folha.feito = false;
+  desenharEstadoFolha();
 });
 const lerHora = () => {
   if (!folha) return;
@@ -6157,6 +6364,7 @@ const $fiFotosSec = document.getElementById('fi-fotos-sec');
 const $fiFotos = document.getElementById('fi-fotos');
 const $fiEditar = document.getElementById('fi-editar');
 const $fiFeito = document.getElementById('fi-feito');
+const $fiNaoRolou = document.getElementById('fi-nao-rolou');
 const $fiMoverBt = document.getElementById('fi-mover-bt');
 const $fiMover = document.getElementById('fi-mover');
 const $fiAcoes = document.querySelector('#ficha .fi-acoes');
@@ -6187,12 +6395,15 @@ function desenharFicha() {
   if (!t) { if (painel === $ficha) fecharPainel(); return; }
   const hoje = hojeIso();
   const atr = Nucleo.ehAtrasado(t, hoje);
+  const est = Nucleo.estadoDe(t);
   $fiTitulo.textContent = t.titulo;
-  $ficha.classList.toggle('feito', !!t.feito);
+  $ficha.classList.toggle('feito', est === 'feito');
+  $ficha.classList.toggle('nao-rolou', est === 'naoRolou');
   $fiQuando.textContent = Nucleo.quandoPorExtenso(t.data, t.hora, hoje);
-  $fiSituacao.hidden = !t.feito && !atr;
-  $fiSituacao.textContent = t.feito ? 'Feito' : atr ? 'Atrasado' : '';
+  $fiSituacao.hidden = est === 'aberto' && !atr;
+  $fiSituacao.textContent = est === 'feito' ? 'Feito' : est === 'naoRolou' ? 'Não rolou' : atr ? 'Atrasado' : '';
   $fiSituacao.classList.toggle('atr', atr);
+  $fiSituacao.classList.toggle('nr', est === 'naoRolou');
   // T4: a regra por extenso ("Repete toda semana (ter, qui)"); a ocorrência mudada sozinha diz isso.
   const regra = t.serie && typeof t.serie === 'object' ? Nucleo.regraPorExtenso(t.serie.regra) : '';
   $fiRepete.hidden = !regra;
@@ -6203,7 +6414,13 @@ function desenharFicha() {
   const nota = typeof t.nota === 'string' ? t.nota : '';
   $fiNotaSec.hidden = !nota;
   $fiNota.textContent = nota; // só texto: quebras de linha ficam (pre-wrap) e links não viram links
-  $fiFeito.textContent = t.feito ? 'Desfazer feito' : 'Feito';
+  $fiFeito.textContent = est === 'feito' ? 'Desfazer feito' : 'Feito';
+  // C4: "Não rolou" só em hoje e no passado; um "não rolou" (mesmo que outro app o tenha levado para o futuro) sempre
+  // mostra o "Rolou, sim", para dar para desfazer.
+  const comNaoRolou = est === 'naoRolou' || Nucleo.aceitaNaoRolou(t.data, hoje);
+  if (!comNaoRolou && document.activeElement === $fiNaoRolou) $fiFeito.focus({ preventScroll: true });
+  $fiNaoRolou.hidden = !comNaoRolou;
+  $fiNaoRolou.textContent = est === 'naoRolou' ? 'Rolou, sim' : 'Não rolou';
   const destinos = Nucleo.destinosMover(t.data, hoje);
   if ($fiAmanha.disabled !== (destinos.amanha === t.data)) {
     if (document.activeElement === $fiAmanha) $fiMoverBt.focus({ preventScroll: true });
@@ -6268,7 +6485,7 @@ function descartarFicha() {
   ficha.urls.clear();
   ficha = null;
   $fiFotos.replaceChildren();
-  $ficha.classList.remove('feito');
+  $ficha.classList.remove('feito', 'nao-rolou');
   fecharAtalhosFicha();
 }
 
@@ -6309,8 +6526,15 @@ function voltarParaFicha() {
   foco.focus({ preventScroll: true });
 }
 
+// O render() redesenha a ficha (o rótulo do botão troca e o foco fica nele).
 $fiFeito.addEventListener('click', () => {
-  if (painel === $ficha && ficha) alternarFeitoComAviso(ficha.id); // o render() redesenha a ficha
+  const t = tarefaDaFicha();
+  if (t) mudarEstadoComAviso(t.id, Nucleo.estadoDe(t) === 'feito' ? 'aberto' : 'feito');
+});
+// C4: "Não rolou" marca; "Rolou, sim" desfaz o não rolou (volta a ficar em aberto). Feito e não rolou se excluem.
+$fiNaoRolou.addEventListener('click', () => {
+  const t = tarefaDaFicha();
+  if (t) mudarEstadoComAviso(t.id, Nucleo.estadoDe(t) === 'naoRolou' ? 'aberto' : 'naoRolou');
 });
 
 // Um grupo de atalhos (Mover, Duplicar) acima dos botões. Fechando com o foco dentro, ele volta ao botão.
@@ -6520,9 +6744,10 @@ function duplicarDaFicha(destino) {
   ficha.focoVolta = $fiDupBt;
   folhaSobreFicha({ data: destino }, rascunhoDaCopia(t, destino, t.id));
 }
+// O "feito" dos atalhos é "não está em aberto": um "não rolou" de dia passado conta do dia dele, como o feito.
 $fiDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
   const t = tarefaDaFicha();
-  if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso(), t.feito)[b.dataset.dup]);
+  if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso(), Nucleo.estadoDe(t) !== 'aberto')[b.dataset.dup]);
 }));
 document.getElementById('fi-dup-escolher').addEventListener('click', () => { const t = tarefaDaFicha(); if (t) abrirCalendarioCopia($fiDupData, t); });
 $fiDupData.addEventListener('change', () => { if (ISO_DIA.test($fiDupData.value)) duplicarDaFicha($fiDupData.value); });
@@ -6566,7 +6791,7 @@ function tarefaDaFolha() {
 }
 $fDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', () => {
   const t = tarefaDaFolha();
-  if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso(), t.feito)[b.dataset.dup]);
+  if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso(), Nucleo.estadoDe(t) !== 'aberto')[b.dataset.dup]);
 }));
 document.getElementById('f-dup-escolher').addEventListener('click', () => { const t = tarefaDaFolha(); if (t) abrirCalendarioCopia($fDupData, t); });
 $fDupData.addEventListener('change', () => { if (ISO_DIA.test($fDupData.value)) duplicarDaFolha($fDupData.value); });
@@ -7006,6 +7231,7 @@ function tique() {
     if (painel) {
       viradaPendente = true;
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
+      else if (painel === $folha) desenharEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece
       return;
     }
     virar();
