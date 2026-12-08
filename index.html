@@ -260,7 +260,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .chip.sug .sh{font-family:var(--mono);color:var(--dim);flex-shrink:0}
 /* U1b: dia e hora lidos do título. Pontinho pêssego no chip aceso e uma legenda pequena abaixo do título. */
 /* A faixa tem altura fixa e fica reservada no compromisso novo (vazia = invisível): aparecer e sumir enquanto se
-   digita não empurra sugestões nem chips. Duas linhas de texto; "Ler: …?" e "Manter no título" à direita
+   digita não empurra sugestões nem chips. Duas linhas de texto; "Ler: …?" (ou "Talvez: …?") e "Manter no título" à direita
    (se não couber, a faixa rola de lado, como as sugestões). Na edição ela não existe. */
 .leitura{display:flex;align-items:center;gap:8px;height:44px;margin:-4px -16px 10px;padding:0 16px;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:none}
 .leitura::-webkit-scrollbar{display:none}
@@ -922,26 +922,46 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // ("Este e os próximos" com regra nova, "Apagar este e os próximos", "Não repete mais") não ganha de volta as
   // ocorrências do backup que ficam depois do fim atual dela (data depois do fim por data, ou índice além do que a
   // regra atual gera): sem isso, juntar um backup de antes da mudança duplicaria a série ao lado da série nova.
-  // Avulsos e séries que não existem aqui entram como antes.
+  // Uma série S do backup sem nenhuma ocorrência aqui, mas com algum id aqui (a ocorrência X ficou com o id: numa
+  // série nova, por "Este e os próximos" a partir da 1ª, ou avulsa, por "Não repete" ou pelo Desfazer da série nova),
+  // foi refeita ou encerrada aqui a partir de X: dela não vêm as de índice ≥ o de X, e as de antes de X que voltam
+  // (apagadas aqui) terminam na véspera de X, como "Este e os próximos" as deixa (senão o completar faria a série
+  // antiga voltar a crescer). Sem nenhum id aqui, a série inteira volta (apagada aqui, é a semântica do Juntar).
+  // Avulsos entram como antes.
   function juntar(estado, backup) {
     const ids = new Set(estado.tarefas.map((t) => t.id));
     const catIds = new Set(estado.cats.map((c) => c.id));
     const limites = new Map(); // id da série atual → { fimData, nMax }
-    for (const [sid, membros] of gruposDeSerie(estado.tarefas)) {
+    const grupos = gruposDeSerie(estado.tarefas);
+    for (const [sid, membros] of grupos) {
       const ate = membros.map((t) => t.serie.ate || t.data).reduce(maior);
       const regra = regraDaSerie(membros, ate);
       if (regra.fim.tipo === 'data') limites.set(sid, { fimData: regra.fim.data, nMax: datasDaRegra(regra, regra.fim.data).length });
       else if (regra.fim.tipo === 'vezes') limites.set(sid, { fimData: null, nMax: regra.fim.n });
     }
+    const daSerieValida = (t) => !!t && ehObj(t.serie) && serieValida(t.serie);
+    const refeitas = new Map(); // id da série do backup que não existe aqui → a dela de menor índice com o id aqui (X)
+    for (const t of backup.tarefas || []) {
+      if (!daSerieValida(t) || grupos.has(t.serie.id) || !ids.has(t.id)) continue;
+      const x = refeitas.get(t.serie.id);
+      if (!x || t.serie.indice < x.serie.indice) refeitas.set(t.serie.id, t);
+    }
     const vem = (t) => {
       if (!t || ids.has(t.id)) return false;
-      const lim = ehObj(t.serie) && serieValida(t.serie) ? limites.get(t.serie.id) : null;
+      if (!daSerieValida(t)) return true;
+      const x = refeitas.get(t.serie.id);
+      if (x) return t.serie.indice < x.serie.indice;
+      const lim = limites.get(t.serie.id);
       if (!lim) return true;
       if (lim.fimData !== null && t.data > lim.fimData) return false;
       return t.serie.indice < lim.nMax;
     };
+    const cortarAntesDeX = (t) => {
+      const x = daSerieValida(t) ? refeitas.get(t.serie.id) : null;
+      return x ? Object.assign(t, { serie: Object.assign(t.serie, { regra: regraCortada(t.serie.regra, x.data) }) }) : t;
+    };
     return {
-      tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter(vem))),
+      tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter(vem)).map(cortarAntesDeX)),
       cats: copia(estado.cats).concat(copia((backup.cats || []).filter((c) => !catIds.has(c.id)))),
     };
   }
@@ -1082,12 +1102,31 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (Array.isArray(r.dias)) r.dias.sort((a, b) => a - b);
     return r;
   }
+  // Os dias que a regra segue, sem o início, o intervalo e o término: o tipo, os dias da semana, o último dia do mês e
+  // o dia fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`).
+  const padraoDaRegra = (r) => [r.freq, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
+    temDiaFixo(r) && isoValido(diaBase(r)) ? chaveDia(r.freq, diaBase(r)) : ''].join('|');
   // Mesma regra, sem contar `inicio` (a série editada a partir de uma ocorrência começa nela), mas contando o dia
   // fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`): "Todo mês no dia 9" não é "no dia 10".
   function mesmaRegra(a, b) {
-    const chave = (r) => [r.freq, r.intervalo, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
-      r.fim.tipo, r.fim.data || '', r.fim.n || '', temDiaFixo(r) && isoValido(diaBase(r)) ? chaveDia(r.freq, diaBase(r)) : ''].join('|');
+    const chave = (r) => [padraoDaRegra(r), r.intervalo, r.fim.tipo, r.fim.data || '', r.fim.n || ''].join('|');
     return chave(a) === chave(b);
+  }
+  // A 1ª data do padrão da regra a partir de D (D inclusive), com D no começo dela (a semana, o mês e o ano de D são
+  // os primeiros; na semana, qualquer dia escolhido serve, mesmo a cada 2 semanas). null: regra inválida, ou o fim
+  // por data vem antes.
+  function primeiraDoPadrao(regra, D) {
+    const r = Object.assign(copia(regra), { inicio: D, fim: { tipo: 'nunca' } });
+    if (r.freq === 'semana') r.intervalo = 1;
+    ajustarBase(r);
+    if (!regraValida(r) || !isoValido(D)) return null;
+    const d = deIso(D), b = deIso(diaBase(r));
+    const casa = r.freq === 'dia' || (r.freq === 'diasUteis' && d.getDay() % 6 !== 0) ||
+      (r.freq === 'semana' && r.dias.includes(d.getDay())) ||
+      (r.freq === 'mes' && diaNoMes(d.getFullYear(), d.getMonth(), r.ultimoDia ? 31 : b.getDate()) === D) ||
+      (r.freq === 'ano' && diaNoMes(d.getFullYear(), b.getMonth(), b.getDate()) === D);
+    const alvo = casa ? D : datasDaRegra(r, maisMeses(D, 13))[1] || null;
+    return alvo && !(ehObj(regra.fim) && regra.fim.tipo === 'data' && alvo > regra.fim.data) ? alvo : null;
   }
   function novoIdSerie(agora) {
     return 's' + agora.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1246,9 +1285,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //       Sem `regra` nas mudanças, a nova série usa a antiga: 'semana' troca o dia da semana de X pelo novo, 'mes' e
   //       'ano' passam a seguir o dia novo (sem `base`), e 'vezes' conta o que faltava (n - indice). Com `regra` de
   //       'vezes' igual à antiga, idem. Com `regra`, o `base` dela vale (o dia fixo pode ficar onde estava).
+  //       Com `regra` de outros dias e o mesmo dia de X (trocar o dia da série), se D sai do padrão novo, X vai para a
+  //       1ª data dele a partir de D (`movida`), salvo se ela estiver ocupada.
   //    c) `regra: null` ("Não repete" deste em diante): ver encerrarSerie.
-  // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer } — nada é mutado; desfazerSerie
-  // com `desfazer` devolve a lista exatamente como era. Lança 'id', 'titulo', 'data' ou 'regra'.
+  // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer, movida (a data para onde X foi sozinha,
+  // ou null) } — nada é mutado; desfazerSerie com `desfazer` devolve a lista exatamente como era. Lança 'id',
+  // 'titulo', 'data' ou 'regra'.
   function editarSerie(tarefas, id, mudancas, modo, hojeIso, agora) {
     const pos = tarefas.findIndex((t) => t && t.id === id);
     if (pos < 0) throw new Error('id');
@@ -1267,7 +1309,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     const sid = x.serie.id, D = x.data, velha = x.serie.regra;
     if (mudancas && mudancas.regra === null) return encerrarSerie(tarefas, x, m, reg);
-    const novaData = m.data || D;
+    let novaData = m.data || D;
     let r = mudancas && mudancas.regra !== undefined ? regraNormalizada(mudancas.regra) : null;
     const mudouRegra = !!r && !(ehObj(r) && regraValida(Object.assign({}, r, { inicio: velha.inicio })) && mesmaRegra(r, velha));
     if (!mudouRegra && novaData === D) {
@@ -1297,12 +1339,6 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     } else if (ehObj(r.fim) && r.fim.tipo === 'vezes' && velha.fim.tipo === 'vezes' && r.fim.n === velha.fim.n) {
       r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
     }
-    r.inicio = novaData;
-    ajustarBase(r);
-    if (!regraValida(r)) throw new Error('regra');
-    const ateNovo = maior(horizonteSeries(hojeIso), novaData);
-    const datasNovas = datasDaRegra(r, ateNovo);
-    if (!datasNovas.length) throw new Error('regra');
 
     const cortada = regraCortada(velha, D);
     const membros = tarefas.filter((t) => t !== x && t && ehObj(t.serie) && t.serie.id === sid);
@@ -1312,8 +1348,6 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const indicesVivos = new Set(membros.map((t) => t.serie.indice).concat([x.serie.indice]));
     // Apagadas pelo usuário, antes ou depois de D: a série nova pode começar antes de D (X movida para trás).
     datasVelhas.forEach((d, i) => { if (!indicesVivos.has(i)) ocupadas.add(d); });
-    // X representa a vaga original dela (se tinha sido movida sozinha, a série nova não gera outra ali).
-    if (datasVelhas[x.serie.indice] && datasVelhas[x.serie.indice] !== novaData) ocupadas.add(datasVelhas[x.serie.indice]);
     const sai = new Set(), fica = new Set();
     for (const t of membros) {
       if (t.data >= D && !t.serie.solta && !temDadosProprios(t)) { sai.add(t); continue; }
@@ -1322,9 +1356,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (datasVelhas[t.serie.indice]) ocupadas.add(datasVelhas[t.serie.indice]);
       if (t.data >= D) fica.add(t);
     }
+    // Trocar o dia da série: só a regra mudou (o Dia de X é o mesmo), os dias dela também, e o dia de X saiu do padrão
+    // novo. X vai para a 1ª data do padrão novo a partir de D (com o id, a anotação, as fotos e o feito dela), senão a
+    // semana (ou o mês) de X ficaria com duas: X no dia velho e a do dia novo. Numa data ocupada (uma que ficou, ou que
+    // o usuário apagou) X não entra: fica em D, e a série nova não gera nada ali. O Dia mudado na folha vale como está.
+    let movida = null;
+    if (mudouRegra && novaData === D && padraoDaRegra(Object.assign(copia(r), { inicio: D })) !== padraoDaRegra(velha)) {
+      const alvo = primeiraDoPadrao(r, D);
+      if (alvo && alvo !== D && !ocupadas.has(alvo)) novaData = movida = alvo;
+    }
+    // X representa a vaga original dela (se tinha sido movida sozinha, a série nova não gera outra ali).
+    if (datasVelhas[x.serie.indice] && datasVelhas[x.serie.indice] !== novaData) ocupadas.add(datasVelhas[x.serie.indice]);
+    r.inicio = novaData;
+    ajustarBase(r);
+    if (!regraValida(r)) throw new Error('regra');
+    const ateNovo = maior(horizonteSeries(hojeIso), novaData);
+    const datasNovas = datasDaRegra(r, ateNovo);
+    if (!datasNovas.length) throw new Error('regra');
+
     const nid = novoIdSerie(agora);
     reg.serieNova = nid; // o Desfazer tira também o que o completar tiver gerado nela depois
-    const y = Object.assign(copia(x), m, { serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
+    const y = Object.assign(copia(x), m, { data: novaData, serie: { id: nid, regra: copia(r), indice: 0, ate: ateNovo } }); // sem `solta`
     const removidas = [], mantidas = [];
     const lista = [];
     tarefas.forEach((t, i) => {
@@ -1348,7 +1400,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       lista.push(nova);
       reg.criadas.push(nova.id);
     }
-    return { tarefas: lista, removidas, mantidas, desfazer: reg };
+    return { tarefas: lista, removidas, mantidas, desfazer: reg, movida };
   }
 
   // Apagar uma ocorrência. 'so': só ela. 'proximos': ela e TODAS as da série com data ≥ a dela (inclusive soltas e
@@ -1863,14 +1915,24 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     'voz', 'vozes', 'corda', 'cordas', 'faixa', 'musica', 'cancao', 'tema', 'nota', 'guitarra', 'sanfona', 'zabumba', 'triangulo', 'violao', 'viola', 'rabeca', 'pandeiro', 'bateria', 'flauta', 'teclado', 'baixo', 'lote', 'torra', 'entrada', 'posicao']);
   // Artigo ou possessivo logo antes do nome do dia (sem preposição de data): "a quinta faixa", "o dom", "seu dom".
   const ARTIGO = new Set(['a', 'o', 'as', 'os', 'um', 'uma', 'uns', 'umas', 'meu', 'minha', 'teu', 'tua', 'seu', 'sua', 'nosso', 'nossa']);
-  // "Av. 7 de Setembro", "Praça 15 de Novembro", "Hospital 9 de Julho": logo antes do número, uma palavra de lugar ou
-  // de instituição faz do "N de <mês>" um nome, não uma data. Sem acento e minúsculas; as abreviações só com ponto.
+  // "Av. 7 de Setembro", "Praça 15 de Novembro", "Hospital 9 de Julho", "Cine Sexta": uma palavra de lugar ou de
+  // instituição antes do "N de <mês>" (ou do dia da semana em maiúscula) pode fazer dele um nome, não uma data. Sem
+  // acento e minúsculas; as abreviações só com ponto.
   const LUGAR_ANTES_DE_DATA = new Set(['av', 'avenida', 'rua', 'praca', 'pca', 'largo', 'travessa', 'estrada', 'rodovia', 'ponte', 'viaduto',
     'alameda', 'ladeira', 'beco', 'praia', 'hospital', 'colegio', 'escola', 'creche', 'faculdade', 'universidade', 'instituto', 'clube',
     'shopping', 'edificio', 'condominio', 'residencial', 'parque', 'jardim', 'mercado', 'bairro', 'vila', 'conjunto', 'terminal', 'estacao',
-    'rodoviaria', 'aeroporto', 'estadio', 'ginasio', 'teatro', 'cinema', 'igreja', 'paroquia', 'capela', 'galeria', 'clinica', 'policlinica',
-    'maternidade', 'sitio', 'fazenda', 'engenho', 'distrito', 'loteamento', 'associacao', 'gremio', 'sociedade']);
+    'rodoviaria', 'aeroporto', 'estadio', 'ginasio', 'teatro', 'cinema', 'cine', 'bar', 'boteco', 'igreja', 'paroquia', 'capela', 'galeria',
+    'clinica', 'policlinica', 'maternidade', 'sitio', 'fazenda', 'engenho', 'distrito', 'loteamento', 'associacao', 'gremio', 'sociedade']);
   const LUGAR_ABREV = new Set(['r', 'tv', 'trav', 'est', 'rod', 'al', 'lgo', 'ed', 'cond', 'pq', 'jd', 'cj', 'esc', 'col', 'hosp', 'inst']);
+  // Ao procurar a palavra de lugar antes do número: "de", "da", "do", "e" não contam como palavra ("Praça da Bandeira
+  // 15 de Novembro"), e "dia", "no", "em"... já são da data ("Ato na praça no dia 15 de novembro").
+  const CONECTIVOS = new Set(['de', 'da', 'do', 'das', 'dos', 'e']);
+  const ANTES_DA_DATA = new Set(['dia', 'no', 'na', 'em', 'para', 'pra', 'pro', 'ate', 'nesta', 'neste', 'nessa', 'nesse', 'esta', 'este', 'essa', 'esse']);
+  // Lugar + "N de <mês>" em minúscula só é nome na dúvida quando a data passa de MESES_PERTO meses à frente ("Missa na
+  // Igreja 24 de dezembro" é data; "Feira na Avenida 7 de setembro", em dezembro, pode ser a avenida).
+  const MESES_PERTO = 2;
+  // Depois do dia da semana, uma hora ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome.
+  const RE_HORA_A_SEGUIR = /^\s+(?:(?:a\s+partir\s+das|ate\s+as|ate|pelas|das|as|ao|pelo)\s+)?(?:\d|meio[-\s]dia)/u;
   // Nome do dia que é festa: "sexta-feira santa", "sexta da paixão", "quarta de cinzas", "sábado de aleluia",
   // "domingo de Páscoa" (o dia não é o da semana que vem) e a faixa "seg a sex" (rotina, não um dia): não são lidos.
   const RE_FESTA_DEPOIS = /^\s+(?:santa|da\s+paixao|de\s+cinzas|de\s+aleluia|de\s+pascoa|de\s+ramos|de\s+carnaval|gorda)(?![\p{L}\p{N}])/u;
@@ -1987,7 +2049,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const datas = [], horas = [], duvidas = [];
     // aoAchar devolve { tipo: 'data' | 'hora', valor }, { tipo: 'duvida', valor } (data que pode ser nome de lugar ou
     // de festa: só sugerida, nunca aplicada nem tirada do título), NADA (o trecho não é data e ninguém mais o lê) ou
-    // null (não é este; outro padrão ainda pode ler o trecho).
+    // null (não é este; outro padrão ainda pode ler o trecho). Uma data com `fica` vale, mas o trecho fica no título
+    // ("Pagode de Sábado").
     function varrer(re, aoAchar) {
       re.lastIndex = 0;
       for (const m of n.matchAll(re)) {
@@ -1998,7 +2061,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         tomados.push([ini, fim]);
         if (v.tipo === 'nada') continue;
         // v.ini: onde começa o que a faixa mostra (a dúvida de um dia da semana não leva a preposição: "Sábado")
-        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor });
+        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor, fica: !!v.fica });
       }
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
@@ -2018,19 +2081,32 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];
       return data(dataValida(ano, mes, d));
     });
+    // Palavra de lugar ou de instituição entre as 2 palavras logo antes de i (os CONECTIVOS não contam; "Av." conta com
+    // o ponto). Uma palavra de ANTES_DA_DATA antes dela já é da data: a procura para.
+    const lugarAntes = (i) => {
+      let resto = n.slice(0, i);
+      for (let k = 0; k < 2;) {
+        const p = /([\p{L}]+)(\.?)\s*$/u.exec(resto);
+        if (!p) return false;
+        if (LUGAR_ANTES_DE_DATA.has(p[1]) || (p[2] === '.' && LUGAR_ABREV.has(p[1]))) return true;
+        if (ANTES_DA_DATA.has(p[1])) return false;
+        if (!CONECTIVOS.has(p[1])) k++;
+        resto = resto.slice(0, p.index);
+      }
+      return false;
+    };
     varrer(RE_DE_MES, (m, ini, fim) => {
       if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
       const d = +m[1], mes = MES_NOME[m[2]];
       const valor = m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso);
-      // A palavra logo antes do número ("Av." conta com o ponto). Lugar ou instituição ("Rua 25 de Março",
-      // "Hospital 9 de Julho"), ou mês em maiúscula depois de outra palavra em maiúscula que não abre o título
-      // ("Escola Estadual 15 de Novembro"): nome próprio na dúvida, só sugerido.
+      // Com palavra de lugar até 2 palavras antes do número ("Rua 25 de Março", "Escola Estadual 15 de Novembro",
+      // "Av. 7 de Setembro"), o "N de <mês>" pode ser nome: com o mês em maiúscula, sempre; em minúscula, só se a data
+      // passa de MESES_PERTO meses ("Missa na Igreja 24 de dezembro" é data). Nome na dúvida: só sugerido. Sem lugar,
+      // a maiúscula não basta ("Prova Final 15 de Dezembro", "Aniversário do João 15 de Março" são datas).
       const iNum = ini + m[0].search(/\d/);
       const iMes = n.indexOf(m[2], iNum + m[1].length);
-      const antes = /([\p{L}]+)(\.?)\s*$/u.exec(n.slice(0, iNum));
-      const lugar = !!antes && (LUGAR_ANTES_DE_DATA.has(antes[1]) || (antes[2] === '.' && LUGAR_ABREV.has(antes[1])));
-      const nome = !!antes && maiuscula(iMes) && maiuscula(antes.index) && !naPrimeiraPalavra(antes.index);
-      return lugar || nome ? duvida(valor) : data(valor);
+      const longe = !!valor && valor > maisMeses(hojeIso, MESES_PERTO);
+      return lugarAntes(iNum) && (maiuscula(iMes) || longe) ? duvida(valor) : data(valor);
     });
     varrer(RE_DIA_N, (m, ini, fim) => (ehRepeticao(n, ini) || faixa(ini, fim, 'data') ? null : data(diaNAdiante(+m[1], hojeIso))));
     varrer(RE_DEPOIS, () => data(somaDias(hojeIso, 2)));
@@ -2043,6 +2119,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     // dia da semana que vem; o trecho fica no título e ninguém mais o lê. iNome: onde começa o nome do dia (o "até"
     // de uma faixa pode ter entrado no trecho como preposição).
     const festaOuFaixa = (iNome, fim) => RE_FESTA_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_ANTES.test(n.slice(0, iNome));
+    // O dia da semana lido em [ini, fim) (o nome em [iNome, fimNome)) também pode ser nome. Sem "que vem" nem "da semana
+    // que vem" depois, ele é só a sugestão "Talvez: …?", e o texto fica no título:
+    //  - com "do"/"da" antes ("Bar do Sábado", "Feira da Sexta");
+    //  - em maiúscula, fora da 1ª palavra, seguido de palavra em maiúscula que não é hora ("Show do Sábado Maluco");
+    //  - em maiúscula logo depois de outra palavra em maiúscula, como última palavra ("Cine Sexta", "Filme no Cine
+    //    Sexta"). A 1ª palavra do título só conta se é de lugar: o teclado já a põe em maiúscula, e "Reunião Segunda"
+    //    e "Dentista Sexta 14h" são o dia.
+    // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), a data vale, mas o trecho fica no título. "no",
+    // "na", "nesta", "próxima" e o dia sozinho são lidos e saem do título.
+    const comoDiaDaSemana = (dia, ini, iNome, fimNome, fim) => {
+      const prep = n.slice(ini, iNome).trim().split(/\s+/)[0];
+      if (fim > fimNome) return dia; // "sexta que vem", "sexta da semana que vem": é a data
+      const seguidoDeNome = /^\s+\p{Lu}/u.test(orig.slice(fim)) && !RE_HORA_A_SEGUIR.test(n.slice(fim));
+      const pa = /([\p{L}]+)(\.?)\s+$/u.exec(n.slice(0, iNome)); // a palavra logo antes do nome
+      const depoisDeNome = !!pa && maiuscula(pa.index) &&
+        (!naPrimeiraPalavra(pa.index) || LUGAR_ANTES_DE_DATA.has(pa[1]) || (pa[2] === '.' && LUGAR_ABREV.has(pa[1])));
+      const ultima = !/[\p{L}\p{N}]/u.test(orig.slice(fim));
+      const nome = maiuscula(iNome) && !naPrimeiraPalavra(iNome) && (seguidoDeNome || (depoisDeNome && ultima));
+      if (prep === 'do' || prep === 'da' || nome) return Object.assign(duvida(dia.valor), { ini: iNome });
+      return prep === 'de' ? Object.assign(dia, { fica: true }) : dia;
+    };
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini)) return null;
       const nome = m[1];
@@ -2051,21 +2148,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         if (ORDINAL_ANTES_DE.has(palavraDepois(n, iNome + nome.length)) || depoisDeArtigo(m, ini)) return null;
       }
       if (festaOuFaixa(iNome, fim)) return NADA;
-      const dia = diaDaSemana(SEMANA_EXT[nome], m[3]);
-      // "Show do Sábado Maluco": nome do dia em maiúscula no meio do título, seguido de palavra em maiúscula, é nome.
-      if (maiuscula(iNome) && !naPrimeiraPalavra(iNome) && /^\s+\p{Lu}/u.test(orig.slice(fim))) return Object.assign(duvida(dia.valor), { ini: iNome });
-      return dia;
+      return comoDiaDaSemana(diaDaSemana(SEMANA_EXT[nome], m[3]), ini, iNome, iNome + nome.length + (m[2] ? m[2].length : 0), fim);
     });
     varrer(RE_SEMANA_ABREV, (m, ini, fim) => {
       if (ehRepeticao(n, ini) || depoisDeArtigo(m, ini)) return null;
       if (/\d\s*$/u.test(n.slice(0, ini))) return null; // "30 seg": segundos
-      if (festaOuFaixa(n.indexOf(m[1], ini), fim)) return NADA;
-      const fimAbrev = n.indexOf(m[1], ini) + m[1].length;
+      const iNome = n.indexOf(m[1], ini);
+      if (festaOuFaixa(iNome, fim)) return NADA;
+      const fimAbrev = iNome + m[1].length;
       // "Dom Bosco", "Dom Pedro": nome próprio ("Sex. Dentista" não: depois do ponto o teclado põe maiúscula)
       if (/^\s+\p{Lu}/u.test(orig.slice(fimAbrev))) return null;
       const de = /^\s+d[eoa]s?\s+([\p{L}]+)/u.exec(n.slice(fimAbrev));
       if (de && !m[2] && !['manha', 'tarde', 'noite', 'madrugada'].includes(de[1])) return null; // "dom de tocar"
-      return diaDaSemana(SEMANA_ABREV[m[1]], m[2]);
+      return comoDiaDaSemana(diaDaSemana(SEMANA_ABREV[m[1]], m[2]), ini, iNome, fimAbrev + (n[fimAbrev] === '.' ? 1 : 0), fim);
     });
 
     const hora = (h, min, periodo) => {
@@ -2137,7 +2232,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const unico = (lista) => (lista.length && lista.every((x) => x.valor === lista[0].valor) ? lista[0].valor : null);
     const dataLida = unico(datas), horaLida = horaEmDuvida ? null : unico(horas);
     const trechos = [];
-    if (dataLida) datas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'data' }));
+    // fica: o trecho foi lido (a data vale), mas não sai do título (tirarTrechos o deixa)
+    if (dataLida) datas.forEach((x) => trechos.push(x.fica ? { ini: x.ini, fim: x.fim, tipo: 'data', fica: true } : { ini: x.ini, fim: x.fim, tipo: 'data' }));
     if (horaLida) horas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'hora' }));
     trechos.sort((a, b) => a.ini - b.ini);
     // A data na dúvida só vale como sugestão, e só quando nenhuma outra data foi dita: "Feira na Av. 7 de Setembro
@@ -2150,11 +2246,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // O título sem os trechos: espaços e pontuação arrumados, e a maiúscula do começo (se havia) mantida ("iPhone" fica).
   // Se não sobra nenhuma letra ou número ("amanhã 15h" sozinho), o título fica como estava (sem espaços nas pontas).
   // Emoticons (":)", ";)", ":-(", ":D") que o usuário digitou: guardados antes da arrumação e devolvidos intactos.
+  // Um trecho com `fica` ("de Sábado" em "Pagode de Sábado") não sai.
   const RE_EMOTICON = /(?<!\p{N})[:;=][-'^]?[()DPpOo3/\\|*[\]]+(?![\p{L}\p{N}])/gu;
   const GUARDA = '\uE000'; // caractere de uso privado: não é espaço, letra nem pontuação
   function tirarTrechos(texto, trechos) {
     const orig = typeof texto === 'string' ? texto : '';
-    const lista = (trechos || []).slice().sort((a, b) => a.ini - b.ini);
+    const lista = (trechos || []).filter((t) => !t.fica).sort((a, b) => a.ini - b.ini); // `fica`: lido, mas fica no título
     const guardados = [];
     const guardar = (pedaco) => (orig.includes(GUARDA) ? pedaco : pedaco.replace(RE_EMOTICON, (e) => { guardados.push(e); return GUARDA; }));
     let s = '', pos = 0;
@@ -3076,6 +3173,7 @@ function carregarPosteriores(doBotao) {
   linhaAte = avanco > linhaDepois ? avanco : linhaDepois;
   render();
   if (doBotao) {
+    segurandoMais = false;
     const novo = [...$corpo.querySelectorAll('section.dia')].find((sec) => sec.dataset.data > corte);
     const alvo = (novo && (novo.querySelector('.task .abrir') || novo.querySelector('.mais'))) || $corpo.querySelector('.posteriores');
     if (alvo) alvo.focus({ preventScroll: true });
@@ -3099,7 +3197,23 @@ function observarFim() {
   if (bt) observadorFim.observe(bt);
 }
 function carregarSePerto() {
+  if (segurandoMais) return;
   if (fimPerto && aba === 'linha' && !painel && linhaDepois !== null && Date.now() - gestoEm < FAB_GESTO_MS) carregarPosteriores(false);
+}
+// Dedo (ou mouse) pressionando o "Mostrar mais semanas": a rolagem não carrega até o clique dele, para o botão não
+// sair de baixo do dedo entre o toque e o clique (o clique cairia no que entrou no lugar, e o foco no body). Soltou sem
+// clique: libera logo depois; o toque virou rolagem (pointercancel): libera na hora.
+let segurandoMais = false, soltarMaisTimer = 0;
+function segurarMais(e) {
+  if (!e.target || !e.target.closest || !e.target.closest('.posteriores')) return;
+  segurandoMais = true;
+  clearTimeout(soltarMaisTimer);
+}
+function soltarMais(e) {
+  if (!segurandoMais) return;
+  clearTimeout(soltarMaisTimer);
+  if (e.type === 'pointercancel') segurandoMais = false;
+  else soltarMaisTimer = setTimeout(() => { segurandoMais = false; }, 500);
 }
 
 // Toque num "dom 29 · 1 atrasado ↑": abre o bloco se o compromisso desse dia estiver entre os escondidos
@@ -4367,7 +4481,7 @@ function porDiaLido(iso) {
 //   data/hora: { base } enquanto a frase manda no campo (base é o que volta se o trecho sair do título);
 //   cala.data/cala.hora: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
 //   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
-//   sug.duvida: o sug.data é a data na dúvida (nome de lugar ou de festa): aceitar só escolhe o dia;
+//   sug.duvida: o sug.data é a data na dúvida (pode ser nome; chip "Talvez: sáb 12?"): aceitar só escolhe o dia;
 //   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
 const ESPERA_LEITURA = 250; // ms depois da última tecla
 let leituraTimer = 0;
@@ -4398,8 +4512,8 @@ function lerTitulo() {
     if (L.diaEscolhido && dia !== folha.data) L.sug.data = dia;
     else { L.data = { base: { data: folha.data, avulsa: folha.avulsa } }; porDiaLido(dia); }
   }
-  // A data que pode ser nome de lugar ou de festa ("Av. 7 de Setembro", "Show do Sábado Maluco") nunca é aplicada nem
-  // sai do título: no máximo vira o "Ler: …?" tocável, como o do "+" de um dia (aceitar escolhe o dia; o texto fica).
+  // A data que pode ser nome ("Av. 7 de Setembro", "Bar do Sábado", "Cine Sexta") nunca é aplicada nem sai do título:
+  // no máximo vira o "Talvez: …?" tocável, como o "Ler: …?" do "+" de um dia (aceitar escolhe o dia; o texto fica).
   L.sug.duvida = false;
   if (!dia && !L.data && !L.cala.data && r.duvida && r.duvida.data !== folha.data) { L.sug.data = r.duvida.data; L.sug.duvida = true; }
   // hora
@@ -4423,7 +4537,9 @@ function trechosAplicados(L) {
   return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora));
 }
 // Faixa abaixo do título (só no compromisso novo, com a altura sempre reservada): o que foi lido e se sai do
-// título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos) e o "Manter no título".
+// título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos), "Talvez: ter 7 set
+// 2027?" (a data que pode ser nome) e o "Manter no título". Só a dúvida, sem nada lido de fato: a faixa mostra o
+// trecho e que ele fica no título, sem "Lido". Um trecho lido que fica no título ("de Sábado") não sai ao salvar.
 function desenharLeitura() {
   const L = folha && folha.leitura;
   const focoLer = $leitura.contains(document.activeElement) && document.activeElement.dataset.ler;
@@ -4433,17 +4549,20 @@ function desenharLeitura() {
   const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora);
   $leitura.classList.toggle('vazia', vazia);
   if (vazia) { $leituraTxt.replaceChildren(); $manter.hidden = true; return; }
-  const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora))
-    .concat(L.sug.duvida && L.r.duvida ? L.r.duvida.trechos : []);
-  const lidos = (tr.length ? tr : sugTr).map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
-  const daPraTirar = tr.length > 0 && Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
-  // Com "Ler: …?" na faixa, os rótulos encurtam para o que foi lido continuar à vista em 360 px.
+  const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && !L.sug.duvida && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora));
+  const duvidaTr = L.sug.duvida && L.r && L.r.duvida ? L.r.duvida.trechos : [];
+  const entreAspas = (lista) => lista.map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
+  const saem = tr.filter((t) => !t.fica);
+  const daPraTirar = saem.length > 0 && Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
+  // Com "Ler: …?" ou "Talvez: …?" na faixa, os rótulos encurtam para o que foi lido continuar à vista em 360 px.
   const curta = !!(L.sug.data || L.sug.hora);
   $manter.hidden = !daPraTirar;
   $manter.setAttribute('aria-pressed', L.manter ? 'true' : 'false');
   $manter.textContent = curta ? 'Manter' : 'Manter no título';
-  $leituraTxt.replaceChildren(el('span', 'l1', (curta ? 'Lido: ' : 'Lido do texto: ') + lidos), el('span', 'so-leitor', ' · '),
-    el('span', 'l2', daPraTirar && !L.manter ? 'sai do título ao salvar' : 'fica no título'));
+  const lido = tr.length || sugTr.length;
+  const l1 = lido ? (curta ? 'Lido: ' : 'Lido do texto: ') + entreAspas(tr.length ? tr : sugTr) : entreAspas(duvidaTr);
+  const l2 = !daPraTirar || L.manter ? 'fica no título' : saem.length < tr.length ? entreAspas(saem) + ' sai do título' : 'sai do título ao salvar';
+  $leituraTxt.replaceChildren(el('span', 'l1', l1), el('span', 'so-leitor', ' · '), el('span', 'l2', l2));
   const hoje = hojeIso();
   const ler = (tipo, rotulo, aria, aoTocar) => {
     const b = elChip(rotulo, false, aoTocar);
@@ -4457,7 +4576,9 @@ function desenharLeitura() {
   const focarSeSolto = (b) => { if (b && (!document.activeElement || document.activeElement === document.body)) b.focus(); };
   if (L.sug.data) {
     const iso = L.sug.data, rel = Nucleo.diaRelativo(iso, hoje);
-    ler('data', 'Ler: ' + rel + '?', 'Usar o dia lido do texto: ' + rel, () => { aceitarDiaLido(); focarSeSolto($dias.querySelector('.chip-dia[data-iso="' + iso + '"]')); });
+    const aceitar = () => { aceitarDiaLido(); focarSeSolto($dias.querySelector('.chip-dia[data-iso="' + iso + '"]')); };
+    if (L.sug.duvida) ler('data', 'Talvez: ' + rel + '?', entreAspas(duvidaTr) + ' pode ser data: usar ' + rel, aceitar);
+    else ler('data', 'Ler: ' + rel + '?', 'Usar o dia lido do texto: ' + rel, aceitar);
   }
   if (L.sug.hora) {
     const h = L.sug.hora;
@@ -5661,7 +5782,9 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
   } else if (tinhaSerie && modo === 'proximos' && dados.regra === null) {
     msg = 'Não repete mais a partir deste';
   } else if (tinhaSerie && modo === 'proximos' && dados.regra) {
-    msg = 'Regra nova deste em diante' + (res.mantidas.length ? ' · ' + plural(res.mantidas.length, 'ficou como estava', 'ficaram como estavam') : '');
+    // O dia da série mudou e o deste saiu dela: ele foi junto para o 1º dia novo (Nucleo.editarSerie, `movida`).
+    msg = (res.movida ? 'Movido para ' + qual(res.movida) + ' · regra nova deste em diante' : 'Regra nova deste em diante') +
+      (res.mantidas.length ? ' · ' + plural(res.mantidas.length, 'ficou como estava', 'ficaram como estavam') : '');
   } else if (tinhaSerie && modo === 'proximos') {
     msg = 'Alterado este e os próximos' + (mudouDia ? ' · este foi para ' + qual(depois.data) : '');
   } else if (mudouDia) {
@@ -6897,7 +7020,12 @@ $corpo.addEventListener('scroll', () => {
   });
 }, { passive: true });
 $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
-for (const tipo of ['touchstart', 'touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
+// Gesto de rolagem: o dedo andando e a roda. O toque parado (touchstart) não conta: um toque num botão logo depois de
+// uma rolagem do código (o "Mostrar mais semanas" posto à vista) faria aquela rolagem carregar mais Linha.
+for (const tipo of ['touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
+$corpo.addEventListener('pointerdown', segurarMais);
+addEventListener('pointerup', soltarMais, true);
+addEventListener('pointercancel', soltarMais, true);
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes(); });
 document.addEventListener('visibilitychange', () => {

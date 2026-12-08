@@ -748,6 +748,131 @@ test('retratoSemAte: ignora o serie.ate e a ordem das chaves; qualquer outro cam
   assert.notEqual(N.retratoSemAte({ ...t, serie: { ...t.serie, solta: true } }), N.retratoSemAte(t));
 });
 
+// ---------- revisão final da onda 2, rodada 2: juntar depois de mudar a série a partir da 1ª ocorrência; trocar o dia
+// da série leva X junto. Hoje = terça 08/12/2026, "Ensaio" toda terça desde hoje.
+const HOJE2 = '2026-12-08', AG2 = new Date(2026, 11, 8, 10);
+const REG2 = { freq: 'semana', intervalo: 1, dias: [2], inicio: HOJE2, fim: { tipo: 'nunca' } };
+const ensaios = () => N.criarSerie({ titulo: 'Ensaio', data: HOJE2, hora: '19:00', cat: 'c1', nota: '', fotos: [] }, REG2, HOJE2, AG2);
+const bkDe = (ts) => N.validarBackup(JSON.parse(N.exportar({ tarefas: ts, cats: CATS1 }, AG2, {}).conteudo));
+const semSemanaDupla = (ts, msg) => {
+  assert.deepEqual(plano(porSemana(N.completarSeries(ts, HOJE2, AG2).tarefas)), [], msg);
+  assert.deepEqual(plano(porSemana(N.completarSeries(ts, '2027-12-08', new Date(2027, 11, 8, 10)).tarefas)), [], msg + ' (um ano depois)');
+};
+
+test('juntar: "Este e os próximos" a partir da 1ª ocorrência (regra nova, "Após N vezes", "Não repete") não traz a série antiga de volta', () => {
+  const qua = Object.assign({}, REG2, { dias: [3] });
+  const casos = {
+    'regra nova (qua)': (ts) => N.editarOcorrencia(ts, ts[0].id, {}, { modo: 'proximos', regra: qua }, HOJE2, AG2),
+    'regra nova (qua) e X na quarta': (ts) => N.editarOcorrencia(ts, ts[0].id, { data: '2026-12-09' }, { modo: 'proximos', regra: qua }, HOJE2, AG2),
+    'Após 10 vezes': (ts) => N.editarOcorrencia(ts, ts[0].id, {}, { modo: 'proximos', regra: Object.assign({}, REG2, { fim: { tipo: 'vezes', n: 10 } }) }, HOJE2, AG2),
+    'Não repete': (ts) => N.editarOcorrencia(ts, ts[0].id, {}, { modo: 'proximos', regra: null }, HOJE2, AG2),
+    'Desfazer da série nova': (ts) => N.desfazerSerieNova(ts, ts[0].serie.id, {}),
+  };
+  for (const [nome, editar] of Object.entries(casos)) {
+    const ts = ensaios();
+    const sid = ts[0].serie.id;
+    const backup = bkDe(ts);
+    const depois = editar(ts).tarefas;
+    assert.equal(daSerie(depois, sid).length, 0, nome + ': a série antiga não tem mais ocorrência aqui');
+    assert.ok(depois.some((t) => t.id === ts[0].id), nome + ': X ficou com o id');
+    const j = N.juntar({ tarefas: depois, cats: CATS1 }, backup);
+    assert.equal(j.tarefas.length, depois.length, nome + ': nada do backup volta (antes: 52 a mais)');
+    semDuplicatas(j.tarefas);
+    semSemanaDupla(j.tarefas, nome + ': nenhuma semana com dois "Ensaio"');
+  }
+});
+
+test('juntar: duas mudanças seguidas com o backup tirado entre elas não duplicam (nem com o backup de antes das duas)', () => {
+  const ts0 = ensaios();
+  const b0 = bkDe(ts0);
+  const r1 = N.editarOcorrencia(ts0, ts0[5].id, {}, { modo: 'proximos', regra: Object.assign({}, REG2, { dias: [3] }) }, HOJE2, AG2);
+  const ts1 = r1.tarefas;
+  const b1 = bkDe(ts1);
+  const x = ts1.find((t) => t.id === ts0[5].id); // a 1ª da série nova (quarta)
+  assert.equal(x.serie.indice, 0);
+  const ts2 = N.editarOcorrencia(ts1, x.id, {}, { modo: 'proximos', regra: Object.assign({}, x.serie.regra, { dias: [4] }) }, HOJE2, AG2).tarefas;
+  for (const [nome, b] of [['backup entre as duas', b1], ['backup de antes das duas', b0]]) {
+    const j = N.juntar({ tarefas: ts2, cats: CATS1 }, b);
+    assert.equal(j.tarefas.length, ts2.length, nome);
+    semDuplicatas(j.tarefas);
+    semSemanaDupla(j.tarefas, nome);
+  }
+});
+
+test('juntar: a série do backup sem ocorrência aqui volta inteira só sem nenhum id dela aqui; as de antes de X voltam terminando antes dele', () => {
+  const ts = ensaios();
+  const backup = bkDe(ts);
+  // apagada inteira aqui ("Apagar este e os próximos" na 1ª): volta inteira, é o Juntar
+  const apagada = N.apagarSerie(ts, ts[0].id, 'proximos').tarefas;
+  assert.equal(apagada.length, 0);
+  assert.equal(N.juntar({ tarefas: apagada, cats: CATS1 }, backup).tarefas.length, ts.length);
+  // aqui só X (a 4ª, 29/12), avulsa, e as de antes dela apagadas: voltam as 3 de antes, que terminam na véspera de X;
+  // as de depois não voltam, e o completar não faz a série antiga crescer de novo
+  const so = plano(ts[3]);
+  delete so.serie;
+  const j = N.juntar({ tarefas: [so], cats: CATS1 }, backup);
+  assert.deepEqual(plano(j.tarefas.map((t) => t.id)), [ts[3].id, ts[0].id, ts[1].id, ts[2].id]);
+  assert.ok(j.tarefas.slice(1).every((t) => t.serie.regra.fim.tipo === 'data' && t.serie.regra.fim.data === '2026-12-28'));
+  assert.equal(N.completarSeries(j.tarefas, '2027-12-08', new Date(2027, 11, 8, 10)).acrescentadas, 0);
+  // o backup não muda
+  assert.deepEqual(plano(backup.tarefas[0].serie.regra), plano(REG2));
+});
+
+test('editarOcorrencia: trocar o dia da série só pela regra leva X ao 1º dia novo (com id, anotação, fotos e feito); Desfazer exato', () => {
+  const ts = ensaios().map((t) => (t.serie.indice === 2 ? Object.assign(plano(t), { nota: 'levar a zabumba', fotos: ['fz12345678'], feito: true }) : t));
+  const x = ts[2]; // ter 22/12
+  const qua = N.regraDoFormulario({ tipo: 'semana', dias: [3], fim: { tipo: 'nunca' } }, x.data); // a folha: o Dia é o mesmo
+  const r = N.editarOcorrencia(ts, x.id, {}, { modo: 'proximos', regra: qua }, HOJE2, AG2);
+  const y = r.tarefas.find((t) => t.id === x.id);
+  assert.equal(r.movida, '2026-12-23');
+  assert.deepEqual(plano([y.data, y.nota, y.fotos, y.feito, y.serie.indice, y.serie.regra.inicio]), ['2026-12-23', 'levar a zabumba', ['fz12345678'], true, 0, '2026-12-23']);
+  assert.ok(daSerie(r.tarefas, y.serie.id).every((t) => N.deIso(t.data).getDay() === 3));
+  assert.deepEqual(plano(porSemana(r.tarefas)), [], 'a semana de X não fica com dois "Ensaio" (antes: terça 22 e quarta 23)');
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(ts));
+  // a 1ª ocorrência também (o p2_k0): vai para a quarta 09/12
+  const ts0 = ensaios();
+  const r0 = N.editarOcorrencia(ts0, ts0[0].id, {}, { modo: 'proximos', regra: N.regraDoFormulario({ tipo: 'semana', dias: [3], fim: { tipo: 'nunca' } }, ts0[0].data) }, HOJE2, AG2);
+  assert.equal(r0.movida, '2026-12-09');
+  assert.deepEqual(plano(porSemana(r0.tarefas)), []);
+  assert.deepEqual(plano(N.desfazerSerie(r0.tarefas, r0.desfazer)), plano(ts0));
+});
+
+test('editarOcorrencia: X só vai sozinha quando o dia dela sai do padrão novo; o Dia escolhido na folha vale; data ocupada não recebe X', () => {
+  const ts = ensaios();
+  const x = ts[2]; // ter 22/12
+  const form = (o) => N.regraDoFormulario(Object.assign({ tipo: 'semana', fim: { tipo: 'nunca' } }, o), x.data);
+  // o Dia mudado na folha (qui 24) com a regra nova (qua): vale o Dia escolhido
+  const r1 = N.editarOcorrencia(ts, x.id, { data: '2026-12-24' }, { modo: 'proximos', regra: N.regraDoFormulario({ tipo: 'semana', dias: [3], fim: { tipo: 'nunca' } }, '2026-12-24') }, HOJE2, AG2);
+  assert.equal(r1.movida, null);
+  assert.equal(r1.tarefas.find((t) => t.id === x.id).data, '2026-12-24');
+  // o dia de X continua na regra nova (ter → ter e qui): X fica
+  const r2 = N.editarOcorrencia(ts, x.id, {}, { modo: 'proximos', regra: form({ dias: [2, 4] }) }, HOJE2, AG2);
+  assert.equal(r2.movida, null);
+  assert.equal(r2.tarefas.find((t) => t.id === x.id).data, '2026-12-22');
+  // só o término mudou numa X movida antes com "Só este" (qui 24, fora do padrão): X fica onde o usuário pôs
+  const movida = N.editarOcorrencia(ts, x.id, { data: '2026-12-24' }, { modo: 'so' }, HOJE2, AG2).tarefas;
+  const r3 = N.editarOcorrencia(movida, x.id, {}, { modo: 'proximos', regra: N.regraDoFormulario({ tipo: 'semana', dias: [2], fim: { tipo: 'vezes', n: 5 } }, '2026-12-24') }, HOJE2, AG2);
+  assert.equal(r3.movida, null);
+  assert.equal(r3.tarefas.find((t) => t.id === x.id).data, '2026-12-24');
+  // ter e qui → só qui, com a quinta 24/12 anotada (fica): X não vai para cima dela, fica na terça
+  const tq = N.criarSerie({ titulo: 'Ensaio', data: HOJE2, hora: '19:00', cat: 'c1' }, Object.assign({}, REG2, { dias: [2, 4] }), HOJE2, AG2)
+    .map((t) => (t.data === '2026-12-24' ? Object.assign(plano(t), { nota: 'ensaio aberto' }) : t));
+  const xt = tq.find((t) => t.data === '2026-12-22');
+  const r4 = N.editarOcorrencia(tq, xt.id, {}, { modo: 'proximos', regra: N.regraDoFormulario({ tipo: 'semana', dias: [4], fim: { tipo: 'nunca' } }, xt.data) }, HOJE2, AG2);
+  assert.equal(r4.movida, null);
+  assert.equal(r4.tarefas.filter((t) => t.data === '2026-12-24').length, 1, 'na quinta 24, só a anotada');
+  semDuplicatas(r4.tarefas);
+  // "Todo mês no dia 8" → "no último dia": a de 08/01 vai para 31/01
+  const mes = N.criarSerie({ titulo: 'Conta', data: HOJE2, hora: null, cat: 'c1' }, { freq: 'mes', intervalo: 1, inicio: HOJE2, fim: { tipo: 'nunca' } }, HOJE2, AG2);
+  const xm = mes[1];
+  const r5 = N.editarOcorrencia(mes, xm.id, {}, { modo: 'proximos', regra: N.regraDoFormulario({ tipo: 'mes', ultimoDia: true, fim: { tipo: 'nunca' } }, xm.data) }, HOJE2, AG2);
+  assert.equal(r5.movida, '2027-01-31');
+  const nova = daSerie(r5.tarefas, r5.tarefas.find((t) => t.id === xm.id).serie.id).map((t) => t.data).sort();
+  assert.deepEqual(plano(nova.slice(0, 3)), ['2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.deepEqual(plano(N.desfazerSerie(r5.tarefas, r5.desfazer)), plano(mes));
+});
+
 // ---------- desempenho e espaço ----------
 test('desempenho: 3 séries diárias de um ano + 1.300 compromissos abrem rápido e cabem com folga', (t) => {
   const inicio = '2025-12-07';
