@@ -517,8 +517,10 @@ test('frase: "do"/"da" + dia da semana sem hora logo depois é nome — no máxi
     assert.equal(d.data, data, s);
     assert.deepEqual(d.trechos.map((x) => s.slice(x.ini, x.fim)), [s.match(/(?:do|da) (\S+)/)[1]], s + ': a sugestão mostra só o dia');
   }
-  // outra data dita vale e o nome fica (com hora logo depois, "Bar do Sábado 20h" vale como "de": veja a T0 da Onda 3)
+  // outra data dita vale e o nome fica, com ou sem hora logo depois do dia (sem outra data, "Bar do Sábado 20h" vale
+  // como "de": veja a T0 da Onda 3)
   assert.deepEqual(ler('Feira da Sexta amanhã'), { data: '2026-12-08', hora: null, titulo: 'Feira da Sexta' });
+  assert.deepEqual(ler('Bar do Sábado 20h amanhã'), { data: '2026-12-08', hora: '20:00', titulo: 'Bar do Sábado' });
   // "da sexta que vem", "do sábado da semana que vem": é a data
   assert.deepEqual(ler('Ensaio da sexta que vem'), { data: '2026-12-11', hora: null, titulo: 'Ensaio' });
   assert.equal(ler('Baile do sábado da semana que vem').data, '2026-12-19');
@@ -648,7 +650,32 @@ test('frase: "do"/"da" + dia com hora logo depois vale como "de": a data vale e 
   // o número de uma data já lida não é hora: a data dita vale e o nome fica, como antes
   assert.deepEqual(ler('Feira da Sexta 15 de novembro'), { data: '2027-11-15', hora: null, titulo: 'Feira da Sexta' });
   assert.deepEqual(ler('Feira da Sexta 15/12 9h'), { data: '2026-12-15', hora: '09:00', titulo: 'Feira da Sexta' });
+  // nem o de uma data na dúvida (nome de lugar): nada é lido, como antes (só aqui a guarda decide; acima, a data fraca
+  // cederia de qualquer jeito)
+  assert.deepEqual(ler('Feira na Praça da Sexta 15 de Novembro'), { data: null, hora: null, titulo: 'Feira na Praça da Sexta 15 de Novembro' });
+  assert.equal(duvida('Feira na Praça da Sexta 15 de Novembro'), null);
   // nome logo depois do dia continua nome, mesmo com hora
   assert.deepEqual(ler('Show do Sábado Maluco 20h'), { data: null, hora: '20:00', titulo: 'Show do Sábado Maluco' });
   assert.equal(duvida('Show do Sábado Maluco 20h').data, '2026-12-12');
+});
+// Revisão da T0, rodada 1: o dia de "do"/"da" + hora vale só quando é a única data. Antes, com outra data na frase,
+// as duas datas diferentes não liam nenhuma, e o compromisso ia para hoje sem "Talvez".
+test('frase: "do"/"da" + dia + hora cede a outra data dita na frase, em qualquer ordem, e o nome fica no título', () => {
+  for (const [s, data, hora, titulo] of [
+    ['Forró da Sexta 22h dia 18', '2026-12-18', '22:00', 'Forró da Sexta'], ['Forró da Sexta dia 18 22h', '2026-12-18', '22:00', 'Forró da Sexta'],
+    ['Consulta da sexta 14h 18/12', '2026-12-18', '14:00', 'Consulta da sexta'], ['Amanhã Forró do Domingo 21h', '2026-12-08', '21:00', 'Forró do Domingo'],
+    ['Bar do Sábado 20h amanhã', '2026-12-08', '20:00', 'Bar do Sábado'], ['Feira da Sexta 8h no sábado', '2026-12-12', '08:00', 'Feira da Sexta'],
+    ['Forró do Domingo 19h 20 de dezembro', '2026-12-20', '19:00', 'Forró do Domingo'], ['Bar do Sábado 20h depois de amanhã', '2026-12-09', '20:00', 'Bar do Sábado'],
+    ['Consulta da sexta às 14h dia 15', '2026-12-15', '14:00', 'Consulta da sexta'], ['Forró do Domingo 21h hoje', '2026-12-07', '21:00', 'Forró do Domingo'],
+    ['Feira da Sexta 9h 15/12', '2026-12-15', '09:00', 'Feira da Sexta'], ['Treino da qua 7h no sábado', '2026-12-12', '07:00', 'Treino da qua'],
+  ]) {
+    assert.deepEqual(ler(s), { data, hora, titulo }, s);
+    assert.equal(duvida(s), null, s + ': sem "Talvez" (a data foi dita)');
+  }
+  // o dia do nome não vira trecho lido: a faixa mostra só a hora e a outra data
+  assert.deepEqual(trechos('Forró da Sexta 22h dia 18'), [['22h', 'hora'], ['dia 18', 'data']]);
+  assert.deepEqual(trechos('Amanhã Forró do Domingo 21h'), [['Amanhã', 'data'], ['21h', 'hora']]);
+  // dois desses dias, diferentes e sem outra data: nenhum é lido, como quaisquer duas datas diferentes
+  assert.deepEqual(ler('Consulta da sexta 14h e Treino do sábado 8h'), { data: null, hora: null, titulo: 'Consulta da sexta 14h e Treino do sábado 8h' });
+  assert.equal(duvida('Consulta da sexta 14h e Treino do sábado 8h'), null);
 });

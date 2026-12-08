@@ -2051,7 +2051,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     // aoAchar devolve { tipo: 'data' | 'hora', valor }, { tipo: 'duvida', valor } (data que pode ser nome de lugar ou
     // de festa: só sugerida, nunca aplicada nem tirada do título), NADA (o trecho não é data e ninguém mais o lê) ou
     // null (não é este; outro padrão ainda pode ler o trecho). Uma data com `fica` vale, mas o trecho fica no título
-    // ("Pagode de Sábado").
+    // ("Pagode de Sábado"); com `fraca`, ela só vale se nenhuma outra data foi dita ("Forró da Sexta 22h dia 18").
     function varrer(re, aoAchar) {
       re.lastIndex = 0;
       for (const m of n.matchAll(re)) {
@@ -2062,7 +2062,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         tomados.push([ini, fim]);
         if (v.tipo === 'nada') continue;
         // v.ini: onde começa o que a faixa mostra (a dúvida de um dia da semana não leva a preposição: "Sábado")
-        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor, fica: !!v.fica });
+        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor, fica: !!v.fica, fraca: !!v.fraca });
       }
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
@@ -2129,12 +2129,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     //    de grupo ("Reunião com Ana Sexta", "Jogo do Sport Domingo") e a 1ª palavra, que o teclado já põe em
     //    maiúscula ("Reunião Segunda", "Dentista Sexta 14h"), deixam o dia ser lido.
     // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), ou com "do"/"da" e uma hora logo depois ("Consulta
-    // da sexta 14h", "Missa do domingo 10h"), a data vale, mas o trecho fica no título. "no", "na", "nesta", "próxima"
-    // e o dia sozinho são lidos e saem do título.
+    // da sexta 14h", "Missa do domingo 10h"), a data vale, mas o trecho fica no título. Com "do"/"da", ela é fraca:
+    // qualquer outra data dita vale no lugar dela, em qualquer ordem ("Forró da Sexta 22h dia 18" é dia 18, como
+    // "Forró da Sexta dia 18 22h"). "no", "na", "nesta", "próxima" e o dia sozinho são lidos e saem do título.
     const comoDiaDaSemana = (dia, ini, iNome, fimNome, fim) => {
       const prep = n.slice(ini, iNome).trim().split(/\s+/)[0];
       if (fim > fimNome) return dia; // "sexta que vem", "sexta da semana que vem": é a data
-      // A hora logo depois; o número de uma data já lida não conta ("Feira da Sexta 15 de novembro").
+      // A hora logo depois; o número de uma data já lida, ou na dúvida, não conta ("Feira da Sexta 15 de novembro",
+      // "Feira na Praça da Sexta 15 de Novembro").
       const aSeguir = RE_HORA_A_SEGUIR.exec(n.slice(fim));
       const horaDepois = !!aSeguir && livre(fim, fim + aSeguir[0].length);
       const seguidoDeNome = /^\s+\p{Lu}/u.test(orig.slice(fim)) && !aSeguir;
@@ -2144,7 +2146,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const nome = maiuscula(iNome) && !naPrimeiraPalavra(iNome) && (seguidoDeNome || (depoisDeLugar && ultima));
       const doDa = prep === 'do' || prep === 'da';
       if (nome || (doDa && !horaDepois)) return Object.assign(duvida(dia.valor), { ini: iNome });
-      return prep === 'de' || doDa ? Object.assign(dia, { fica: true }) : dia;
+      if (doDa) return Object.assign(dia, { fica: true, fraca: true }); // lido só pela hora: outra data vale mais
+      return prep === 'de' ? Object.assign(dia, { fica: true }) : dia;
     };
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini)) return null;
@@ -2236,10 +2239,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     });
 
     const unico = (lista) => (lista.length && lista.every((x) => x.valor === lista[0].valor) ? lista[0].valor : null);
-    const dataLida = unico(datas), horaLida = horaEmDuvida ? null : unico(horas);
+    // Com alguma data que não é fraca, as fracas saem da conta: não anulam a outra nem viram trecho (o texto fica no
+    // título). Só com fracas, elas contam como qualquer data (duas diferentes não leem nenhuma).
+    const fortes = datas.filter((x) => !x.fraca);
+    const contam = fortes.length ? fortes : datas;
+    const dataLida = unico(contam), horaLida = horaEmDuvida ? null : unico(horas);
     const trechos = [];
     // fica: o trecho foi lido (a data vale), mas não sai do título (tirarTrechos o deixa)
-    if (dataLida) datas.forEach((x) => trechos.push(x.fica ? { ini: x.ini, fim: x.fim, tipo: 'data', fica: true } : { ini: x.ini, fim: x.fim, tipo: 'data' }));
+    if (dataLida) contam.forEach((x) => trechos.push(x.fica ? { ini: x.ini, fim: x.fim, tipo: 'data', fica: true } : { ini: x.ini, fim: x.fim, tipo: 'data' }));
     if (horaLida) horas.forEach((x) => trechos.push({ ini: x.ini, fim: x.fim, tipo: 'hora' }));
     trechos.sort((a, b) => a.ini - b.ini);
     // A data na dúvida só vale como sugestão, e só quando nenhuma outra data foi dita: "Feira na Av. 7 de Setembro
