@@ -96,9 +96,13 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
    reticências; "sem horário", "atrasado" e "não rolou" ficam sempre à vista. */
 .task .ti small.com-onde{display:flex;align-items:baseline;white-space:nowrap}
 /* cada parte é um item flex: o espaço do " · " no começo dela só fica com pre (o texto já vem numa linha só) */
-.com-onde>span{white-space:pre}
-.com-onde .cl{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.com-onde .onde{flex:0 1000 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.com-onde span{white-space:pre}
+/* "categoria · lugar" (.co) é a única parte que encolhe. Dentro dela a categoria não encolhe e o lugar fica com o que
+   sobra, com reticências: a categoria só corta se nem ela cabe ao lado das partes fixas (um nome longo), e aí o lugar
+   já sumiu. (Com as duas encolhendo juntas, a categoria perdia uma fração de pixel e já ganhava "…".) */
+.com-onde .co{display:flex;align-items:baseline;flex:0 1 auto;min-width:0}
+.com-onde .cl{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.com-onde .onde{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .com-onde .sh,.com-onde .atr{flex:none}
 .com-onde .etq-nr{flex:none;margin-left:4px}
 /* U16: a primeira linha da anotação, abaixo da linha da categoria: cinza, uma linha só, com reticências */
@@ -3426,13 +3430,15 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   ti.append(el('span', 'tt', t.titulo), ...marcadoresTarefa(t));
   const naoRolou = est === 'naoRolou';
   // C9: o lugar entra na linha da categoria ("Forró · Clube das Pás"); com ele, a linha não quebra e o lugar corta
-  // primeiro (.com-onde), antes de "sem horário", "atrasado" e "não rolou".
+  // primeiro (.com-onde), antes da categoria, de "sem horário", "atrasado" e "não rolou".
   const onde = typeof t.onde === 'string' ? t.onde : '';
   if (cat || vencida || naoRolou || onde) {
     const sm = el('small', onde ? 'com-onde' : '', !onde && cat ? cat.nome + (t.hora ? '' : ' · sem horário') : undefined);
     if (onde) {
-      if (cat) sm.append(el('span', 'cl', cat.nome));
-      sm.append(el('span', 'onde', (cat ? ' · ' : '') + onde));
+      const co = el('span', 'co'); // "categoria · lugar": encolhe, e dentro dele só o lugar corta
+      if (cat) co.append(el('span', 'cl', cat.nome));
+      co.append(el('span', 'onde', (cat ? ' · ' : '') + onde));
+      sm.append(co);
       if (cat && !t.hora) sm.append(el('span', 'sh', ' · sem horário'));
     }
     if (vencida) sm.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
