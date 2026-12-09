@@ -404,6 +404,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .aj-antigos{display:flex;align-items:center;gap:10px;margin-top:14px}
 .aj-antigos .aj-bk{flex:1;min-width:0;margin-bottom:0;color:var(--caramelo)}
 .aj-antigos .btn-sec{flex:none;padding:11px 12px;font-size:13px}
+/* C10: Apagados (a lixeira, dentro dos Ajustes) */
+.aj-lixeira{display:block;width:100%;margin-bottom:10px}
+.lx-lista{list-style:none}
+.lx-item{border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:10px}
+.lx-tit{font-size:15px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-quando{font-size:13px;font-weight:600;line-height:1.35;margin-top:2px}
+.lx-prazo{font-size:12px;font-weight:600;line-height:1.35;color:var(--dim);margin-top:2px}
+.lx-acoes{display:flex;gap:10px;margin-top:10px}
+.lx-acoes[hidden]{display:none}
+.lx-acoes>button{flex:1;min-width:0;min-height:44px;padding:10px 8px;font-size:14px}
+.lx-conf{margin-top:10px}
+.lx-conf p{font-size:14px;font-weight:800}
+.lx-conf small{display:block;font-size:12px;line-height:1.35;color:var(--dim);margin-top:2px}
+.lx-vazio{font-size:14px;font-weight:600;color:var(--dim);text-align:center;padding:28px 0}
 
 /* ---------- aviso (toast) ---------- */
 /* acima do FAB e das abas, na largura toda; com uma folha aberta, o script o põe logo acima dos botões dela */
@@ -568,7 +582,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 <div class="folha" id="ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
   <div class="folha-topo" id="ajustes-topo"><i class="alca" aria-hidden="true"></i><h2 id="ajustes-titulo" tabindex="-1">Ajustes</h2></div>
   <div class="folha-campos" id="ajustes-corpo"></div>
-  <div class="folha-acoes"><button type="button" class="btn" id="aj-fechar">Fechar</button></div>
+  <!-- C10: nos Apagados, "Esvaziar" e "Voltar" no lugar do "Fechar" -->
+  <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="btn" id="aj-voltar" hidden>Voltar</button><button type="button" class="btn" id="aj-fechar">Fechar</button></div>
 </div>
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo visor-cont" hidden>
   <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"></div>
@@ -861,9 +876,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const fotosOk = (f) => f === undefined || (Array.isArray(f) && f.length <= LIMITE_FOTOS &&
     f.every((id) => typeof id === 'string' && id !== '') && new Set(f).size === f.length);
   const estadoOk = (e) => e === undefined || e === 'feito' || e === 'naoRolou';
+  // C10: `apagadoEm` é o instante (epoch ms) em que o compromisso foi para a lixeira ("Apagados").
+  const apagadoOk = (a) => a === undefined || (Number.isSafeInteger(a) && a > 0 && a <= 8.64e15);
   const tarefaValida = (t) => ehObj(t) && typeof t.id === 'string' && t.id !== '' &&
     typeof t.titulo === 'string' && typeof t.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.data) &&
-    notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie)) && estadoOk(t.estado);
+    notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie)) && estadoOk(t.estado) && apagadoOk(t.apagadoEm);
   // Série malformada não derruba a agenda: o compromisso fica, só sem o campo `serie` (vira um compromisso avulso).
   function semSerieInvalida(t) {
     if (!ehObj(t) || t.serie === undefined || serieValida(t.serie)) return t;
@@ -880,6 +897,36 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     delete c.estado;
     return c;
   }
+  // ---- C10: lixeira "Apagados" (30 dias) ----
+  // Apagar manda o compromisso para a lixeira: ele ganha `apagadoEm` e sai de tudo o que se vê (Linha, Semana, Mês,
+  // Atrasados, contagens, "livres", sugestões, horas, limpar atrasados, avisos), mas continua existindo: o id dele conta
+  // (o completar das séries nunca o recria, o Juntar não o traz de volta) e as fotos dele ficam no aparelho. Some de
+  // vez depois de PRAZO_LIXEIRA_DIAS dias (antes, por "Apagar de vez" ou "Esvaziar"). Na memória da tela a lixeira
+  // fica à parte (separarLixeira); no armazenamento e no backup, junto com as outras em `tarefas`.
+  const PRAZO_LIXEIRA_DIAS = 30;
+  const DIA_MS = 86400000;
+  function naLixeira(t) { return ehObj(t) && t.apagadoEm !== undefined && apagadoOk(t.apagadoEm); }
+  // `apagadoEm` ao ler (carregar, validarBackup): um valor inválido sai só dele, e o compromisso fica (fora da lixeira),
+  // como a série e o estado. Sem nada a tirar, a mesma tarefa.
+  function semApagadoInvalido(t) {
+    if (!ehObj(t) || !('apagadoEm' in t) || (t.apagadoEm !== undefined && apagadoOk(t.apagadoEm))) return t;
+    const c = Object.assign({}, t);
+    delete c.apagadoEm;
+    return c;
+  }
+  // Cópia rasa sem o campo `k`, montada sem `delete`: no V8 um `delete` deixa o objeto lento, e uma tarefa assim na lista
+  // tira o JSON.stringify do caminho rápido (todo salvar seguinte demora mais). Para o que volta da lixeira.
+  function semCampo(o, k) {
+    const c = {};
+    for (const [a, v] of Object.entries(o)) if (a !== k) c[a] = v;
+    return c;
+  }
+  // A lista inteira (como no armazenamento) em vivas e lixeira, cada uma na ordem em que vieram.
+  function separarLixeira(tarefas) {
+    const vivas = [], lixeira = [];
+    for (const t of tarefas || []) (naLixeira(t) ? lixeira : vivas).push(t);
+    return { vivas, lixeira };
+  }
   const COR_HEX = /^#[0-9a-f]{6}$/i;
   const catValida = (c) => ehObj(c) && ['id', 'nome'].every((k) => typeof c[k] === 'string' && c[k] !== '') &&
     typeof c.cor === 'string' && COR_HEX.test(c.cor);
@@ -895,7 +942,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
-    const tarefas = obj.tarefas.map((t) => semEstadoInvalido(semSerieInvalida(t)));
+    const tarefas = obj.tarefas.map((t) => semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t))));
     if (!tarefas.every(tarefaValida) || !catsOk(obj.cats)) {
       return { estado: estadoInicial(), corrompido: true };
     }
@@ -932,7 +979,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   function exportar(estado, agora, fotos = {}) {
-    // v3 = o formato da v2 + ocorrências de série (campo opcional `serie`).
+    // v3 = o formato da v2 + ocorrências de série (campo opcional `serie`) e os campos opcionais da Onda 3 (`estado`,
+    // `apagadoEm`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela.
     const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
@@ -970,12 +1018,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     // Série malformada: como no carregar, sai só o campo `serie` e o compromisso entra (avulso); numa restauração,
     // uma série quebrada não pode levar junto os compromissos bons. seriesDescartadas conta as séries (pelo id dela,
-    // ou o compromisso, se nem id havia) para o aviso da importação. O `estado` passa pelo mesmo filtro do carregar.
+    // ou o compromisso, se nem id havia) para o aviso da importação. O `estado` e o `apagadoEm` passam pelos mesmos
+    // filtros do carregar (os da lixeira entram na lixeira).
     const descartadas = new Set();
     const tarefas = obj.tarefas.map((t) => {
       const c = semSerieInvalida(t);
       if (c !== t) descartadas.add(ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id);
-      return semEstadoInvalido(c);
+      return semApagadoInvalido(semEstadoInvalido(c));
     });
     if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     if (!catsOk(obj.cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
@@ -1004,11 +1053,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // (apagadas aqui) terminam na véspera de X, como "Este e os próximos" as deixa (senão o completar faria a série
   // antiga voltar a crescer). Sem nenhum id aqui, a série inteira volta (apagada aqui, é a semântica do Juntar).
   // Avulsos entram como antes.
+  // C10: `estado.tarefas` é a lista inteira (com a lixeira). Um id na lixeira daqui existe: o do backup não entra (nem
+  // vivo); a série daqui é só a das vivas (uma série inteira na lixeira foi apagada aqui). Da lixeira do backup, entra
+  // na lixeira, como estava, tudo o que tem id novo aqui, sem os cortes das séries (o Restaurar cuida disso). A lixeira
+  // do backup conta, sim, para achar o X de uma série refeita aqui: o que prova a série refeita é o id dele existir aqui.
   function juntar(estado, backup) {
     const ids = new Set(estado.tarefas.map((t) => t.id));
     const catIds = new Set(estado.cats.map((c) => c.id));
     const limites = new Map(); // id da série atual → { fimData, nMax }
-    const grupos = gruposDeSerie(estado.tarefas);
+    const grupos = gruposDeSerie(estado.tarefas); // sem a lixeira
     for (const [sid, membros] of grupos) {
       const ate = membros.map((t) => t.serie.ate || t.data).reduce(maior);
       const regra = regraDaSerie(membros, ate);
@@ -1024,7 +1077,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     const vem = (t) => {
       if (!t || ids.has(t.id)) return false;
-      if (!daSerieValida(t)) return true;
+      if (naLixeira(t) || !daSerieValida(t)) return true;
       const x = refeitas.get(t.serie.id);
       if (x) return t.serie.indice < x.serie.indice;
       const lim = limites.get(t.serie.id);
@@ -1033,7 +1086,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return t.serie.indice < lim.nMax;
     };
     const cortarAntesDeX = (t) => {
-      const x = daSerieValida(t) ? refeitas.get(t.serie.id) : null;
+      const x = !naLixeira(t) && daSerieValida(t) ? refeitas.get(t.serie.id) : null;
       return x ? Object.assign(t, { serie: Object.assign(t.serie, { regra: regraCortada(t.serie.regra, x.data) }) }) : t;
     };
     return {
@@ -1243,10 +1296,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       : ocorrencia(primeira, sid, r, ate, i, data, primeira.criadoEm)));
   }
 
+  // As séries vivas (id → ocorrências). A lixeira não entra: o que está nela foi apagado (C10).
   function gruposDeSerie(tarefas) {
     const grupos = new Map();
     for (const t of tarefas) {
-      if (!t || !ehObj(t.serie) || !serieValida(t.serie)) continue;
+      if (!t || !ehObj(t.serie) || !serieValida(t.serie) || naLixeira(t)) continue;
       if (!grupos.has(t.serie.id)) grupos.set(t.serie.id, []);
       grupos.get(t.serie.id).push(t);
     }
@@ -1282,11 +1336,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Acrescenta as ocorrências que faltam até hoje + 12 meses, em todas as séries: só datas > ate e nunca um id que
   // já existe (idempotente). Devolve { tarefas, acrescentadas }; sem nada novo, a mesma lista (mesma referência).
   // As geradas herdam o criadoEm do modelo: duas janelas que completam o mesmo estado gravam o mesmo texto.
-  function completarSeries(tarefas, hojeIso, agora) {
+  // C10: `idsFora` são os ids que existem fora de `tarefas` (a lixeira, que a tela guarda à parte): também nunca são
+  // recriados. Na lista inteira, a lixeira conta só pelo id (gruposDeSerie a deixa de fora).
+  function completarSeries(tarefas, hojeIso, agora, idsFora = []) {
     const lim = horizonteSeries(hojeIso);
     const grupos = gruposDeSerie(tarefas);
     if (!grupos.size) return { tarefas, acrescentadas: 0 };
     const ids = new Set(tarefas.map((t) => t && t.id));
+    for (const id of idsFora || []) ids.add(id);
     const novas = [], tocados = new Map(); // objeto → novo ate
     for (const [sid, membros] of grupos) {
       const ates = membros.map((t) => t.serie.ate).filter((a) => a !== undefined);
@@ -1749,13 +1806,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const geradaAdiante = (t, hojeIso) => !!idDaSerie(t) && t.serie.indice > 0 && t.data > hojeIso;
   // As n horas mais usadas (2 vezes ou mais) nos compromissos de hoje-120 dias em diante, sem as ocorrências geradas
   // depois de hoje, desempate pela hora menor; o que faltar vem do padrão, sem repetir. Uma série conta uma vez só,
-  // com a hora da ocorrência mais recente que conta. Saem em ordem crescente.
+  // com a hora da ocorrência mais recente que conta. Saem em ordem crescente. A lixeira não conta (C10).
   function horasFrequentes(tarefas, hojeIso, n = 3) {
     const desde = somaDias(hojeIso, -JANELA_HORAS);
     const conta = new Map();
     const series = new Map(); // id da série → a ocorrência mais recente que conta
     for (const t of tarefas) {
-      if (!t || typeof t.hora !== 'string' || !HORA_OK.test(t.hora) || typeof t.data !== 'string' || t.data < desde || geradaAdiante(t, hojeIso)) continue;
+      if (!t || typeof t.hora !== 'string' || !HORA_OK.test(t.hora) || typeof t.data !== 'string' || t.data < desde || geradaAdiante(t, hojeIso) || naLixeira(t)) continue;
       const sid = idDaSerie(t);
       if (sid) { const u = series.get(sid); if (!u || t.data > u.data) series.set(sid, t); continue; }
       conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
@@ -1787,13 +1844,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // e a hora mais comum dele (empate: a mais recente; pode ser null). Se o texto já é igual a um título, nada.
   // Com hojeIso, as ocorrências que uma série gerou para depois de hoje não contam (não são lançamentos; o lançamento,
   // avulso ou a 1ª da série, conta em qualquer data), e cada série conta uma vez só (a ocorrência mais recente que
-  // conta), para uma série diária não passar na frente nem engolir a hora dos lançamentos de verdade.
+  // conta), para uma série diária não passar na frente nem engolir a hora dos lançamentos de verdade. A lixeira não
+  // conta (C10).
   function sugerirTitulos(tarefas, texto, n = 3, cats = [], hojeIso = null) {
     const q = chaveTitulo(texto || '');
     if (q.length < 2) return [];
     const existe = new Set(cats.map((c) => c.id));
     const recentes = tarefas
-      .filter((t) => t && typeof t.titulo === 'string' && t.titulo.trim() && typeof t.data === 'string' && !(hojeIso !== null && geradaAdiante(t, hojeIso)))
+      .filter((t) => t && typeof t.titulo === 'string' && t.titulo.trim() && typeof t.data === 'string' && !(hojeIso !== null && geradaAdiante(t, hojeIso)) && !naLixeira(t))
       .sort((a, b) => (a.data !== b.data ? (a.data < b.data ? 1 : -1) : (b.criadoEm || 0) - (a.criadoEm || 0)));
     const grupos = new Map(); // chave do título → ocorrências, da mais recente para a mais antiga
     const seriesVistas = new Set();
@@ -2012,6 +2070,123 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (depois === 'naoRolou') return 'Marcado como não rolou';
     if (antes === 'naoRolou') return data < hojeIso ? 'De volta aos atrasados' : 'De volta para ' + diaRelativo(data, hojeIso);
     return 'Marcado como não feito';
+  }
+
+  // ---- C10: lixeira "Apagados" (a lista, a limpeza e o Restaurar) ----
+  // O que a limpeza automática tira de vez: na lixeira há mais de PRAZO_LIXEIRA_DIAS dias (agoraMs − apagadoEm), menos
+  // os `protegidos` (ids que um Desfazer em vigor ainda pode trazer de volta). Devolve os ids.
+  function paraLimpar(lixeira, agoraMs, protegidos = []) {
+    const fora = new Set(protegidos);
+    return (lixeira || []).filter((t) => naLixeira(t) && agoraMs - t.apagadoEm > PRAZO_LIXEIRA_DIAS * DIA_MS && !fora.has(t.id)).map((t) => t.id);
+  }
+  // As entradas da lista "Apagados", do apagado mais recente ao mais antigo: um compromisso, ou o grupo de uma série
+  // apagada com "Este e os próximos" (as ocorrências com o mesmo apagadoEm e a mesma série; a tela nunca dá o mesmo
+  // apagadoEm a dois apagares). Cada uma: { chave, ids, n, apagadoEm, serie (é de série), titulo, data e hora (os da
+  // primeira, pela data) }.
+  function entradasLixeira(lixeira) {
+    const mapa = new Map();
+    for (const t of lixeira || []) {
+      if (!naLixeira(t)) continue;
+      const sid = idDaSerie(t);
+      const chave = t.apagadoEm + (sid ? ':s:' + sid : ':t:' + t.id);
+      let e = mapa.get(chave);
+      if (!e) mapa.set(chave, (e = { chave, ids: [], n: 0, apagadoEm: t.apagadoEm, serie: !!sid, primeira: t }));
+      e.ids.push(t.id);
+      e.n++;
+      if (t.data < e.primeira.data || (t.data === e.primeira.data && compararNoDia(t, e.primeira) < 0)) e.primeira = t;
+    }
+    return [...mapa.values()]
+      .sort((a, b) => b.apagadoEm - a.apagadoEm || (a.primeira.data < b.primeira.data ? -1 : a.primeira.data > b.primeira.data ? 1 : 0))
+      .map((e) => {
+        const p = e.primeira;
+        delete e.primeira;
+        return Object.assign(e, { titulo: p.titulo, data: p.data, hora: typeof p.hora === 'string' && p.hora ? p.hora : null });
+      });
+  }
+  // "12/12" (outro ano: "12/12/2025").
+  function diaMes(iso, hojeIso) {
+    const d = deIso(iso);
+    return p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + (d.getFullYear() !== deIso(hojeIso).getFullYear() ? '/' + d.getFullYear() : '');
+  }
+  // Os textos de uma entrada da lista: o quando ("ter 15/12 · 15:00"; o grupo, "300 ocorrências · desde 12/12") e o
+  // prazo ("apagado hoje · some em 30 dias", "apagado há 3 dias · some em 27 dias"), em dias de calendário.
+  function textosEntrada(e, hojeIso) {
+    const quando = e.n > 1 ? e.n + ' ocorrências · desde ' + diaMes(e.data, hojeIso)
+      : DIAS[deIso(e.data).getDay()] + ' ' + diaMes(e.data, hojeIso) + (e.hora ? ' · ' + e.hora : '');
+    const idade = Math.max(0, diasEntre(isoDia(new Date(e.apagadoEm)), hojeIso));
+    const resta = PRAZO_LIXEIRA_DIAS - idade;
+    const apagado = idade === 0 ? 'apagado hoje' : idade === 1 ? 'apagado ontem' : 'apagado há ' + idade + ' dias';
+    const some = resta <= 0 ? 'some hoje' : resta === 1 ? 'some amanhã' : 'some em ' + resta + ' dias';
+    return { quando, prazo: apagado + ' · ' + some };
+  }
+  // Contagem do backup (exportar e importar), com a lixeira à parte: "120 compromissos (+ 3 na lixeira)";
+  // adicionados: "3 compromissos adicionados (+ 1 na lixeira)". Sem lixeira, sem os parênteses.
+  function textoContagem(n, m = 0, adicionados = false) {
+    return n + (n === 1 ? ' compromisso' : ' compromissos') + (adicionados ? (n === 1 ? ' adicionado' : ' adicionados') : '') +
+      (m ? ' (+ ' + m + ' na lixeira)' : '');
+  }
+  // Restaura da lixeira os compromissos de `ids` (uma entrada da lista: um compromisso, ou o grupo de uma série).
+  // Não muta. Cada um volta como era, sem o `apagadoEm`. Os de série, por série (X: o de menor data, D: a data dele,
+  // R: a regra dele; C: R cortada na véspera de D, o que "Apagar · Este e os próximos" deixa nas anteriores):
+  //  - a série não mudou desde o apagar (as vivas não soltas dela têm a regra R ou C, e nenhum compromisso com id
+  //    dela, vivo ou na lixeira, saiu dela): voltam exatamente, e as vivas com C voltam a ter R (o fim que o apagar
+  //    tinha cortado). Sem nenhuma viva (apagada desde a 1ª), a série volta como era e o completar a leva de novo até
+  //    hoje + 12 meses. 'exato'. As soltas não contam na conferência: "Este e os próximos" não as toca, e a regra
+  //    delas é só uma cópia antiga (a de um restaurar anterior, por exemplo).
+  //  - a série mudou depois (outro corte, outro "Apagar · Este e os próximos" ainda na lixeira, regra nova a partir de
+  //    outra ocorrência...) e ainda tem ocorrências vivas: voltam `solta` ("Este e os próximos" não as toca, e a regra
+  //    mais curta das vivas segura o completar). 'soltas'. Restaurar primeiro o apagar mais recente volta tudo exato.
+  //  - a série acabou ("Não repete mais" ou regra nova desde a 1ª, Desfazer da série nova): voltam avulsas (sem
+  //    `serie`), para nada voltar a se repetir sozinho. 'avulsas'.
+  // Devolve { vivas, lixeira, restaurados, modo } ('exato' | 'soltas' | 'avulsas': o mais forte entre as séries);
+  // sem nenhum dos ids na lixeira, as mesmas listas.
+  function restaurarDaLixeira(vivas, lixeira, ids) {
+    const quer = new Set(ids);
+    const voltam = [], fica = [];
+    for (const t of lixeira) (ehObj(t) && quer.has(t.id) ? voltam : fica).push(t);
+    if (!voltam.length) return { vivas, lixeira, restaurados: [], modo: 'exato' };
+    let restaurados = voltam.map((t) => semCampo(copia(t), 'apagadoEm'));
+    const porSerie = new Map();
+    for (const y of restaurados) {
+      if (!(ehObj(y.serie) && serieValida(y.serie))) continue;
+      if (!porSerie.has(y.serie.id)) porSerie.set(y.serie.id, []);
+      porSerie.get(y.serie.id).push(y);
+    }
+    const mesma = (a, b) => JSON.stringify(canonico(a)) === JSON.stringify(canonico(b));
+    const daSerie = (t, sid) => ehObj(t) && ehObj(t.serie) && t.serie.id === sid;
+    const foraDela = (t, sid) => ehObj(t) && typeof t.id === 'string' && t.id.startsWith(sid + '-') && !daSerie(t, sid);
+    let lista = vivas;
+    let modo = 'exato';
+    for (const [sid, grupo] of porSerie) {
+      const x = grupo.reduce((a, b) => (b.data < a.data || (b.data === a.data && b.serie.indice < a.serie.indice) ? b : a));
+      const R = x.serie.regra, cortada = regraCortada(R, x.data);
+      const membros = new Set(lista.filter((t) => daSerie(t, sid)));
+      const saiu = lista.some((t) => foraDela(t, sid)) || fica.some((t) => foraDela(t, sid));
+      const igual = !saiu && [...membros].every((t) => t.serie.solta || mesma(t.serie.regra, R) || mesma(t.serie.regra, cortada));
+      if (igual) {
+        if (!mesma(cortada, R)) {
+          lista = lista.map((t) => (membros.has(t) && mesma(t.serie.regra, cortada)
+            ? Object.assign(copia(t), { serie: Object.assign(copia(t.serie), { regra: copia(R) }) }) : t));
+        }
+      } else if (membros.size) {
+        for (const y of grupo) y.serie.solta = true;
+        if (modo === 'exato') modo = 'soltas';
+      } else {
+        const avulsas = new Set(grupo);
+        restaurados = restaurados.map((y) => (avulsas.has(y) ? semCampo(y, 'serie') : y));
+        modo = 'avulsas';
+      }
+    }
+    return { vivas: lista.concat(restaurados), lixeira: fica, restaurados, modo };
+  }
+  // Aviso do Restaurar: "Restaurado para ter 15 dez" (um) ou "300 restaurados desde sáb 12" (o grupo, pela 1ª data).
+  // Voltou fora da série (ela mudou ou acabou depois do apagar): ", à parte da série".
+  function textoRestaurado(restaurados, modo, hojeIso) {
+    if (!restaurados || !restaurados.length) return '';
+    const primeira = restaurados.reduce((a, b) => (b.data < a.data ? b : a));
+    const dia = diaRelativo(primeira.data, hojeIso);
+    return (restaurados.length === 1 ? 'Restaurado para ' + dia : restaurados.length + ' restaurados desde ' + dia) +
+      (modo === 'exato' ? '' : ', à parte da série');
   }
 
   // ---- U1b: entender a frase ("amanhã 15h dentista") ----
@@ -2491,7 +2666,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
-    estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado };
+    estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado,
+    PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
+    restaurarDaLixeira, textoRestaurado };
 })();
 </script>
 <script id="ui">
@@ -2554,7 +2731,7 @@ function entradasDoAppAntes() {
   } catch (e) { return 0; }
 }
 function entradaDeCamada(st) {
-  return !!(st && typeof st === 'object' && (st.painel || st.visor || st.pergunta || st.arraste));
+  return !!(st && typeof st === 'object' && (st.painel || st.visor || st.pergunta || st.arraste || st.apagados));
 }
 function irParaEntrada(delta) {
   indoReceber = true;
@@ -2765,16 +2942,28 @@ const boot = (() => {
   } catch (e) {
     // Não deu para ler: abre vazio, mas sem gravar nada por cima do agenda.v1 que pode existir.
     console.warn('Agenda: não consegui ler ' + CHAVE + '; gravações bloqueadas nesta sessão.', e);
-    return { estado: Nucleo.estadoInicial(), textoCorrompido: null, leituraFalhou: true };
+    return { estado: Nucleo.estadoInicial(), textoCorrompido: null, leituraFalhou: true, texto: undefined };
   }
   const r = Nucleo.carregar(texto);
   if (r.corrompido) console.warn('Agenda: agenda.v1 ilegível; abrindo vazio. O texto original será guardado em ' + CHAVE_CORROMPIDO + ' antes da primeira gravação.');
-  return { estado: r.estado, textoCorrompido: r.corrompido ? texto : null, leituraFalhou: false };
+  return { estado: r.estado, textoCorrompido: r.corrompido ? texto : null, leituraFalhou: false, texto };
 })();
 
-let estado = boot.estado;
+// C10: na memória, `estado.tarefas` são só as vivas (tudo o que a tela mostra e mexe vem daqui) e `estado.lixeira`, o que
+// está nos "Apagados" (com apagadoEm). No armazenamento e no backup as duas vão juntas em `tarefas` (paraGravar).
+function emMemoria(e) {
+  const { vivas, lixeira } = Nucleo.separarLixeira(e.tarefas);
+  return { tarefas: vivas, cats: e.cats, lixeira };
+}
+function paraGravar(e = estado) {
+  return { tarefas: e.tarefas.concat(e.lixeira || []), cats: e.cats };
+}
+let estado = emMemoria(boot.estado);
 let textoCorrompido = boot.textoCorrompido; // texto ruim ainda não guardado à parte
 let leituraFalhou = boot.leituraFalhou;     // agenda.v1 não pôde ser lido: nada é gravado por cima
+// O agenda.v1 que esta janela conhece: o que leu ao abrir, o último que gravou ou o que outra janela avisou que gravou.
+// Diferente do que está no armazenamento: outra janela gravou e o aviso dela ainda não chegou (ver limparLixeira).
+let textoConhecido = boot.texto;
 let aba = ABAS.includes(lerArmazenado(CHAVE_ABA)) ? lerArmazenado(CHAVE_ABA) : 'linha';
 let diaAtual = hojeIso();
 let semanaInicio = null;    // domingo da semana visível (só na memória); null = semana de hoje
@@ -2801,7 +2990,10 @@ function salvar() {
     console.warn('Agenda: gravação adiada para não apagar o agenda.v1 corrompido.');
     return false;
   }
-  return gravarArmazenado(CHAVE, JSON.stringify(estado));
+  const texto = JSON.stringify(paraGravar());
+  if (!gravarArmazenado(CHAVE, texto)) return false;
+  textoConhecido = texto;
+  return true;
 }
 
 // ---- datas ----
@@ -3076,7 +3268,9 @@ function posicionarToast() {
   $toast.style.bottom = '';
   if (!painel) return;
   const acoes = painel === $folha ? (pergunta ? pergunta.caixa : $falha.hidden ? $folha.querySelector('.folha-acoes') : $falha)
-    : painel === $ficha ? $fiAcoes : painel.querySelector('.folha-acoes');
+    : painel === $ficha ? $fiAcoes
+    : painel === $ajustes && confLixeira && confLixeira.rodape ? confLixeira.caixa // C10: o "Esvaziar?" no lugar dos botões
+    : painel.querySelector('.folha-acoes');
   if (!acoes) return;
   acoes.style.marginTop = ($toast.offsetHeight + 16) + 'px';
   folgaDoAviso = acoes;
@@ -3084,26 +3278,53 @@ function posicionarToast() {
 }
 
 // ---- apagar com desfazer ----
-// Desfazer devolve o mesmo objeto (mesmo id). Um novo aviso torna definitivo o apagamento anterior.
+// C10: apagar manda para a lixeira ("Apagados", 30 dias), com as fotos: o compromisso ganha apagadoEm e passa das vivas
+// para estado.lixeira. O Desfazer de 5 s só tira o apagadoEm e devolve o compromisso (o mesmo, numa cópia sem o campo:
+// ver Nucleo.semCampo) ao lugar dele. Um novo aviso tira o Desfazer, mas nada some: ele continua nos Apagados.
+// Cada apagar ganha um apagadoEm só dele (um a mais que o maior da lixeira, se o relógio não andou): a lista junta
+// num grupo só as ocorrências do mesmo "Este e os próximos".
+function novoApagadoEm() {
+  let m = Date.now();
+  for (const t of estado.lixeira) if (t.apagadoEm >= m) m = t.apagadoEm + 1;
+  return m;
+}
+// Ids que a limpeza automática da lixeira não toca: os que um Desfazer em vigor ainda pode trazer de volta (contados:
+// o mesmo id pode estar em dois avisos seguidos). proteger devolve a função que solta.
+const protegidosLixeira = new Map();
+function proteger(ids) {
+  for (const id of ids) protegidosLixeira.set(id, (protegidosLixeira.get(id) || 0) + 1);
+  let solto = false;
+  return () => {
+    if (solto) return;
+    solto = true;
+    for (const id of ids) {
+      const n = (protegidosLixeira.get(id) || 0) - 1;
+      if (n > 0) protegidosLixeira.set(id, n); else protegidosLixeira.delete(id);
+    }
+  };
+}
 function apagar(id) {
   const i = estado.tarefas.findIndex((t) => t.id === id);
   if (i < 0) return;
   const [t] = estado.tarefas.splice(i, 1);
+  const quando = novoApagadoEm();
+  t.apagadoEm = quando;
+  estado.lixeira.push(t);
   const ok = salvar();
   render();
+  const soltar = proteger([id]);
   // Numa ocorrência de série (arrastar, ou "Só este" na folha), só ela sai: a série continua.
   toast(ok ? (t.serie ? 'Apagado só este' : 'Compromisso apagado') : MSG_FALHA, {
     rotulo: 'Desfazer',
     ms: 5000,
-    // Definitivo (tempo, outro aviso, fechar): as fotos saem, menos as que algo vivo ainda referencia.
-    aoExpirar: () => {
-      if (!ok || !t.fotos || !t.fotos.length) return; // apagamento não gravado: a tarefa volta no próximo boot, com as fotos
-      const vivas = new Set(idsFotosEmUso());
-      apagarFotosSemEsperar(t.fotos.filter((f) => !vivas.has(f)));
-    },
+    aoExpirar: soltar,
     acao: () => {
-      if (estado.tarefas.some((x) => x.id === t.id)) return;
-      estado.tarefas.splice(Math.min(i, estado.tarefas.length), 0, t);
+      soltar();
+      // Ainda na lixeira, do mesmo apagar (não foi restaurado, apagado de vez, nem mudou em outra janela)?
+      const k = estado.lixeira.findIndex((x) => x.id === id && x.apagadoEm === quando);
+      if (k < 0 || estado.tarefas.some((x) => x.id === id)) return;
+      const [x] = estado.lixeira.splice(k, 1);
+      estado.tarefas.splice(Math.min(i, estado.tarefas.length), 0, Nucleo.semCampo(x, 'apagadoEm'));
       avisarFalha(salvar());
       render();
     },
@@ -4395,6 +4616,8 @@ function render() {
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
+  // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
+  if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
 }
 
 // ---- navegação ----
@@ -5094,9 +5317,10 @@ let fotosImportacao = [];
 function apagarFotosSemEsperar(ids) {
   if (ids.length) Fotos.apagar(ids).catch((e) => console.warn('Agenda: não consegui apagar fotos', e));
 }
-// Ids que a limpeza de órfãs nunca apaga: os do estado e os da folha aberta (inclusive os sendo gravados).
+// Ids que a limpeza de órfãs nunca apaga: os do estado (as vivas e a lixeira, C10) e os da folha aberta (inclusive os
+// sendo gravados).
 function idsFotosEmUso() {
-  const ids = Nucleo.idsFotos(estado.tarefas);
+  const ids = Nucleo.idsFotos(estado.tarefas.concat(estado.lixeira));
   ids.push(...fotosImportacao);
   for (const r of guardados) r.fotos.forEach((f) => ids.push(f.id)); // os rascunhos guardados ainda podem voltar
   if (folha) {
@@ -5794,10 +6018,10 @@ function voltarHistorico(n) {
   voltando = true;
   history.go(-n);
 }
-// Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto.
+// Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto (e a dos Apagados, nos Ajustes).
 function desempilharPainel() {
-  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0);
-  entradaPainel = entradaVisor = entradaPergunta = false;
+  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0);
+  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = false;
   voltarHistorico(n);
 }
 function desempilharVisor() {
@@ -5812,6 +6036,7 @@ addEventListener('popstate', () => {
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
     if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
+    if (painel === $ajustes && lixeiraAberta && !entradaApagados) entradaApagados = empilharHistorico({ apagados: 1 });
     if (visor && !entradaVisor) empilharVisor();
     if (pergunta && !entradaPergunta) entradaPergunta = empilharHistorico({ pergunta: 1 });
     if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
@@ -5832,6 +6057,14 @@ addEventListener('popstate', () => {
     if (entradaPergunta) entradaPergunta = false;
     else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
     fecharPergunta(false);
+    return;
+  }
+  if (painel === $ajustes && lixeiraAberta) { // C10: primeiro a confirmação aberta, depois só os Apagados
+    const tinha = entradaApagados;
+    entradaApagados = false;
+    if (!tinha) { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a dos Ajustes
+    if (fecharConfLixeira()) { if (tinha) entradaApagados = empilharHistorico({ apagados: 1 }); return; }
+    fecharApagados(false);
     return;
   }
   if (!painel) return;
@@ -5867,6 +6100,7 @@ function fecharCamada() {
   const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
+  if (fechada === $ajustes) sairDosApagados(); // C10: a entrada dos Apagados saiu junto (desempilharPainel)
   descartarFolha();
   folha = null;
   fechada.classList.remove('aberta', 'arrastando');
@@ -5923,6 +6157,20 @@ function aplicarLista(nova) {
   let ok = false;
   try { ok = salvar() === true; } finally {
     if (!ok) estado.tarefas.splice(0, estado.tarefas.length, ...velha);
+  }
+  return ok;
+}
+// C10: o mesmo para as duas listas de uma vez (vivas e lixeira): grava uma vez só; não gravou, as duas voltam.
+function aplicarListas(vivas, lixeira) {
+  const v0 = estado.tarefas.slice(), l0 = estado.lixeira.slice();
+  estado.tarefas.splice(0, v0.length, ...vivas);
+  estado.lixeira.splice(0, l0.length, ...lixeira);
+  let ok = false;
+  try { ok = salvar() === true; } finally {
+    if (!ok) {
+      estado.tarefas.splice(0, estado.tarefas.length, ...v0);
+      estado.lixeira.splice(0, estado.lixeira.length, ...l0);
+    }
   }
   return ok;
 }
@@ -6010,20 +6258,39 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
     aoExpirar: () => apagarFotosQueSairam(fotosSaem),
   });
 }
-// "Este e os próximos" no Apagar da folha: esta e todas as da série com data ≥ a dela (Nucleo.apagarSerie).
+// "Este e os próximos" no Apagar da folha: esta e todas as da série com data ≥ a dela (Nucleo.apagarSerie). É pedido
+// do usuário (C10): todas vão para a lixeira com o mesmo apagadoEm, inclusive as geradas intactas, e lá aparecem como
+// um grupo ("Remédio · 300 ocorrências · desde 12/12"); as anteriores ficam com a regra cortada, como antes. O
+// Desfazer devolve tudo exatamente (Nucleo.desfazerSerie) e tira o grupo da lixeira.
 function apagarProximos(id) {
   let res;
   try { res = Nucleo.apagarSerie(estado.tarefas, id, 'proximos'); } catch (e) { return; }
-  if (!aplicarLista(res.tarefas)) { toast(MSG_FALHA); return; }
+  const quando = novoApagadoEm();
+  const grupo = res.removidas.map((t) => Object.assign({}, t, { apagadoEm: quando }));
+  if (!aplicarListas(res.tarefas, estado.lixeira.concat(grupo))) { toast(MSG_FALHA); return; }
   render();
   const retrato = retratoDaMudanca(res.desfazer);
-  const fotos = Nucleo.idsFotos(res.removidas);
-  toast('Apagados este e os próximos (' + res.removidas.length + ')', {
+  const ids = grupo.map((t) => t.id);
+  const soltar = proteger(ids);
+  toast('Apagados este e os próximos (' + ids.length + ')', {
     rotulo: 'Desfazer',
     ms: 6000,
-    acao: () => desfazerMudancaSerie(res.desfazer, retrato),
-    aoExpirar: () => apagarFotosQueSairam(fotos),
+    acao: () => { soltar(); desfazerApagarProximos(res.desfazer, retrato, ids, quando); },
+    aoExpirar: soltar,
   });
+}
+// Só desfaz se as vivas que o apagar mexeu estão como ele deixou e o grupo inteiro ainda está na lixeira, do mesmo
+// apagar (não foi restaurado nem apagado de vez, aqui ou em outra janela).
+function desfazerApagarProximos(reg, retrato, ids, quando) {
+  const porId = new Map(estado.tarefas.map((t) => [t.id, t]));
+  const doApagar = new Set(estado.lixeira.filter((t) => t.apagadoEm === quando).map((t) => t.id));
+  if (!retrato.every(([id, ch]) => chaveSemAte(porId.get(id)) === ch) || !ids.every((id) => doApagar.has(id))) {
+    toast('O compromisso mudou depois; nada foi desfeito.');
+    return;
+  }
+  const sai = new Set(ids);
+  if (!aplicarListas(Nucleo.desfazerSerie(estado.tarefas, reg), estado.lixeira.filter((t) => !sai.has(t.id)))) { toast(MSG_FALHA); return; }
+  render();
 }
 
 // ---- T4: a pergunta "Só este / Este e os próximos" ----
@@ -6309,13 +6576,19 @@ $btApagar.addEventListener('click', () => {
   apagar(id);
   fecharPainel();
 });
-// Véu, Esc e alça fecham a camada de cima: com a pergunta aberta, só ela.
-$veu.addEventListener('click', () => { if (!fecharPergunta()) fecharPainel({ descartar: true }); });
+// Véu, Esc e alça fecham a camada de cima: com a pergunta aberta, só ela; nos Apagados, a confirmação aberta ou só eles.
+function fecharCamadaDosApagados() {
+  if (painel !== $ajustes || !lixeiraAberta) return false;
+  if (!fecharConfLixeira()) fecharApagados();
+  return true;
+}
+$veu.addEventListener('click', () => { if (!fecharPergunta() && !fecharCamadaDosApagados()) fecharPainel({ descartar: true }); });
 document.addEventListener('keydown', (e) => {
   if (visor) { teclaNoVisor(e); return; } // Esc fecha só o visualizador; ←/→ trocam de foto
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
   if (fecharPergunta()) return; // primeiro só a pergunta "Só este / Este e os próximos"
+  if (fecharCamadaDosApagados()) return;
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
   fecharPainel({ descartar: true });
 });
@@ -6338,8 +6611,9 @@ function ligarAlca(topo, elFolha) {
     const fechar = e.type === 'pointerup' && alca.dy > 80;
     alca = null;
     elFolha.classList.remove('arrastando');
-    if (fechar && !(elFolha === $folha && pergunta)) fecharPainel({ descartar: true });
-    else { elFolha.style.transform = ''; if (fechar) fecharPergunta(); }
+    const camada = (elFolha === $folha && pergunta) || (elFolha === $ajustes && lixeiraAberta);
+    if (fechar && !camada) fecharPainel({ descartar: true });
+    else { elFolha.style.transform = ''; if (fechar && !fecharPergunta()) fecharCamadaDosApagados(); }
   };
   topo.addEventListener('pointerup', soltar);
   topo.addEventListener('pointercancel', soltar);
@@ -6805,9 +7079,21 @@ let ajBackup = null;   // elemento da linha "Último backup"
 let ajEnvio = null;    // linha com o resultado de Enviar/Exportar backup, dentro da própria seção
 let ajTamanho = null;  // elemento da linha "Tamanho aproximado"
 let ajConf = null;     // { caixa, secoes } enquanto a confirmação de importação está aberta
+// C10: os Apagados abrem dentro dos Ajustes, como uma camada com entrada própria no histórico (o Voltar, o Esc, o véu
+// e a alça fecham primeiro a confirmação aberta, depois só os Apagados; os Ajustes ficam).
+let lixeiraAberta = false;   // os Ajustes mostram os Apagados
+let entradaApagados = false; // os Apagados têm uma entrada nossa no histórico, acima da dos Ajustes
+let confLixeira = null;      // { caixa, volta, acoes, rodape } com uma confirmação ("Apagar de vez", "Esvaziar") aberta
+const $ajTitulo = document.getElementById('ajustes-titulo');
+const $ajFechar = document.getElementById('aj-fechar');
+const $ajVoltar = document.getElementById('aj-voltar');
+const $ajEsvaziar = document.getElementById('aj-esvaziar');
+const $ajAcoes = document.querySelector('#ajustes .folha-acoes');
 
 ligarAlca(document.getElementById('ajustes-topo'), $ajustes);
-document.getElementById('aj-fechar').addEventListener('click', () => fecharPainel());
+$ajFechar.addEventListener('click', () => fecharPainel());
+$ajVoltar.addEventListener('click', () => fecharApagados());
+$ajEsvaziar.addEventListener('click', () => pedirEsvaziar());
 
 function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
 function textoUltimoBackup() {
@@ -6855,11 +7141,23 @@ function elLinhaCat(cat) {
 
 function desenharAjustes() {
   fecharConfirmacao(false);
+  limparLixeira(); // C10: ao abrir os Ajustes (e redesenhar), o "Apagados (N)" já conta sem o que passou do prazo
   const secCats = el('section', 'aj-sec');
   secCats.setAttribute('aria-labelledby', 'aj-lbl-cats');
   const lblCats = el('div', 'lbl', 'Categorias');
   lblCats.id = 'aj-lbl-cats';
   secCats.append(lblCats, ...estado.cats.map(elLinhaCat));
+
+  // C10: a lixeira. N conta as entradas da lista (o grupo de uma série conta uma vez).
+  const secLx = el('section', 'aj-sec');
+  secLx.setAttribute('aria-labelledby', 'aj-lbl-lx');
+  const lblLx = el('div', 'lbl', 'Lixeira');
+  lblLx.id = 'aj-lbl-lx';
+  const btLx = el('button', 'btn-sec aj-lixeira', 'Apagados (' + Nucleo.entradasLixeira(estado.lixeira).length + ')');
+  btLx.type = 'button';
+  btLx.id = 'aj-apagados';
+  btLx.addEventListener('click', abrirApagados);
+  secLx.append(lblLx, btLx, el('p', 'aj-bk', 'O que você apaga fica ' + Nucleo.PRAZO_LIXEIRA_DIAS + ' dias aqui antes de sumir de vez.'));
 
   const secBk = el('section', 'aj-sec');
   secBk.setAttribute('aria-labelledby', 'aj-lbl-bk');
@@ -6896,17 +7194,18 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(secCats, secBk);
+  $ajCorpo.replaceChildren(secCats, secLx, secBk);
   desenharUltimoBackup();
   const alvo = ajTamanho;
   Promise.resolve().then(() => calcularTamanho(alvo)); // depois de abrirPainel marcar os Ajustes como abertos
 }
 
 // Soma dos blobs das fotos em uso x 1,37 (base64). Ignora o resultado se os Ajustes fecharam ou foram redesenhados.
+// As da lixeira contam: o backup as leva (C10).
 async function calcularTamanho(alvo) {
   let bytes = 0;
   try {
-    for (const id of Nucleo.idsFotos(estado.tarefas)) {
+    for (const id of Nucleo.idsFotos(paraGravar().tarefas)) {
       const b = await Fotos.ler(id);
       if (b) bytes += b.size;
     }
@@ -6956,6 +7255,246 @@ function abrirAjustes() {
   $ajCorpo.scrollTop = 0;
   abrirPainel($ajustes, {}, document.getElementById('ajustes-titulo')); // sem abrir o teclado sobre o backup
 }
+// Os Ajustes redesenhados na vista em que estão (os Apagados, ou a principal).
+function redesenharAjustes() {
+  if (lixeiraAberta) desenharApagados(); else desenharAjustes();
+}
+
+// ---- C10: Apagados ----
+// Limpeza automática (no boot, na virada do dia e ao abrir os Ajustes e os Apagados): tira de vez o que está na
+// lixeira há mais de 30 dias, com as fotos que mais nada usa. Nunca mexe no que tem Desfazer pendente
+// (protegidosLixeira). Segura entre janelas: o prazo é o mesmo em todas (as duas tiram os mesmos), e só grava se o
+// armazenamento ainda é o texto que esta janela conhece; se outra janela gravou algo cujo aviso ainda não chegou aqui,
+// fica para a próxima vez, sem passar por cima do que ela gravou. Devolve quantos saíram.
+function limparLixeira() {
+  if (leituraFalhou || textoCorrompido !== null || !estado.lixeira.length) return 0;
+  const ids = Nucleo.paraLimpar(estado.lixeira, Date.now(), [...protegidosLixeira.keys()]);
+  if (!ids.length || lerArmazenado(CHAVE) !== textoConhecido) return 0;
+  return tirarDaLixeira(ids) ? ids.length : 0;
+}
+// Tira de vez da lixeira (limpeza, "Apagar de vez", "Esvaziar") e grava. Só depois de gravado apaga as fotos deles que
+// mais nada usa: nenhum outro compromisso (vivo ou na lixeira), folha, rascunho, importação nem cópia de segurança.
+// Gravar falhou: nada muda e devolve false.
+function tirarDaLixeira(ids) {
+  const sai = new Set(ids);
+  const velha = estado.lixeira.slice();
+  const saem = velha.filter((t) => sai.has(t.id));
+  if (!saem.length) return true;
+  if (!aplicarListas(estado.tarefas, velha.filter((t) => !sai.has(t.id)))) return false;
+  const emUso = new Set([...idsFotosEmUso(), ...idsFotosEmCopias()]);
+  apagarFotosSemEsperar(Nucleo.idsFotos(saem).filter((id) => !emUso.has(id)));
+  return true;
+}
+// Abre os Apagados por cima da vista principal dos Ajustes, com a entrada deles no histórico.
+function abrirApagados() {
+  if (painel !== $ajustes || lixeiraAberta) return;
+  fecharConfirmacao(false);
+  limparLixeira();
+  lixeiraAberta = true;
+  if (!voltando) entradaApagados = empilharHistorico({ apagados: 1 });
+  $ajTitulo.textContent = 'Apagados';
+  $ajFechar.hidden = true;
+  $ajVoltar.hidden = false;
+  desenharApagados();
+  $ajCorpo.scrollTop = 0;
+  $ajTitulo.focus();
+  posicionarToast();
+}
+// Volta dos Apagados à vista principal dos Ajustes (com o "Apagados (N)" em foco). viaInterface: pelo "Voltar", Esc,
+// véu ou alça (desfaz a entrada deles no histórico); false: o Voltar do aparelho já a consumiu.
+function fecharApagados(viaInterface = true) {
+  if (!lixeiraAberta) return false;
+  sairDosApagados();
+  if (viaInterface && entradaApagados) { entradaApagados = false; voltarHistorico(1); }
+  desenharAjustes();
+  const bt = document.getElementById('aj-apagados');
+  if (bt) bt.focus();
+  posicionarToast();
+  return true;
+}
+// Deixa os Ajustes na vista principal, sem redesenhar nem mexer no histórico (os Ajustes fecharam: a entrada dos
+// Apagados sai junto com a deles, em desempilharPainel).
+function sairDosApagados() {
+  fecharConfLixeira(false);
+  lixeiraAberta = false;
+  $ajTitulo.textContent = 'Ajustes';
+  $ajVoltar.hidden = true;
+  $ajEsvaziar.hidden = true;
+  $ajFechar.hidden = false;
+}
+// A lista, do apagado mais recente ao mais antigo. Redesenhar mantém o foco no mesmo botão da mesma entrada.
+function desenharApagados() {
+  const ativo = document.activeElement;
+  const li = ativo && $ajCorpo.contains(ativo) ? ativo.closest('.lx-item') : null;
+  const foco = li && ativo.dataset.acao ? [li.dataset.chave, ativo.dataset.acao] : null;
+  fecharConfLixeira(false);
+  const hoje = hojeIso();
+  const y = $ajCorpo.scrollTop;
+  const entradas = Nucleo.entradasLixeira(estado.lixeira);
+  const corpo = [el('p', 'aj-bk', 'O que você apaga fica aqui por ' + Nucleo.PRAZO_LIXEIRA_DIAS + ' dias e depois some de vez, com as fotos.')];
+  if (!entradas.length) corpo.push(el('p', 'lx-vazio', 'Nada apagado nos últimos ' + Nucleo.PRAZO_LIXEIRA_DIAS + ' dias.'));
+  else {
+    const lista = el('ul', 'lx-lista');
+    lista.setAttribute('aria-label', 'Apagados');
+    for (const e of entradas) lista.append(elEntradaLixeira(e, hoje));
+    corpo.push(lista);
+  }
+  $ajCorpo.replaceChildren(...corpo);
+  $ajCorpo.scrollTop = y;
+  $ajCorpo.dataset.dia = hoje; // a virada do dia redesenha os prazos (tique)
+  $ajEsvaziar.hidden = !entradas.length;
+  if (foco) {
+    const alvo = [...$ajCorpo.querySelectorAll('.lx-item')].find((x) => x.dataset.chave === foco[0]);
+    const bt = alvo && alvo.querySelector('[data-acao="' + foco[1] + '"]');
+    if (bt) bt.focus({ preventScroll: true });
+  }
+}
+// Uma entrada: título, data original (ou "300 ocorrências · desde 12/12"), há quanto foi apagada e quando some, com
+// "Restaurar" e "Apagar de vez".
+function elEntradaLixeira(e, hoje) {
+  const { quando, prazo } = Nucleo.textosEntrada(e, hoje);
+  const li = el('li', 'lx-item');
+  li.dataset.chave = e.chave;
+  const acoes = el('div', 'lx-acoes');
+  const nome = e.titulo + (e.n > 1 ? ', ' + e.n + ' ocorrências' : '');
+  const rest = el('button', 'btn-sec', 'Restaurar');
+  rest.type = 'button';
+  rest.dataset.acao = 'restaurar';
+  rest.setAttribute('aria-label', 'Restaurar ' + nome);
+  rest.addEventListener('click', () => restaurarEntrada(e));
+  const vez = el('button', 'bt-apagar', 'Apagar de vez');
+  vez.type = 'button';
+  vez.dataset.acao = 'apagar';
+  vez.setAttribute('aria-label', 'Apagar de vez ' + nome);
+  vez.addEventListener('click', () => pedirApagarDeVez(e, li, acoes, vez));
+  acoes.append(rest, vez);
+  li.append(el('p', 'lx-tit', e.titulo), el('p', 'lx-quando', quando), el('p', 'lx-prazo', prazo), acoes);
+  return li;
+}
+// Depois de uma entrada sair da lista: o foco vai para o mesmo botão da entrada que ficou no lugar dela (ou da
+// última), ou para o "Voltar", se a lista ficou vazia.
+function focarDepoisDeTirar(pos, acao) {
+  const itens = $ajCorpo.querySelectorAll('.lx-item');
+  const li = itens[Math.min(pos, itens.length - 1)];
+  const bt = li ? li.querySelector('[data-acao="' + acao + '"]') : null;
+  (bt || $ajVoltar).focus();
+}
+function posicaoNaLista(chave) {
+  return [...$ajCorpo.querySelectorAll('.lx-item')].findIndex((x) => x.dataset.chave === chave);
+}
+// Restaurar: volta como era (Nucleo.restaurarDaLixeira; a série que voltou inteira cresce de novo até hoje + 12
+// meses). Passado e não feito volta a ser atrasado. "Restaurado para ter 15 dez · Ver": o Ver fecha os Ajustes e
+// leva até ele.
+function restaurarEntrada(e) {
+  if (painel !== $ajustes || !lixeiraAberta) return;
+  const hoje = hojeIso();
+  const r = Nucleo.restaurarDaLixeira(estado.tarefas, estado.lixeira, e.ids);
+  if (!r.restaurados.length) { desenharApagados(); return; }
+  const pos = posicaoNaLista(e.chave);
+  if (!aplicarListas(r.vivas, r.lixeira)) { toast(MSG_FALHA); return; }
+  completarEGravar();
+  render();
+  desenharApagados();
+  focarDepoisDeTirar(pos, 'restaurar');
+  const primeira = r.restaurados.reduce((a, b) => (b.data < a.data ? b : a));
+  toast(Nucleo.textoRestaurado(r.restaurados, r.modo, hoje), {
+    rotulo: 'Ver',
+    ms: 6000,
+    acao: () => { while (painel) fecharPainel(); verSalvo(primeira.id); },
+  });
+}
+// "Apagar de vez" pede confirmação ali mesmo, no lugar dos botões da entrada.
+function pedirApagarDeVez(e, li, acoes, botao) {
+  if (painel !== $ajustes || !lixeiraAberta) return;
+  fecharConfLixeira(false);
+  const caixa = el('div', 'lx-conf');
+  caixa.setAttribute('role', 'group');
+  const t = el('p', '', 'Apagar de vez?');
+  t.id = 'lx-conf-t';
+  const d = el('small', '', 'As fotos também somem. Não dá para desfazer.');
+  d.id = 'lx-conf-d';
+  caixa.setAttribute('aria-labelledby', t.id);
+  caixa.setAttribute('aria-describedby', d.id);
+  const linha = el('div', 'lx-acoes');
+  const sim = el('button', 'bt-apagar', 'Apagar de vez');
+  sim.type = 'button';
+  sim.dataset.conf = 'sim';
+  sim.addEventListener('click', () => apagarDeVez(e));
+  const nao = el('button', 'btn-sec', 'Cancelar');
+  nao.type = 'button';
+  nao.dataset.conf = 'nao';
+  nao.addEventListener('click', () => fecharConfLixeira());
+  linha.append(sim, nao);
+  caixa.append(t, d, linha);
+  acoes.hidden = true;
+  acoes.after(caixa);
+  confLixeira = { caixa, volta: botao, acoes, rodape: false };
+  nao.focus();
+  posicionarToast();
+}
+// "Esvaziar", no rodapé: a confirmação, com a contagem, fica no lugar dos botões (a lista fica inerte até responder).
+function pedirEsvaziar() {
+  if (painel !== $ajustes || !lixeiraAberta || !estado.lixeira.length) return;
+  fecharConfLixeira(false);
+  const n = estado.lixeira.length;
+  const caixa = el('div', 'aj-conf pergunta');
+  caixa.setAttribute('role', 'group');
+  const t = el('p', '', 'Esvaziar os Apagados?');
+  t.id = 'lx-esv-t';
+  const d = el('small', '', (n === 1 ? 'O compromisso e as fotos dele somem' : 'Os ' + n + ' compromissos e as fotos deles somem') + ' de vez. Não dá para desfazer.');
+  d.id = 'lx-esv-d';
+  caixa.setAttribute('aria-labelledby', t.id);
+  caixa.setAttribute('aria-describedby', d.id);
+  const sim = el('button', 'bt-apagar', 'Esvaziar');
+  sim.type = 'button';
+  sim.dataset.conf = 'sim';
+  sim.addEventListener('click', esvaziar);
+  const nao = el('button', 'btn-sec', 'Cancelar');
+  nao.type = 'button';
+  nao.dataset.conf = 'nao';
+  nao.addEventListener('click', () => fecharConfLixeira());
+  caixa.append(t, d, sim, nao);
+  $ajAcoes.before(caixa);
+  $ajAcoes.hidden = true;
+  $ajCorpo.inert = true;
+  confLixeira = { caixa, volta: $ajEsvaziar, acoes: null, rodape: true };
+  nao.focus();
+  posicionarToast();
+}
+// Fecha a confirmação aberta (Cancelar, Voltar, Esc, véu, alça); o foco volta ao botão que a abriu.
+function fecharConfLixeira(devolverFoco = true) {
+  if (!confLixeira) return false;
+  const c = confLixeira;
+  confLixeira = null;
+  c.caixa.remove();
+  if (c.acoes) c.acoes.hidden = false;
+  if (c.rodape) { $ajAcoes.hidden = false; $ajCorpo.inert = false; }
+  if (devolverFoco && c.volta && c.volta.isConnected) c.volta.focus();
+  posicionarToast();
+  return true;
+}
+// Apagar de vez e Esvaziar não têm Desfazer: um Desfazer de apagar ainda em vigor deixa de valer (o que ele traria de
+// volta sai agora).
+function apagarDeVez(e) {
+  const pos = posicaoNaLista(e.chave);
+  fecharConfLixeira(false);
+  fecharToast();
+  const ainda = e.ids.filter((id) => estado.lixeira.some((t) => t.id === id)); // um Desfazer pode ter tirado da lixeira
+  if (!ainda.length) { desenharApagados(); focarDepoisDeTirar(pos, 'apagar'); return; }
+  if (!tirarDaLixeira(ainda)) { toast(MSG_FALHA); return; }
+  desenharApagados();
+  focarDepoisDeTirar(pos, 'apagar');
+  toast(ainda.length === 1 ? 'Apagado de vez' : ainda.length + ' apagados de vez');
+}
+function esvaziar() {
+  const ids = estado.lixeira.map((t) => t.id);
+  fecharConfLixeira(false);
+  fecharToast();
+  if (!tirarDaLixeira(ids)) { toast(MSG_FALHA); return; }
+  desenharApagados();
+  $ajVoltar.focus();
+  toast(ids.length === 1 ? 'Apagado de vez' : ids.length + ' apagados de vez');
+}
 
 // Lê do IndexedDB as fotos que as tarefas referenciam e devolve { id: dataURL }. Foto ausente é pulada.
 async function mapaDeFotos(tarefas) {
@@ -6966,11 +7505,13 @@ async function mapaDeFotos(tarefas) {
   }
   return mapa;
 }
-// Monta o arquivo de backup com as fotos (o mesmo conteúdo para Exportar e Enviar).
+// Monta o arquivo de backup com as fotos (o mesmo conteúdo para Exportar e Enviar). C10: leva a lixeira, com o
+// apagadoEm, e as fotos dela; `contagem` ("120 compromissos (+ 3 na lixeira)") vai na mensagem do resultado.
 async function prepararBackup() {
-  const instantaneo = { tarefas: estado.tarefas, cats: estado.cats };
+  const instantaneo = paraGravar();
+  const contagem = Nucleo.textoContagem(estado.tarefas.length, estado.lixeira.length);
   const agora = new Date();
-  return Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas));
+  return Object.assign(Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas)), { contagem });
 }
 function marcarBackupFeito() {
   gravarArmazenado(CHAVE_BACKUP, new Date().toISOString());
@@ -6995,10 +7536,10 @@ async function exportarBackup(botao) {
   if (botao) { botao.disabled = true; botao.textContent = 'Preparando backup…'; }
   resultadoBackup('');
   try {
-    const { nome, conteudo } = await prepararBackup();
+    const { nome, conteudo, contagem } = await prepararBackup();
     baixarArquivo(nome, conteudo, 'application/json');
     marcarBackupFeito();
-    resultadoBackup('Backup salvo no celular: ' + nome);
+    resultadoBackup('Backup salvo no celular: ' + nome + ' · ' + contagem);
   } catch (e) {
     console.warn('Agenda: backup não preparado', e);
     resultadoBackup('Não foi possível preparar o backup.', 'alerta');
@@ -7031,16 +7572,16 @@ async function enviarBackup(botao) {
   try {
     if (!pronto) {
       botao.textContent = 'Preparando backup…';
-      const { nome, conteudo } = await prepararBackup();
+      const { nome, conteudo, contagem } = await prepararBackup();
       if (!botao.isConnected || painel !== $ajustes) return; // os Ajustes fecharam enquanto preparava: nada a enviar
       const arquivo = new File([conteudo], Nucleo.nomeParaEnviar(nome), { type: 'text/plain' });
       if (!podeCompartilhar(arquivo)) {
         baixarArquivo(nome, conteudo, 'application/json');
         marcarBackupFeito();
-        resultadoBackup('Este celular não abriu o compartilhar. Backup salvo no celular: ' + nome, 'alerta');
+        resultadoBackup('Este celular não abriu o compartilhar. Backup salvo no celular: ' + nome + ' · ' + contagem, 'alerta');
         return;
       }
-      pronto = { arquivo, nome, conteudo };
+      pronto = { arquivo, nome, conteudo, contagem };
     }
     let erro = null;
     try {
@@ -7053,7 +7594,7 @@ async function enviarBackup(botao) {
     if (erro && desfecho !== 'cancelado') console.warn('Agenda: compartilhar o backup falhou', erro);
     if (desfecho === 'compartilhado') {
       marcarBackupFeito();
-      resultadoBackup('Compartilhado agora · ' + Nucleo.textoMB(pronto.arquivo.size));
+      resultadoBackup('Compartilhado agora · ' + Nucleo.textoMB(pronto.arquivo.size) + ' · ' + pronto.contagem);
     } else if (desfecho === 'cancelado') {
       resultadoBackup('Envio cancelado, nada mudou');
     } else if (desfecho === 'pronto') {
@@ -7062,7 +7603,7 @@ async function enviarBackup(botao) {
     } else {
       baixarArquivo(pronto.nome, pronto.conteudo, 'application/json');
       marcarBackupFeito();
-      resultadoBackup('Não deu para compartilhar. Backup salvo no celular: ' + pronto.nome, 'alerta');
+      resultadoBackup('Não deu para compartilhar. Backup salvo no celular: ' + pronto.nome + ' · ' + pronto.contagem, 'alerta');
     }
   } catch (e) {
     console.warn('Agenda: backup não preparado', e);
@@ -7086,11 +7627,11 @@ function fecharConfirmacao(devolverFoco = true) {
 }
 function pedirConfirmacao(backup) {
   fecharConfirmacao(false);
-  const n = backup.tarefas.length;
+  const { vivas, lixeira } = Nucleo.separarLixeira(backup.tarefas); // C10: a lixeira do arquivo conta à parte
   const caixa = el('div', 'aj-conf');
   caixa.setAttribute('role', 'group');
   caixa.setAttribute('aria-labelledby', 'aj-conf-t');
-  const t = el('p', '', plural(n, 'compromisso', 'compromissos') + ' no arquivo');
+  const t = el('p', '', Nucleo.textoContagem(vivas.length) + ' no arquivo' + (lixeira.length ? ' (+ ' + lixeira.length + ' na lixeira)' : ''));
   t.id = 'aj-conf-t';
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
   const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : ''));
@@ -7118,7 +7659,7 @@ let importando = false;
 async function aplicarImportacao(backup, juntar) {
   if (importando) return;
   importando = true;
-  // Um "Desfazer" de apagar ainda pendente vira definitivo agora, antes de olhar o que existe no banco.
+  // Um "Desfazer" ainda pendente deixa de valer agora, antes de olhar o que existe no banco (o apagado fica na lixeira).
   fecharToast();
   fotosImportacao = Object.keys(backup.fotos || {});
   try { await importar(backup, juntar); } finally { importando = false; fotosImportacao = []; }
@@ -7145,11 +7686,13 @@ async function importar(backup, juntar) {
     }
   }
   // O estado só é lido agora: mudanças feitas durante a gravação das fotos não se perdem.
+  // C10: o Juntar recebe a lista inteira (a lixeira daqui conta pelo id) e o resultado se separa de novo; a lixeira do
+  // arquivo entra na lixeira. Enquanto o Desfazer vale, a limpeza automática não toca no que ele traria de volta.
   const anterior = estado;
-  const antes = anterior.tarefas.length;
-  const novo = juntar ? Nucleo.juntar(anterior, backup) : { tarefas: backup.tarefas, cats: backup.cats };
-  completarSeriesAgora(novo.tarefas); // as séries do arquivo (ou juntadas) chegam completas até hoje + 12 meses
-  if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(anterior))) {
+  const antes = anterior.tarefas.length, antesLx = anterior.lixeira.length;
+  const novo = emMemoria(juntar ? Nucleo.juntar(paraGravar(anterior), backup) : { tarefas: backup.tarefas, cats: backup.cats });
+  completarSeriesAgora(novo.tarefas, novo.lixeira); // as séries do arquivo (ou juntadas) chegam completas até hoje + 12 meses
+  if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(paraGravar(anterior)))) {
     console.warn('Agenda: cópia de antes da importação não foi guardada; o Desfazer do aviso ainda vale.');
   }
   estado = novo;
@@ -7160,22 +7703,25 @@ async function importar(backup, juntar) {
     fecharConfirmacao();
     return;
   }
+  const soltar = proteger(paraGravar(anterior).tarefas.map((t) => t.id));
   render();
-  desenharAjustes();
-  const n = estado.tarefas.length - antes;
+  redesenharAjustes();
+  const n = estado.tarefas.length - antes, m = estado.lixeira.length - antesLx;
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
-  toast('Backup importado: ' + (juntar ? plural(n, 'compromisso adicionado', 'compromissos adicionados') : plural(estado.tarefas.length, 'compromisso', 'compromissos')) + (descartadas ? '. ' + descartadas : ''), {
+  toast('Backup importado: ' + (juntar ? Nucleo.textoContagem(n, m, true) : Nucleo.textoContagem(estado.tarefas.length, estado.lixeira.length)) + (descartadas ? '. ' + descartadas : ''), {
     rotulo: 'Desfazer',
     ms: 8000,
+    aoExpirar: soltar,
     acao: () => {
+      soltar();
       estado = anterior;
       const ok = salvar();
       render();
-      if (painel === $ajustes) desenharAjustes();
+      if (painel === $ajustes) redesenharAjustes();
       toast(ok ? 'Importação desfeita.' : MSG_FALHA);
     },
   });
-  document.getElementById('aj-fechar').focus();
+  if (!lixeiraAberta) $ajFechar.focus();
 }
 $arquivo.addEventListener('change', async () => {
   const arquivo = $arquivo.files && $arquivo.files[0];
@@ -7198,8 +7744,9 @@ $arquivo.addEventListener('change', async () => {
 // importar) e grava só se algo foi acrescentado. Aplica no lugar: os objetos que já existem continuam os mesmos
 // (só o `serie.ate` deles muda), para nada que guarde uma referência (folha, avisos com Desfazer) ficar órfão.
 // Se a gravação falhar, as novas ficam na memória e vão com o próximo salvar (os ids são os mesmos de qualquer jeito).
-function completarSeriesAgora(tarefas = estado.tarefas) {
-  const r = Nucleo.completarSeries(tarefas, hojeIso(), new Date());
+// C10: os ids da lixeira contam como existentes (nunca são recriados).
+function completarSeriesAgora(tarefas = estado.tarefas, lixeira = estado.lixeira) {
+  const r = Nucleo.completarSeries(tarefas, hojeIso(), new Date(), lixeira.map((t) => t.id));
   if (!r.acrescentadas) return 0;
   const porId = new Map(tarefas.map((t) => [t.id, t]));
   for (const t of r.tarefas) {
@@ -7217,6 +7764,7 @@ function completarEGravar() {
 // no Mês, se o mês atual estava na tela com o dia de hoje selecionado.
 function virar() {
   completarEGravar();
+  limparLixeira(); // C10: o que passou dos 30 dias sai de vez
   const seguia = aba === 'semana' ? semanaInicio === Nucleo.inicioSemana(diaAtual)
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
     : true;
@@ -7232,6 +7780,7 @@ function tique() {
       viradaPendente = true;
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
       else if (painel === $folha) desenharEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece
+      else if (painel === $ajustes && lixeiraAberta && !confLixeira && $ajCorpo.dataset.dia !== hojeIso()) desenharApagados(); // "há N dias", "some em N dias"
       return;
     }
     virar();
@@ -7280,6 +7829,8 @@ addEventListener('storage', (e) => {
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
+  r.estado = emMemoria(r.estado); // C10: vivas e lixeira à parte (apagado lá, o compromisso some daqui)
+  textoConhecido = e.newValue;
   // A folha de compromisso aberta não perde o que está nela (a outra janela grava sozinha na virada do dia e ao
   // abrir, quando completa as séries). Se o compromisso dela não mudou lá nos campos que se veem (o serie.ate, que
   // o completar avança, não conta), ela fica aberta e só o estado muda por baixo; uma folha nova sempre fica. Se ele
@@ -7330,6 +7881,7 @@ function idsFotosEmCopias() {
   }
   return ids;
 }
+// As fotos dos compromissos na lixeira contam como em uso (idsFotosEmUso): só saem com eles (C10).
 async function limpezaDeFotosNoInicio() {
   const emUso = () => new Set([...idsFotosEmUso(), ...idsFotosEmCopias()]);
   await Fotos.limparOrfas(emUso, CARENCIA_FOTOS_MS);
@@ -7338,7 +7890,7 @@ async function limpezaDeFotosNoInicio() {
   const existem = new Set(await Fotos.listarIds());
   if (importando || fotosImportacao.length || folha) return;
   let mudou = false;
-  for (const t of estado.tarefas) {
+  for (const t of estado.tarefas.concat(estado.lixeira)) {
     if (!Array.isArray(t.fotos)) continue;
     const ficam = t.fotos.filter((id) => existem.has(id) || Fotos.recente(id, CARENCIA_FOTOS_MS));
     if (ficam.length !== t.fotos.length) { t.fotos = ficam; mudou = true; }
@@ -7347,6 +7899,7 @@ async function limpezaDeFotosNoInicio() {
 }
 
 completarEGravar();
+limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
 render();
 irParaHoje(false);
 // Limpa fotos órfãs e tira da lista os ids sem foto, sem bloquear a tela. Só se o estado foi lido de verdade (senão tudo pareceria órfão).
