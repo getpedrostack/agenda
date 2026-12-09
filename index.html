@@ -1055,8 +1055,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Avulsos entram como antes.
   // C10: `estado.tarefas` é a lista inteira (com a lixeira). Um id na lixeira daqui existe: o do backup não entra (nem
   // vivo); a série daqui é só a das vivas (uma série inteira na lixeira foi apagada aqui). Da lixeira do backup, entra
-  // na lixeira, como estava, tudo o que tem id novo aqui, sem os cortes das séries (o Restaurar cuida disso). A lixeira
-  // do backup conta, sim, para achar o X de uma série refeita aqui: o que prova a série refeita é o id dele existir aqui.
+  // na lixeira tudo o que tem id novo aqui, como estava, a não ser a regra das de uma série refeita ou encerrada aqui:
+  // o fim da série chega à lixeira (cortarLixeira), então elas também terminam na véspera de X (sem isso, o Restaurar
+  // não teria como saber que a série acabou). As de uma série que ainda tem vivas aqui entram sem o corte: o Restaurar
+  // as acerta pela regra das vivas. A lixeira do backup conta, sim, para achar o X de uma série refeita aqui: o que
+  // prova a série refeita é o id dele existir aqui.
   function juntar(estado, backup) {
     const ids = new Set(estado.tarefas.map((t) => t.id));
     const catIds = new Set(estado.cats.map((c) => c.id));
@@ -1086,7 +1089,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return t.serie.indice < lim.nMax;
     };
     const cortarAntesDeX = (t) => {
-      const x = !naLixeira(t) && daSerieValida(t) ? refeitas.get(t.serie.id) : null;
+      const x = daSerieValida(t) ? refeitas.get(t.serie.id) : null;
       return x ? Object.assign(t, { serie: Object.assign(t.serie, { regra: regraCortada(t.serie.regra, x.data) }) }) : t;
     };
     return {
@@ -1440,8 +1443,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //       1ª data dele a partir de D (`movida`), salvo se ela estiver ocupada.
   //    c) `regra: null` ("Não repete" deste em diante): ver encerrarSerie.
   // Devolve { tarefas, removidas, mantidas (ids das ≥ D que ficaram), desfazer, movida (a data para onde X foi sozinha,
-  // ou null) } — nada é mutado; desfazerSerie com `desfazer` devolve a lista exatamente como era. Lança 'id',
-  // 'titulo', 'data' ou 'regra'.
+  // ou null), corte } — nada é mutado; desfazerSerie com `desfazer` devolve a lista exatamente como era. corte (em b e
+  // c, que encerram a série antiga): { serie, data }, ela acabou na véspera de `data` (D); a tela corta na mesma data a
+  // regra das dela que estão na lixeira (cortarLixeira). Lança 'id', 'titulo', 'data' ou 'regra'.
   function editarSerie(tarefas, id, mudancas, modo, hojeIso, agora) {
     const pos = tarefas.findIndex((t) => t && t.id === id);
     if (pos < 0) throw new Error('id');
@@ -1553,7 +1557,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       lista.push(nova);
       reg.criadas.push(nova.id);
     }
-    return { tarefas: lista, removidas, mantidas, desfazer: reg, movida };
+    return { tarefas: lista, removidas, mantidas, desfazer: reg, movida, corte: { serie: sid, data: D } };
   }
 
   // Apagar uma ocorrência. 'so': só ela. 'proximos': ela e TODAS as da série com data ≥ a dela (inclusive soltas e
@@ -1604,13 +1608,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // como foram geradas: `retratos` (id → retratoSemAte da criação) diz como eram; uma que o completar acrescentou
   // depois (sem retrato) sai se não tem anotação, fotos, feito nem mudança à parte. As que ganharam algo nesse
   // meio-tempo ficam, também como avulsas: nada mais se repete. Não muta. Devolve { tarefas, removidas, mantidas
-  // (ids das outras que ficaram) }; sem nada da série, a mesma lista.
+  // (ids das outras que ficaram), corte }; sem nada da série, a mesma lista. corte: { serie, data }, a série acabou
+  // desde o 1º dia (data: o início da regra), para a tela cortar também as dela que estão na lixeira (cortarLixeira).
   function desfazerSerieNova(tarefas, sid, retratos = {}) {
     const removidas = [], mantidas = [], lista = [];
-    let achou = false;
+    let achou = false, cabeca = null;
     for (const t of tarefas) {
       if (!(t && ehObj(t.serie) && t.serie.id === sid)) { lista.push(t); continue; }
       achou = true;
+      if (!cabeca || t.serie.indice < cabeca.serie.indice) cabeca = t;
       const primeira = t.serie.indice === 0;
       const comoGerada = !primeira && (Object.prototype.hasOwnProperty.call(retratos, t.id)
         ? retratoSemAte(t) === retratos[t.id]
@@ -1621,13 +1627,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (!primeira) mantidas.push(t.id);
       lista.push(y);
     }
-    return achou ? { tarefas: lista, removidas, mantidas } : { tarefas, removidas, mantidas };
+    if (!achou) return { tarefas, removidas, mantidas, corte: null };
+    return { tarefas: lista, removidas, mantidas, corte: { serie: sid, data: cabeca.serie.regra.inicio } };
   }
 
   // "Não repete" deste em diante (editarSerie com regra: null), a partir da ocorrência X de data D: X recebe as
   // mudanças e vira um compromisso avulso (sem `serie`); as de data < D ficam e a regra delas termina na véspera de D;
   // das outras (≥ D), as não soltas sem anotação, fotos e feito saem, e as soltas ou com algo próprio ficam como
   // estão, marcadas `solta` (como em editarSerie b). O completar não gera mais nada: a regra cortada acaba antes de D.
+  // corte: { serie, data: D }, para a tela cortar também as dela que estão na lixeira (cortarLixeira).
   function encerrarSerie(tarefas, x, m, reg) {
     const sid = x.serie.id, D = x.data;
     const cortada = regraCortada(x.serie.regra, D);
@@ -1644,7 +1652,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       reg.antes.push({ pos: i, tarefa: copia(t) });
       lista.push(Object.assign(copia(t), { serie }));
     });
-    return { tarefas: lista, removidas, mantidas, desfazer: reg };
+    return { tarefas: lista, removidas, mantidas, desfazer: reg, corte: { serie: sid, data: D } };
   }
 
   // Um compromisso avulso passa a se repetir (a regra escolhida na edição): ele vira a ocorrência 0 da série nova,
@@ -2125,10 +2133,48 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return n + (n === 1 ? ' compromisso' : ' compromissos') + (adicionados ? (n === 1 ? ' adicionado' : ' adicionados') : '') +
       (m ? ' (+ ' + m + ' na lixeira)' : '');
   }
+  // ---- O fim da série chega à lixeira ----
+  // Uma ocorrência na lixeira continua sendo da série. Quando a série acaba a partir de uma ocorrência X ("Não repete
+  // mais", regra nova deste em diante, o Desfazer da série recém-criada), as dela que estão na lixeira também ficam com a
+  // regra terminando na véspera do dia de X (o `corte` { serie, data } que essas operações devolvem), como as vivas.
+  // Cada uma com a própria regra cortada nessa data: o resto (e o fim que ela já tinha antes) fica como foi apagado.
+  // Assim o fim fica registrado nelas na hora em que acontece, e o Restaurar não precisa adivinhar se a série acabou.
+  // O "Apagar · Este e os próximos" não passa por aqui: ele não encerra a série, só a corta enquanto o grupo está na
+  // lixeira, e o grupo restaurado devolve o fim (ver restaurarDaLixeira). Não muta. Devolve { lixeira, mudadas: [{ id,
+  // apagadoEm, antes, depois }] } (o `serie` de antes e o de agora, para o Desfazer da operação); sem nada a mudar, a
+  // mesma lista.
+  function cortarLixeira(lixeira, corte) {
+    const mudadas = [];
+    if (!ehObj(corte) || !isoValido(corte.data)) return { lixeira, mudadas };
+    const nova = lixeira.map((t) => {
+      if (!(ehObj(t) && ehObj(t.serie) && t.serie.id === corte.serie && regraValida(t.serie.regra))) return t;
+      const regra = regraCortada(t.serie.regra, corte.data);
+      if (JSON.stringify(regra) === JSON.stringify(t.serie.regra)) return t;
+      const serie = Object.assign({}, t.serie, { regra });
+      mudadas.push({ id: t.id, apagadoEm: t.apagadoEm, antes: t.serie, depois: serie });
+      return Object.assign({}, t, { serie });
+    });
+    return mudadas.length ? { lixeira: nova, mudadas } : { lixeira, mudadas };
+  }
+  // O Desfazer da operação: a que ainda está na lixeira, do mesmo apagar e com o `serie` que o corte deixou, volta a
+  // ter o de antes; a que mudou depois (restaurada, apagada de vez, cortada de novo) fica como está. Não muta; sem nada
+  // a devolver, a mesma lista.
+  function descortarLixeira(lixeira, mudadas) {
+    if (!Array.isArray(mudadas) || !mudadas.length) return lixeira;
+    const porId = new Map(mudadas.map((m) => [m.id, m]));
+    let mudou = false;
+    const nova = lixeira.map((t) => {
+      const m = ehObj(t) ? porId.get(t.id) : undefined;
+      if (!m || t.apagadoEm !== m.apagadoEm || JSON.stringify(t.serie) !== JSON.stringify(m.depois)) return t;
+      mudou = true;
+      return Object.assign({}, t, { serie: copia(m.antes) });
+    });
+    return mudou ? nova : lixeira;
+  }
   // Restaura da lixeira os compromissos de `ids` (uma entrada da lista: um compromisso, ou o grupo de uma série).
   // Não muta. Cada um volta como era, sem o `apagadoEm`. Os de série, por série (X: o de menor data, D: a data dele,
-  // R: a regra dele; C: R cortada na véspera de D, o que "Apagar · Este e os próximos" deixa nas anteriores). Quem
-  // decide é a série como ela está agora:
+  // R: a regra dele, que já traz o fim que a série teve depois do apagar (cortarLixeira); C: R cortada na véspera de D,
+  // o que "Apagar · Este e os próximos" deixa nas anteriores). Quem decide é a série como ela está agora:
   //  - Ainda tem ocorrências vivas (as soltas também contam):
   //    · todas com a regra R ou C (a série não mudou desde o apagar): voltam exatamente, e as vivas com C voltam a ter
   //      R (o fim que o apagar tinha cortado); uma que tinha voltado solta só porque este apagar cortava a série (um
@@ -2139,13 +2185,18 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //      série gera: um "Só este" de antes de um corte posterior, ou de depois de um grupo já restaurado). 'exato'.
   //      Senão voltam `solta` (à parte da série), também com a regra A: "Este e os próximos" não as toca, e uma regra
   //      cortada antiga nelas travaria a série (o completar fica com a regra que termina antes). 'soltas'.
-  //  - Não tem vivas: a série só volta (e cresce de novo) se continua a que foi apagada: a 1ª ocorrência (índice 0)
-  //    está entre as restauradas ou na lixeira; nada dela foi para a lixeira depois deste apagar (senão é o pedaço de
-  //    uma série que o usuário apagou inteira depois, que não pode voltar a crescer sozinho); e nenhum compromisso
-  //    com id dela ("<série>-<i>", fora do trecho das restauradas e dentro da regra R) saiu dela depois ("Não repete
-  //    mais" ou regra nova). 'exato'. Senão a série acabou ou foi refeita (inclusive a que nasceu de um compromisso
-  //    que já existia, cuja 1ª ficou com o id dele, e a que "Este e os próximos" com regra nova abriu): voltam
-  //    avulsas (sem `serie`), para nada voltar a se repetir sozinho. 'avulsas'.
+  //  - Não tem vivas: cada uma volta com a regra que tem, e é ela que diz onde a série terminou. Se depois deste apagar
+  //    outro "Apagar · Este e os próximos" da série (um grupo, ainda na lixeira) a levou desde o dia E, elas voltam como
+  //    teriam ficado se estivessem vivas nele: com a regra terminando na véspera de E. Um "Só este" não corta nada. A
+  //    série que não acabou volta como era, e o completar a leva de novo até hoje + 12 meses, mesmo sem a 1ª (apagada de
+  //    vez, ou apagada na v2, em que apagar era definitivo). 'exato'.
+  //  - Nos dois casos, a que voltaria fora da própria regra (a série acabou, ou foi apagada desde antes dela, depois
+  //    deste apagar) volta `solta`: à parte da série, sem fazer a série crescer de novo. 'soltas'. Quando o apagar que
+  //    a deixou fora volta exato, ela volta a ser da série (ver acima).
+  //  - Sem vivas, um compromisso com id dela ("<série>-<i>", fora do trecho das restauradas e dentro da regra R) que já
+  //    não é dela mostra que a série acabou ("Não repete mais", regra nova, o Desfazer da série nova) num dado em que o
+  //    corte não chegou à lixeira (o de um backup juntado, por exemplo): voltam avulsas (sem `serie`), para nada voltar
+  //    a se repetir sozinho. 'avulsas'.
   // Devolve { vivas, lixeira, restaurados, modo } ('exato' | 'soltas' | 'avulsas': o mais forte entre as séries);
   // sem nenhum dos ids na lixeira, as mesmas listas.
   const MODOS_RESTAURAR = ['exato', 'soltas', 'avulsas'];
@@ -2175,6 +2226,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return /^\d{1,9}$/.test(s) ? Number(s) : -1;
     };
     const ateDe = (t) => t.serie.ate || t.data;
+    // A que voltaria fora da própria regra (o índice dela já não está entre os que a regra gera) volta solta. Devolve
+    // true se alguma voltou assim. As restauradas são cópias: mexer nelas não muta a lixeira.
+    const soltarForaDaRegra = (grupo) => {
+      const limite = grupo.map(ateDe).reduce(maior);
+      const quantas = new Map(); // regra → quantas datas ela gera até `limite`
+      let soltou = false;
+      for (const y of grupo) {
+        if (y.serie.solta === true) continue;
+        const k = JSON.stringify(y.serie.regra);
+        if (!quantas.has(k)) quantas.set(k, datasDaRegra(y.serie.regra, limite).length);
+        if (y.serie.indice >= quantas.get(k)) { y.serie.solta = true; soltou = true; }
+      }
+      return soltou;
+    };
     let lista = vivas;
     let modo = 'exato';
     const pior = (m) => { if (MODOS_RESTAURAR.indexOf(m) > MODOS_RESTAURAR.indexOf(modo)) modo = m; };
@@ -2199,6 +2264,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
               return Object.assign(copia(t), { serie: reintegra(t) ? semCampo(serie, 'solta') : serie });
             });
           }
+          // A série acabou depois do apagar, antes destas (o corte veio para a lixeira): elas voltam à parte.
+          if (soltarForaDaRegra(grupo)) pior('soltas');
           continue;
         }
         // A série mudou: a regra dela agora (A) vale também para as que voltam.
@@ -2213,23 +2280,38 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         if (!voltaNaSerie) pior('soltas');
         continue;
       }
-      // Sem vivas: a 1ª, o que foi apagado depois e o que saiu da série.
+      // Sem vivas: a regra de cada uma diz onde a série terminou. Antes, a marca de fim de um dado sem o corte na lixeira.
       const indices = grupo.map((y) => y.serie.indice);
       const iMin = indices.reduce((a, b) => (b < a ? b : a)), iMax = indices.reduce((a, b) => (b > a ? b : a));
       const limite = grupo.map(ateDe).reduce(maior);
       const dsR = datasDaRegra(R, limite);
       // R gera o índice k? Além de `limite`, se R ainda continua, conta que sim.
       const geraR = (k) => R.fim.tipo === 'nunca' || (R.fim.tipo === 'vezes' ? k < R.fim.n : k < dsR.length || R.fim.data > limite);
-      const cabeca = indices.includes(0) || fica.some((t) => daSerie(t, sid) && t.serie.indice === 0);
-      const depois = fica.some((t) => daSerie(t, sid) && t.apagadoEm > q);
       const saiu = lista.concat(fica, voltam).some((t) => {
         const k = indiceFora(t, sid);
         return k >= 0 && (k < iMin || k > iMax) && geraR(k);
       });
-      if (cabeca && !depois && !saiu) continue; // volta como era, e o completar a leva de novo até hoje + 12 meses
-      const avulsas = new Set(grupo);
-      restaurados = restaurados.map((y) => (avulsas.has(y) ? semCampo(y, 'serie') : y));
-      pior('avulsas');
+      if (saiu) {
+        const avulsas = new Set(grupo);
+        restaurados = restaurados.map((y) => (avulsas.has(y) ? semCampo(y, 'serie') : y));
+        pior('avulsas');
+        continue;
+      }
+      // Os apagares da série depois deste que levaram mais de uma ocorrência (grupos de "Este e os próximos", na
+      // lixeira): o de 1º dia mais cedo (E) as teria cortado na véspera de E, se elas estivessem vivas.
+      const grupos = new Map(); // apagadoEm → { n, data (a menor) }
+      for (const t of fica) {
+        if (!daSerie(t, sid) || !(t.apagadoEm > q)) continue;
+        const g = grupos.get(t.apagadoEm);
+        if (!g) grupos.set(t.apagadoEm, { n: 1, data: t.data });
+        else { g.n++; if (t.data < g.data) g.data = t.data; }
+      }
+      let E = null;
+      for (const g of grupos.values()) if (g.n > 1 && (E === null || g.data < E)) E = g.data;
+      if (E !== null) for (const y of grupo) y.serie.regra = regraCortada(y.serie.regra, E);
+      // A que ficou fora da regra volta solta; as outras voltam como eram, e o completar leva a série de novo até hoje
+      // + 12 meses (se a regra dela continua).
+      if (soltarForaDaRegra(grupo)) pior('soltas');
     }
     return { vivas: lista.concat(restaurados), lixeira: fica, restaurados, modo };
   }
@@ -2722,7 +2804,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
     estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado,
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
-    restaurarDaLixeira, textoRestaurado };
+    cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado };
 })();
 </script>
 <script id="ui">
@@ -6241,10 +6323,13 @@ function retratoDaMudanca(reg) {
   const ids = new Set([...reg.antes.map((a) => a.tarefa.id), ...reg.criadas]);
   return [...ids].map((id) => [id, chaveSemAte(porId.get(id))]);
 }
-function desfazerMudancaSerie(reg, retrato) {
+// mudadas: as da lixeira que a mudança cortou (Nucleo.cortarLixeira), que voltam a ter a regra de antes.
+function desfazerMudancaSerie(reg, retrato, mudadas = []) {
   const porId = new Map(estado.tarefas.map((t) => [t.id, t]));
   if (!retrato.every(([id, ch]) => chaveSemAte(porId.get(id)) === ch)) { toast('O compromisso mudou depois; nada foi desfeito.'); return; }
-  if (!aplicarLista(Nucleo.desfazerSerie(estado.tarefas, reg))) { toast(MSG_FALHA); return; }
+  const vivas = Nucleo.desfazerSerie(estado.tarefas, reg);
+  const ok = mudadas.length ? aplicarListas(vivas, Nucleo.descortarLixeira(estado.lixeira, mudadas)) : aplicarLista(vivas);
+  if (!ok) { toast(MSG_FALHA); return; }
   render();
   for (const a of reg.antes) {
     const x = estado.tarefas.find((y) => y.id === a.tarefa.id);
@@ -6275,14 +6360,17 @@ function avisarSerieCriada(serie) {
 function desfazerSerieCriada(sid, retratos) {
   const res = Nucleo.desfazerSerieNova(estado.tarefas, sid, retratos);
   if (res.tarefas === estado.tarefas) return; // a série não existe mais (apagada, outra janela)
-  if (!aplicarLista(res.tarefas)) { toast(MSG_FALHA); return; }
+  // A série acabou desde o 1º dia: o que dela estiver na lixeira também (Nucleo.cortarLixeira).
+  const lx = Nucleo.cortarLixeira(estado.lixeira, res.corte);
+  if (!(lx.mudadas.length ? aplicarListas(res.tarefas, lx.lixeira) : aplicarLista(res.tarefas))) { toast(MSG_FALHA); return; }
   render();
   apagarFotosQueSairam(Nucleo.idsFotos(res.removidas)); // as geradas intactas não têm fotos; nada vivo sai
   const m = res.mantidas.length;
   toast('Não repete mais' + (m ? ' · ' + (m === 1 ? 'ficou 1 que tinha mudado' : 'ficaram ' + m + ' que tinham mudado') : ''));
 }
-// Edição de uma ocorrência (ou avulso que passou a repetir), com Desfazer que devolve tudo como era.
-function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
+// Edição de uma ocorrência (ou avulso que passou a repetir), com Desfazer que devolve tudo como era (mudadas: as da
+// lixeira que a mudança cortou).
+function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem, mudadas = []) {
   const depois = estado.tarefas.find((x) => x.id === antes.id);
   const tinhaSerie = !!antes.serie;
   const mudouDia = depois && depois.data !== antes.data;
@@ -6308,7 +6396,7 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem) {
   toast(msg, {
     rotulo: 'Desfazer',
     ms: 6000,
-    acao: () => desfazerMudancaSerie(res.desfazer, retrato),
+    acao: () => desfazerMudancaSerie(res.desfazer, retrato, mudadas),
     aoExpirar: () => apagarFotosQueSairam(fotosSaem),
   });
 }
@@ -6490,14 +6578,16 @@ async function gravarFolha(minha, dados, modo) {
         // Ocorrência de série (ou avulso que passa a repetir): o núcleo devolve a lista nova e o Desfazer exato.
         const antes = estado.tarefas.find((x) => x.id === minha.id);
         const res = Nucleo.editarOcorrencia(estado.tarefas, minha.id, mudancas, { modo, regra: dados.regra }, hojeIso(), new Date());
-        persistido = aplicarLista(res.tarefas);
+        // "Não repete mais" e regra nova cortam a série: as dela que estão na lixeira também (Nucleo.cortarLixeira).
+        const lx = Nucleo.cortarLixeira(estado.lixeira, res.corte);
+        persistido = lx.mudadas.length ? aplicarListas(res.tarefas, lx.lixeira) : aplicarLista(res.tarefas);
         if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
         if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
         render();
         fecharPainel();
         // As fotos tiradas da folha (e as das ocorrências removidas) só saem do aparelho quando o Desfazer expira.
         const saem = (antes.fotos || []).filter((id) => !ids.includes(id)).concat(Nucleo.idsFotos(res.removidas));
-        avisarEdicaoSerie(res, antes, modo, dados, saem);
+        avisarEdicaoSerie(res, antes, modo, dados, saem, lx.mudadas);
         return;
       }
       r = Nucleo.aplicarOuDesfazer(estado.tarefas, { id: minha.id, campos: mudancas }, salvar);
