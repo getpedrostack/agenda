@@ -2127,55 +2127,109 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
   // Restaura da lixeira os compromissos de `ids` (uma entrada da lista: um compromisso, ou o grupo de uma série).
   // Não muta. Cada um volta como era, sem o `apagadoEm`. Os de série, por série (X: o de menor data, D: a data dele,
-  // R: a regra dele; C: R cortada na véspera de D, o que "Apagar · Este e os próximos" deixa nas anteriores):
-  //  - a série não mudou desde o apagar (as vivas não soltas dela têm a regra R ou C, e nenhum compromisso com id
-  //    dela, vivo ou na lixeira, saiu dela): voltam exatamente, e as vivas com C voltam a ter R (o fim que o apagar
-  //    tinha cortado). Sem nenhuma viva (apagada desde a 1ª), a série volta como era e o completar a leva de novo até
-  //    hoje + 12 meses. 'exato'. As soltas não contam na conferência: "Este e os próximos" não as toca, e a regra
-  //    delas é só uma cópia antiga (a de um restaurar anterior, por exemplo).
-  //  - a série mudou depois (outro corte, outro "Apagar · Este e os próximos" ainda na lixeira, regra nova a partir de
-  //    outra ocorrência...) e ainda tem ocorrências vivas: voltam `solta` ("Este e os próximos" não as toca, e a regra
-  //    mais curta das vivas segura o completar). 'soltas'. Restaurar primeiro o apagar mais recente volta tudo exato.
-  //  - a série acabou ("Não repete mais" ou regra nova desde a 1ª, Desfazer da série nova): voltam avulsas (sem
-  //    `serie`), para nada voltar a se repetir sozinho. 'avulsas'.
+  // R: a regra dele; C: R cortada na véspera de D, o que "Apagar · Este e os próximos" deixa nas anteriores). Quem
+  // decide é a série como ela está agora:
+  //  - Ainda tem ocorrências vivas (as soltas também contam):
+  //    · todas com a regra R ou C (a série não mudou desde o apagar): voltam exatamente, e as vivas com C voltam a ter
+  //      R (o fim que o apagar tinha cortado); uma que tinha voltado solta só porque este apagar cortava a série (um
+  //      "Só este" de antes dele, restaurado antes dele) volta a ser da série. 'exato'.
+  //    · com outra regra (A, a que o completar usa: outro corte, "Não repete mais" ou regra nova a partir de outra
+  //      ocorrência, um grupo restaurado antes...): se A é a mesma sequência de datas de R e o lugar de cada uma (o
+  //      índice) ainda cabe no fim de A, elas voltam para a série como eram, só com a regra A (nada muda no que a
+  //      série gera: um "Só este" de antes de um corte posterior, ou de depois de um grupo já restaurado). 'exato'.
+  //      Senão voltam `solta` (à parte da série), também com a regra A: "Este e os próximos" não as toca, e uma regra
+  //      cortada antiga nelas travaria a série (o completar fica com a regra que termina antes). 'soltas'.
+  //  - Não tem vivas: a série só volta (e cresce de novo) se continua a que foi apagada: a 1ª ocorrência (índice 0)
+  //    está entre as restauradas ou na lixeira; nada dela foi para a lixeira depois deste apagar (senão é o pedaço de
+  //    uma série que o usuário apagou inteira depois, que não pode voltar a crescer sozinho); e nenhum compromisso
+  //    com id dela ("<série>-<i>", fora do trecho das restauradas e dentro da regra R) saiu dela depois ("Não repete
+  //    mais" ou regra nova). 'exato'. Senão a série acabou ou foi refeita (inclusive a que nasceu de um compromisso
+  //    que já existia, cuja 1ª ficou com o id dele, e a que "Este e os próximos" com regra nova abriu): voltam
+  //    avulsas (sem `serie`), para nada voltar a se repetir sozinho. 'avulsas'.
   // Devolve { vivas, lixeira, restaurados, modo } ('exato' | 'soltas' | 'avulsas': o mais forte entre as séries);
   // sem nenhum dos ids na lixeira, as mesmas listas.
+  const MODOS_RESTAURAR = ['exato', 'soltas', 'avulsas'];
+  // A mesma sequência de datas (a regra sem o término): os cortes só mudam o fim.
+  const semFim = (r) => JSON.stringify(canonico(Object.assign({}, r, { fim: null })));
+  const mesmaSequencia = (a, b) => ehObj(a) && ehObj(b) && semFim(a) === semFim(b);
   function restaurarDaLixeira(vivas, lixeira, ids) {
     const quer = new Set(ids);
     const voltam = [], fica = [];
     for (const t of lixeira) (ehObj(t) && quer.has(t.id) ? voltam : fica).push(t);
     if (!voltam.length) return { vivas, lixeira, restaurados: [], modo: 'exato' };
     let restaurados = voltam.map((t) => semCampo(copia(t), 'apagadoEm'));
-    const porSerie = new Map();
-    for (const y of restaurados) {
-      if (!(ehObj(y.serie) && serieValida(y.serie))) continue;
-      if (!porSerie.has(y.serie.id)) porSerie.set(y.serie.id, []);
-      porSerie.get(y.serie.id).push(y);
-    }
+    const porSerie = new Map(); // id da série → { grupo (as restauradas dela), q (o apagadoEm mais recente delas) }
+    restaurados.forEach((y, i) => {
+      if (!(ehObj(y.serie) && serieValida(y.serie))) return;
+      if (!porSerie.has(y.serie.id)) porSerie.set(y.serie.id, { grupo: [], q: 0 });
+      const s = porSerie.get(y.serie.id);
+      s.grupo.push(y);
+      s.q = Math.max(s.q, voltam[i].apagadoEm);
+    });
     const mesma = (a, b) => JSON.stringify(canonico(a)) === JSON.stringify(canonico(b));
     const daSerie = (t, sid) => ehObj(t) && ehObj(t.serie) && t.serie.id === sid;
-    const foraDela = (t, sid) => ehObj(t) && typeof t.id === 'string' && t.id.startsWith(sid + '-') && !daSerie(t, sid);
+    // O índice do id gerado "<série>-<i>" de um compromisso que já não é da série; -1: não é desse jeito.
+    const indiceFora = (t, sid) => {
+      if (!ehObj(t) || typeof t.id !== 'string' || !t.id.startsWith(sid + '-') || daSerie(t, sid)) return -1;
+      const s = t.id.slice(sid.length + 1);
+      return /^\d{1,9}$/.test(s) ? Number(s) : -1;
+    };
+    const ateDe = (t) => t.serie.ate || t.data;
     let lista = vivas;
     let modo = 'exato';
-    for (const [sid, grupo] of porSerie) {
+    const pior = (m) => { if (MODOS_RESTAURAR.indexOf(m) > MODOS_RESTAURAR.indexOf(modo)) modo = m; };
+    for (const [sid, { grupo, q }] of porSerie) {
       const x = grupo.reduce((a, b) => (b.data < a.data || (b.data === a.data && b.serie.indice < a.serie.indice) ? b : a));
       const R = x.serie.regra, cortada = regraCortada(R, x.data);
-      const membros = new Set(lista.filter((t) => daSerie(t, sid)));
-      const saiu = lista.some((t) => foraDela(t, sid)) || fica.some((t) => foraDela(t, sid));
-      const igual = !saiu && [...membros].every((t) => t.serie.solta || mesma(t.serie.regra, R) || mesma(t.serie.regra, cortada));
-      if (igual) {
-        if (!mesma(cortada, R)) {
-          lista = lista.map((t) => (membros.has(t) && mesma(t.serie.regra, cortada)
-            ? Object.assign(copia(t), { serie: Object.assign(copia(t.serie), { regra: copia(R) }) }) : t));
+      const membros = lista.filter((t) => daSerie(t, sid));
+      if (membros.length) {
+        if (membros.every((t) => mesma(t.serie.regra, R) || mesma(t.serie.regra, cortada))) {
+          if (!mesma(cortada, R)) {
+            // As vivas com C voltam a ter R. Uma solta com C que está no trecho deste apagar (data ≥ D), no dia dela na
+            // regra R e igual à X em título, hora e categoria só pode ter voltado da lixeira enquanto este apagar
+            // cortava a série (um "Só este" de antes dele, restaurado antes dele): ela volta a ser da série. Uma solta
+            // do usuário (movida, ou com título, hora ou categoria só dela) continua solta.
+            const dsR = datasDaRegra(R, membros.concat(grupo).map(ateDe).reduce(maior));
+            const reintegra = (t) => t.serie.solta === true && t.data >= x.data && dsR[t.serie.indice] === t.data &&
+              CAMPOS_DA_SERIE.every((k) => igual(t[k], x[k]));
+            const cortadas = new Set(membros.filter((t) => mesma(t.serie.regra, cortada)));
+            lista = lista.map((t) => {
+              if (!cortadas.has(t)) return t;
+              const serie = Object.assign(copia(t.serie), { regra: copia(R) });
+              return Object.assign(copia(t), { serie: reintegra(t) ? semCampo(serie, 'solta') : serie });
+            });
+          }
+          continue;
         }
-      } else if (membros.size) {
-        for (const y of grupo) y.serie.solta = true;
-        if (modo === 'exato') modo = 'soltas';
-      } else {
-        const avulsas = new Set(grupo);
-        restaurados = restaurados.map((y) => (avulsas.has(y) ? semCampo(y, 'serie') : y));
-        modo = 'avulsas';
+        // A série mudou: a regra dela agora (A) vale também para as que voltam.
+        const limite = membros.concat(grupo).map(ateDe).reduce(maior);
+        const A = regraDaSerie(membros, limite);
+        const cabe = datasDaRegra(A, limite).length; // os índices que A ainda gera (as restauradas não passam de `limite`)
+        const voltaNaSerie = mesmaSequencia(A, R) && grupo.every((y) => y.serie.indice < cabe);
+        for (const y of grupo) {
+          y.serie.regra = copia(A);
+          if (!voltaNaSerie) y.serie.solta = true;
+        }
+        if (!voltaNaSerie) pior('soltas');
+        continue;
       }
+      // Sem vivas: a 1ª, o que foi apagado depois e o que saiu da série.
+      const indices = grupo.map((y) => y.serie.indice);
+      const iMin = indices.reduce((a, b) => (b < a ? b : a)), iMax = indices.reduce((a, b) => (b > a ? b : a));
+      const limite = grupo.map(ateDe).reduce(maior);
+      const dsR = datasDaRegra(R, limite);
+      // R gera o índice k? Além de `limite`, se R ainda continua, conta que sim.
+      const geraR = (k) => R.fim.tipo === 'nunca' || (R.fim.tipo === 'vezes' ? k < R.fim.n : k < dsR.length || R.fim.data > limite);
+      const cabeca = indices.includes(0) || fica.some((t) => daSerie(t, sid) && t.serie.indice === 0);
+      const depois = fica.some((t) => daSerie(t, sid) && t.apagadoEm > q);
+      const saiu = lista.concat(fica, voltam).some((t) => {
+        const k = indiceFora(t, sid);
+        return k >= 0 && (k < iMin || k > iMax) && geraR(k);
+      });
+      if (cabeca && !depois && !saiu) continue; // volta como era, e o completar a leva de novo até hoje + 12 meses
+      const avulsas = new Set(grupo);
+      restaurados = restaurados.map((y) => (avulsas.has(y) ? semCampo(y, 'serie') : y));
+      pior('avulsas');
     }
     return { vivas: lista.concat(restaurados), lixeira: fica, restaurados, modo };
   }
@@ -7383,8 +7437,9 @@ function posicaoNaLista(chave) {
   return [...$ajCorpo.querySelectorAll('.lx-item')].findIndex((x) => x.dataset.chave === chave);
 }
 // Restaurar: volta como era (Nucleo.restaurarDaLixeira; a série que voltou inteira cresce de novo até hoje + 12
-// meses). Passado e não feito volta a ser atrasado. "Restaurado para ter 15 dez · Ver": o Ver fecha os Ajustes e
-// leva até ele.
+// meses). Passado e não feito volta a ser atrasado. "Restaurado para ter 15 dez · Ver": o Ver fecha os Ajustes (ou a
+// ficha que o usuário abriu depois) e leva até ele. Como os outros "Ver", nunca fecha uma folha de compromisso: o
+// aviso fica 6 s na tela e pode estar acima do Salvar de uma folha já escrita (fechá-la perderia o que foi escrito).
 function restaurarEntrada(e) {
   if (painel !== $ajustes || !lixeiraAberta) return;
   const hoje = hojeIso();
@@ -7400,7 +7455,7 @@ function restaurarEntrada(e) {
   toast(Nucleo.textoRestaurado(r.restaurados, r.modo, hoje), {
     rotulo: 'Ver',
     ms: 6000,
-    acao: () => { while (painel) fecharPainel(); verSalvo(primeira.id); },
+    acao: () => { if (painel === $ajustes || painel === $ficha) fecharPainel(); verSalvo(primeira.id); },
   });
 }
 // "Apagar de vez" pede confirmação ali mesmo, no lugar dos botões da entrada.

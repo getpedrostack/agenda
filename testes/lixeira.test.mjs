@@ -385,3 +385,311 @@ test('restaurarDaLixeira: a série acabou depois ("Não repete mais" desde a 1ª
   assert.equal(r3.modo, 'avulsas');
   assert.equal(N.completarSeries(r3.vivas, '2027-01-08', new Date(2027, 0, 8, 10), [s3[0].id]).acrescentadas, 0);
 });
+
+// ---------- restaurar: a série como ela está agora (revisão da T2) ----------
+// Série feita de um compromisso que já existia (a folha: Editar → Repete): a 1ª fica com o id dele, e não "<série>-0".
+const tornada = (regra, id = 'avulso1') =>
+  N.editarOcorrencia([tar(id, { titulo: 'Remédio', hora: '08:00', cat: 'saude' })], id, {}, { modo: 'so', regra }, HOJE, AGORA).tarefas;
+const daSerie = (lista, sid) => lista.filter((t) => t.serie && t.serie.id === sid);
+const UM_MES = ['2027-01-08', new Date(2027, 0, 8, 10)];
+const DOIS_MESES = ['2027-02-08', new Date(2027, 1, 8, 10)];
+
+test('restaurarDaLixeira: "Só este" de uma série feita de um compromisso que já existia, encerrada ou refeita desde a 1ª depois: volta avulso e a série não volta a se repetir', () => {
+  for (const depois of ['Não repete mais', 'regra nova']) {
+    const s = tornada(R({ freq: 'semana', dias: [2] }));
+    assert.equal(s[0].id, 'avulso1', 'a 1ª fica com o id do compromisso');
+    assert.equal(s[0].serie.indice, 0);
+    const sid = s[0].serie.id;
+    const quarta = s.find((t) => t.serie.indice === 3);
+    const lixo = naLixeira([quarta], AG);
+    const regra = depois === 'regra nova' ? R({ freq: 'semana', dias: [1, 3] }) : null;
+    const vivas = N.editarOcorrencia(s.filter((t) => t !== quarta), 'avulso1', {}, { modo: 'proximos', regra }, HOJE, AGORA).tarefas;
+    assert.equal(daSerie(vivas, sid).length, 0, 'a série antiga não tem mais vivas');
+    const r = N.restaurarDaLixeira(vivas, lixo, [quarta.id]);
+    assert.equal(r.modo, 'avulsas', depois);
+    assert.equal('serie' in r.restaurados[0], false);
+    assert.equal(N.textoRestaurado(r.restaurados, r.modo, HOJE), 'Restaurado para ter 29 dez, à parte da série');
+    const c = N.completarSeries(r.vivas, ...DOIS_MESES);
+    assert.equal(daSerie(c.tarefas, sid).length, 0, 'dois meses depois, nada da série encerrada: ' + depois);
+    semDuplicatas(c.tarefas);
+  }
+});
+
+test('restaurarDaLixeira: o grupo de uma série feita de um compromisso, depois de "Não repete mais" ou de regra nova desde a 1ª, volta à parte e a série antiga não cresce', () => {
+  for (const depois of ['Não repete mais', 'regra nova', 'ficou uma com anotação']) {
+    let s = tornada(R({ freq: 'dia' }));
+    const sid = s[0].serie.id;
+    if (depois === 'ficou uma com anotação') s = s.map((t) => (t.serie.indice === 5 ? Object.assign(plano(t), { nota: 'em jejum' }) : t));
+    const ap = N.apagarSerie(s, s[20].id, 'proximos');
+    const grupo = naLixeira(ap.removidas, AG);
+    const regra = depois === 'regra nova' ? R({ freq: 'diasUteis' }) : null;
+    const vivas = N.editarOcorrencia(ap.tarefas, 'avulso1', {}, { modo: 'proximos', regra }, HOJE, AGORA).tarefas;
+    const ficou = daSerie(vivas, sid);
+    const r = N.restaurarDaLixeira(vivas, grupo, grupo.map((t) => t.id));
+    assert.equal(r.restaurados.length, grupo.length, 'nada se perde');
+    assert.deepEqual(plano(r.lixeira), []);
+    if (depois === 'ficou uma com anotação') {
+      // a 6ª, com anotação, ficou na série (solta, com a regra que termina antes da 1ª): as do grupo voltam soltas, com
+      // essa mesma regra
+      assert.equal(ficou.length, 1);
+      assert.equal(r.modo, 'soltas');
+      assert.ok(r.restaurados.every((t) => t.serie.solta === true && JSON.stringify(t.serie.regra) === JSON.stringify(ficou[0].serie.regra)));
+    } else {
+      assert.equal(ficou.length, 0);
+      assert.equal(r.modo, 'avulsas', depois);
+      assert.ok(r.restaurados.every((t) => !('serie' in t)));
+      assert.equal(N.textoRestaurado(r.restaurados, r.modo, HOJE), grupo.length + ' restaurados desde seg 28 dez, à parte da série');
+    }
+    const c = N.completarSeries(r.vivas, ...UM_MES);
+    assert.equal(daSerie(c.tarefas, sid).length, daSerie(r.vivas, sid).length, 'um mês depois, a série antiga não cresce: ' + depois);
+    semDuplicatas(c.tarefas);
+  }
+});
+
+test('restaurarDaLixeira: série aberta por "Este e os próximos" com regra nova (a 1ª herda o id "<série antiga>-k") e encerrada desde a 1ª: o grupo volta avulso', () => {
+  let vivas = N.criarSerie(base({ data: '2026-12-01' }), R({ freq: 'dia', inicio: '2026-12-01' }), HOJE, AGORA);
+  const x = vivas.find((t) => t.data === HOJE);
+  vivas = N.editarOcorrencia(vivas, x.id, {}, { modo: 'proximos', regra: R({ freq: 'diasUteis' }) }, HOJE, AGORA).tarefas;
+  const nx = vivas.find((t) => t.id === x.id);
+  const nid = nx.serie.id;
+  assert.ok(nid !== x.serie.id && nx.serie.indice === 0 && nx.id.startsWith(x.serie.id + '-'));
+  const nova = daSerie(vivas, nid).sort((a, b) => (a.data < b.data ? -1 : 1));
+  const ap = N.apagarSerie(vivas, nova[10].id, 'proximos');
+  const grupo = naLixeira(ap.removidas, AG);
+  const fim = N.editarOcorrencia(ap.tarefas, x.id, {}, { modo: 'proximos', regra: null }, HOJE, AGORA).tarefas;
+  assert.equal(daSerie(fim, nid).length, 0);
+  const r = N.restaurarDaLixeira(fim, grupo, grupo.map((t) => t.id));
+  assert.equal(r.modo, 'avulsas');
+  assert.equal(daSerie(N.completarSeries(r.vivas, ...DOIS_MESES).tarefas, nid).length, 0);
+});
+
+test('restaurarDaLixeira: sem vivas, a série só volta a crescer se a 1ª está entre as restauradas ou na lixeira, nada dela foi apagado depois e nada saiu dela', () => {
+  // "Só este" da 4ª e, depois, "Apagar · Este e os próximos" desde a 1ª: a série inteira na lixeira
+  {
+    const s = N.criarSerie(base(), R({ freq: 'semana', dias: [2] }), HOJE, AGORA);
+    const quarta = s[3];
+    const l1 = naLixeira([quarta], AG);
+    const ap = N.apagarSerie(s.filter((t) => t !== quarta), s[0].id, 'proximos');
+    assert.deepEqual(plano(ap.tarefas), []);
+    const l2 = naLixeira(ap.removidas, AG + 1);
+    // a 4ª sozinha: o resto da série foi apagado depois dela, e ela não pode fazer a série voltar a crescer
+    const r1 = N.restaurarDaLixeira([], l1.concat(l2), [quarta.id]);
+    assert.equal(r1.modo, 'avulsas');
+    assert.equal(N.completarSeries(r1.vivas, ...DOIS_MESES, r1.lixeira.map((t) => t.id)).acrescentadas, 0);
+    // depois o grupo (com a 1ª): volta exato e cresce; a 4ª, avulsa, continua sozinha no dia dela
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, l2.map((t) => t.id));
+    assert.equal(r2.modo, 'exato');
+    const c = N.completarSeries(r2.vivas, ...DOIS_MESES);
+    assert.ok(c.acrescentadas > 0);
+    semDuplicatas(c.tarefas);
+    assert.equal(c.tarefas.filter((t) => t.data === quarta.data).length, 1);
+    // na ordem da lista (o grupo, mais recente, primeiro): as duas voltam exatas e a série fica igual à original
+    const q1 = N.restaurarDaLixeira([], l1.concat(l2), l2.map((t) => t.id));
+    assert.equal(q1.modo, 'exato');
+    const q2 = N.restaurarDaLixeira(q1.vivas, q1.lixeira, [quarta.id]);
+    assert.equal(q2.modo, 'exato');
+    assert.deepEqual(porId(q2.vivas), porId(s));
+  }
+  // "Só este" da 1ª e, depois, o grupo desde a 2ª: o grupo volta exato (a 1ª está na lixeira, de antes) e cresce; a 1ª
+  // também volta exata. Fora de ordem (a 1ª primeiro), ela volta à parte: a série foi apagada depois dela.
+  {
+    const s = diaria();
+    const l1 = naLixeira([s[0]], AG);
+    const ap = N.apagarSerie(s.slice(1), s[1].id, 'proximos');
+    const l2 = naLixeira(ap.removidas, AG + 1);
+    const r1 = N.restaurarDaLixeira([], l1.concat(l2), l2.map((t) => t.id));
+    assert.equal(r1.modo, 'exato');
+    assert.equal(N.completarSeries(r1.vivas, ...UM_MES, [s[0].id]).acrescentadas, 31);
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, [s[0].id]);
+    assert.equal(r2.modo, 'exato');
+    assert.deepEqual(porId(r2.vivas), porId(s));
+    const f1 = N.restaurarDaLixeira([], l1.concat(l2), [s[0].id]);
+    assert.equal(f1.modo, 'avulsas');
+    assert.equal(N.completarSeries(f1.vivas, ...UM_MES, f1.lixeira.map((t) => t.id)).acrescentadas, 0);
+  }
+  // "Só este" da 1ª e, depois, "Não repete mais" desde a 2ª (ela fica avulsa, com o id "<série>-1"): a 1ª volta à parte
+  {
+    const s = diaria();
+    const fim = N.editarSerie(s.slice(1), s[1].id, { regra: null }, 'proximos', HOJE, AGORA).tarefas;
+    assert.deepEqual(plano(fim.map((t) => [t.id, 'serie' in t])), [[s[1].id, false]]);
+    const r = N.restaurarDaLixeira(fim, naLixeira([s[0]], AG), [s[0].id]);
+    assert.equal(r.modo, 'avulsas');
+    assert.equal(N.completarSeries(r.vivas, ...UM_MES).acrescentadas, 0);
+  }
+  // a série acabou antes do apagar ("Não repete mais" desde a 8ª) e depois foi apagada desde a 1ª: a avulsa da 8ª fica
+  // depois do fim da regra delas, então o grupo volta exato (com a regra cortada, que não cresce)
+  for (const regra of [R({ freq: 'dia' }), R({ freq: 'dia', fim: { tipo: 'vezes', n: 40 } })]) {
+    const s = N.criarSerie(base(), regra, HOJE, AGORA);
+    const fim = N.editarSerie(s, s[7].id, { regra: null }, 'proximos', HOJE, AGORA).tarefas;
+    const ap = N.apagarSerie(fim, s[0].id, 'proximos');
+    assert.deepEqual(plano(ap.tarefas.map((t) => t.id)), [s[7].id]);
+    const lixo = naLixeira(ap.removidas, AG);
+    const r = N.restaurarDaLixeira(ap.tarefas, lixo, lixo.map((t) => t.id));
+    assert.equal(r.modo, 'exato', JSON.stringify(regra.fim));
+    assert.ok(r.restaurados.every((t) => t.serie && JSON.stringify(t.serie.regra) === JSON.stringify(lixo[0].serie.regra)));
+    assert.equal(N.completarSeries(r.vivas, ...UM_MES).acrescentadas, 0);
+  }
+});
+
+test('restaurarDaLixeira: o que volta para uma série que mudou fica com a regra dela agora: um "Só este" restaurado depois do grupo não trava a série, e um de antes de um corte volta para ela (não solto)', () => {
+  // grupo desde a 11ª e, depois, "Só este" da 6ª (ela já estava cortada): nas duas ordens, tudo volta e a série cresce
+  for (const ordem of ['o grupo primeiro', 'na ordem da lista']) {
+    const s = diaria();
+    const ap = N.apagarSerie(s, s[10].id, 'proximos');
+    const grupo = naLixeira(ap.removidas, AG);
+    const sexta = ap.tarefas.find((t) => t.serie.indice === 5);
+    const lixo = grupo.concat(naLixeira([sexta], AG + 1));
+    const entradas = N.entradasLixeira(lixo);
+    assert.deepEqual(plano(entradas.map((e) => e.n)), [1, grupo.length], 'a lista: o "Só este" (mais recente) e o grupo');
+    let v = ap.tarefas.filter((t) => t !== sexta), l = lixo;
+    const modos = [];
+    for (const e of ordem === 'o grupo primeiro' ? entradas.slice().reverse() : entradas) {
+      const r = N.restaurarDaLixeira(v, l, e.ids);
+      modos.push(r.modo);
+      v = r.vivas;
+      l = r.lixeira;
+    }
+    assert.deepEqual(modos, ['exato', 'exato'], ordem);
+    assert.deepEqual(porId(v), porId(s), 'tudo volta como era: ' + ordem);
+    assert.equal(N.completarSeries(v, ...DOIS_MESES).acrescentadas, 62, 'a série continua a crescer: ' + ordem);
+  }
+  // "Só este" da 6ª e, depois, o grupo desde a 11ª: a 6ª volta para a série (não solta), com o corte das vivas; o grupo
+  // depois devolve o fim da regra a todas, e "Este e os próximos" volta a alcançá-la
+  {
+    const s = diaria();
+    const ap = N.apagarSerie(s.filter((t) => t !== s[5]), s[10].id, 'proximos');
+    const grupo = naLixeira(ap.removidas, AG + 1);
+    const r1 = N.restaurarDaLixeira(ap.tarefas, naLixeira([s[5]], AG).concat(grupo), [s[5].id]);
+    assert.equal(r1.modo, 'exato');
+    const volta = r1.vivas.find((t) => t.id === s[5].id);
+    assert.equal('solta' in volta.serie, false);
+    assert.deepEqual(plano(volta.serie.regra), plano(ap.tarefas[0].serie.regra), 'a regra cortada das vivas');
+    assert.equal(N.completarSeries(r1.vivas, ...UM_MES, grupo.map((t) => t.id)).acrescentadas, 0, 'cortada, a série não cresce');
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, grupo.map((t) => t.id));
+    assert.equal(r2.modo, 'exato');
+    assert.deepEqual(porId(r2.vivas), porId(s));
+    const ed = N.editarSerie(r2.vivas, s[0].id, { titulo: 'Remédio da pressão' }, 'proximos', HOJE, AGORA);
+    assert.equal(ed.tarefas.find((t) => t.id === s[5].id).titulo, 'Remédio da pressão');
+  }
+  // uma solta (editada "Só este") entre as vivas não impede o exato: ela também volta a ter o fim da regra
+  {
+    const s = diaria();
+    const ed = N.editarSerie(s, s[3].id, { titulo: 'Remédio (meia dose)' }, 'so', HOJE, AGORA).tarefas;
+    const ap = N.apagarSerie(ed, s[10].id, 'proximos');
+    const lixo = naLixeira(ap.removidas, AG);
+    const r = N.restaurarDaLixeira(ap.tarefas, lixo, lixo.map((t) => t.id));
+    assert.equal(r.modo, 'exato');
+    assert.deepEqual(porId(r.vivas), porId(ed));
+  }
+  // série refeita desde a 11ª (regra nova) depois de um "Só este" da 16ª: ela volta solta, com a regra cortada das vivas
+  // (a série antiga continua parada), e a série nova não tem nada no dia dela
+  {
+    const s = diaria();
+    const ed = N.editarSerie(s.filter((t) => t !== s[15]), s[10].id, { regra: R({ freq: 'diasUteis' }) }, 'proximos', HOJE, AGORA);
+    const antigas = daSerie(ed.tarefas, s[0].serie.id);
+    const r = N.restaurarDaLixeira(ed.tarefas, naLixeira([s[15]], AG), [s[15].id]);
+    assert.equal(r.modo, 'soltas');
+    assert.equal(r.restaurados[0].serie.solta, true);
+    assert.deepEqual(plano(r.restaurados[0].serie.regra), plano(antigas[0].serie.regra));
+    assert.equal(r.vivas.filter((t) => t.data === s[15].data).length, 1);
+    const c = N.completarSeries(r.vivas, ...DOIS_MESES);
+    assert.equal(daSerie(c.tarefas, s[0].serie.id).length, antigas.length + 1, 'a série antiga não volta a crescer');
+    semDuplicatas(c.tarefas);
+  }
+});
+
+test('restaurarDaLixeira: dados de fora com outra sequência de datas na mesma série: o que volta fica solto, com a regra das vivas', () => {
+  // as vivas com a regra de outra sequência (toda semana), como as de um backup antigo juntado
+  const s = diaria();
+  const semanal = R({ freq: 'semana', dias: [2] });
+  const vivas = s.filter((t) => t !== s[3]).map((t) => Object.assign(plano(t), { serie: Object.assign(plano(t.serie), { regra: plano(semanal) }) }));
+  const r = N.restaurarDaLixeira(vivas, naLixeira([s[3]], AG), [s[3].id]);
+  assert.equal(r.modo, 'soltas');
+  assert.equal(r.restaurados[0].serie.solta, true);
+  assert.deepEqual(plano(r.restaurados[0].serie.regra), plano(semanal));
+  semDuplicatas(r.vivas);
+});
+
+test('restaurarDaLixeira: a marca de que a série acabou depois pode estar na lixeira; com ids de duas séries, vale o modo mais forte', () => {
+  // "Só este" da 1ª; "Não repete mais" desde a 2ª (ela fica avulsa, "<série>-1") e depois a 2ª apagada também
+  const s = diaria();
+  const fim = N.editarSerie(s.slice(1), s[1].id, { regra: null }, 'proximos', HOJE, AGORA).tarefas;
+  const lixo = naLixeira([s[0]], AG).concat(naLixeira(fim, AG + 1));
+  const r = N.restaurarDaLixeira([], lixo, [s[0].id]);
+  assert.equal(r.modo, 'avulsas');
+  assert.equal(N.completarSeries(r.vivas, ...UM_MES, r.lixeira.map((t) => t.id)).acrescentadas, 0);
+  // duas séries de uma vez (a tela restaura uma entrada por vez): a que acabou e, depois dela, uma que volta solta
+  const outra = N.criarSerie(base({ titulo: 'Academia' }), R({ freq: 'dia' }), HOJE, AGORA);
+  const ed = N.editarSerie(outra.filter((t) => t !== outra[15]), outra[10].id, { regra: R({ freq: 'diasUteis' }) }, 'proximos', HOJE, AGORA);
+  assert.equal(N.restaurarDaLixeira(ed.tarefas, naLixeira([outra[15]], AG + 2), [outra[15].id]).modo, 'soltas');
+  const r2 = N.restaurarDaLixeira(ed.tarefas, lixo.concat(naLixeira([outra[15]], AG + 2)), [s[0].id, outra[15].id]);
+  assert.equal(r2.restaurados.length, 2);
+  assert.equal(r2.modo, 'avulsas', 'o mais forte entre as séries');
+});
+
+test('restaurarDaLixeira: um "Só este" de antes do grupo, dentro do trecho dele e restaurado antes dele, volta solto e, quando o grupo volta exato, volta a ser da série (a solta do usuário continua solta)', () => {
+  for (const editada of [false, true]) {
+    // "Só este" da 4ª (antes, editada só nela: título próprio, solta) e, depois, o grupo desde a 2ª
+    let s = diaria();
+    if (editada) s = N.editarSerie(s, s[3].id, { titulo: 'Remédio (meia dose)' }, 'so', HOJE, AGORA).tarefas;
+    const quarta = s[3];
+    const ap = N.apagarSerie(s.filter((t) => t !== quarta), s[1].id, 'proximos');
+    const grupo = naLixeira(ap.removidas, AG + 1);
+    const r1 = N.restaurarDaLixeira(ap.tarefas, naLixeira([quarta], AG).concat(grupo), [quarta.id]);
+    assert.equal(r1.modo, 'soltas', 'o grupo, mais recente, cortava a série antes dela');
+    assert.equal(r1.restaurados[0].serie.solta, true);
+    assert.equal(N.completarSeries(r1.vivas, ...UM_MES, grupo.map((t) => t.id)).acrescentadas, 0);
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, grupo.map((t) => t.id));
+    assert.equal(r2.modo, 'exato');
+    const volta = r2.vivas.find((t) => t.id === quarta.id);
+    assert.equal(volta.serie.solta === true, editada, editada ? 'a editada pelo usuário continua solta' : 'volta a ser da série');
+    assert.deepEqual(porId(r2.vivas), porId(s), 'tudo como era antes dos dois apagares');
+    assert.equal(N.completarSeries(r2.vivas, ...UM_MES).acrescentadas, 31);
+    const ed = N.editarSerie(r2.vivas, s[0].id, { hora: '09:00' }, 'proximos', HOJE, AGORA).tarefas;
+    assert.equal(ed.find((t) => t.id === quarta.id).hora, editada ? '08:00' : '09:00');
+  }
+});
+
+test('restaurarDaLixeira: o exato só devolve à série a solta que voltou da lixeira no trecho dele, no dia dela; a movida, a de antes do trecho e a que passa do fim da série continuam soltas', () => {
+  // a 4ª movida ("Só este", outro dia) e apagada; depois o grupo desde a 2ª; restaurar a 4ª e depois o grupo
+  {
+    const s = diaria();
+    const movida = N.editarSerie(s, s[3].id, { data: '2026-12-28' }, 'so', HOJE, AGORA).tarefas;
+    const quarta = movida.find((t) => t.id === s[3].id);
+    assert.equal(quarta.serie.solta, true);
+    const ap = N.apagarSerie(movida.filter((t) => t !== quarta), s[1].id, 'proximos');
+    const grupo = naLixeira(ap.removidas, AG + 1);
+    const r1 = N.restaurarDaLixeira(ap.tarefas, naLixeira([quarta], AG).concat(grupo), [quarta.id]);
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, grupo.map((t) => t.id));
+    assert.equal(r2.modo, 'exato');
+    assert.equal(r2.vivas.find((t) => t.id === quarta.id).serie.solta, true, 'a movida continua solta');
+    assert.deepEqual(porId(r2.vivas), porId(movida));
+  }
+  // uma solta do usuário antes do trecho do apagar (título mudado e depois desfeito "Só este": igual às outras)
+  {
+    const s = diaria();
+    const ida = N.editarSerie(s, s[3].id, { titulo: 'Remédio (meia dose)' }, 'so', HOJE, AGORA).tarefas;
+    const volta = N.editarSerie(ida, s[3].id, { titulo: 'Remédio' }, 'so', HOJE, AGORA).tarefas;
+    assert.equal(volta.find((t) => t.id === s[3].id).serie.solta, true);
+    const ap = N.apagarSerie(volta, s[10].id, 'proximos');
+    const lixo = naLixeira(ap.removidas, AG);
+    const r = N.restaurarDaLixeira(ap.tarefas, lixo, lixo.map((t) => t.id));
+    assert.equal(r.modo, 'exato');
+    assert.equal(r.vivas.find((t) => t.id === s[3].id).serie.solta, true, 'a do usuário continua solta');
+    assert.deepEqual(porId(r.vivas), porId(volta));
+  }
+  // dois cortes restaurados fora de ordem: as do 1º grupo passam do fim que a série tem ao fim (a 10ª) e continuam soltas
+  {
+    const s = diaria();
+    const a = N.apagarSerie(s, s[10].id, 'proximos');
+    const g1 = naLixeira(a.removidas, AG);
+    const b = N.apagarSerie(a.tarefas, s[5].id, 'proximos');
+    const g2 = naLixeira(b.removidas, AG + 1);
+    const r1 = N.restaurarDaLixeira(b.tarefas, g1.concat(g2), g1.map((t) => t.id));
+    const r2 = N.restaurarDaLixeira(r1.vivas, r1.lixeira, g2.map((t) => t.id));
+    assert.equal(r2.modo, 'exato');
+    const ids1 = new Set(g1.map((t) => t.id));
+    assert.ok(r2.vivas.filter((t) => ids1.has(t.id)).every((t) => t.serie.solta === true));
+    assert.ok(r2.vivas.filter((t) => !ids1.has(t.id)).every((t) => !t.serie.solta));
+  }
+});
