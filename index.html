@@ -120,6 +120,18 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .gap{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;font-weight:600;margin-bottom:6px}
 .vazio{font-size:12px;color:var(--dim);text-align:center;padding:6px 0 2px;letter-spacing:.5px}
 .vazio.atr-dia{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0;color:var(--caramelo);font-weight:700;border-radius:12px}
+/* C3: dia passado recolhido numa linha, "sex 4 · ✓ Torra · ✓ Ensaio · × Baile (3)": o rótulo do dia no estilo das
+   faixas, o resto atenuado e cortado com reticências; a contagem e a seta ficam sempre à vista. Aberto, o dia volta a
+   ter a faixa (número, nome, contagem e "+") e os cartões; a faixa toda, menos o "+", é o botão que o recolhe. */
+.dia-resumo{display:flex;align-items:center;width:100%;height:44px;padding:0 4px;border-bottom:1px solid var(--border);margin-bottom:4px;text-align:left;font-size:13px;font-weight:600;color:var(--dim)}
+.dr-linha{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr-dia{font-size:15px;font-weight:800;color:var(--text)}
+.dr-n{flex:none;margin:0 10px 0 4px;font-size:12px}
+.dia-seta{flex:none;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:rotate(45deg);margin:-4px 6px 0 auto}
+.day .dia-alt{flex:1;min-width:0;align-self:stretch;display:flex;align-items:center;gap:10px;margin:-14px 0 -8px -4px;padding:14px 0 8px 4px;text-align:left;border-radius:12px}
+.dia-alt .dia-seta{margin:4px 6px 0 0;transform:rotate(-135deg)}
+/* a seção com content-visibility recorta a pintura na borda de cima, rente ao botão: o anel de foco fica por dentro */
+.dia-resumo:focus-visible,.dia-alt:focus-visible{outline-offset:-2px}
 .gap.anteriores,.gap.posteriores{margin:8px 0 2px;color:var(--acao)}
 /* Seções de dia fora de hoje: desenhadas só perto da tela (agenda de um ano abre rápido); --alt é a altura
    estimada até lá. A contenção recorta a pintura na borda da seção, que por isso vai até a borda do corpo
@@ -740,6 +752,38 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function rotuloAtrasadoDia(iso, n) {
     const d = deIso(iso);
     return DIAS[d.getDay()] + ' ' + d.getDate() + ' · ' + n + (n === 1 ? ' atrasado' : ' atrasados') + ' ↑';
+  }
+  // ---- C3: o passado como diário ----
+  // Dia passado (antes de hoje) com compromissos resolvidos (feitos ou "não rolou"): na Linha ele nasce recolhido numa
+  // linha só. Os atrasados nunca chegam aqui (separarAtrasados os tira das faixas), e hoje e o futuro não recolhem.
+  function diaRecolhivel(item, hojeIso) {
+    return !!item && item.tipo === 'dia' && item.data < hojeIso && item.tarefas.some((t) => estadoDe(t) !== 'aberto');
+  }
+  // O resumo do dia recolhido: "sex 4 · ✓ Torra · ✓ Ensaio · × Baile (3)". ✓ é feito e × é não rolou (um em aberto,
+  // que a Linha não põe num dia passado, iria sem marca); os títulos vêm na ordem do dia, a mesma dos cartões quando o
+  // dia abre, e a contagem é de todos eles (o texto corta com reticências na tela; a contagem fica). Para o leitor de
+  // tela: `rotulo` ("Sexta, 4, 3 compromissos", o da faixa do dia aberto) e `falado` (o rótulo e cada título com o
+  // estado, o da linha recolhida).
+  const MARCA_ESTADO = { feito: '✓', naoRolou: '×', aberto: '' };
+  const FALA_ESTADO = { feito: ', feito', naoRolou: ', não rolou', aberto: '' };
+  function resumoDia(iso, tarefas) {
+    const d = deIso(iso);
+    const itens = ordenarDia(tarefas).map((t) => {
+      const estado = estadoDe(t);
+      return { id: t.id, titulo: String(t.titulo), estado, marca: MARCA_ESTADO[estado] };
+    });
+    const n = itens.length;
+    const dia = DIAS[d.getDay()] + ' ' + d.getDate();
+    const texto = itens.map((i) => (i.marca ? i.marca + ' ' : '') + i.titulo).join(' · ');
+    const contagem = '(' + n + ')';
+    const nome = DIAS_EXT[d.getDay()];
+    const rotulo = nome[0].toUpperCase() + nome.slice(1) + ', ' + d.getDate() + ', ' + n + (n === 1 ? ' compromisso' : ' compromissos');
+    return {
+      dia, itens, texto, n, contagem,
+      linha: dia + ' · ' + texto + ' ' + contagem,
+      rotulo,
+      falado: rotulo + ': ' + itens.map((i) => i.titulo + FALA_ESTADO[i.estado]).join('; '),
+    };
   }
   // ---- Ficha de leitura ----
   const DIAS_EXT = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -2804,7 +2848,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
     estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado,
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
-    cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado };
+    cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
+    diaRecolhivel, resumoDia };
 })();
 </script>
 <script id="ui">
@@ -3305,11 +3350,17 @@ function marcarFeitoNoLugar(t) {
   });
   return cartoes.length > 0;
 }
-// Depois de redesenhar, o foco volta ao círculo do mesmo compromisso (se ele ainda está na tela).
+// Depois de redesenhar, o foco volta ao círculo do mesmo compromisso (se ele ainda está na tela). C3: se ele foi para um
+// dia passado recolhido (marcado feito no bloco Atrasados), o foco vai para a linha desse dia.
 function focarCirculo(id) {
   const sel = '[data-id="' + CSS.escape(id) + '"] .ck';
-  const ck = $corpo.querySelector('.task' + sel + ', .mini' + sel);
+  const ck = $corpo.querySelector('.task' + sel + ', .mini' + sel) || linhaDoDiaDe(id);
   if (ck) ck.focus({ preventScroll: true });
+}
+// C3: a linha recolhida do dia em que o compromisso está (null se ele não está num dia recolhido da Linha).
+function linhaDoDiaDe(id) {
+  const t = aba === 'linha' ? estado.tarefas.find((x) => x.id === id) : null;
+  return t ? $corpo.querySelector('section.dia.recolhido[data-data="' + t.data + '"] .dia-resumo') : null;
 }
 // Os campos do estado como estão (para voltar exatamente a eles se a gravação falhar).
 function retratoEstado(t) { return { feito: t.feito, temFeito: 'feito' in t, estado: t.estado, temEstado: 'estado' in t }; }
@@ -3571,13 +3622,24 @@ function rotuloNovoNoDia(iso) {
 }
 
 // Faixa do dia: número, nome, contagem em texto (nada quando 0) e o "+" do dia.
-function elFaixaDia(iso, n, ehHoje) {
+// resumo (C3, dia passado aberto): número, nome e contagem viram o botão que recolhe o dia (o "+" fica ao lado).
+function elFaixaDia(iso, n, ehHoje, resumo = null) {
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
-  faixa.append(el('span', 'dnum', String(Nucleo.deIso(iso).getDate())));
+  const partes = [el('span', 'dnum', String(Nucleo.deIso(iso).getDate()))];
   const lbl = el('span', 'dlbl', DIAS_LONGOS[Nucleo.deIso(iso).getDay()]);
   if (ehHoje) lbl.append(el('em', '', 'hoje'));
-  faixa.append(lbl);
-  if (n) faixa.append(el('span', 'cnt', rotuloContagem(n)));
+  partes.push(lbl);
+  if (n) partes.push(el('span', 'cnt', rotuloContagem(n)));
+  if (resumo) {
+    const alt = el('button', 'dia-alt');
+    alt.type = 'button';
+    alt.setAttribute('aria-expanded', 'true');
+    alt.setAttribute('aria-controls', idListaDia(iso));
+    alt.setAttribute('aria-label', resumo.rotulo);
+    alt.append(...partes, elSetaDia());
+    alt.addEventListener('click', () => alternarDia(iso));
+    faixa.append(alt);
+  } else faixa.append(...partes);
   const mais = el('button', 'mais', '+');
   mais.type = 'button';
   mais.setAttribute('aria-label', rotuloNovoNoDia(iso));
@@ -3605,7 +3667,11 @@ function elBoasVindas() {
 // Alturas médias (px) para estimar uma seção ainda não desenhada: faixa do dia, cartão e "+ compromisso".
 const ALT_FAIXA_PX = 61, ALT_CARTAO_PX = 71, ALT_GAP_PX = 50;
 // A caixa tracejada "+ compromisso" fica só em hoje e em dia vazio; os outros dias usam o "+" da faixa.
+// C3: o dia passado com compromissos resolvidos nasce recolhido numa linha (elDiaRecolhido); aberto, é desenhado como
+// os outros dias, com a faixa que o recolhe.
 function elDia(item, hoje) {
+  const passado = Nucleo.diaRecolhivel(item, hoje);
+  if (passado && !diasAbertos.has(item.data)) return elDiaRecolhido(item);
   const sec = el('section', 'dia');
   sec.dataset.data = item.data;
   // Fora de hoje, a seção só é desenhada perto da tela (content-visibility); até lá ocupa uma altura estimada.
@@ -3613,13 +3679,86 @@ function elDia(item, hoje) {
     sec.classList.add('cv');
     sec.style.setProperty('--alt', (ALT_FAIXA_PX + item.tarefas.length * ALT_CARTAO_PX + (item.tarefas.length ? 0 : ALT_GAP_PX)) + 'px');
   }
-  sec.append(elFaixaDia(item.data, item.tarefas.length, item.data === hoje));
+  sec.append(elFaixaDia(item.data, item.tarefas.length, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas) : null));
   if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
+  if (passado) lista.id = idListaDia(item.data);
   item.tarefas.forEach((t) => lista.append(elTarefa(t, { compacta: item.data === hoje && compactas.has(t.id) })));
   sec.append(lista);
   if (item.data === hoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
   return sec;
+}
+
+// ---- C3: o passado como diário ----
+// Cada dia passado com compromissos feitos ou "não rolou" fica recolhido numa linha só, "sex 4 · ✓ Torra · ✓ Ensaio ·
+// × Baile (3)" (os atrasados continuam só no bloco Atrasados). Um toque abre o dia com os cartões, como os outros
+// dias; um toque na faixa dele recolhe. Aberto ou recolhido vale só na memória (diasAbertos, pela data): sobrevive aos
+// redesenhos, ao passado sob demanda e à virada do dia (o dia que vira ontem nasce recolhido, a não ser que a data
+// dele já esteja aberta), e zera ao recarregar. Ir até um compromisso de dia passado abre o dia dele sozinho
+// (abrirDiaPassado).
+const diasAbertos = new Set();
+function idListaDia(iso) { return 'dia-' + iso; }
+function elSetaDia() {
+  const s = el('i', 'dia-seta');
+  s.setAttribute('aria-hidden', 'true');
+  return s;
+}
+// A linha recolhida: um botão (aria-expanded), com o nome falado completo (o dia e cada título com o estado). Poucos
+// elementos e o texto todo num nó só (os títulos entram como texto): com um ano de passado carregado são centenas de
+// linhas, e um elemento por marca custava ~75 ms por redesenho (CPU 4x). Como as outras seções fora de hoje, só é
+// desenhada perto da tela (content-visibility), e a altura estimada é a de verdade (ALT_RECOLHIDO_PX).
+const ALT_RECOLHIDO_PX = 48; // a linha (44) e o respiro embaixo (4)
+function elDiaRecolhido(item) {
+  const r = Nucleo.resumoDia(item.data, item.tarefas);
+  const sec = el('section', 'dia recolhido cv');
+  sec.dataset.data = item.data;
+  sec.style.setProperty('--alt', ALT_RECOLHIDO_PX + 'px');
+  const bt = el('button', 'dia-resumo');
+  bt.type = 'button';
+  bt.setAttribute('aria-expanded', 'false');
+  bt.setAttribute('aria-label', r.falado);
+  const linha = el('span', 'dr-linha');
+  // o textContent do botão é a linha inteira do núcleo ("sex 4 · ✓ Torra · … (3)"): o espaço antes da contagem vai aqui
+  linha.append(el('b', 'dr-dia', r.dia), ' · ' + r.texto + ' ');
+  bt.append(linha, el('span', 'dr-n', r.contagem), elSetaDia());
+  bt.addEventListener('click', () => alternarDia(item.data));
+  sec.append(bt);
+  return sec;
+}
+// Os compromissos de um dia como a Linha os põe na faixa dele (os atrasados ficam no bloco), na ordem do dia.
+function itemDoDia(iso) {
+  return { tipo: 'dia', data: iso, tarefas: Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso && !Nucleo.ehAtrasado(t, diaAtual))) };
+}
+// Abre ou recolhe um dia passado no lugar: só a seção dele é trocada (nada acima dela muda, então a rolagem e o botão
+// ficam onde estavam e a tela não pula), e o foco fica no botão do dia. Fora do caso comum (o dia sumiu ou deixou de
+// ser passado), redesenha.
+function alternarDia(iso) {
+  if (diasAbertos.has(iso)) diasAbertos.delete(iso); else diasAbertos.add(iso);
+  const velha = aba === 'linha' ? $corpo.querySelector('section.dia[data-data="' + iso + '"]') : null;
+  const item = itemDoDia(iso);
+  if (!velha || !Nucleo.diaRecolhivel(item, diaAtual)) { render(); focarDia(iso); return; }
+  const y = $corpo.scrollTop;
+  const nova = elDia(item, diaAtual);
+  nova.classList.remove('cv'); // está na tela: já com a altura de verdade
+  velha.replaceWith(nova);
+  if ($corpo.scrollTop !== y) { rolagemDoCodigo(); $corpo.scrollTop = y; }
+  focarDia(iso);
+  atualizarCabecalho();
+}
+function focarDia(iso) {
+  const bt = $corpo.querySelector('section.dia[data-data="' + iso + '"] :is(.dia-resumo, .dia-alt)');
+  if (bt) bt.focus({ preventScroll: true });
+}
+// Ir até um compromisso de dia passado que não é atrasado (feito ou não rolou: o "Ver" de um aviso, Mover para uma
+// data passada, a notificação, o Restaurar da lixeira) abre o dia dele e, se ele está antes do corte, desenha o passado
+// até ele. Só vale com a Linha na tela (o arrastar da Semana e o Mover de uma ficha aberta na Semana ou no Mês não
+// mexem nela). Só prepara: quem chama redesenha. Devolve se abriu.
+function abrirDiaPassado(t) {
+  const hoje = hojeIso();
+  if (aba !== 'linha' || !t || !(t.data < hoje) || Nucleo.ehAtrasado(t, hoje)) return false;
+  diasAbertos.add(t.data);
+  if (t.data < desdeLinha()) linhaDesde = t.data;
+  return true;
 }
 
 // Dia passado cujos compromissos estão todos em Atrasados: "dom 29 · 1 atrasado ↑". O toque leva ao bloco.
@@ -4425,6 +4564,7 @@ function moverPara(id, origem, destino) {
   if (serieAntes) t.serie = Object.assign({}, serieAntes, { solta: true });
   if (eraNaoRolou) Nucleo.aplicarEstado(t, 'aberto');
   if (!salvar()) { t.data = origem; if (serieAntes) t.serie = serieAntes; voltarEstado(t, estadoAntes); toast(MSG_FALHA); return false; }
+  abrirDiaPassado(t); // C3: um feito levado para um dia passado fica nele, com o dia aberto
   render();
   avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null, eraNaoRolou);
   return true;
@@ -4464,23 +4604,29 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false) 
   });
 }
 // "Ver" do aviso de salvo: na aba atual, leva ao dia do compromisso, rola até o cartão e o realça (~1 s, só cor).
-// Linha: abre os Atrasados se ele está entre os escondidos, ou desenha o passado até ele. Semana: a semana dele,
-// com a coluna à vista. Mês: o mês dele, com o dia selecionado.
+// Linha: abre os Atrasados se ele está entre os escondidos, ou desenha o passado até ele e abre o dia dele (C3).
+// Semana: a semana dele, com a coluna à vista. Mês: o mês dele, com o dia selecionado.
 const REALCE_MS = 1200;
+// Deixa a Linha pronta para desenhar o cartão de `t` (sem redesenhar): o bloco Atrasados aberto, se ele está entre os
+// escondidos; o corte do passado ou do futuro estendido até ele; e o dia passado dele aberto (C3).
+function prepararLinhaPara(t) {
+  if (Nucleo.ehAtrasado(t, diaAtual)) {
+    const { atrasados } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
+    const i = atrasados.findIndex((x) => x.id === t.id);
+    if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) atrasadosAbertos = true;
+  } else if (t.data < desdeLinha()) {
+    linhaDesde = t.data;
+  } else if (t.data > ateLinha()) {
+    linhaAte = t.data; // além do corte do futuro: desenha até ele
+  }
+  abrirDiaPassado(t);
+}
 function verSalvo(id) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || painel) return;
   const sel = '[data-id="' + CSS.escape(id) + '"]';
   if (aba === 'linha') {
-    if (Nucleo.ehAtrasado(t, diaAtual)) {
-      const { atrasados } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
-      const i = atrasados.findIndex((x) => x.id === id);
-      if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) atrasadosAbertos = true;
-    } else if (t.data < desdeLinha()) {
-      linhaDesde = t.data;
-    } else if (t.data > ateLinha()) {
-      linhaAte = t.data; // além do corte do futuro: desenha até ele
-    }
+    prepararLinhaPara(t);
     render();
   } else if (aba === 'semana') {
     const ini = Nucleo.inicioSemana(t.data);
@@ -6262,7 +6408,9 @@ function devolverFoco() {
   let alvo = q && q.el && q.el !== document.body && q.el.isConnected ? q.el : null;
   if (!alvo && q && q.id) alvo = $corpo.querySelector('.task[data-id="' + CSS.escape(q.id) + '"] .abrir');
   if (!alvo && q && q.id) alvo = $corpo.querySelector('.mini[data-id="' + CSS.escape(q.id) + '"] .abrir');
-  if (!alvo && q && q.data) alvo = $corpo.querySelector('section.dia[data-data="' + q.data + '"] .mais, section.dia[data-data="' + q.data + '"] .gap, .mlist[data-data="' + q.data + '"] .gap, .col[data-data="' + q.data + '"] .livre');
+  // C3: o compromisso foi para um dia passado recolhido (feito ou "não rolou" na ficha de um atrasado): a linha do dia.
+  if (!alvo && q && q.id) alvo = linhaDoDiaDe(q.id);
+  if (!alvo && q && q.data) alvo = $corpo.querySelector('section.dia[data-data="' + q.data + '"] .mais, section.dia[data-data="' + q.data + '"] .gap, section.dia[data-data="' + q.data + '"] .dia-resumo, .mlist[data-data="' + q.data + '"] .gap, .col[data-data="' + q.data + '"] .livre');
   (alvo || $btNovo).focus({ preventScroll: true });
 }
 
@@ -6577,12 +6725,15 @@ async function gravarFolha(minha, dados, modo) {
       if (dados.serie) {
         // Ocorrência de série (ou avulso que passa a repetir): o núcleo devolve a lista nova e o Desfazer exato.
         const antes = estado.tarefas.find((x) => x.id === minha.id);
+        const dataAntes = antes.data;
         const res = Nucleo.editarOcorrencia(estado.tarefas, minha.id, mudancas, { modo, regra: dados.regra }, hojeIso(), new Date());
         // "Não repete mais" e regra nova cortam a série: as dela que estão na lixeira também (Nucleo.cortarLixeira).
         const lx = Nucleo.cortarLixeira(estado.lixeira, res.corte);
         persistido = lx.mudadas.length ? aplicarListas(res.tarefas, lx.lixeira) : aplicarLista(res.tarefas);
         if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
         if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+        const depois = estado.tarefas.find((x) => x.id === minha.id);
+        if (depois && depois.data !== dataAntes) abrirDiaPassado(depois); // C3: movida pela folha para um dia passado
         render();
         fecharPainel();
         // As fotos tiradas da folha (e as das ocorrências removidas) só saem do aparelho quando o Desfazer expira.
@@ -6614,10 +6765,11 @@ async function gravarFolha(minha, dados, modo) {
     }
     const removidas = r.antes ? (r.antes.fotos || []).filter((id) => !ids.includes(id)) : [];
     if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+    const salva = r.tarefa;
+    if (r.antes && r.antes.data !== salva.data) abrirDiaPassado(salva); // C3: movido pela folha para um dia passado
     render();
     fecharPainel();
     // Todo Salvar responde. Nada rola sozinho: o "Ver" do compromisso novo é que leva até ele.
-    const salva = r.tarefa;
     // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia.
     if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(salva.id); } });
     else if (r.antes.data !== salva.data) {
@@ -7538,10 +7690,11 @@ function restaurarEntrada(e) {
   const pos = posicaoNaLista(e.chave);
   if (!aplicarListas(r.vivas, r.lixeira)) { toast(MSG_FALHA); return; }
   completarEGravar();
+  const primeira = r.restaurados.reduce((a, b) => (b.data < a.data ? b : a));
+  abrirDiaPassado(primeira); // C3: o dia passado do restaurado (feito ou não rolou) já fica aberto na Linha
   render();
   desenharApagados();
   focarDepoisDeTirar(pos, 'restaurar');
-  const primeira = r.restaurados.reduce((a, b) => (b.data < a.data ? b : a));
   toast(Nucleo.textoRestaurado(r.restaurados, r.modo, hoje), {
     rotulo: 'Ver',
     ms: 6000,
