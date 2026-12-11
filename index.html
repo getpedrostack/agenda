@@ -18,6 +18,7 @@
   --bg:#0a1c20;--surface:#0f272c;--surface-2:#14323a;--border:#23474f;--text:#f7efe6;--dim:#b3c0be;
   --acao:#5bb8bd;--acao-bg:#0f3036;--tinta:#062024;--cafe:#3b2417;
   --cinza:#718384; /* cinza neutro: borda dos círculos e o "não rolou" (o caramelo é do Forró) */
+  --traco:var(--cinza);--traco-hoje:var(--acao); /* C12: o traço de mão do número do dia (os outros dias e hoje) */
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -54,10 +55,17 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 
 /* ---------- linha do tempo ---------- */
 .day{display:flex;align-items:center;gap:10px;padding:14px 4px 8px;border-bottom:1px solid var(--border);margin-bottom:8px}
-.dnum{width:30px;height:30px;border-radius:50%;border:2px solid var(--text);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;flex-shrink:0}
+.dnum{position:relative;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;flex-shrink:0}
+/* C12: em volta do número, um traço de caneta (o SVG de elTraco, com o caminho do dia): a caixa do desenho
+   (Nucleo.TRACO_CAIXA, 40) é 5 px maior que a do número de cada lado e fica por fora dela, sem ocupar lugar (a faixa
+   não muda). Hoje, na cor de ação e mais forte; os outros dias, num tom discreto. Sem animação. */
+.dnum .traco{position:absolute;left:-5px;top:-5px;width:40px;height:40px;overflow:visible;pointer-events:none;color:var(--traco)}
+.traco path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .dlbl{font-weight:800;font-size:15px;flex:1;min-width:0}
 .dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:6px}
-.day.hoje .dnum{background:var(--acao);border-color:var(--acao);color:var(--tinta)}
+.day.hoje .dnum{color:var(--acao)}
+.day.hoje .dnum .traco{color:var(--traco-hoje)}
+.day.hoje .traco path{stroke-width:2.4}
 .day.hoje .dlbl{color:var(--acao)}
 .cnt{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
 /* "+" da faixa do dia: 44×44 sem aumentar a faixa (as margens negativas comem o padding) */
@@ -90,6 +98,11 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.realce,.mini.realce{animation:realce 1.2s ease-out}
 .task .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 0 12px 12px;text-align:left}
 .task .t{font-family:var(--mono);font-size:12px;color:var(--dim);width:40px;flex-shrink:0}
+/* C12: a letra dos sem horário numa lista do dia ("a)"), na coluna da hora, em cinza: nunca caramelo, nem num atrasado
+   do Mês. "sem horário" escrito (a legenda) existe em todo cartão com letra e só aparece no que tem .legenda (o 1º
+   inteiro da lista); a linha que só existe para a legenda some junto com ela. */
+.task .t.letra,.task.vencida .t.letra{color:var(--dim);font-weight:400}
+.task:not(.legenda) .leg,.task:not(.legenda) small.so-leg{display:none}
 .task .ti{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
 .task .ti small{display:block;font-weight:500;font-size:12px;color:var(--dim);margin-top:2px}
 /* C9: com o "onde", a linha da categoria fica numa linha só, "Forró · Clube das Pás": o onde corta primeiro, com
@@ -839,6 +852,108 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       rotulo,
       falado: rotulo + ': ' + itens.map((i) => i.titulo + FALA_ESTADO[i.estado]).join('; '),
     };
+  }
+  // ---- C12: o traço de mão no número do dia e as letras dos sem horário ----
+  // O número do dia da Linha fica dentro de um traço de caneta: uma elipse levemente irregular que não fecha certinho e
+  // passa um pouco do começo no fim (a ponta sobrepõe o início e escapa para dentro ou para fora). O traço é estável por
+  // dia: o sorteio tem como semente a data ISO, então o mesmo dia tem sempre o mesmo caminho e dias diferentes, caminhos
+  // diferentes. O caminho é para uma caixa de TRACO_CAIXA × TRACO_CAIXA (o viewBox), com o centro no do número.
+  const TRACO_CAIXA = 40;
+  // FNV-1a de 32 bits com a mistura final do murmur3: datas vizinhas, que mudam num caractere, dão sementes bem distintas.
+  function sementeDe(texto) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b);
+    h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35);
+    h ^= h >>> 16;
+    return h >>> 0;
+  }
+  // mulberry32: números em [0, 1), sempre a mesma sequência para a mesma semente.
+  function sorteador(semente) {
+    let a = semente >>> 0;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = Math.imul(a ^ (a >>> 15), a | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  const TRACO_PASSOS = 14; // pontos por onde a curva passa, além do primeiro
+  // Os pontos do traço do dia, do começo ao fim. A elipse (raios, inclinação e centro sorteados perto do círculo de
+  // antes) ondula de leve; começa no alto, um pouco à direita, e roda no sentido anti-horário da tela por uma volta e
+  // mais 13° a 24°. Só a cauda (os últimos 16%) se afasta, suave, para fora ou para dentro, e o começo entra do lado
+  // oposto: assim a ponta cruza o começo, em vez de correr paralela a ele.
+  // Todo dia sai levemente irregular, nunca um círculo certinho: a elipse é sempre 0,8 a 1,3 mais larga que alta, e a
+  // ondulação que muda a forma tem 3 voltas por volta (a de 1 só desloca o desenho um pouco, e uma de 2 podia anular o
+  // achatamento da elipse). Fica entre ~0,2 e ~0,9 px de diferença para o círculo mais próximo.
+  function pontosTraco(iso) {
+    const sorte = sorteador(sementeDe(String(iso)));
+    const entre = (a, b) => a + (b - a) * sorte();
+    const meio = TRACO_CAIXA / 2;
+    const cx = meio + entre(-0.4, 0.4), cy = meio + entre(-0.4, 0.4);
+    const rx = entre(13.9, 14.6), ry = rx - entre(0.8, 1.3);
+    const giro = entre(-0.35, 0.35);
+    const inicio = -Math.PI / 2 + entre(-0.2, 0.9);
+    const volta = 2 * Math.PI + entre(0.22, 0.42);
+    const cauda = (sorte() < 0.5 ? -1 : 1) * entre(0.7, 1.4);
+    const entrada = -Math.sign(cauda) * entre(0.2, 0.5);
+    const o1 = entre(0.015, 0.035), f1 = entre(0, 2 * Math.PI);
+    const o3 = entre(0.006, 0.014), f3 = entre(0, 2 * Math.PI);
+    const cg = Math.cos(giro), sg = Math.sin(giro);
+    const pts = [];
+    for (let i = 0; i <= TRACO_PASSOS; i++) {
+      const p = i / TRACO_PASSOS;
+      const a = inicio - volta * p;
+      const onda = 1 + o1 * Math.sin(a + f1) + o3 * Math.sin(3 * a + f3);
+      const q = Math.max(0, (p - 0.84) / 0.16), e = Math.max(0, 1 - p / 0.1);
+      const dr = cauda * q * q * (3 - 2 * q) + entrada * e * e;
+      const ex = (rx * onda + dr) * Math.cos(a), ey = (ry * onda + dr) * Math.sin(a);
+      pts.push([cx + ex * cg - ey * sg, cy + ex * sg + ey * cg]);
+    }
+    return pts;
+  }
+  // O caminho SVG do traço ("M x y C …"): a curva lisa (Catmull-Rom em Béziers cúbicas) pelos pontos, com 2 casas.
+  function tracoDia(iso) {
+    const pts = pontosTraco(iso);
+    const n = (v) => String(Math.round(v * 100) / 100);
+    let d = 'M' + n(pts[0][0]) + ' ' + n(pts[0][1]);
+    for (let i = 0; i < pts.length - 1; i++) {
+      const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+      const c1x = p1[0] + (p2[0] - p0[0]) / 6, c1y = p1[1] + (p2[1] - p0[1]) / 6;
+      const c2x = p2[0] - (p3[0] - p1[0]) / 6, c2y = p2[1] - (p3[1] - p1[1]) / 6;
+      d += 'C' + [c1x, c1y, c2x, c2y, p2[0], p2[1]].map(n).join(' ');
+    }
+    return d;
+  }
+  // a), b), c)… : a letra da posição i entre os sem horário (0 → 'a', 25 → 'z'; depois 'aa', 'ab'…, como as colunas de
+  // uma planilha).
+  function letraDe(i) {
+    let s = '';
+    for (let k = Math.max(0, Math.floor(i)); ; k = Math.floor(k / 26) - 1) {
+      s = String.fromCharCode(97 + (k % 26)) + s;
+      if (k < 26) return s;
+    }
+  }
+  // As letras dos compromissos sem horário de uma lista do dia (a lista como a tela a desenha, em qualquer ordem: vale a
+  // do dia, ordenarDia, em que os sem horário vêm primeiro, por ordem de criação). O estado não conta: feito e não rolou
+  // continuam com a letra deles. Devolve { letras, legenda }: `letras` é um Map id → 'a', 'b'…, só dos sem horário;
+  // `legenda` é o id do cartão que mostra "sem horário" escrito: o primeiro com letra que está inteiro (fora de
+  // `compactas`, os cartões de hoje encolhidos, que escondem a linha da categoria) ou, se todos estão encolhidos, o
+  // primeiro; null sem nenhum sem horário.
+  function letrasDoDia(tarefas, compactas = null) {
+    const letras = new Map();
+    let i = 0, primeiro = null, legenda = null;
+    for (const t of ordenarDia(tarefas)) {
+      if (t.hora) continue;
+      letras.set(t.id, letraDe(i++));
+      if (primeiro === null) primeiro = t.id;
+      if (legenda === null && !(compactas && compactas.has(t.id))) legenda = t.id;
+    }
+    return { letras, legenda: legenda === null ? primeiro : legenda };
+  }
+  // O que o leitor de tela ouve no lugar da letra: "sem horário, item a".
+  function falaSemHora(letra) {
+    return 'sem horário, item ' + letra;
   }
   // ---- Ficha de leitura ----
   const DIAS_EXT = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -3227,6 +3342,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
+    TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
@@ -3629,13 +3745,16 @@ function marcadoresTarefa(t) {
 // Barra de tarefa (usada na Linha e no Mês): texto abre a ficha de leitura, círculo marca feito.
 // atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
 // compacta: uma linha só (hoje que já passou e os atrasados; ver compactas).
+// letra (C12): sem horário numa lista do dia (Linha e Mês), a letra dele ('a', 'b'…, de Nucleo.letrasDoDia) vai na
+// coluna da hora; legenda: é ele que mostra "sem horário" escrito (o 1º inteiro da lista).
 // Devolve o slot (.task-slot), que guarda atrás do cartão o fundo "Apagar" do arrastar; o data-id fica no .task.
-function elTarefa(t, { atrasada = false, compacta = false } = {}) {
+function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda = false } = {}) {
   const cat = catDe(t);
   const est = Nucleo.estadoDe(t);
   // Atrasado fora do bloco (lista do dia do Mês): hora sublinhada em cobre e "atrasado" escrito.
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
-  const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : ''));
+  const comLetra = !atrasada && !t.hora && letra ? letra : null;
+  const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '') + (comLetra ? ' letrada' : '') + (comLetra && legenda ? ' legenda' : ''));
   barra.dataset.id = t.id;
   barra.style.setProperty('--c', corDaCat(cat));
 
@@ -3650,6 +3769,11 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
     col.append(dt);
     if (t.hora) col.append(el('span', 'hr', t.hora));
     abrir.append(col);
+  } else if (comLetra) {
+    // C12: "a)" em cinza na coluna da hora; o leitor de tela ouve "sem horário, item a" (a letra desenhada fica de fora)
+    const col = el('span', 't sem-hora letra', comLetra + ')');
+    col.setAttribute('aria-hidden', 'true');
+    abrir.append(col, el('span', 'so-leitor', Nucleo.falaSemHora(comLetra) + ', '));
   } else {
     abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'));
   }
@@ -3659,15 +3783,27 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   // C9: o lugar entra na linha da categoria ("Forró · Clube das Pás"); com ele, a linha não quebra e o lugar corta
   // primeiro (.com-onde), antes da categoria, de "sem horário", "atrasado" e "não rolou".
   const onde = typeof t.onde === 'string' ? t.onde : '';
-  if (cat || vencida || naoRolou || onde) {
-    const sm = el('small', onde ? 'com-onde' : '', !onde && cat ? cat.nome + (t.hora ? '' : ' · sem horário') : undefined);
+  const antes = !!(cat || onde);
+  // C12: com letra, "sem horário" escrito é a legenda (.leg, decorativa: a fala já diz), depois da categoria e do lugar.
+  // Todo cartão com letra a tem, e o CSS só a mostra no que tem .legenda (a legenda muda de cartão no lugar quando um
+  // de hoje encolhe; ver aplicarCompactas). Sem categoria e lugar, ela abre a linha e leva o separador do que vem
+  // depois ("sem horário · atrasado"); sozinha, a linha é só dela (.so-leg) e some junto. Sem letra (bloco Atrasados),
+  // "· sem horário" continua depois da categoria, como antes.
+  let leg = null;
+  if (comLetra) {
+    leg = el('span', 'sh leg', antes ? ' · sem horário' : 'sem horário' + (vencida ? ' · ' : naoRolou ? ' ' : ''));
+    leg.setAttribute('aria-hidden', 'true');
+  }
+  if (antes || vencida || naoRolou || leg) {
+    const sm = el('small', onde ? 'com-onde' : antes || vencida || naoRolou ? '' : 'so-leg', !onde && cat ? cat.nome + (t.hora || comLetra ? '' : ' · sem horário') : undefined);
     if (onde) {
       const co = el('span', 'co'); // "categoria · lugar": encolhe, e dentro dele só o lugar corta
       if (cat) co.append(el('span', 'cl', cat.nome));
       co.append(el('span', 'onde', (cat ? ' · ' : '') + onde));
       sm.append(co);
-      if (cat && !t.hora) sm.append(el('span', 'sh', ' · sem horário'));
+      if (cat && !t.hora && !comLetra) sm.append(el('span', 'sh', ' · sem horário'));
     }
+    if (leg) sm.append(leg);
     if (vencida) sm.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
     if (naoRolou) sm.append(cat || onde ? ' ' : '', el('span', 'etq-nr', 'não rolou'));
     ti.append(sm);
@@ -4022,11 +4158,31 @@ function rotuloNovoNoDia(iso) {
   return 'Novo compromisso ' + noDia(iso) + ', ' + Nucleo.deIso(iso).getDate();
 }
 
-// Faixa do dia: número, nome, contagem em texto (nada quando 0) e o "+" do dia.
+// C12: o traço de caneta em volta do número do dia (decorativo: aria-hidden). O caminho vem do núcleo e é estável por
+// dia (Nucleo.tracoDia); o SVG de cada dia é montado uma vez e clonado nos redesenhos. Vetor, nítido em qualquer
+// densidade de tela; a cor e a espessura ficam no CSS (hoje ou não).
+const tracosProntos = new Map();
+function elTraco(iso) {
+  let s = tracosProntos.get(iso);
+  if (!s) {
+    const lado = String(Nucleo.TRACO_CAIXA);
+    s = document.createElementNS(NS_SVG, 'svg');
+    for (const [k, v] of Object.entries({ class: 'traco', viewBox: '0 0 ' + lado + ' ' + lado, 'aria-hidden': 'true', focusable: 'false' })) s.setAttribute(k, v);
+    const p = document.createElementNS(NS_SVG, 'path');
+    p.setAttribute('d', Nucleo.tracoDia(iso));
+    s.append(p);
+    tracosProntos.set(iso, s);
+  }
+  return s.cloneNode(true);
+}
+
+// Faixa do dia: número (no traço de mão, C12), nome, contagem em texto (nada quando 0) e o "+" do dia.
 // resumo (C3, dia passado aberto): número, nome e contagem viram o botão que recolhe o dia (o "+" fica ao lado).
 function elFaixaDia(iso, n, ehHoje, resumo = null) {
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
-  const partes = [el('span', 'dnum', String(Nucleo.deIso(iso).getDate()))];
+  const num = el('span', 'dnum', String(Nucleo.deIso(iso).getDate()));
+  num.append(elTraco(iso));
+  const partes = [num];
   const lbl = el('span', 'dlbl', DIAS_LONGOS[Nucleo.deIso(iso).getDay()]);
   if (ehHoje) lbl.append(el('em', '', 'hoje'));
   partes.push(lbl);
@@ -4087,7 +4243,10 @@ function elDia(item, hoje) {
   if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
   if (passado) lista.id = idListaDia(item.data);
-  item.tarefas.forEach((t) => lista.append(elTarefa(t, { compacta: item.data === hoje && compactas.has(t.id) })));
+  // C12: a), b), c) nos sem horário da lista; a legenda "sem horário" vai no 1º deles que está inteiro
+  const encolhidos = item.data === hoje ? compactas : null;
+  const { letras, legenda } = Nucleo.letrasDoDia(item.tarefas, encolhidos);
+  item.tarefas.forEach((t) => lista.append(elTarefa(t, { compacta: !!encolhidos && encolhidos.has(t.id), letra: letras.get(t.id) || null, legenda: t.id === legenda })));
   sec.append(lista);
   if (item.data === hoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
   return sec;
@@ -4432,11 +4591,14 @@ function recalcularCompactas() {
   compactasDia = diaAtual;
   agoraIdx = indiceAgoraHoje(hhmm);
 }
-// Aplica o conjunto novo nos cartões de hoje já desenhados (sem redesenhar: foco e rolagem ficam).
+// Aplica o conjunto novo nos cartões de hoje já desenhados (sem redesenhar: foco e rolagem ficam). C12: a legenda "sem
+// horário" vai para o 1º com letra que ficou inteiro (um encolhido esconde a linha da categoria, onde ela fica).
 function aplicarCompactas() {
   const sec = aba === 'linha' ? secHoje() : null;
   if (!sec) return;
   sec.querySelectorAll('.task[data-id]').forEach((c) => c.classList.toggle('compacta', compactas.has(c.dataset.id)));
+  const { legenda } = Nucleo.letrasDoDia(estado.tarefas.filter((t) => t.data === diaAtual), compactas);
+  sec.querySelectorAll('.task.letrada').forEach((c) => c.classList.toggle('legenda', c.dataset.id === legenda));
 }
 
 // Onde o "Hoje" (e a abertura do app) para na Linha. Com atrasados: no cabeçalho do bloco, se o bloco, a faixa de
@@ -5208,7 +5370,8 @@ function elListaDia(iso) {
   const doDia = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso));
   if (!doDia.length) sec.append(el('p', 'nada', 'Nada marcado neste dia'));
   const lista = el('div', 'tarefas');
-  doDia.forEach((t) => lista.append(elTarefa(t)));
+  const { letras, legenda } = Nucleo.letrasDoDia(doDia); // C12: as letras dos sem horário, como na Linha
+  doDia.forEach((t) => lista.append(elTarefa(t, { letra: letras.get(t.id) || null, legenda: t.id === legenda })));
   sec.append(lista, elNovaNoDia(iso));
   return sec;
 }
