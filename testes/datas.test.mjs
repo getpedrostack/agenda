@@ -167,7 +167,9 @@ test('pontosDia limita a 3 cores e marca mais', () => {
 
 test('pontosDia: categoria ausente usa a cor padrão', () => {
   const p = plano(N.pontosDia([t('a', '2026-11-19', null, 0, 'sumiu')], '2026-11-19', []));
-  assert.deepEqual(p, { cores: ['#5bb8bd'], mais: false, naoRolou: [false] });
+  // C8: a cor padrão (sem categoria, ou categoria que não existe mais) é o cinza neutro, fora da paleta
+  assert.deepEqual(p, { cores: ['#718384'], mais: false, naoRolou: [false] });
+  assert.equal(N.COR_PADRAO, '#718384');
 });
 
 test('gradeMes de mês de 28 dias começando no domingo tem 35 células', () => {

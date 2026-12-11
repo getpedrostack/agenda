@@ -292,8 +292,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0;padding:0}
 /* a hora avulsa ("15:00") ocupa a largura de "Outra…": lida enquanto se digita, ela não muda a quebra da linha de Hora */
 #f-outra-hora-bt{min-width:5.9em}
-.chip.cat{display:inline-flex;align-items:center;gap:7px}
+.chip.cat{display:inline-flex;align-items:center;gap:7px;max-width:100%}
 .chip.cat i{width:10px;height:10px;border-radius:50%;background:var(--c);flex-shrink:0}
+/* C8: um nome longo corta dentro do chip (o chip nunca passa da largura da folha) */
+.chip.cat .cn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chip.cat[aria-pressed="true"]{border-color:var(--c);background:var(--surface-2);color:var(--text)}
 .erro-campo{font-size:12px;font-weight:700;color:var(--caramelo);margin:-6px 2px 10px}
 .erro-campo:empty{margin:0}
@@ -391,6 +393,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .fi-repete[hidden]{display:none}
 .fi-cat{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--dim);margin-bottom:14px}
 .fi-cat i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex-shrink:0}
+.fi-cat span{min-width:0;overflow-wrap:anywhere}
 /* C9: o "onde" com o alfinete e o "Abrir no mapa" (≥ 44 px) na mesma linha; um lugar longo quebra antes de empurrar o
    botão */
 .fi-onde{display:flex;align-items:center;gap:8px;margin:-6px 0 14px;font-size:14px;font-weight:600;line-height:1.35;color:var(--text)}
@@ -428,9 +431,26 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 /* ---------- ajustes ---------- */
 .aj-sec{margin-bottom:18px}
 .aj-sec[inert]{opacity:.35}
-.aj-cat{display:flex;align-items:center;gap:12px;margin-bottom:10px}
-.aj-cat .fld{flex:1;min-width:0;margin-bottom:0}
+/* C8: Categorias. A lista (a cor, o nome e quantos compromissos; também os destinos da pergunta do apagar), a edição
+   (nome e paleta) e a pergunta "Mover os N compromissos para:" */
+.aj-cats{list-style:none}
+.aj-cat{display:flex;align-items:center;gap:8px;width:100%;min-height:56px;padding:6px 8px 6px 6px;margin-bottom:8px;border:1.5px solid var(--border);border-radius:14px;text-align:left}
 .aj-dot{width:22px;height:22px;border-radius:50%;background:var(--c);flex-shrink:0;margin:0 4px}
+.aj-cat-txt{flex:1;min-width:0}
+.aj-cat-nome{display:block;font-size:15px;font-weight:800;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.aj-cat-n{display:block;font-size:12px;font-weight:600;line-height:1.35;color:var(--dim)}
+.aj-seta{flex:none;width:8px;height:8px;border:solid var(--dim);border-width:2px 2px 0 0;transform:rotate(45deg);margin:0 8px 0 4px}
+.aj-nova-cat{display:block;width:100%;margin-top:2px}
+.aj-nova-cat:disabled{opacity:.4;cursor:default}
+.aj-nova-cat+.aj-bk{margin:8px 0 0}
+.cat-tom{color:var(--text)}
+/* a paleta: 7 por linha (em 360 px, alvos de ~47 px); o tom escolhido ganha um anel */
+.cores{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 0 12px}
+.cores .cor{min-height:48px;display:flex;align-items:center;justify-content:center;border-radius:12px}
+.cores .cor i{width:30px;height:30px;border-radius:50%;background:var(--c);display:block}
+.cores .cor[aria-pressed="true"] i{box-shadow:0 0 0 3px var(--surface),0 0 0 5px var(--text)}
+.cat-perg{font-size:16px;font-weight:800;line-height:1.3;margin:2px 0 4px}
+.cat-perg:focus{outline:none}
 .aj-bk{font-size:13px;font-weight:600;color:var(--dim);margin-bottom:12px}
 .aj-bk.nenhum{color:var(--caramelo)}
 .aj-botoes{display:flex;gap:10px}
@@ -626,8 +646,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 <div class="folha" id="ajustes" role="dialog" aria-modal="true" aria-labelledby="ajustes-titulo">
   <div class="folha-topo" id="ajustes-topo"><i class="alca" aria-hidden="true"></i><h2 id="ajustes-titulo" tabindex="-1">Ajustes</h2></div>
   <div class="folha-campos" id="ajustes-corpo"></div>
-  <!-- C10: nos Apagados, "Esvaziar" e "Voltar" no lugar do "Fechar" -->
-  <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="btn" id="aj-voltar" hidden>Voltar</button><button type="button" class="btn" id="aj-fechar">Fechar</button></div>
+  <!-- C10: nos Apagados, "Esvaziar" e "Voltar" no lugar do "Fechar". C8: na edição de uma categoria, "Apagar",
+       "Cancelar" e "Salvar" (na pergunta "Mover os N compromissos para:", só o "Cancelar") -->
+  <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="btn" id="aj-voltar" hidden>Voltar</button><button type="button" class="bt-apagar" id="aj-cat-apagar" hidden>Apagar</button><button type="button" class="btn-sec" id="aj-cat-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="aj-cat-salvar" hidden>Salvar</button><button type="button" class="btn" id="aj-fechar">Fechar</button></div>
 </div>
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo visor-cont" hidden>
   <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"></div>
@@ -646,7 +667,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 (function () {
   const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
   const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
-  const COR_PADRAO = '#5bb8bd';
+  // C8: a cor de "Sem categoria" (e de uma categoria que não existe mais) é o cinza neutro, fora da paleta: não se
+  // confunde com nenhuma categoria (antes era o petróleo claro, a mesma cor de Pessoal).
+  const COR_PADRAO = '#718384';
   const p2 = (n) => String(n).padStart(2, '0');
 
   function isoDia(d) {
@@ -1025,6 +1048,196 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     typeof c.cor === 'string' && COR_HEX.test(c.cor);
   // Sem cats usa o padrão; com cats, precisa ter ao menos uma categoria válida.
   const catsOk = (cats) => cats === undefined || (Array.isArray(cats) && cats.length > 0 && cats.every(catValida));
+  // Categorias com o mesmo id (só num arquivo feito à mão): fica a primeira de cada id, porque a edição, o apagar e o
+  // Juntar vão pelo id. Sem repetidas, a mesma lista (o que não é categoria fica para o catsOk recusar).
+  function semCatsRepetidas(cats) {
+    if (!Array.isArray(cats)) return cats;
+    const vistos = new Set();
+    const ficam = cats.filter((c) => !ehObj(c) || typeof c.id !== 'string' || (!vistos.has(c.id) && !!vistos.add(c.id)));
+    return ficam.length === cats.length ? cats : ficam;
+  }
+
+  // ---- C8: categorias livres ----
+  // A paleta das categorias, derivada da marca Original Coffee Roaster: petróleo #104a53, petróleo claro #5bb8bd, cobre
+  // #ba744d, caramelo #da9c5e, pêssego #fad9b8 e café #5d3007, com tons terrosos que combinam com ela (verde-água, musgo,
+  // oliva, mostarda, areia, terracota e vinho-café), sem lilás e sem coral, na ordem da roda das cores. `escuro` é o tom
+  // do tema escuro, o que `cat.cor` guarda; `papel` é o do tema claro "Papel" (T7). Os tons da marca que somem num dos
+  // fundos entram ali derivados: petróleo e café clareados no escuro; petróleo claro, cobre, caramelo e pêssego
+  // escurecidos no papel. Cada tom tem contraste ≥ CONTRASTE_CAT com todos os FUNDOS_CATS do tema dele, e os tons ficam
+  // longe uns dos outros nos dois temas (os testes conferem as duas coisas).
+  const PALETA_CATS = Object.freeze([
+    { nome: 'Petróleo', escuro: '#5791ae', papel: '#104a53' },
+    { nome: 'Petróleo claro', escuro: '#5bb8bd', papel: '#31828c' },
+    { nome: 'Verde-água', escuro: '#80dcb0', papel: '#106e57' },
+    { nome: 'Musgo', escuro: '#6da177', papel: '#385221' },
+    { nome: 'Oliva', escuro: '#a1ac64', papel: '#5a5f1c' },
+    { nome: 'Mostarda', escuro: '#d3ba4f', papel: '#8e7522' },
+    { nome: 'Areia', escuro: '#d2c8af', papel: '#766949' },
+    { nome: 'Pêssego', escuro: '#fad9b8', papel: '#a46948' },
+    { nome: 'Caramelo', escuro: '#da9c5e', papel: '#8e5505' },
+    { nome: 'Café', escuro: '#aa9786', papel: '#5d3007' },
+    { nome: 'Cobre', escuro: '#ba744d', papel: '#7f3c1f' },
+    { nome: 'Terracota', escuro: '#c35c51', papel: '#a13919' },
+    { nome: 'Vinho-café', escuro: '#a36d72', papel: '#722538' },
+  ].map((t) => Object.freeze(t)));
+  // Os fundos sobre os quais a cor da categoria aparece (o ponto do Mês e da régua, a borda do cartão, o ponto dos chips,
+  // da ficha e dos Ajustes). Escuro: --bg, --surface e --surface-2. Papel: o tema da T7 ainda não existe; a lista cobre o
+  // papel do protótipo (#f7efe6), um cartão mais claro (#fffaf4) e duas superfícies um pouco mais escuras, como a T7
+  // descreve. A T7 deve pôr aqui os tons que escolher (o teste confere a paleta contra eles).
+  const FUNDOS_CATS = Object.freeze({
+    escuro: Object.freeze(['#0a1c20', '#0f272c', '#14323a']),
+    papel: Object.freeze(['#f7efe6', '#fffaf4', '#efe5d8', '#e6d9c7']),
+  });
+  const CONTRASTE_CAT = 3; // WCAG para elementos de interface: ponto e marca ≥ 3:1 contra o fundo
+  const LIMITE_CATS = 12;          // "Nova categoria" cria até aqui
+  const LIMITE_CATS_ARQUIVO = 30;  // um backup (ou um Juntar) com mais que isso é recusado, por segurança
+  const LIMITE_NOME_CAT = 24;
+  // Luminância relativa e contraste da WCAG 2 (cores #rrggbb).
+  function luminancia(hex) {
+    const n = parseInt(hex.slice(1), 16);
+    const canal = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    return 0.2126 * canal((n >> 16) & 255) + 0.7152 * canal((n >> 8) & 255) + 0.0722 * canal(n & 255);
+  }
+  function contraste(a, b) {
+    const la = luminancia(a), lb = luminancia(b);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+  }
+  // A cor que a tela usa para `cor` (o tom guardado em cat.cor) no tema 'escuro' ou 'papel': o tom da paleta, ou, para
+  // uma cor de fora dela (importada, antiga, ou a de "Sem categoria"), a variante calculada. Inválida: a cor padrão.
+  const variantes = new Map();
+  function corNoTema(cor, tema) {
+    const c = typeof cor === 'string' && COR_HEX.test(cor) ? cor.toLowerCase() : COR_PADRAO;
+    const t = tema === 'papel' ? 'papel' : 'escuro';
+    const p = PALETA_CATS.find((x) => x.escuro === c);
+    if (p) return p[t];
+    const k = t + c;
+    if (!variantes.has(k)) variantes.set(k, varianteLegivel(c, t));
+    return variantes.get(k);
+  }
+  // Uma cor de fora da paleta: se já tem contraste com todos os fundos do tema, fica como é; senão, vai sendo misturada
+  // ao preto (papel) ou ao branco (escuro), de 5 em 5%, até ter (o tom continua o mesmo, só mais escuro ou mais claro).
+  function varianteLegivel(cor, tema) {
+    const fundos = FUNDOS_CATS[tema];
+    const legivel = (h) => fundos.every((f) => contraste(h, f) >= CONTRASTE_CAT);
+    const alvo = tema === 'papel' ? 0 : 255;
+    const n = parseInt(cor.slice(1), 16);
+    const rgb = [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+    for (let i = 0; i <= 20; i++) {
+      const h = '#' + rgb.map((v) => Math.round(v + (alvo - v) * i / 20).toString(16).padStart(2, '0')).join('');
+      if (legivel(h)) return h;
+    }
+    return tema === 'papel' ? '#000000' : '#ffffff';
+  }
+  // O nome como é guardado: numa linha só, sem espaços nas pontas.
+  function normalizarNomeCat(s) { return typeof s === 'string' ? numaLinha(s) : ''; }
+  // O nome para comparar: sem acentos, sem maiúsculas e com os espaços normalizados ("Forró" = "forro" = " FORRO ").
+  function chaveNomeCat(s) { return chaveTitulo(normalizarNomeCat(s)); }
+  // O problema do nome escrito para a categoria `id` (null: uma nova): 'vazio', 'longo' (mais de LIMITE_NOME_CAT
+  // caracteres), 'repetido' (outra já tem esse nome, sem contar maiúsculas e acentos) ou null. Manter o nome que a
+  // categoria já tem nunca é repetido (um backup antigo pode ter trazido duas com o mesmo nome).
+  function problemaNomeCat(nome, cats, id = null) {
+    const n = normalizarNomeCat(nome);
+    if (!n) return 'vazio';
+    if (n.length > LIMITE_NOME_CAT) return 'longo';
+    const k = chaveTitulo(n);
+    const propria = id === null ? null : (cats || []).find((c) => c.id === id);
+    if (propria && chaveNomeCat(propria.nome) === k) return null;
+    // daqui em diante a própria não casa com k: quem casa é outra
+    return (cats || []).some((c) => chaveNomeCat(c.nome) === k) ? 'repetido' : null;
+  }
+  // Um id novo e estável (não muda ao renomear) que nenhuma categoria usa: 'c' + o instante em base 36 + um sorteio.
+  function novoIdCat(cats, agora = Date.now(), sorteio = Math.random) {
+    const usados = new Set((cats || []).map((c) => c.id));
+    const base = 'c' + Math.floor(agora).toString(36) + sorteio().toString(36).slice(2, 6);
+    let id = base;
+    for (let i = 2; usados.has(id); i++) id = base + '-' + i;
+    return id;
+  }
+  // A cor sugerida para uma categoria nova: o primeiro tom da paleta que nenhuma usa (todos em uso: o primeiro).
+  function corLivre(cats) {
+    const usadas = new Set((cats || []).map((c) => String(c.cor).toLowerCase()));
+    return (PALETA_CATS.find((p) => !usadas.has(p.escuro)) || PALETA_CATS[0]).escuro;
+  }
+  // Cria (id null) ou muda o nome e a cor de uma categoria. Devolve { cats, cat }, com a lista nova (as outras ficam as
+  // mesmas e na mesma ordem; a nova vai para o fim), ou { erro }: 'vazio', 'longo' ou 'repetido' (o nome), 'cor' (fora
+  // de #rrggbb), 'limite' (já há LIMITE_CATS) ou 'sumiu' (a categoria não existe mais).
+  function salvarCat(cats, { id = null, nome, cor }, agora = Date.now(), sorteio = Math.random) {
+    const lista = cats || [];
+    const problema = problemaNomeCat(nome, lista, id);
+    if (problema) return { erro: problema };
+    if (typeof cor !== 'string' || !COR_HEX.test(cor)) return { erro: 'cor' };
+    const campos = { nome: normalizarNomeCat(nome), cor: cor.toLowerCase() };
+    if (id === null) {
+      if (lista.length >= LIMITE_CATS) return { erro: 'limite' };
+      const cat = Object.assign({ id: novoIdCat(lista, agora, sorteio) }, campos);
+      return { cats: copia(lista).concat([cat]), cat };
+    }
+    const i = lista.findIndex((c) => c.id === id);
+    if (i < 0) return { erro: 'sumiu' };
+    const nova = copia(lista);
+    nova[i] = Object.assign(nova[i], campos);
+    return { cats: nova, cat: nova[i] };
+  }
+  // Quantos compromissos cada categoria tem (Map id → n) na lista que vier (as vivas, a lixeira ou as duas); cada
+  // ocorrência de série conta.
+  function contarPorCat(tarefas) {
+    const n = new Map();
+    for (const t of tarefas || []) if (t && typeof t.cat === 'string') n.set(t.cat, (n.get(t.cat) || 0) + 1);
+    return n;
+  }
+  // Apagar a categoria `id`: os compromissos dela (vivos e na lixeira, cada ocorrência de série) passam para `destino`
+  // (o id de outra categoria, ou null: "Sem categoria") e ela sai da lista. `estado` = { tarefas (a lista inteira, com a
+  // lixeira), cats }. Devolve { tarefas, cats, desfazer }, em que só as tarefas mudadas são cópias, ou null se a
+  // categoria não existe, se é a única (fica sempre ao menos uma: uma lista vazia seria dado corrompido) ou se o destino
+  // não existe (ou é ela). `desfazer` = { cat, indice, ids, destino }: o que o desfazerApagarCat precisa.
+  function apagarCat(estado, id, destino = null) {
+    const cats = estado.cats || [];
+    const indice = cats.findIndex((c) => c.id === id);
+    if (indice < 0 || cats.length <= 1) return null;
+    if (destino !== null && (destino === id || !cats.some((c) => c.id === destino))) return null;
+    const ids = [];
+    const tarefas = (estado.tarefas || []).map((t) => {
+      if (!t || t.cat !== id) return t;
+      ids.push(t.id);
+      return Object.assign({}, t, { cat: destino });
+    });
+    return { tarefas, cats: cats.filter((c) => c.id !== id), desfazer: { cat: copia(cats[indice]), indice, ids, destino } };
+  }
+  // Desfaz o apagarCat: a categoria volta ao lugar dela na lista (se ainda não voltou) e cada compromisso movido volta
+  // para ela, se continua no destino (um que mudou depois disso fica como está). Sem nada mudado no meio, é exatamente o
+  // estado de antes.
+  function desfazerApagarCat(estado, d) {
+    const cats = (estado.cats || []).slice();
+    if (!cats.some((c) => c.id === d.cat.id)) cats.splice(Math.min(d.indice, cats.length), 0, copia(d.cat));
+    const ids = new Set(d.ids);
+    const tarefas = (estado.tarefas || []).map((t) => (t && ids.has(t.id) && t.cat === d.destino ? Object.assign({}, t, { cat: d.cat.id }) : t));
+    return { tarefas, cats };
+  }
+  // As categorias de um Juntar: as daqui (na ordem) e as do arquivo com id novo aqui.
+  function catsJuntadas(cats, deFora) {
+    const ids = new Set((cats || []).map((c) => c.id));
+    return copia(cats || []).concat(copia((deFora || []).filter((c) => !ids.has(c.id))));
+  }
+  // Textos. A contagem da lista dos Ajustes: "Nenhum compromisso", "1 compromisso" ou "12 compromissos", e os da lixeira à
+  // parte (" · 2 nos Apagados").
+  function textoUsoCat(n, nLixeira = 0) {
+    return (n === 0 ? 'Nenhum compromisso' : n === 1 ? '1 compromisso' : n + ' compromissos') + (nLixeira ? ' · ' + nLixeira + ' nos Apagados' : '');
+  }
+  // A pergunta do apagar, para os N compromissos da categoria (os da lixeira também mudam e contam), e a nota embaixo.
+  function textosApagarCat(nome, n, nLixeira = 0) {
+    const pergunta = n === 1 ? 'Mover o compromisso para:' : 'Mover os ' + n + ' compromissos para:';
+    const lx = !nLixeira ? '' : n === 1 ? 'Ele está nos Apagados. ' : nLixeira === n ? 'Todos estão nos Apagados. '
+      : nLixeira === 1 ? '1 deles está nos Apagados. ' : nLixeira + ' deles estão nos Apagados. ';
+    return { pergunta, nota: lx + 'A categoria ' + nome + ' será apagada.' };
+  }
+  // O aviso depois de apagar: "Categoria apagada", e para onde foram os compromissos (destino: o nome, ou null para
+  // "Sem categoria").
+  function textoCatApagada(n, destino) {
+    if (!n) return 'Categoria apagada';
+    const quem = n === 1 ? '1 compromisso ' : n + ' compromissos ';
+    if (destino === null) return 'Categoria apagada: ' + quem + (n === 1 ? 'ficou sem categoria' : 'ficaram sem categoria');
+    return 'Categoria apagada: ' + quem + (n === 1 ? 'foi para ' : 'foram para ') + destino;
+  }
 
   function estadoInicial() {
     return { tarefas: [], cats: copia(CATS_PADRAO) };
@@ -1036,11 +1249,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
     const tarefas = obj.tarefas.map((t) => semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t)))));
-    if (!tarefas.every(tarefaValida) || !catsOk(obj.cats)) {
+    const cats = semCatsRepetidas(obj.cats);
+    if (!tarefas.every(tarefaValida) || !catsOk(cats)) {
       return { estado: estadoInicial(), corrompido: true };
     }
     return {
-      estado: { tarefas: copia(tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO) },
+      estado: { tarefas: copia(tarefas), cats: Array.isArray(cats) ? copia(cats) : copia(CATS_PADRAO) },
       corrompido: false,
     };
   }
@@ -1130,7 +1344,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return semOndeInvalido(semApagadoInvalido(semEstadoInvalido(c)));
     });
     if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
-    if (!catsOk(obj.cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
+    // C8: as categorias com o mesmo id ficam uma só (a primeira), e o arquivo traz no máximo LIMITE_CATS_ARQUIVO.
+    const cats = semCatsRepetidas(obj.cats);
+    if (!catsOk(cats)) return { ok: false, erro: 'Backup com categoria inválida.' };
+    if (Array.isArray(cats) && cats.length > LIMITE_CATS_ARQUIVO) return { ok: false, erro: 'Backup com mais de ' + LIMITE_CATS_ARQUIVO + ' categorias.' };
     let fotos = {};
     if (obj.versao === 2 || obj.versao === 3) {
       if (!ehObj(obj.fotos) || !Object.values(obj.fotos).every((v) => typeof v === 'string' && v.length <= LIMITE_DATAURL && DATAURL_FOTO.test(v))) {
@@ -1138,7 +1355,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       }
       fotos = Object.assign({}, obj.fotos);
     }
-    return { ok: true, tarefas: copia(tarefas), cats: Array.isArray(obj.cats) ? copia(obj.cats) : copia(CATS_PADRAO), fotos, seriesDescartadas: descartadas.size };
+    return { ok: true, tarefas: copia(tarefas), cats: Array.isArray(cats) ? copia(cats) : copia(CATS_PADRAO), fotos, seriesDescartadas: descartadas.size };
   }
   // Aviso da importação sobre as séries com defeito ('' quando não houve nenhuma).
   function textoSeriesDescartadas(n) {
@@ -1163,9 +1380,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // não teria como saber que a série acabou). As de uma série que ainda tem vivas aqui entram sem o corte: o Restaurar
   // as acerta pela regra das vivas. A lixeira do backup conta, sim, para achar o X de uma série refeita aqui: o que
   // prova a série refeita é o id dele existir aqui.
+  // C8: as categorias continuam juntando pelo id (catsJuntadas); a interface recusa um Juntar que passaria de
+  // LIMITE_CATS_ARQUIVO categorias.
   function juntar(estado, backup) {
     const ids = new Set(estado.tarefas.map((t) => t.id));
-    const catIds = new Set(estado.cats.map((c) => c.id));
     const limites = new Map(); // id da série atual → { fimData, nMax }
     const grupos = gruposDeSerie(estado.tarefas); // sem a lixeira
     for (const [sid, membros] of grupos) {
@@ -1197,7 +1415,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
     return {
       tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter(vem)).map(cortarAntesDeX)),
-      cats: copia(estado.cats).concat(copia((backup.cats || []).filter((c) => !catIds.has(c.id)))),
+      cats: catsJuntadas(estado.cats, backup.cats),
     };
   }
 
@@ -3009,7 +3227,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
-    LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota };
+    LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
+    COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
+    normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
+    catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada };
 })();
 </script>
 <script id="ui">
@@ -3072,7 +3293,7 @@ function entradasDoAppAntes() {
   } catch (e) { return 0; }
 }
 function entradaDeCamada(st) {
-  return !!(st && typeof st === 'object' && (st.painel || st.visor || st.pergunta || st.arraste || st.apagados));
+  return !!(st && typeof st === 'object' && (st.painel || st.visor || st.pergunta || st.arraste || st.apagados || st.categoria));
 }
 function irParaEntrada(delta) {
   indoReceber = true;
@@ -3104,7 +3325,7 @@ const CHAVE = 'agenda.v1';
 const CHAVE_CORROMPIDO = 'agenda.v1.corrompido';
 const CHAVE_ABA = 'agenda.aba';
 const ABAS = ['linha', 'semana', 'mes'];
-const COR_SEM_CAT = '#5bb8bd';
+const COR_SEM_CAT = Nucleo.COR_PADRAO; // C8: o cinza neutro de "Sem categoria"
 const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MESES_LONGOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
@@ -3349,6 +3570,12 @@ function nomeMes(iso) {
   return MESES_LONGOS[d.getMonth()] + (ano !== new Date().getFullYear() ? ' ' + ano : '');
 }
 function catDe(t) { return estado.cats.find((c) => c.id === t.cat) || null; }
+// C8: a cor que a tela usa. cat.cor guarda o tom do tema escuro; no tema "Papel" (a T7 põe data-tema="papel" no
+// <html>), vale o tom papel da paleta, e uma cor de fora dela ganha a variante calculada (Nucleo.corNoTema). Trocar o
+// tema pede um render() (e o redesenho do que estiver aberto).
+function temaDaTela() { return document.documentElement.dataset.tema === 'papel' ? 'papel' : 'escuro'; }
+function corNaTela(cor) { return Nucleo.corNoTema(cor, temaDaTela()); }
+function corDaCat(cat) { return corNaTela(cat ? cat.cor : COR_SEM_CAT); }
 
 // ---- elementos ----
 function el(tag, classe, texto) {
@@ -3410,7 +3637,7 @@ function elTarefa(t, { atrasada = false, compacta = false } = {}) {
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
   const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : ''));
   barra.dataset.id = t.id;
-  barra.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
+  barra.style.setProperty('--c', corDaCat(cat));
 
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
@@ -4335,7 +4562,7 @@ function elMini(t) {
   const atrasada = Nucleo.ehAtrasado(t, diaAtual);
   const b = el('div', 'mini' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : ''));
   b.dataset.id = t.id;
-  b.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
+  b.style.setProperty('--c', corDaCat(cat));
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
   const lin = el('span', 'lin');
@@ -4447,7 +4674,7 @@ function elPontos(p) {
   pts.setAttribute('aria-hidden', 'true');
   p.cores.forEach((cor, i) => {
     const ponto = el('i', p.naoRolou && p.naoRolou[i] ? 'vazado' : undefined);
-    ponto.style.setProperty('--c', cor);
+    ponto.style.setProperty('--c', corNaTela(cor));
     pts.append(ponto);
   });
   if (p.mais) pts.append(el('b', '', '+'));
@@ -5077,6 +5304,9 @@ function render() {
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
+  // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
+  if (painel === $ajustes && !lixeiraAberta && !catEd) redesenharSecaoCats();
+  else if (painel === $ajustes && catEd && catEd.pergunta) desenharCategoria();
 }
 
 // ---- navegação ----
@@ -5476,19 +5706,30 @@ function tituloParaSalvar(minha) {
   const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora));
   return tirar.length ? Nucleo.tirarTrechos(texto, tirar) : texto.trim();
 }
+// C8: um chip por categoria (todas, até as 30 que um backup pode trazer), quebrando em linhas; um nome longo corta com
+// reticências dentro do chip, que nunca passa da largura da folha.
 function desenharCats() {
   $cats.replaceChildren(...estado.cats.map((c) => {
     const b = el('button', 'chip cat');
     b.type = 'button';
     b.dataset.cat = c.id;
-    b.style.setProperty('--c', c.cor);
+    b.style.setProperty('--c', corDaCat(c));
     const bolinha = el('i');
     bolinha.setAttribute('aria-hidden', 'true');
-    b.append(bolinha, c.nome);
+    b.append(bolinha, el('span', 'cn', c.nome));
     b.addEventListener('click', () => { folha.cat = c.id; folha.catTocada = true; marcarCat(); });
     return b;
   }));
   marcarCat();
+}
+// C8: as categorias mudaram (o Desfazer de um apagar, ou outra janela) com a folha de compromisso aberta: os chips e as
+// sugestões seguem os nomes e as cores de agora, e uma categoria escolhida que sumiu dá lugar à última usada (ou à
+// primeira). "Sem categoria" (null, de um compromisso editado) fica.
+function acompanharCatsNaFolha() {
+  if (painel !== $folha || !folha) return;
+  if (folha.cat !== null && !estado.cats.some((c) => c.id === folha.cat)) folha.cat = ultimaCat();
+  desenharCats();
+  atualizarSugestoes();
 }
 function marcarCat() {
   $cats.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === folha.cat ? 'true' : 'false'));
@@ -5669,7 +5910,7 @@ function elSugestao(s) {
   const b = el('button', 'chip sug');
   b.type = 'button';
   if (c) {
-    b.style.setProperty('--c', c.cor);
+    b.style.setProperty('--c', corDaCat(c));
     const bolinha = el('i');
     bolinha.setAttribute('aria-hidden', 'true');
     b.append(bolinha);
@@ -6237,7 +6478,8 @@ function abrirFolha(alvo, rascunho = null) {
     repErro: null,
     pergunta: false,   // a pergunta "Só este / Este e os próximos" está aberta
   };
-  if (r && !estado.cats.some((c) => c.id === folha.cat)) folha.cat = ultimaCat(); // a categoria sumiu nesse meio-tempo
+  // a categoria sumiu nesse meio-tempo (apagada, C8): a última usada; "Sem categoria" (null, de um editado) fica
+  if (r && folha.cat !== null && !estado.cats.some((c) => c.id === folha.cat)) folha.cat = ultimaCat();
   if (r) {
     fotosFolha = r.fotos.map((f) => ({ id: f.id, blob: f.blob, url: f.blob ? urlDaFolha(folha, f.blob) : null, nova: f.nova }));
   } else {
@@ -6484,10 +6726,11 @@ function voltarHistorico(n) {
   voltando = true;
   history.go(-n);
 }
-// Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto (e a dos Apagados, nos Ajustes).
+// Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto (e a dos Apagados ou a da edição de uma
+// categoria, nos Ajustes).
 function desempilharPainel() {
-  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0);
-  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = false;
+  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0) + (entradaCategoria ? 1 : 0);
+  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = entradaCategoria = false;
   voltarHistorico(n);
 }
 function desempilharVisor() {
@@ -6503,6 +6746,7 @@ addEventListener('popstate', () => {
     if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
     if (painel === $ajustes && lixeiraAberta && !entradaApagados) entradaApagados = empilharHistorico({ apagados: 1 });
+    if (painel === $ajustes && catEd && !entradaCategoria) entradaCategoria = empilharHistorico({ categoria: 1 });
     if (visor && !entradaVisor) empilharVisor();
     if (pergunta && !entradaPergunta) entradaPergunta = empilharHistorico({ pergunta: 1 });
     if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
@@ -6531,6 +6775,14 @@ addEventListener('popstate', () => {
     if (!tinha) { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a dos Ajustes
     if (fecharConfLixeira()) { if (tinha) entradaApagados = empilharHistorico({ apagados: 1 }); return; }
     fecharApagados(false);
+    return;
+  }
+  if (painel === $ajustes && catEd) { // C8: primeiro a pergunta "Mover os N compromissos para:", depois só a edição
+    const tinha = entradaCategoria;
+    entradaCategoria = false;
+    if (!tinha) { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a dos Ajustes
+    if (fecharPerguntaCat()) { if (tinha && catEd) entradaCategoria = empilharHistorico({ categoria: 1 }); return; }
+    fecharCategoria(false);
     return;
   }
   if (!painel) return;
@@ -6566,7 +6818,7 @@ function fecharCamada() {
   const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
-  if (fechada === $ajustes) sairDosApagados(); // C10: a entrada dos Apagados saiu junto (desempilharPainel)
+  if (fechada === $ajustes) { sairDosApagados(); sairDaCategoria(); } // C10/C8: a entrada deles saiu junto (desempilharPainel)
   descartarFolha();
   folha = null;
   fechada.classList.remove('aberta', 'arrastando');
@@ -6629,15 +6881,18 @@ function aplicarLista(nova) {
   return ok;
 }
 // C10: o mesmo para as duas listas de uma vez (vivas e lixeira): grava uma vez só; não gravou, as duas voltam.
-function aplicarListas(vivas, lixeira) {
-  const v0 = estado.tarefas.slice(), l0 = estado.lixeira.slice();
+// C8: com `cats`, as categorias trocam junto (e voltam junto).
+function aplicarListas(vivas, lixeira, cats = null) {
+  const v0 = estado.tarefas.slice(), l0 = estado.lixeira.slice(), c0 = estado.cats;
   estado.tarefas.splice(0, v0.length, ...vivas);
   estado.lixeira.splice(0, l0.length, ...lixeira);
+  if (cats) estado.cats = cats;
   let ok = false;
   try { ok = salvar() === true; } finally {
     if (!ok) {
       estado.tarefas.splice(0, estado.tarefas.length, ...v0);
       estado.lixeira.splice(0, estado.lixeira.length, ...l0);
+      estado.cats = c0;
     }
   }
   return ok;
@@ -7065,19 +7320,21 @@ $btApagar.addEventListener('click', () => {
   apagar(id);
   fecharPainel();
 });
-// Véu, Esc e alça fecham a camada de cima: com a pergunta aberta, só ela; nos Apagados, a confirmação aberta ou só eles.
-function fecharCamadaDosApagados() {
-  if (painel !== $ajustes || !lixeiraAberta) return false;
-  if (!fecharConfLixeira()) fecharApagados();
-  return true;
+// Véu, Esc e alça fecham a camada de cima: com a pergunta aberta, só ela; nos Apagados, a confirmação aberta ou só eles;
+// na edição de uma categoria (C8), a pergunta do apagar ou só a edição.
+function fecharCamadaDosAjustes() {
+  if (painel !== $ajustes) return false;
+  if (lixeiraAberta) { if (!fecharConfLixeira()) fecharApagados(); return true; }
+  if (catEd) { if (!fecharPerguntaCat()) fecharCategoria(); return true; }
+  return false;
 }
-$veu.addEventListener('click', () => { if (!fecharPergunta() && !fecharCamadaDosApagados()) fecharPainel({ descartar: true }); });
+$veu.addEventListener('click', () => { if (!fecharPergunta() && !fecharCamadaDosAjustes()) fecharPainel({ descartar: true }); });
 document.addEventListener('keydown', (e) => {
   if (visor) { teclaNoVisor(e); return; } // Esc fecha só o visualizador; ←/→ trocam de foto
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
   if (fecharPergunta()) return; // primeiro só a pergunta "Só este / Este e os próximos"
-  if (fecharCamadaDosApagados()) return;
+  if (fecharCamadaDosAjustes()) return;
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
   fecharPainel({ descartar: true });
 });
@@ -7100,9 +7357,9 @@ function ligarAlca(topo, elFolha) {
     const fechar = e.type === 'pointerup' && alca.dy > 80;
     alca = null;
     elFolha.classList.remove('arrastando');
-    const camada = (elFolha === $folha && pergunta) || (elFolha === $ajustes && lixeiraAberta);
+    const camada = (elFolha === $folha && pergunta) || (elFolha === $ajustes && (lixeiraAberta || catEd));
     if (fechar && !camada) fecharPainel({ descartar: true });
-    else { elFolha.style.transform = ''; if (fechar && !fecharPergunta()) fecharCamadaDosApagados(); }
+    else { elFolha.style.transform = ''; if (fechar && !fecharPergunta()) fecharCamadaDosAjustes(); }
   };
   topo.addEventListener('pointerup', soltar);
   topo.addEventListener('pointercancel', soltar);
@@ -7195,7 +7452,7 @@ function desenharFicha() {
   $fiRepete.hidden = !regra;
   $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : '') : '';
   const cat = catDe(t);
-  $fiCat.style.setProperty('--c', cat ? cat.cor : COR_SEM_CAT);
+  $fiCat.style.setProperty('--c', corDaCat(cat));
   $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
   // C9: o lugar, com o "Abrir no mapa" (geo: no Android; fora dele, a busca do Google Maps numa aba nova)
   const onde = typeof t.onde === 'string' ? t.onde : '';
@@ -7630,46 +7887,330 @@ function desenharUltimoBackup() {
   ajBackup.classList.toggle('nenhum', !txt);
 }
 
-// Nome da categoria: ao sair do campo (ou Enter) apara; vazio volta ao nome anterior.
-function confirmarNomeCat(cat, campo) {
-  const nome = campo.value.trim();
-  if (!nome) {
-    campo.value = cat.nome;
-    toast('O nome não pode ficar vazio.');
+// ---- C8: Categorias ----
+// A lista mostra a cor, o nome e quantos compromissos cada categoria tem (cada ocorrência de série conta; os da lixeira
+// vêm à parte). Tocar numa abre a edição dela (nome e cor) dentro dos Ajustes, como os Apagados: com entrada própria no
+// histórico (o Voltar, o Esc, o véu e a alça fecham primeiro a pergunta "Mover os N compromissos para:", depois só a
+// edição; os Ajustes ficam). "Nova categoria" abre a mesma edição, vazia, até Nucleo.LIMITE_CATS. Salvar vale na hora
+// em toda parte (render). Apagar uma categoria sem uso apaga; uma em uso (contando a lixeira e cada ocorrência de série)
+// pergunta para onde vão os compromissos e depois apaga. Os dois com Desfazer, que devolve a categoria e as
+// atribuições. Fica sempre ao menos uma categoria.
+const $catApagar = document.getElementById('aj-cat-apagar');
+const $catCancelar = document.getElementById('aj-cat-cancelar');
+const $catSalvar = document.getElementById('aj-cat-salvar');
+const MSG_CAT = {
+  vazio: 'Escreva o nome da categoria.',
+  longo: 'Use até ' + Nucleo.LIMITE_NOME_CAT + ' caracteres.',
+  repetido: 'Já existe uma categoria com esse nome.',
+  limite: 'Máximo de ' + Nucleo.LIMITE_CATS + ' categorias.',
+  cor: 'Escolha uma cor.',
+};
+// { id (null: nova), nome (o escrito), cor (a escolhida), corAntes (a da categoria ao abrir), pergunta (a pergunta do
+// apagar está aberta) } com a edição de uma categoria aberta.
+let catEd = null;
+let entradaCategoria = false; // a edição tem uma entrada nossa no histórico, acima da dos Ajustes
+$catApagar.addEventListener('click', () => pedirApagarCat());
+$catCancelar.addEventListener('click', () => { if (!fecharPerguntaCat()) fecharCategoria(); });
+$catSalvar.addEventListener('click', () => salvarCategoria());
+
+// Uma linha da lista (também um destino da pergunta do apagar): a cor, o nome e, embaixo, `sub` (ou nada); com `seta`,
+// a seta de "abrir". cat null: "Sem categoria".
+function elLinhaCat(cat, sub, seta = false) {
+  const b = el('button', 'aj-cat');
+  b.type = 'button';
+  b.dataset.cat = cat ? cat.id : '';
+  const bolinha = el('i', 'aj-dot');
+  bolinha.style.setProperty('--c', corDaCat(cat));
+  bolinha.setAttribute('aria-hidden', 'true');
+  const txt = el('span', 'aj-cat-txt');
+  txt.append(el('span', 'aj-cat-nome', cat ? cat.nome : 'Sem categoria'));
+  if (sub) txt.append(el('span', 'aj-cat-n', sub));
+  b.append(bolinha, txt);
+  if (seta) {
+    const s = el('i', 'aj-seta');
+    s.setAttribute('aria-hidden', 'true');
+    b.append(s);
+  }
+  return b;
+}
+function elItem(filho) {
+  const li = el('li');
+  li.append(filho);
+  return li;
+}
+// A seção "Categorias" da vista principal dos Ajustes: todas as categorias (até as 30 de um backup) e "Nova categoria",
+// desabilitada a partir de Nucleo.LIMITE_CATS.
+function elSecaoCats() {
+  const sec = el('section', 'aj-sec');
+  sec.id = 'aj-sec-cats';
+  sec.setAttribute('aria-labelledby', 'aj-lbl-cats');
+  const lbl = el('div', 'lbl', 'Categorias');
+  lbl.id = 'aj-lbl-cats';
+  const vivas = Nucleo.contarPorCat(estado.tarefas);
+  const lixo = Nucleo.contarPorCat(estado.lixeira);
+  const lista = el('ul', 'aj-cats');
+  lista.setAttribute('aria-labelledby', 'aj-lbl-cats');
+  for (const c of estado.cats) {
+    const b = elLinhaCat(c, Nucleo.textoUsoCat(vivas.get(c.id) || 0, lixo.get(c.id) || 0), true);
+    b.addEventListener('click', () => abrirCategoria(c.id));
+    lista.append(elItem(b));
+  }
+  const nova = el('button', 'btn-sec aj-nova-cat', 'Nova categoria');
+  nova.type = 'button';
+  nova.id = 'aj-nova-cat';
+  nova.addEventListener('click', () => abrirCategoria(null));
+  sec.append(lbl, lista, nova);
+  if (estado.cats.length >= Nucleo.LIMITE_CATS) {
+    nova.disabled = true;
+    const nota = el('p', 'aj-bk', 'Máximo de ' + Nucleo.LIMITE_CATS);
+    nota.id = 'aj-cats-max';
+    nova.setAttribute('aria-describedby', nota.id);
+    sec.append(nota);
+  }
+  return sec;
+}
+// A lista acompanha (contagens e categorias) sem redesenhar o resto dos Ajustes nem fechar a confirmação da importação;
+// o foco fica na mesma linha.
+function redesenharSecaoCats() {
+  const velha = document.getElementById('aj-sec-cats');
+  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  const ativo = velha.contains(document.activeElement) ? document.activeElement : null;
+  const nova = elSecaoCats();
+  nova.inert = velha.inert;
+  if (ajConf) ajConf.secoes = ajConf.secoes.map((s) => (s === velha ? nova : s));
+  velha.replaceWith(nova);
+  if (!ativo) return;
+  const alvo = ativo.id ? document.getElementById(ativo.id) : nova.querySelector('.aj-cat[data-cat="' + CSS.escape(ativo.dataset.cat || '') + '"]');
+  (alvo && !alvo.disabled ? alvo : nova.querySelector('.aj-cat') || $ajTitulo).focus({ preventScroll: true });
+}
+
+// Abre a edição da categoria `id` (null: uma nova, com o primeiro tom livre da paleta) no lugar da vista principal.
+function abrirCategoria(id) {
+  if (painel !== $ajustes || lixeiraAberta || catEd) return;
+  const cat = id === null ? null : estado.cats.find((c) => c.id === id) || null;
+  if ((id !== null && !cat) || (id === null && estado.cats.length >= Nucleo.LIMITE_CATS)) return;
+  fecharConfirmacao(false);
+  const cor = cat ? cat.cor.toLowerCase() : Nucleo.corLivre(estado.cats);
+  catEd = { id, nome: cat ? cat.nome : '', cor, corAntes: cor, pergunta: false };
+  if (!voltando) entradaCategoria = empilharHistorico({ categoria: 1 });
+  desenharCategoria();
+  $ajCorpo.scrollTop = 0;
+  if (id === null) document.getElementById('cat-nome').focus(); // a nova já pede o nome; a existente não abre o teclado
+  else $ajTitulo.focus();
+  posicionarToast();
+}
+// A edição como está: o formulário, ou a pergunta do apagar. A categoria sumiu (o Desfazer de uma importação): volta à
+// lista.
+function desenharCategoria() {
+  const ed = catEd;
+  if (!ed) return;
+  const cat = ed.id === null ? null : estado.cats.find((c) => c.id === ed.id) || null;
+  if (ed.id !== null && !cat) { fecharCategoria(); return; }
+  // a pergunta só vale com mais de uma categoria e com compromissos a mover (um Desfazer por baixo pode mudar isso)
+  if (ed.pergunta && (estado.cats.length <= 1 || !paraGravar().tarefas.some((t) => t.cat === ed.id))) ed.pergunta = false;
+  $ajTitulo.textContent = ed.pergunta ? 'Apagar categoria' : ed.id === null ? 'Nova categoria' : 'Editar categoria';
+  $ajFechar.hidden = true;
+  $ajVoltar.hidden = true;
+  $ajEsvaziar.hidden = true;
+  $catApagar.hidden = ed.pergunta || ed.id === null || estado.cats.length <= 1;
+  $catSalvar.hidden = ed.pergunta;
+  $catCancelar.hidden = false;
+  $ajCorpo.replaceChildren(...(ed.pergunta ? elPerguntaCat(cat) : elFormCat()));
+  if (!ed.pergunta) marcarCor();
+}
+// O nome (1 a 24 caracteres, único sem contar maiúsculas e acentos) e a cor, numa paleta (Nucleo.PALETA_CATS).
+function elFormCat() {
+  const ed = catEd;
+  const lblNome = el('div', 'lbl', 'Nome');
+  lblNome.id = 'cat-lbl-nome';
+  const campo = el('input', 'fld');
+  campo.id = 'cat-nome';
+  campo.type = 'text';
+  campo.maxLength = Nucleo.LIMITE_NOME_CAT;
+  campo.value = ed.nome;
+  campo.autocomplete = 'off';
+  campo.enterKeyHint = 'done';
+  campo.setAttribute('aria-labelledby', 'cat-lbl-nome');
+  campo.setAttribute('aria-describedby', 'cat-erro');
+  campo.addEventListener('input', () => { ed.nome = campo.value; mostrarErroCat(null); });
+  // o Enter só baixa o teclado: quem grava é o Salvar (como na folha de compromisso)
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); campo.blur(); } });
+  const erro = el('p', 'erro-campo');
+  erro.id = 'cat-erro';
+  erro.setAttribute('role', 'status');
+  erro.setAttribute('aria-live', 'polite');
+  const lblCor = el('div', 'lbl', 'Cor');
+  lblCor.id = 'cat-lbl-cor';
+  const tom = el('span', 'cat-tom');
+  tom.id = 'cat-tom';
+  lblCor.append(tom);
+  const cores = el('div', 'cores');
+  cores.id = 'cat-cores';
+  cores.setAttribute('role', 'group');
+  cores.setAttribute('aria-labelledby', 'cat-lbl-cor');
+  const tons = Nucleo.PALETA_CATS.map((p) => ({ cor: p.escuro, nome: p.nome }));
+  // uma cor de fora da paleta (de um backup ou antiga) é a primeira escolha, para dar para mudar só o nome
+  if (!tons.some((t) => t.cor === ed.corAntes)) tons.unshift({ cor: ed.corAntes, nome: 'Cor atual' });
+  for (const t of tons) {
+    const b = el('button', 'cor');
+    b.type = 'button';
+    b.dataset.cor = t.cor;
+    b.dataset.nome = t.nome;
+    b.title = t.nome;
+    b.setAttribute('aria-label', t.nome);
+    const i = el('i');
+    i.setAttribute('aria-hidden', 'true');
+    i.style.setProperty('--c', corNaTela(t.cor));
+    b.append(i);
+    b.addEventListener('click', () => { if (catEd !== ed) return; ed.cor = t.cor; marcarCor(); });
+    cores.append(b);
+  }
+  const partes = [lblNome, campo, erro, lblCor, cores];
+  if (ed.id !== null && estado.cats.length <= 1) partes.push(el('p', 'aj-bk', 'É a única categoria. Para apagá-la, crie outra antes.'));
+  return partes;
+}
+// O tom escolhido fica marcado (anel e aria-pressed) e o nome dele aparece ao lado de "Cor".
+function marcarCor() {
+  const cores = document.getElementById('cat-cores');
+  if (!cores || !catEd) return;
+  let nome = '';
+  for (const b of cores.querySelectorAll('.cor')) {
+    const sim = b.dataset.cor === catEd.cor;
+    b.setAttribute('aria-pressed', sim ? 'true' : 'false');
+    if (sim) nome = b.dataset.nome;
+  }
+  document.getElementById('cat-tom').textContent = nome ? ' · ' + nome : '';
+}
+function mostrarErroCat(erro) {
+  const campo = document.getElementById('cat-nome');
+  const p = document.getElementById('cat-erro');
+  if (!campo || !p) return;
+  p.textContent = erro ? MSG_CAT[erro] || '' : '';
+  if (erro) campo.setAttribute('aria-invalid', 'true'); else campo.removeAttribute('aria-invalid');
+}
+// "Mover os N compromissos para:": as outras categorias e "Sem categoria". Tocar num destino apaga.
+function elPerguntaCat(cat) {
+  const nLixo = Nucleo.contarPorCat(estado.lixeira).get(cat.id) || 0;
+  const n = (Nucleo.contarPorCat(estado.tarefas).get(cat.id) || 0) + nLixo;
+  const tx = Nucleo.textosApagarCat(cat.nome, n, nLixo);
+  const p = el('p', 'cat-perg', tx.pergunta);
+  p.id = 'cat-perg';
+  p.tabIndex = -1;
+  const nota = el('p', 'aj-bk', tx.nota);
+  nota.id = 'cat-perg-nota';
+  const lista = el('ul', 'aj-cats');
+  lista.setAttribute('aria-labelledby', 'cat-perg');
+  lista.setAttribute('aria-describedby', 'cat-perg-nota');
+  for (const c of estado.cats.filter((x) => x.id !== cat.id).concat([null])) {
+    const b = elLinhaCat(c, null);
+    b.addEventListener('click', () => apagarCategoria(c ? c.id : null));
+    lista.append(elItem(b));
+  }
+  return [p, nota, lista];
+}
+
+// Salvar: valida o nome (o erro fica embaixo do campo), grava e volta à lista com a categoria em foco; sem mudança,
+// só volta. Vale na hora em toda parte.
+function salvarCategoria() {
+  const ed = catEd;
+  if (painel !== $ajustes || !ed || ed.pergunta) return;
+  const campo = document.getElementById('cat-nome');
+  const antes = ed.id === null ? null : estado.cats.find((c) => c.id === ed.id) || null;
+  const r = Nucleo.salvarCat(estado.cats, { id: ed.id, nome: campo ? campo.value : ed.nome, cor: ed.cor });
+  if (r.erro === 'sumiu') { fecharCategoria(); return; }
+  if (r.erro) {
+    mostrarErroCat(r.erro);
+    if (campo) campo.focus();
     return;
   }
-  campo.value = nome;
-  if (nome === cat.nome) return;
-  cat.nome = nome;
-  const ok = salvar();
+  if (antes && antes.nome === r.cat.nome && antes.cor.toLowerCase() === r.cat.cor) { fecharCategoria(); return; }
+  const c0 = estado.cats;
+  estado.cats = r.cats;
+  if (!salvar()) { estado.cats = c0; toast(MSG_FALHA); return; }
+  fecharCategoria(true, r.cat.id);
   render();
-  avisarFalha(ok);
+  toast(ed.id === null ? 'Categoria criada' : 'Categoria salva');
 }
-function elLinhaCat(cat) {
-  const lin = el('div', 'aj-cat');
-  const bolinha = el('i', 'aj-dot');
-  bolinha.style.setProperty('--c', cat.cor);
-  bolinha.setAttribute('aria-hidden', 'true');
-  const campo = el('input', 'fld');
-  campo.type = 'text';
-  campo.maxLength = 24;
-  campo.value = cat.nome;
-  campo.setAttribute('aria-label', 'Nome da categoria ' + cat.nome);
-  campo.enterKeyHint = 'done';
-  campo.addEventListener('blur', () => confirmarNomeCat(cat, campo));
-  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); campo.blur(); } });
-  lin.append(bolinha, campo);
-  return lin;
+// Apagar: sem uso, apaga na hora; em uso, abre a pergunta.
+function pedirApagarCat() {
+  const ed = catEd;
+  if (painel !== $ajustes || !ed || ed.id === null || ed.pergunta || estado.cats.length <= 1) return;
+  if (!paraGravar().tarefas.some((t) => t.cat === ed.id)) { apagarCategoria(null); return; }
+  ed.pergunta = true;
+  desenharCategoria();
+  $ajCorpo.scrollTop = 0;
+  document.getElementById('cat-perg').focus();
+  posicionarToast();
+}
+// Fecha a pergunta (Cancelar, Voltar, Esc, véu, alça) e volta ao formulário, com o foco no Apagar.
+function fecharPerguntaCat() {
+  if (!catEd || !catEd.pergunta) return false;
+  catEd.pergunta = false;
+  desenharCategoria();
+  if (catEd && !$catApagar.hidden) $catApagar.focus();
+  posicionarToast();
+  return true;
+}
+// Apaga a categoria aberta, levando os compromissos dela (vivos e na lixeira) para `destino` (null: "Sem categoria"),
+// e volta à lista com o foco na linha que ficou no lugar dela. O Desfazer devolve tudo como era.
+function apagarCategoria(destino) {
+  const ed = catEd;
+  if (painel !== $ajustes || !ed || ed.id === null) return;
+  const r = Nucleo.apagarCat(paraGravar(), ed.id, destino);
+  if (!r) { desenharCategoria(); return; }
+  const { vivas, lixeira } = Nucleo.separarLixeira(r.tarefas);
+  if (!aplicarListas(vivas, lixeira, r.cats)) { toast(MSG_FALHA); return; }
+  const d = r.desfazer;
+  const para = destino === null ? null : (estado.cats.find((c) => c.id === destino) || { nome: '' }).nome;
+  fecharCategoria(true, d.indice); // antes do render: com a pergunta aberta, ele a redesenharia sem a categoria
+  render();
+  toast(Nucleo.textoCatApagada(d.ids.length, para), { rotulo: 'Desfazer', ms: 6000, acao: () => desfazerApagarCategoria(d) });
+}
+function desfazerApagarCategoria(d) {
+  const r = Nucleo.desfazerApagarCat(paraGravar(), d);
+  const { vivas, lixeira } = Nucleo.separarLixeira(r.tarefas);
+  if (!aplicarListas(vivas, lixeira, r.cats)) { toast(MSG_FALHA); return; }
+  categoriasMudaram();
+}
+// As categorias mudaram com qualquer coisa aberta (o Desfazer de um apagar): tudo acompanha na hora (Linha, Semana,
+// Mês, a ficha, a lista ou a edição nos Ajustes, os chips e as sugestões da folha).
+function categoriasMudaram() {
+  render();
+  if (painel === $ajustes && catEd) desenharCategoria();
+  acompanharCatsNaFolha();
+}
+// Volta da edição à lista. foco: o id de uma categoria, ou a posição (depois de apagar: a linha que ficou no lugar);
+// sem ele, a categoria editada (ou o "Nova categoria"). viaInterface: pelo Cancelar, Esc, véu, alça, Salvar ou
+// Apagar (desfaz a entrada no histórico); false: o Voltar do aparelho já a consumiu.
+function fecharCategoria(viaInterface = true, foco = null) {
+  if (!catEd) return false;
+  const id = catEd.id;
+  sairDaCategoria();
+  if (viaInterface && entradaCategoria) { entradaCategoria = false; voltarHistorico(1); }
+  desenharAjustes();
+  const linhas = [...$ajCorpo.querySelectorAll('#aj-sec-cats .aj-cat')];
+  const alvo = typeof foco === 'number' ? linhas[Math.min(foco, linhas.length - 1)] : linhas.find((b) => b.dataset.cat === (foco || id));
+  const nova = document.getElementById('aj-nova-cat');
+  (alvo || (nova && !nova.disabled ? nova : $ajTitulo)).focus();
+  posicionarToast();
+  return true;
+}
+// Deixa os Ajustes na vista principal, sem redesenhar nem mexer no histórico (os Ajustes fecharam: a entrada da edição
+// sai junto com a deles, em desempilharPainel).
+function sairDaCategoria() {
+  if (!catEd) return;
+  catEd = null;
+  $ajTitulo.textContent = 'Ajustes';
+  $catApagar.hidden = true;
+  $catCancelar.hidden = true;
+  $catSalvar.hidden = true;
+  $ajFechar.hidden = false;
 }
 
 function desenharAjustes() {
   fecharConfirmacao(false);
   limparLixeira(); // C10: ao abrir os Ajustes (e redesenhar), o "Apagados (N)" já conta sem o que passou do prazo
-  const secCats = el('section', 'aj-sec');
-  secCats.setAttribute('aria-labelledby', 'aj-lbl-cats');
-  const lblCats = el('div', 'lbl', 'Categorias');
-  lblCats.id = 'aj-lbl-cats';
-  secCats.append(lblCats, ...estado.cats.map(elLinhaCat));
+  const secCats = elSecaoCats();
 
   // C10: a lixeira. N conta as entradas da lista (o grupo de uma série conta uma vez).
   const secLx = el('section', 'aj-sec');
@@ -7778,9 +8319,9 @@ function abrirAjustes() {
   $ajCorpo.scrollTop = 0;
   abrirPainel($ajustes, {}, document.getElementById('ajustes-titulo')); // sem abrir o teclado sobre o backup
 }
-// Os Ajustes redesenhados na vista em que estão (os Apagados, ou a principal).
+// Os Ajustes redesenhados na vista em que estão (os Apagados, a edição de uma categoria, ou a principal).
 function redesenharAjustes() {
-  if (lixeiraAberta) desenharApagados(); else desenharAjustes();
+  if (lixeiraAberta) desenharApagados(); else if (catEd) desenharCategoria(); else desenharAjustes();
 }
 
 // ---- C10: Apagados ----
@@ -7810,7 +8351,7 @@ function tirarDaLixeira(ids) {
 }
 // Abre os Apagados por cima da vista principal dos Ajustes, com a entrada deles no histórico.
 function abrirApagados() {
-  if (painel !== $ajustes || lixeiraAberta) return;
+  if (painel !== $ajustes || lixeiraAberta || catEd) return;
   fecharConfirmacao(false);
   limparLixeira();
   lixeiraAberta = true;
@@ -8159,11 +8700,15 @@ function pedirConfirmacao(backup) {
   const t = el('p', '', Nucleo.textoContagem(vivas.length) + ' no arquivo' + (lixeira.length ? ' (+ ' + lixeira.length + ' na lixeira)' : ''));
   t.id = 'aj-conf-t';
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
-  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : ''));
+  // C8: juntar daria mais de 30 categorias (as daqui com as do arquivo): só "Substituir tudo"
+  const semJuntar = Nucleo.catsJuntadas(estado.cats, backup.cats).length > Nucleo.LIMITE_CATS_ARQUIVO;
+  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
+    (semJuntar ? ' Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias: apague algumas antes ou use "Substituir tudo".' : ''));
   const bSub = el('button', 'bt-apagar', 'Substituir tudo');
   bSub.type = 'button';
   const bJun = el('button', 'btn', 'Juntar');
   bJun.type = 'button';
+  bJun.disabled = semJuntar;
   const bCan = el('button', 'btn-sec', 'Cancelar');
   bCan.type = 'button';
   bSub.addEventListener('click', () => aplicarImportacao(backup, false));
@@ -8215,6 +8760,13 @@ async function importar(backup, juntar) {
   // arquivo entra na lixeira. Enquanto o Desfazer vale, a limpeza automática não toca no que ele traria de volta.
   const anterior = estado;
   const antes = anterior.tarefas.length, antesLx = anterior.lixeira.length;
+  // C8: o Juntar não passa de 30 categorias (conferido de novo aqui: as daqui podem ter mudado depois da pergunta)
+  if (juntar && Nucleo.catsJuntadas(anterior.cats, backup.cats).length > Nucleo.LIMITE_CATS_ARQUIVO) {
+    apagarFotosSemEsperar(gravadas);
+    fecharConfirmacao();
+    toast('Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias. Nada foi importado.', { ms: 6000 });
+    return;
+  }
   const novo = emMemoria(juntar ? Nucleo.juntar(paraGravar(anterior), backup) : { tarefas: backup.tarefas, cats: backup.cats });
   completarSeriesAgora(novo.tarefas, novo.lixeira); // as séries do arquivo (ou juntadas) chegam completas até hoje + 12 meses
   if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(paraGravar(anterior)))) {
@@ -8377,6 +8929,7 @@ addEventListener('storage', (e) => {
   estado = r.estado;
   leituraFalhou = false; // agora há dados lidos de verdade
   render();
+  acompanharCatsNaFolha(); // C8: a folha que ficou aberta segue as categorias de lá (nomes, cores, uma que sumiu)
   toast('Agenda atualizada em outra janela.');
 });
 
