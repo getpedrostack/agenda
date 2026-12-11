@@ -5,6 +5,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#0a1c20">
 <meta name="color-scheme" content="dark">
+<script id="tema">
+// C14 (T7): o tema antes da primeira pintura, sem clarão. agenda.tema guarda a escolha dos Ajustes: 'escuro' (o
+// padrão), 'papel' ou 'auto' (segue o celular, prefers-color-scheme). O tema que vale vai para data-tema no <html>, e a
+// cor da barra do sistema (theme-color) e o esquema dos controles nativos (color-scheme) acompanham. É a regra de
+// Nucleo.temaEfetivo, com as cores de Nucleo.COR_BARRA (testes/tema.test.mjs confere que os dois concordam). Depois do
+// carregamento, quem refaz isso é o aplicarTema do script ui (a escolha mudou, o celular mudou, outra janela).
+(function () {
+  var pref = null, escuro = null;
+  try { pref = localStorage.getItem('agenda.tema'); } catch (e) { /* sem armazenamento: o padrão */ }
+  try { escuro = matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { /* sem matchMedia: o padrão */ }
+  var papel = pref === 'papel' || (pref === 'auto' && escuro === false);
+  document.documentElement.setAttribute('data-tema', papel ? 'papel' : 'escuro');
+  var barra = document.querySelector('meta[name="theme-color"]');
+  var esquema = document.querySelector('meta[name="color-scheme"]');
+  if (barra) barra.setAttribute('content', papel ? '#f7efe6' : '#0a1c20');
+  if (esquema) esquema.setAttribute('content', papel ? 'light' : 'dark');
+})();
+</script>
 <title>Agenda</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
@@ -13,14 +31,43 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{
+/* Tema escuro, o padrão. C14 (T7): o tema claro "Papel" troca os tokens no <html data-tema="papel"> (o script "tema",
+   no <head>, põe o atributo antes da primeira pintura). O visualizador de fotos continua escuro nos dois: dentro dele
+   valem os tokens do escuro (o 2º seletor desta regra). */
+:root,:root[data-tema="papel"] .visor{
+  color-scheme:dark;
   --cobre:#ba744d;--caramelo:#da9c5e;--pessego:#fad9b8;
   --bg:#0a1c20;--surface:#0f272c;--surface-2:#14323a;--border:#23474f;--text:#f7efe6;--dim:#b3c0be;
   --acao:#5bb8bd;--acao-bg:#0f3036;--tinta:#062024;--cafe:#3b2417;
   --cinza:#718384; /* cinza neutro: borda dos círculos e o "não rolou" (o caramelo é do Forró) */
   --traco:var(--cinza);--traco-hoje:var(--acao); /* C12: o traço de mão do número do dia (os outros dias e hoje) */
+  --fora:#808f8f;          /* o número dos dias de fora do mês */
+  --lido:var(--pessego);   /* o pontinho "lido do texto" (U1b) */
+  --veu:rgba(3,10,12,.72);
+  --sombra:rgba(0,0,0,.5);--sombra-alta:rgba(0,0,0,.55); /* FAB e aviso; o cartão levantado ao arrastar */
+  /* o aviso (toast): no escuro, a superfície 2; no Papel, invertido (café com texto claro), para aparecer no sol */
+  --aviso-bg:var(--surface-2);--aviso-txt:var(--text);--aviso-dim:var(--dim);--aviso-acao:var(--acao);--aviso-borda:var(--border);
+  /* o que está resolvido ou passou fica esmaecido (opacidade): o cartão feito; o título do mini feito e os dias
+     passados da Semana. O Papel esmaece menos para ficar ao menos tão legível quanto o escuro. */
+  --esmaece:.5;--esmaece-leve:.6;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
+}
+/* C14: "Papel". Fundo de papel quente e claro, superfícies um pouco mais escuras, texto café escuro; ação em teal
+   escurecido; cobre e caramelo escurecidos (texto ≥ 4.5:1); as categorias trocam para o tom papel da paleta
+   (Nucleo.PALETA_CATS, pelo script). Os contrastes são conferidos em testes/tema.test.mjs. */
+:root[data-tema="papel"]{
+  color-scheme:light;
+  --cobre:#94552f;--caramelo:#82501a;--pessego:#fad9b8;
+  --bg:#f7efe6;--surface:#efe5d8;--surface-2:#e6dbcc;--border:#d6c3ab;--text:#2f1f14;--dim:#5f5045;
+  --acao:#155e66;--acao-bg:#d6e4df;--tinta:#fffaf4;--cafe:#3b2417;
+  --cinza:#6c7778;
+  --fora:#76675a;
+  --lido:#a46948;
+  --veu:rgba(43,28,18,.42);
+  --sombra:rgba(59,36,23,.22);--sombra-alta:rgba(59,36,23,.3);
+  --aviso-bg:#3b2417;--aviso-txt:#f7efe6;--aviso-dim:#cbbcab;--aviso-acao:#5bb8bd;--aviso-borda:#3b2417;
+  --esmaece:.7;--esmaece-leve:.8;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -49,7 +96,7 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .tabs .t-semana i{background:linear-gradient(90deg,transparent 30%,currentColor 30% 38%,transparent 38% 62%,currentColor 62% 70%,transparent 70%)}
 .tabs .t-mes i{background:radial-gradient(currentColor 1.2px,transparent 1.6px) 0 0/5px 5px}
 /* o FAB fica à esquerda da coluna dos círculos de concluir (12 px do corpo + 46 px do círculo + 6 px): parado, nunca cobre um */
-.fab{position:fixed;right:calc(64px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.5);z-index:5;transition:transform .15s ease,visibility 0s}
+.fab{position:fixed;right:calc(64px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--sombra);z-index:5;transition:transform .15s ease,visibility 0s}
 /* rolando para baixo, o FAB desce para trás das abas (que ficam acima dele) */
 .fab.oculto{transform:translateY(90px);visibility:hidden;transition:transform .15s ease,visibility 0s .15s}
 
@@ -129,10 +176,10 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.compacta .ti small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0}
 .task.compacta .ti .pv{display:none}
 .task .ck{width:46px;align-self:stretch;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.task .ck i{width:22px;height:22px;border-radius:50%;border:2px solid #718384;position:relative;display:block}
+.task .ck i{width:22px;height:22px;border-radius:50%;border:2px solid var(--cinza);position:relative;display:block}
 .task.feito{border-left-color:color-mix(in srgb,var(--c,var(--acao)) 45%,var(--surface))}
 /* esmaece só o conteúdo: o fundo do cartão continua opaco e o "Apagar" de trás não aparece através dele */
-.task.feito>*{opacity:.5}
+.task.feito>*{opacity:var(--esmaece)}
 .task.feito .ti{text-decoration:line-through}
 .task.feito .ck i{background:var(--acao);border-color:var(--acao)}
 .task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
@@ -183,13 +230,13 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .colh span{font-family:var(--mono);font-size:20px;font-weight:700}
 .col.hoje .colh{background:var(--acao);border-color:var(--acao);color:var(--tinta)}
 .col.hoje .colh small{color:var(--tinta)}
-.col.passado .colh{opacity:.6}
+.col.passado .colh{opacity:var(--esmaece-leve)}
 /* cartão mini: o texto abre a folha; o círculo (alvo de 44 px no canto, por cima da borda de cima) marca feito */
 .mini{position:relative;display:block;width:100%;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--c,var(--acao));border-radius:10px}
 .mini .abrir{display:block;width:100%;text-align:left;padding:6px 8px 8px;border-radius:0 0 9px 9px}
 .mini .t{display:block;font-family:var(--mono);font-size:12px;line-height:24px;color:var(--dim);padding-right:30px}
 .mini .ck{position:absolute;top:-4px;right:0;width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:10px}
-.mini .ck i{width:20px;height:20px;border-radius:50%;border:2px solid #718384;position:relative;display:block}
+.mini .ck i{width:20px;height:20px;border-radius:50%;border:2px solid var(--cinza);position:relative;display:block}
 .mini.feito .ck i{background:var(--acao);border-color:var(--acao)}
 .mini.feito .ck i:after{content:"";position:absolute;left:5px;top:1px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
 /* atrasado (passado e não feito): borda e hora em cobre, como na Linha */
@@ -197,7 +244,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini.atrasada .t{color:var(--caramelo);font-weight:700}
 .mini.atrasada .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .mini .ti{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
-.mini.feito .ti{text-decoration:line-through;opacity:.6}
+.mini.feito .ti{text-decoration:line-through;opacity:var(--esmaece-leve)}
 .mini .etq-nr{margin-top:4px}
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .mk .mk-i{display:inline-flex;align-items:center;gap:2px}
@@ -213,7 +260,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .regua .rd .pts{display:flex;align-items:center;gap:2px;height:6px}
 .regua .rd .pts i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--acao));display:block}
 .regua .rd .pts b{font-size:10px;line-height:6px;font-weight:800;color:var(--dim)}
-.regua .rd.passado{opacity:.6}
+.regua .rd.passado{opacity:var(--esmaece-leve)}
 .regua .rd.hoje{background:var(--acao);color:var(--tinta)}
 .regua .rd.hoje small,.regua .rd.hoje .pts b{color:var(--tinta)}
 .regua .rd.hoje .pts i{background:var(--tinta)}
@@ -231,10 +278,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .mini.levantado{opacity:.35}
 .col{position:relative}
-.col.alvo::after{content:'';position:absolute;inset:0 -4px;border:2px solid var(--acao);border-radius:14px;background:rgba(91,184,189,.08);pointer-events:none}
+.col.alvo::after{content:'';position:absolute;inset:0 -4px;border:2px solid var(--acao);border-radius:14px;background:color-mix(in srgb,var(--acao) 8%,transparent);pointer-events:none}
 .week.arrastando{scroll-snap-type:none}
 .wkbar button.alvo{color:var(--acao);background:var(--acao-bg);border-radius:10px}
-.fantasma{position:fixed;z-index:28;margin:0;pointer-events:none;box-shadow:0 12px 28px rgba(0,0,0,.55);will-change:transform}
+.fantasma{position:fixed;z-index:28;margin:0;pointer-events:none;box-shadow:0 12px 28px var(--sombra-alta);will-change:transform}
 .fantasma.voltando{transition:transform .18s ease,opacity .18s ease}
 body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 
@@ -244,7 +291,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .grid .wd{text-align:center;font-size:11px;font-weight:800;color:var(--dim);padding:4px 0 6px}
 .cell{aspect-ratio:1/1.12;border-radius:10px;background:var(--surface);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:6px 0 0;font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);position:relative;min-width:0}
 .cell.passado{color:var(--dim)}
-.cell.out{background:transparent;color:#808f8f}
+.cell.out{background:transparent;color:var(--fora)}
 .cell.hoje{background:var(--acao);color:var(--tinta)}
 .cell.sel{outline:2px solid var(--caramelo);outline-offset:-2px}
 .cell .pts{display:flex;align-items:center;gap:2px;margin-top:5px;height:6px}
@@ -267,7 +314,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .mlist .nada{font-size:12px;color:var(--dim);text-align:center;padding:2px 0 10px}
 
 /* ---------- folha de novo/editar ---------- */
-.veu{position:fixed;inset:0;background:rgba(3,10,12,.72);z-index:20;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
+.veu{position:fixed;inset:0;background:var(--veu);z-index:20;opacity:0;visibility:hidden;transition:opacity .22s,visibility 0s .22s}
 .veu.aberta{opacity:1;visibility:visible;transition:opacity .22s}
 .folha{position:fixed;left:0;right:0;bottom:0;margin:0 auto;max-width:560px;max-height:calc(100% - 24px - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--surface);border-top:1px solid var(--border);border-radius:24px 24px 0 0;z-index:21;transform:translateY(105%);visibility:hidden;transition:transform .22s ease,visibility 0s .22s}
 .folha.aberta{transform:none;visibility:visible;transition:transform .22s ease}
@@ -295,7 +342,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .guardado[hidden]{display:none}
 .guardado p{flex:1;min-width:0}
 .guardado .chip{flex-shrink:0;border:0;color:var(--acao);font-size:12px;font-weight:800;padding:0 12px}
-.fld:focus{border-color:var(--acao);box-shadow:0 0 0 3px rgba(91,184,189,.18)}
+.fld:focus{border-color:var(--acao);box-shadow:0 0 0 3px color-mix(in srgb,var(--acao) 18%,transparent)}
 .lbl{font-size:11px;font-weight:800;letter-spacing:1.5px;color:var(--dim);text-transform:uppercase;margin:4px 0 6px}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chip{font:inherit;font-size:13px;font-weight:700;padding:0 14px;min-height:44px;border-radius:999px;border:1.5px solid var(--border);color:var(--dim);background:none}
@@ -329,12 +376,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .leitura[hidden]{display:none}
 .leitura.vazia{visibility:hidden}
 .leitura-txt{position:relative;flex:1 1 auto;min-width:118px;padding-left:12px;font-size:12px;font-weight:600;line-height:16px;color:var(--dim)}
-.leitura-txt:before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:50%;background:var(--pessego)}
+.leitura-txt:before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:50%;background:var(--lido)}
 .leitura-txt .l1,.leitura-txt .l2{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .leitura .chip{flex-shrink:0;font-size:12px;padding:0 12px}
 .leitura .chip[hidden]{display:none}
 .chip.lido{position:relative}
-.chip.lido:after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--pessego)}
+.chip.lido:after{content:"";position:absolute;top:6px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--lido)}
 .chip.chip-ler{border-style:dashed;color:var(--text)}
 /* falha ao gravar: fica logo acima do Salvar, com a folha aberta */
 .falha-folha{flex-shrink:0;margin:6px 16px 0;padding:10px 12px;border-radius:12px;border:1.5px solid var(--caramelo);background:var(--surface-2);color:var(--text);font-size:13px;font-weight:600;line-height:1.35}
@@ -357,7 +404,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .bt-apagar{border:1.5px solid var(--border);color:var(--caramelo);font-weight:800;border-radius:14px;padding:14px 18px;font-size:15px}
 /* "Marcar como feito" na edição: círculo como o da lista, cheio quando ligado */
 .chip-feito{display:inline-flex;align-items:center;gap:8px}
-.chip-feito i{width:18px;height:18px;border-radius:50%;border:2px solid #718384;position:relative;flex-shrink:0}
+.chip-feito i{width:18px;height:18px;border-radius:50%;border:2px solid var(--cinza);position:relative;flex-shrink:0}
 .chip-feito[aria-pressed="true"] i{background:var(--acao);border-color:var(--acao)}
 .chip-feito[aria-pressed="true"] i:after{content:"";position:absolute;left:4px;top:0;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
 /* C4: "Não rolou" ao lado (só hoje e passado): círculo com o × fino, cinza; ligado, na cor do chip ligado */
@@ -444,6 +491,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 /* ---------- ajustes ---------- */
 .aj-sec{margin-bottom:18px}
 .aj-sec[inert]{opacity:.35}
+/* C14: o Tema (Escuro, Papel, Automático), lado a lado e com a mesma largura */
+.aj-temas .chip{flex:1 1 0;min-width:0;padding:0 8px}
+.aj-temas+.aj-tema-nota{margin:-2px 0 0}
 /* C8: Categorias. A lista (a cor, o nome e quantos compromissos; também os destinos da pergunta do apagar), a edição
    (nome e paleta) e a pergunta "Mover os N compromissos para:" */
 .aj-cats{list-style:none}
@@ -496,14 +546,15 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
 /* ---------- aviso (toast) ---------- */
 /* acima do FAB e das abas, na largura toda; com uma folha aberta, o script o põe logo acima dos botões dela */
-.toast{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--abas) + 78px + env(safe-area-inset-bottom));min-height:56px;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;box-shadow:0 8px 24px rgba(0,0,0,.5);font-size:13px;font-weight:600;line-height:1.3;z-index:30;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
+.toast{position:fixed;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--abas) + 78px + env(safe-area-inset-bottom));min-height:56px;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 16px;background:var(--aviso-bg);border:1px solid var(--aviso-borda);border-radius:14px;box-shadow:0 8px 24px var(--sombra);color:var(--aviso-txt);font-size:13px;font-weight:600;line-height:1.3;z-index:30;opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity .2s,transform .2s}
 .toast.visivel{opacity:1;transform:none;pointer-events:auto}
 .toast .msg{min-width:0}
-.toast .sep{color:var(--dim)}
-.toast button{color:var(--acao);font-weight:800;padding:0 10px;min-height:44px;flex-shrink:0}
+.toast .sep{color:var(--aviso-dim)}
+.toast button{color:var(--aviso-acao);font-weight:800;padding:0 10px;min-height:44px;flex-shrink:0}
+.toast button:focus-visible{outline-color:var(--aviso-acao)}
 
 /* ---------- visualizador de fotos (tela cheia, acima da folha e abaixo do aviso) ---------- */
-.visor{position:fixed;inset:0;z-index:25;background:#000;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
+.visor{position:fixed;inset:0;z-index:25;background:#000;color:var(--text);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
 .visor[hidden]{display:none}
 .visor-palco{position:absolute;inset:0;overflow:hidden}
 .visor-palco img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;transform-origin:50% 50%;will-change:transform;-webkit-user-drag:none}
@@ -1196,12 +1247,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     { nome: 'Vinho-café', escuro: '#a36d72', papel: '#722538' },
   ].map((t) => Object.freeze(t)));
   // Os fundos sobre os quais a cor da categoria aparece (o ponto do Mês e da régua, a borda do cartão, o ponto dos chips,
-  // da ficha e dos Ajustes). Escuro: --bg, --surface e --surface-2. Papel: o tema da T7 ainda não existe; a lista cobre o
-  // papel do protótipo (#f7efe6), um cartão mais claro (#fffaf4) e duas superfícies um pouco mais escuras, como a T7
-  // descreve. A T7 deve pôr aqui os tons que escolher (o teste confere a paleta contra eles).
+  // da ficha e dos Ajustes): o --bg, o --surface e o --surface-2 de cada tema (os testes conferem que são os do CSS e
+  // que a paleta tem contraste com eles).
   const FUNDOS_CATS = Object.freeze({
     escuro: Object.freeze(['#0a1c20', '#0f272c', '#14323a']),
-    papel: Object.freeze(['#f7efe6', '#fffaf4', '#efe5d8', '#e6d9c7']),
+    papel: Object.freeze(['#f7efe6', '#efe5d8', '#e6dbcc']),
   });
   const CONTRASTE_CAT = 3; // WCAG para elementos de interface: ponto e marca ≥ 3:1 contra o fundo
   const LIMITE_CATS = 12;          // "Nova categoria" cria até aqui
@@ -1243,6 +1293,23 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     return tema === 'papel' ? '#000000' : '#ffffff';
   }
+
+  // ---- C14: tema ----
+  // A escolha dos Ajustes (agenda.tema): 'escuro' (o padrão), 'papel' (o tema claro) ou 'auto' (segue o celular). O
+  // que não for uma delas conta como 'escuro'.
+  const TEMAS = Object.freeze(['escuro', 'papel', 'auto']);
+  // A cor da barra do sistema (meta theme-color) em cada tema: o --bg dele.
+  const COR_BARRA = Object.freeze({ escuro: '#0a1c20', papel: '#f7efe6' });
+  function normalizarTema(v) { return TEMAS.includes(v) ? v : 'escuro'; }
+  // O tema que vale na tela, 'escuro' ou 'papel', para a escolha `pref` e o tema do celular (`sistemaEscuro`: true se
+  // ele está escuro, false se está claro, null se não dá para saber). 'auto' só vira Papel com o celular claro; sem
+  // saber, fica o padrão. O script "tema" do <head> faz a mesma conta antes da primeira pintura.
+  function temaEfetivo(pref, sistemaEscuro) {
+    const p = normalizarTema(pref);
+    if (p === 'auto') return sistemaEscuro === false ? 'papel' : 'escuro';
+    return p;
+  }
+
   // O nome como é guardado: numa linha só, sem espaços nas pontas.
   function normalizarNomeCat(s) { return typeof s === 'string' ? numaLinha(s) : ''; }
   // O nome para comparar: sem acentos, sem maiúsculas e com os espaços normalizados ("Forró" = "forro" = " FORRO ").
@@ -3346,7 +3413,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
-    catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada };
+    catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
+    TEMAS, COR_BARRA, normalizarTema, temaEfetivo };
 })();
 </script>
 <script id="ui">
@@ -3686,12 +3754,90 @@ function nomeMes(iso) {
   return MESES_LONGOS[d.getMonth()] + (ano !== new Date().getFullYear() ? ' ' + ano : '');
 }
 function catDe(t) { return estado.cats.find((c) => c.id === t.cat) || null; }
-// C8: a cor que a tela usa. cat.cor guarda o tom do tema escuro; no tema "Papel" (a T7 põe data-tema="papel" no
-// <html>), vale o tom papel da paleta, e uma cor de fora dela ganha a variante calculada (Nucleo.corNoTema). Trocar o
-// tema pede um render() (e o redesenho do que estiver aberto).
+// C8: a cor que a tela usa. cat.cor guarda o tom do tema escuro; no tema "Papel" (data-tema="papel" no <html>, o tema
+// que vale: ver aplicarTema), vale o tom papel da paleta, e uma cor de fora dela ganha a variante calculada
+// (Nucleo.corNoTema).
 function temaDaTela() { return document.documentElement.dataset.tema === 'papel' ? 'papel' : 'escuro'; }
 function corNaTela(cor) { return Nucleo.corNoTema(cor, temaDaTela()); }
-function corDaCat(cat) { return corNaTela(cat ? cat.cor : COR_SEM_CAT); }
+// C14: toda cor de categoria entra na tela por aqui: o --c do elemento recebe o tom do tema, e a cor guardada fica em
+// data-cor-cat. Trocar o tema repinta todos de uma vez (repintarCores), sem redesenhar nada (nem a Linha, nem o que
+// estiver aberto). cat null: "Sem categoria".
+function pintarCor(e, cor) {
+  e.dataset.corCat = cor;
+  e.style.setProperty('--c', corNaTela(cor));
+}
+function pintarCat(e, cat) { pintarCor(e, cat ? cat.cor : COR_SEM_CAT); }
+function repintarCores() {
+  for (const e of document.querySelectorAll('[data-cor-cat]')) e.style.setProperty('--c', corNaTela(e.dataset.corCat));
+}
+
+// ---- C14: tema ----
+// A escolha (Ajustes → Tema) fica em agenda.tema: 'escuro' (o padrão), 'papel' ou 'auto', que segue o celular
+// (prefers-color-scheme). O script "tema" do <head> já pôs o tema que vale no <html> antes da primeira pintura; aqui ele
+// é refeito quando a escolha muda (Ajustes, outra janela) e quando o celular troca de tema: o data-tema (o CSS troca os
+// tokens), a cor da barra do sistema, o esquema dos controles nativos e as cores de categoria. Nada é redesenhado (a
+// Linha fica onde estava, a folha aberta fica como está) e nada anima.
+const CHAVE_TEMA = 'agenda.tema';
+const ROTULO_TEMA = { escuro: 'Escuro', papel: 'Papel', auto: 'Automático' };
+const mqEscuro = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
+const $metaBarra = document.querySelector('meta[name="theme-color"]');
+const $metaEsquema = document.querySelector('meta[name="color-scheme"]');
+let temaSemGravar = null; // a escolha desta sessão, quando gravá-la falhou (vale até outra janela gravar uma)
+function prefTema() { return temaSemGravar || Nucleo.normalizarTema(lerArmazenado(CHAVE_TEMA)); }
+function sistemaEscuro() { return mqEscuro ? mqEscuro.matches : null; }
+function aplicarTema() {
+  const tema = Nucleo.temaEfetivo(prefTema(), sistemaEscuro());
+  if ($metaBarra) $metaBarra.content = Nucleo.COR_BARRA[tema];
+  if ($metaEsquema) $metaEsquema.content = tema === 'papel' ? 'light' : 'dark';
+  if (document.documentElement.dataset.tema !== tema) {
+    document.documentElement.dataset.tema = tema;
+    repintarCores();
+  }
+  marcarTema();
+}
+function escolherTema(t) {
+  if (gravarArmazenado(CHAVE_TEMA, t)) temaSemGravar = null;
+  else { temaSemGravar = t; toast(MSG_FALHA); } // vale nesta sessão mesmo assim
+  aplicarTema();
+}
+// A seção "Tema" dos Ajustes: Escuro, Papel e Automático, um só marcado; tocar troca na hora. No Automático, a nota diz
+// qual tema está valendo agora.
+function elSecaoTema() {
+  const sec = el('section', 'aj-sec');
+  sec.id = 'aj-sec-tema';
+  sec.setAttribute('aria-labelledby', 'aj-lbl-tema');
+  const lbl = el('div', 'lbl', 'Tema');
+  lbl.id = 'aj-lbl-tema';
+  const grupo = el('div', 'chips aj-temas');
+  grupo.setAttribute('role', 'group');
+  grupo.setAttribute('aria-labelledby', 'aj-lbl-tema');
+  const nota = el('p', 'aj-bk aj-tema-nota');
+  nota.id = 'aj-tema-nota';
+  for (const t of Nucleo.TEMAS) {
+    const b = el('button', 'chip', ROTULO_TEMA[t]);
+    b.type = 'button';
+    b.dataset.escolha = t;
+    if (t === 'auto') b.setAttribute('aria-describedby', nota.id);
+    b.addEventListener('click', () => escolherTema(t));
+    grupo.append(b);
+  }
+  sec.append(lbl, grupo, nota);
+  return sec;
+}
+function marcarTema() {
+  const sec = document.getElementById('aj-sec-tema');
+  if (!sec) return;
+  const pref = prefTema();
+  for (const b of sec.querySelectorAll('[data-escolha]')) b.setAttribute('aria-pressed', b.dataset.escolha === pref ? 'true' : 'false');
+  const nota = sec.querySelector('.aj-tema-nota');
+  nota.hidden = pref !== 'auto';
+  nota.textContent = pref === 'auto' ? 'Segue o tema do celular: agora, ' + ROTULO_TEMA[temaDaTela()] + '.' : '';
+}
+aplicarTema();
+if (mqEscuro) {
+  if (typeof mqEscuro.addEventListener === 'function') mqEscuro.addEventListener('change', aplicarTema);
+  else if (typeof mqEscuro.addListener === 'function') mqEscuro.addListener(aplicarTema);
+}
 
 // ---- elementos ----
 function el(tag, classe, texto) {
@@ -3756,7 +3902,7 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
   const comLetra = !atrasada && !t.hora && letra ? letra : null;
   const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '') + (comLetra ? ' letrada' : '') + (comLetra && legenda ? ' legenda' : ''));
   barra.dataset.id = t.id;
-  barra.style.setProperty('--c', corDaCat(cat));
+  pintarCat(barra, cat);
 
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
@@ -4724,7 +4870,7 @@ function elMini(t) {
   const atrasada = Nucleo.ehAtrasado(t, diaAtual);
   const b = el('div', 'mini' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : ''));
   b.dataset.id = t.id;
-  b.style.setProperty('--c', corDaCat(cat));
+  pintarCat(b, cat);
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
   const lin = el('span', 'lin');
@@ -4836,7 +4982,7 @@ function elPontos(p) {
   pts.setAttribute('aria-hidden', 'true');
   p.cores.forEach((cor, i) => {
     const ponto = el('i', p.naoRolou && p.naoRolou[i] ? 'vazado' : undefined);
-    ponto.style.setProperty('--c', corNaTela(cor));
+    pintarCor(ponto, cor);
     pts.append(ponto);
   });
   if (p.mais) pts.append(el('b', '', '+'));
@@ -5876,7 +6022,7 @@ function desenharCats() {
     const b = el('button', 'chip cat');
     b.type = 'button';
     b.dataset.cat = c.id;
-    b.style.setProperty('--c', corDaCat(c));
+    pintarCat(b, c);
     const bolinha = el('i');
     bolinha.setAttribute('aria-hidden', 'true');
     b.append(bolinha, el('span', 'cn', c.nome));
@@ -6073,7 +6219,7 @@ function elSugestao(s) {
   const b = el('button', 'chip sug');
   b.type = 'button';
   if (c) {
-    b.style.setProperty('--c', corDaCat(c));
+    pintarCat(b, c);
     const bolinha = el('i');
     bolinha.setAttribute('aria-hidden', 'true');
     b.append(bolinha);
@@ -7615,7 +7761,7 @@ function desenharFicha() {
   $fiRepete.hidden = !regra;
   $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : '') : '';
   const cat = catDe(t);
-  $fiCat.style.setProperty('--c', corDaCat(cat));
+  pintarCat($fiCat, cat);
   $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
   // C9: o lugar, com o "Abrir no mapa" (geo: no Android; fora dele, a busca do Google Maps numa aba nova)
   const onde = typeof t.onde === 'string' ? t.onde : '';
@@ -7896,6 +8042,7 @@ addEventListener('pagehide', () => {
 // foi a de um compartilhar (o texto espera no sessionStorage), ele abre aqui, fechando as camadas como no launchQueue.
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
+  aplicarTema(); // C14: a escolha (outra janela) ou o tema do celular podem ter mudado com a página guardada
   saindo = false;
   indoReceber = false;
   try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); sessionStorage.removeItem(CHAVE_GUARDADOS_SESSAO); } catch (err) { /* nada */ }
@@ -8083,7 +8230,7 @@ function elLinhaCat(cat, sub, seta = false) {
   b.type = 'button';
   b.dataset.cat = cat ? cat.id : '';
   const bolinha = el('i', 'aj-dot');
-  bolinha.style.setProperty('--c', corDaCat(cat));
+  pintarCat(bolinha, cat);
   bolinha.setAttribute('aria-hidden', 'true');
   const txt = el('span', 'aj-cat-txt');
   txt.append(el('span', 'aj-cat-nome', cat ? cat.nome : 'Sem categoria'));
@@ -8223,7 +8370,7 @@ function elFormCat() {
     b.setAttribute('aria-label', t.nome);
     const i = el('i');
     i.setAttribute('aria-hidden', 'true');
-    i.style.setProperty('--c', corNaTela(t.cor));
+    pintarCor(i, t.cor);
     b.append(i);
     b.addEventListener('click', () => { if (catEd !== ed) return; ed.cor = t.cor; marcarCor(); });
     cores.append(b);
@@ -8421,7 +8568,8 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(secCats, secLx, secBk);
+  $ajCorpo.replaceChildren(elSecaoTema(), secCats, secLx, secBk);
+  marcarTema();
   desenharUltimoBackup();
   const alvo = ajTamanho;
   Promise.resolve().then(() => calcularTamanho(alvo)); // depois de abrirPainel marcar os Ajustes como abertos
@@ -9058,6 +9206,7 @@ $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes(); });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') return;
+  aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
   tique();
 });
@@ -9066,6 +9215,8 @@ setInterval(tique, 60000);
 // Outra cópia aberta (ex.: a aba do navegador ao lado do app instalado) gravou: adota os dados dela,
 // para esta cópia não sobrescrever o que é mais novo. Texto ilegível ou apagado é ignorado.
 addEventListener('storage', (e) => {
+  // C14: o tema escolhido em outra janela (ou o armazenamento limpo lá) vale aqui também, na hora
+  if (e.key === CHAVE_TEMA || e.key === null) { temaSemGravar = null; aplicarTema(); }
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
