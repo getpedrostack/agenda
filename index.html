@@ -47,9 +47,17 @@
   --sombra:rgba(0,0,0,.5);--sombra-alta:rgba(0,0,0,.55); /* FAB e aviso; o cartão levantado ao arrastar */
   /* o aviso (toast): no escuro, a superfície 2; no Papel, invertido (café com texto claro), para aparecer no sol */
   --aviso-bg:var(--surface-2);--aviso-txt:var(--text);--aviso-dim:var(--dim);--aviso-acao:var(--acao);--aviso-borda:var(--border);
-  /* o que está resolvido ou passou fica esmaecido (opacidade): o cartão feito; o título do mini feito e os dias
-     passados da Semana. O Papel esmaece menos para ficar ao menos tão legível quanto o escuro. */
-  --esmaece:.5;--esmaece-leve:.6;
+  /* O que está resolvido ou passou fica esmaecido: o cartão feito (--esmaece); o título do mini feito e os dias passados
+     da Semana e da régua (--esmaece-leve); os pontos dos dias de fora do mês (--esmaece-fora); a borda de categoria do
+     cartão feito ou não rolou (o tom esmaecido, --c-esm, na força --esm-borda-cat sobre o cartão). Há dois jeitos de
+     esmaecer, e cada tema escolhe o seu: pela opacidade (os --esmaece-*) ou pela cor (os --esm-*: o texto, o texto
+     atenuado, o círculo cheio do feito e a caixa do dia passado da Semana; e o --c-esm que o script põe em cada elemento
+     pintado com cor de categoria, de Nucleo.corEsmaecida). O escuro continua pela opacidade, como desde as Ondas 1 e 2
+     (os --esm-* dele são as cores normais), até o usuário decidir: assim, alguns textos esmaecidos dele ficam abaixo de
+     4.5:1 e algumas marcas abaixo de 3:1 (o relatório da T7 tem a lista e a proposta). O Papel esmaece só pela cor, com
+     o contraste garantido (testes/tema.test.mjs). */
+  --esmaece:.5;--esmaece-leve:.6;--esmaece-fora:.5;--esm-borda-cat:45%;
+  --esm-text:var(--text);--esm-dim:var(--dim);--esm-acao:var(--acao);--esm-caixa:var(--surface);--esm-caixa-borda:var(--border);
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -67,7 +75,10 @@
   --veu:rgba(43,28,18,.42);
   --sombra:rgba(59,36,23,.22);--sombra-alta:rgba(59,36,23,.3);
   --aviso-bg:#3b2417;--aviso-txt:#f7efe6;--aviso-dim:#cbbcab;--aviso-acao:#5bb8bd;--aviso-borda:#3b2417;
-  --esmaece:.7;--esmaece-leve:.8;
+  /* o esmaecido só pela cor, sem opacidade: no cartão, o título fica em 5.65:1 e o atenuado em 4.72:1, e o círculo do
+     feito em 3.27:1; a caixa do dia passado da Semana é a de antes (a superfície e a borda a 80% sobre o papel) */
+  --esmaece:1;--esmaece-leve:1;--esmaece-fora:1;--esm-borda-cat:100%;
+  --esm-text:#65564b;--esm-dim:#706257;--esm-acao:#568688;--esm-caixa:#f1e7db;--esm-caixa-borda:#ddccb7;
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -177,16 +188,20 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .task.compacta .ti .pv{display:none}
 .task .ck{width:46px;align-self:stretch;display:flex;align-items:center;justify-content:center;flex-shrink:0}
 .task .ck i{width:22px;height:22px;border-radius:50%;border:2px solid var(--cinza);position:relative;display:block}
-.task.feito{border-left-color:color-mix(in srgb,var(--c,var(--acao)) 45%,var(--surface))}
-/* esmaece só o conteúdo: o fundo do cartão continua opaco e o "Apagar" de trás não aparece através dele */
+/* o cartão resolvido (feito ou não rolou): a borda de categoria é o tom esmaecido (--c-esm) na força --esm-borda-cat
+   sobre o cartão (no escuro, 45% do tom; no Papel, o tom esmaecido inteiro, ≥ 3:1) */
+.task.feito,.task.nao-rolou{border-left-color:color-mix(in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface))}
+/* o feito esmaece só o conteúdo (o fundo do cartão continua opaco e o "Apagar" de trás não aparece através dele), pela
+   opacidade (--esmaece) e pela cor: o título no --esm-text; o que é atenuado (hora, letra, categoria, lugar, prévia,
+   marcadores) no --esm-dim, que toma o lugar do --dim dentro do cartão; o círculo cheio no --esm-acao */
 .task.feito>*{opacity:var(--esmaece)}
+.task.feito{color:var(--esm-text);--dim:var(--esm-dim)}
 .task.feito .ti{text-decoration:line-through}
-.task.feito .ck i{background:var(--acao);border-color:var(--acao)}
+.task.feito .ck i{background:var(--esm-acao);border-color:var(--esm-acao)}
 .task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
 /* C4 "não rolou": título riscado em cinza, etiqueta pequena em cinza neutro e um × fino no círculo (sem tracejado).
    A etiqueta fica na linha da categoria; no cartão compacto (que esconde essa linha) uma cópia dela vai depois do
    título (.etq-nr-c, decorativa: a da linha da categoria continua para o leitor de tela). */
-.task.nao-rolou{border-left-color:color-mix(in srgb,var(--c,var(--acao)) 45%,var(--surface))}
 .task.nao-rolou .tt,.mini.nao-rolou .ti{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
 .etq-nr{display:inline-block;padding:0 6px;border:1px solid var(--cinza);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;color:var(--dim);white-space:nowrap;text-decoration:none;vertical-align:1px}
 .task .etq-nr-c{display:none}
@@ -230,7 +245,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .colh span{font-family:var(--mono);font-size:20px;font-weight:700}
 .col.hoje .colh{background:var(--acao);border-color:var(--acao);color:var(--tinta)}
 .col.hoje .colh small{color:var(--tinta)}
-.col.passado .colh{opacity:var(--esmaece-leve)}
+/* dia passado: o cabeçalho esmaecido pela opacidade e pela cor (a caixa, o nome e o número; ver --esmaece-*) */
+.col.passado .colh{opacity:var(--esmaece-leve);background:var(--esm-caixa);border-color:var(--esm-caixa-borda)}
+.col.passado .colh small{color:var(--esm-dim)}
+.col.passado .colh span{color:var(--esm-text)}
 /* cartão mini: o texto abre a folha; o círculo (alvo de 44 px no canto, por cima da borda de cima) marca feito */
 .mini{position:relative;display:block;width:100%;background:var(--surface);border:1px solid var(--border);border-top:4px solid var(--c,var(--acao));border-radius:10px}
 .mini .abrir{display:block;width:100%;text-align:left;padding:6px 8px 8px;border-radius:0 0 9px 9px}
@@ -244,7 +262,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini.atrasada .t{color:var(--caramelo);font-weight:700}
 .mini.atrasada .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
 .mini .ti{display:block;font-size:12px;font-weight:700;line-height:1.25;margin-top:2px;overflow-wrap:anywhere}
-.mini.feito .ti{text-decoration:line-through;opacity:var(--esmaece-leve)}
+.mini.feito .ti{text-decoration:line-through;opacity:var(--esmaece-leve);color:var(--esm-text)}
 .mini .etq-nr{margin-top:4px}
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .mk .mk-i{display:inline-flex;align-items:center;gap:2px}
@@ -260,7 +278,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .regua .rd .pts{display:flex;align-items:center;gap:2px;height:6px}
 .regua .rd .pts i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--acao));display:block}
 .regua .rd .pts b{font-size:10px;line-height:6px;font-weight:800;color:var(--dim)}
-.regua .rd.passado{opacity:var(--esmaece-leve)}
+/* dia passado: esmaecido pela opacidade e pela cor (a letra, o número, o "+" e o traço de "à vista"); os pontos no tom
+   esmaecido da categoria (mais abaixo, com os dos dias de fora do mês) */
+.regua .rd.passado{opacity:var(--esmaece-leve);color:var(--esm-text)}
+.regua .rd.passado small,.regua .rd.passado .pts b{color:var(--esm-dim)}
 .regua .rd.hoje{background:var(--acao);color:var(--tinta)}
 .regua .rd.hoje small,.regua .rd.hoje .pts b{color:var(--tinta)}
 .regua .rd.hoje .pts i{background:var(--tinta)}
@@ -269,6 +290,12 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .regua .rd.hoje .pts i.vazado,.cell.hoje .pts i.vazado{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta)}
 .regua .rd.vista::after{content:"";position:absolute;left:25%;right:25%;bottom:1px;height:2px;border-radius:2px;background:var(--dim)}
 .regua .rd.hoje.vista::after{background:var(--tinta)}
+.regua .rd.passado.vista::after{background:var(--esm-dim)}
+/* pontos esmaecidos (dia passado da régua, dia de fora do mês no Mês), cheios ou vazados: o tom esmaecido de cada um
+   (--c-esm, de Nucleo.corEsmaecida, que nunca fica abaixo de 3:1), e a opacidade do tema por cima (--esmaece-leve na
+   régua, pelo dia inteiro; --esmaece-fora no Mês) */
+.regua .rd.passado .pts i:not(.vazado),.cell.out .pts i:not(.vazado){background:var(--c-esm,var(--c,var(--acao)))}
+.regua .rd.passado .pts i.vazado,.cell.out .pts i.vazado{box-shadow:inset 0 0 0 1.5px var(--c-esm,var(--c,var(--acao)))}
 /* dica de primeiro uso (Semana e Mês): some para sempre ao fechar */
 .dica-aba{display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:4px 4px 4px 14px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
 .dica-aba p{flex:1;min-width:0}
@@ -297,7 +324,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cell .pts{display:flex;align-items:center;gap:2px;margin-top:5px;height:6px}
 .cell .pts i{width:6px;height:6px;border-radius:50%;background:var(--c,var(--acao));display:block}
 .cell .pts b{font-size:10px;line-height:6px;font-weight:800;color:var(--dim)}
-.cell.out .pts{opacity:.5}
+.cell.out .pts{opacity:var(--esmaece-fora)}
+.cell.out .pts b{color:var(--esm-dim)}
 .cell.hoje .pts i{background:var(--tinta)}
 .cell.hoje .pts b{color:var(--tinta)}
 /* dia com atrasado: traço cobre embaixo (forma diferente dos pontos, que têm cor de categoria) */
@@ -1292,6 +1320,35 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (legivel(h)) return h;
     }
     return tema === 'papel' ? '#000000' : '#ffffff';
+  }
+  // T7 (rodada 1): o tom esmaecido de uma cor de categoria no tema, para as marcas do que está resolvido, passou ou é de
+  // fora (a borda do cartão feito e do não rolou, os pontos dos dias passados da régua e dos dias de fora do mês). É o
+  // tom do tema (corNoTema) misturado ao cartão (o --surface), de 5 em 5%, até `fracao` do caminho, enquanto o contraste
+  // com a página e com o cartão (o --bg e o --surface, onde essas marcas ficam) continua ≥ CONTRASTE_CAT: o tom longe do
+  // limite esmaece até lá; o que já está perto dele quase não esmaece; nenhum fica abaixo. Opacidade não garante isso (a
+  // 50%, um tom de 3,6:1 cai abaixo de 2:1). ESMAECE_CAT é o quanto cada tema esmaece pela cor: o Papel, até a metade;
+  // o escuro, nada, porque ele esmaece pela opacidade (os --esmaece-* do CSS), como desde as Ondas 1 e 2, até o usuário
+  // decidir (com `fracao` 0,5 o escuro também fica ≥ 3:1: os testes conferem).
+  const ESMAECE_CAT = Object.freeze({ escuro: 0, papel: 0.5 });
+  const esmaecidas = new Map();
+  function corEsmaecida(cor, tema, fracao) {
+    const t = tema === 'papel' ? 'papel' : 'escuro';
+    const f = typeof fracao === 'number' && fracao >= 0 && fracao <= 1 ? fracao : ESMAECE_CAT[t];
+    const base = corNoTema(cor, t);
+    const k = t + base + f;
+    if (!esmaecidas.has(k)) {
+      const [bg, sup] = FUNDOS_CATS[t];
+      const de = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16));
+      const para = [1, 3, 5].map((i) => parseInt(sup.slice(i, i + 2), 16));
+      let melhor = base;
+      for (let i = 1; i <= Math.round(f * 20); i++) {
+        const h = '#' + de.map((v, j) => Math.round(v + (para[j] - v) * i / 20).toString(16).padStart(2, '0')).join('');
+        if (contraste(h, bg) < CONTRASTE_CAT || contraste(h, sup) < CONTRASTE_CAT) break;
+        melhor = h;
+      }
+      esmaecidas.set(k, melhor);
+    }
+    return esmaecidas.get(k);
   }
 
   // ---- C14: tema ----
@@ -3412,6 +3469,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
+    ESMAECE_CAT, corEsmaecida,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo };
@@ -3758,17 +3816,24 @@ function catDe(t) { return estado.cats.find((c) => c.id === t.cat) || null; }
 // que vale: ver aplicarTema), vale o tom papel da paleta, e uma cor de fora dela ganha a variante calculada
 // (Nucleo.corNoTema).
 function temaDaTela() { return document.documentElement.dataset.tema === 'papel' ? 'papel' : 'escuro'; }
-function corNaTela(cor) { return Nucleo.corNoTema(cor, temaDaTela()); }
 // C14: toda cor de categoria entra na tela por aqui: o --c do elemento recebe o tom do tema, e a cor guardada fica em
 // data-cor-cat. Trocar o tema repinta todos de uma vez (repintarCores), sem redesenhar nada (nem a Linha, nem o que
-// estiver aberto). cat null: "Sem categoria".
+// estiver aberto). cat null: "Sem categoria". T7 (rodada 1): o --c-esm é o tom esmaecido (Nucleo.corEsmaecida), que o
+// CSS usa quando o elemento é do que está resolvido, passou ou é de fora (a borda do feito e do não rolou, os pontos dos
+// dias passados da régua e dos dias de fora do mês); todo elemento pintado o recebe, e o cartão marcado feito no lugar
+// já o tem.
+function pintarNoTema(e, cor, tema) {
+  e.style.setProperty('--c', Nucleo.corNoTema(cor, tema));
+  e.style.setProperty('--c-esm', Nucleo.corEsmaecida(cor, tema));
+}
 function pintarCor(e, cor) {
   e.dataset.corCat = cor;
-  e.style.setProperty('--c', corNaTela(cor));
+  pintarNoTema(e, cor, temaDaTela());
 }
 function pintarCat(e, cat) { pintarCor(e, cat ? cat.cor : COR_SEM_CAT); }
 function repintarCores() {
-  for (const e of document.querySelectorAll('[data-cor-cat]')) e.style.setProperty('--c', corNaTela(e.dataset.corCat));
+  const tema = temaDaTela();
+  for (const e of document.querySelectorAll('[data-cor-cat]')) pintarNoTema(e, e.dataset.corCat, tema);
 }
 
 // ---- C14: tema ----
