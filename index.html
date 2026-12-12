@@ -3644,7 +3644,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //  - Entram os compromissos fora da lixeira, em aberto (nem feitos nem "não rolou"), com hora e sem `aviso: false`.
   //  - O início é a data + hora locais; a antecedência é `t.aviso` (minutos) ou, sem ele, `cfg.antecedencia` (30).
   //  - quando = início − antecedência; entra só se agora < quando ≤ agora + 35 dias.
-  //  - { chave: id@quando, tipo: 'aviso', quando, id, titulo, corpo: "15:00 · Torrefação · Clube · em 30 min", data }.
+  //  - { chave: id@quando, tipo: 'aviso', quando, id, titulo, corpo: "15:00 · Torrefação · Clube · em 30 min", data,
+  //    inicio }. T9: `inicio` (o começo, epoch ms) deixa o service worker dizer o relativo (o último trecho do corpo) de
+  //    novo para a hora em que o push chega, se ele chega atrasado; o espelho fica só no aparelho.
   // cfg.resumo = { ativo, hora }: em cada dia do horizonte com algum compromisso em aberto (com ou sem hora, também os
   // sem aviso), às `hora`, se depois de agora: { chave: resumo@quando, tipo: 'resumo', quando, titulo: "Hoje: N
   // compromissos", corpo: "08:00 Torra · 19:00 Ensaio · DAS" (até ~120 caracteres), data }.
@@ -3671,7 +3673,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (!(quando > agoraMs && quando <= fim)) continue;
       const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
       const corpo = [t.hora, nome, normalizarOnde(t.onde), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
-      itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data });
+      itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data, inicio });
     }
     const r = ehObj(c.resumo) ? c.resumo : null;
     if (r && r.ativo === true && minutosDe(r.hora) !== null) {
@@ -3836,7 +3838,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
     LIMITE_AVISO, ANTECEDENCIAS, ANTECEDENCIA_PADRAO, HORIZONTE_AVISOS_DIAS, LIMITE_AVISOS, HORAS_RESUMO, RESUMO_PADRAO,
     normalizarAviso, conviteValido, conviteDoTexto, conviteDoFragmento, cfgAvisos, duracaoAviso, rotuloAntecedencia,
-    textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, planejarAvisos, horariosDe, horariosParaEnviar,
+    textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, relativoAviso, planejarAvisos, horariosDe, horariosParaEnviar,
     precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
     itemTeste, espelhoDe, paraHex, deB64url };
 })();
@@ -3871,9 +3873,14 @@ const CONVITE_NA_ENTRADA = conviteDaUrl();
 // ---- C1: texto recebido pelo "Compartilhar" (share_target do manifest, GET com title, text e url) ----
 // Antes de tudo, a URL é limpa: recarregar não reabre o texto, e ele não fica no histórico. A folha abre no fim do
 // boot (receberTexto). Com o app já aberto, o texto chega pelo launchQueue (launch_handler "focus-existing").
+// T9: o alvo de um aviso tocado entra pelo mesmo caminho. Sem o app aberto, o service worker abre "./?abrir=<id>" (a
+// ficha do compromisso) ou "./?dia=<iso>" (o resumo do dia): a URL é limpa aqui, mesmo com o valor inválido, e o
+// alvo abre no fim do boot (tratarEntrada); com o app aberto, ele chega por mensagem do service worker.
 const HREF_ENTRADA = location.href;
 const RECEBIDO_DA_URL = lerRecebido(HREF_ENTRADA);
-if (RECEBIDO_DA_URL) {
+const ALVO_NA_URL = lerAlvo(HREF_ENTRADA);
+const ENTRADA_DA_URL = RECEBIDO_DA_URL || ALVO_NA_URL.alvo; // o que chegou pela URL: o texto ou o alvo
+if (RECEBIDO_DA_URL || ALVO_NA_URL.achou) {
   try { history.replaceState(history.state, '', location.pathname); } catch (e) { console.warn('Agenda: não consegui limpar a URL', e); }
 }
 function lerRecebido(href) {
@@ -3881,6 +3888,21 @@ function lerRecebido(href) {
   try { p = new URL(href).searchParams; } catch (e) { return null; }
   if (!['title', 'text', 'url'].some((k) => p.has(k))) return null;
   return { title: p.get('title') || '', text: p.get('text') || '', url: p.get('url') || '' };
+}
+// T9: { achou, alvo }. achou: a URL tem "abrir" ou "dia"; alvo: { abrir: id } ou { dia: iso }, ou null.
+function lerAlvo(href) {
+  let p;
+  try { p = new URL(href).searchParams; } catch (e) { return { achou: false, alvo: null }; }
+  const achou = p.has('abrir') || p.has('dia');
+  return { achou, alvo: achou ? alvoValido({ abrir: p.get('abrir'), dia: p.get('dia') }) : null };
+}
+// O alvo de um aviso, de onde ele vier (a URL, a mensagem do service worker, o sessionStorage): { abrir: id } (o id
+// não vazio) ou { dia: iso } (um dia que existe); null se não houver um alvo.
+function alvoValido(o) {
+  if (!o || typeof o !== 'object') return null;
+  if (typeof o.abrir === 'string' && o.abrir) return { abrir: o.abrir };
+  if (typeof o.dia === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.dia) && Nucleo.isoDia(Nucleo.deIso(o.dia)) === o.dia) return { dia: o.dia };
+  return null;
 }
 // Compartilhar com o app já aberto, sem launch_handler (o Chrome do Android não o suporta): a mesma aba carrega o app
 // de novo, numa entrada NOVA por cima das da página anterior (a tela principal e as camadas que estavam abertas). Sem
@@ -3890,8 +3912,10 @@ function lerRecebido(href) {
 // fecha as camadas como no launchQueue, desfazendo as entradas delas) ou no boot (foi recarregada). A folha nova
 // empilha a sua entrada, e as que estavam à frente (esta página) somem. Recarregada numa entrada de camada (sem a
 // camada aberta), a página volta antes à 1ª entrada do app. Sem a Navigation API, o texto abre aqui, como antes.
+// T9: o alvo de um aviso tocado faz o mesmo caminho (o Android pode levar o "./?abrir=<id>" à aba do app instalado, por
+// cima das entradas dele): ele vai para o sessionStorage, e a página anterior abre a ficha (ou o dia).
 const CHAVE_RECEBIDO_PENDENTE = 'agenda.recebidoPendente';
-let RECEBIDO_NA_ENTRADA = null; // o texto a abrir no fim do boot
+let RECEBIDO_NA_ENTRADA = null; // o texto (ou o alvo de um aviso) a abrir no fim do boot
 let indoReceber = false;        // esta página vai sair para outra entrada do app, que abre o texto
 let saindo = false;             // pagehide: a página está saindo (ou indo para o bfcache)
 function lerPendente(apagar) {
@@ -3899,7 +3923,8 @@ function lerPendente(apagar) {
     const t = sessionStorage.getItem(CHAVE_RECEBIDO_PENDENTE);
     if (apagar) sessionStorage.removeItem(CHAVE_RECEBIDO_PENDENTE);
     const r = t ? JSON.parse(t) : null;
-    return r && typeof r === 'object' ? { title: String(r.title || ''), text: String(r.text || ''), url: String(r.url || '') } : null;
+    if (!r || typeof r !== 'object') return null;
+    return alvoValido(r) || { title: String(r.title || ''), text: String(r.text || ''), url: String(r.url || '') };
   } catch (e) { return null; }
 }
 function guardarPendente(r) {
@@ -3944,10 +3969,10 @@ function receberAqui() {
   receberNaEntrada(lerPendente(true));
 }
 {
-  const pendente = RECEBIDO_DA_URL || lerPendente(false);
+  const pendente = ENTRADA_DA_URL || lerPendente(false);
   const antes = pendente ? entradasDoAppAntes() : 0;
-  if (RECEBIDO_DA_URL && antes > 0 && guardarPendente(RECEBIDO_DA_URL)) irParaEntrada(-1);
-  else if (!RECEBIDO_DA_URL && pendente && antes > 0 && entradaDeCamada(history.state)) irParaEntrada(-antes);
+  if (ENTRADA_DA_URL && antes > 0 && guardarPendente(ENTRADA_DA_URL)) irParaEntrada(-1);
+  else if (!ENTRADA_DA_URL && pendente && antes > 0 && entradaDeCamada(history.state)) irParaEntrada(-antes);
   else if (pendente) {
     lerPendente(true);
     RECEBIDO_NA_ENTRADA = pendente;
@@ -4945,6 +4970,13 @@ function abrirDiaPassado(t) {
   return true;
 }
 
+// Dias sem nada: "qua 9 · qui 10 — livres". Os dias dela ficam nos dados (T9: o "?dia" de um dia livre para nela).
+function elLivres(item) {
+  const v = el('div', 'vazio', Nucleo.rotuloLivres(item.de, item.ate, item.n));
+  v.dataset.de = item.de;
+  v.dataset.ate = item.ate;
+  return v;
+}
 // Dia passado cujos compromissos estão todos em Atrasados: "dom 29 · 1 atrasado ↑". O toque leva ao bloco.
 function elDiaAtrasado(item) {
   const bt = el('button', 'vazio atr-dia', Nucleo.rotuloAtrasadoDia(item.data, item.n));
@@ -5323,7 +5355,7 @@ function renderLinha() {
     if (item.tipo === 'dia' && item.data === diaAtual && atrasados.length) frag.append(elAtrasados(atrasados));
     frag.append(item.tipo === 'dia' ? elDia(item, diaAtual)
       : item.tipo === 'atrasado' ? elDiaAtrasado(item)
-      : el('div', 'vazio', Nucleo.rotuloLivres(item.de, item.ate, item.n)));
+      : elLivres(item));
   }
   if (depois !== null) frag.append(elPosteriores());
   frag.append(el('div', 'fim'));
@@ -5811,7 +5843,6 @@ function prepararLinhaPara(t) {
 function verSalvo(id) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || painel) return;
-  const sel = '[data-id="' + CSS.escape(id) + '"]';
   if (aba === 'linha') {
     prepararLinhaPara(t);
     render();
@@ -5824,11 +5855,19 @@ function verSalvo(id) {
     if (primeiroDoMes(t.data) !== mesIso) irParaMes(primeiroDoMes(t.data), t.data);
     else { diaSel = t.data; render(); }
   }
-  const cartao = $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
+  const cartao = mostrarCartao(id, !reduzirMovimento());
   if (!cartao) return;
+  realcar(cartao);
+  cartao.querySelector('.abrir').focus({ preventScroll: true });
+}
+// O cartão de `id` na aba atual, à vista: a um terço da altura (ou o mais perto disso que a rolagem deixa); já inteiro
+// à vista, nada rola. Devolve o cartão, ou null se ele não está desenhado.
+function mostrarCartao(id, suave) {
+  const sel = '[data-id="' + CSS.escape(id) + '"]';
+  const cartao = $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
+  if (!cartao) return null;
   const sec = cartao.closest('section.dia.cv');
   if (sec) sec.classList.remove('cv'); // a seção do cartão desenhada de verdade: as medidas abaixo valem
-  // O cartão a um terço da altura (ou o mais perto disso que a rolagem deixa); já inteiro à vista, nada rola.
   // No Mês com a grade fixa, a área à vista começa abaixo dela (fixoMes).
   const rc = $corpo.getBoundingClientRect(), r0 = cartao.getBoundingClientRect();
   if (r0.top < rc.top + fixoMes || r0.bottom > rc.bottom - FAB_FOLGA_PX) {
@@ -5836,10 +5875,90 @@ function verSalvo(id) {
       const c = cartao.isConnected ? cartao : $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
       if (!c) return null;
       return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - fixoMes - ($corpo.clientHeight - fixoMes) / 3);
-    }, !reduzirMovimento());
+    }, suave);
   }
-  realcar(cartao);
-  cartao.querySelector('.abrir').focus({ preventScroll: true });
+  return cartao;
+}
+
+// ---- T9: o aviso tocado (a notificação) ----
+// O service worker foca o app aberto e manda { abrir: id } (um aviso) ou { dia: iso } (o resumo do dia); sem o app
+// aberto, abre "./?abrir=<id>" ou "./?dia=<iso>" (a URL é limpa no começo do script, e o alvo vem no fim do boot, como o
+// texto compartilhado). Os dois levam à Linha (o aviso fala de hora; a Linha é a agenda no tempo). O que estava aberto
+// fecha camada por camada, como no C1: a folha com algo escrito fica guardada, e o histórico desfaz as entradas delas.
+//  - abrir: a ficha do compromisso, com a Linha pronta por baixo (o corte estendido até ele, o bloco Atrasados aberto ou
+//    o dia passado aberto, C3) e o cartão à vista com o foco, que volta a ele quando a ficha fecha. Voltar fecha a
+//    ficha. O que não existe mais (apagado, na lixeira) só dá o aviso "Esse compromisso não existe mais.", sem fechar
+//    nem mudar nada.
+//  - dia: a Linha naquele dia. Hoje: onde o "Hoje" para. Outro dia: a faixa dele no alto (o dia passado aberto, C3); o
+//    dia que só tem atrasados leva ao bloco, nos dele; o dia sem nada, à linha "livres" que o contém.
+const MSG_NAO_EXISTE = 'Esse compromisso não existe mais.';
+function abrirPeloAviso(id) {
+  const t = estado.tarefas.find((x) => x.id === id);
+  if (!t) { toastSemDerrubar(MSG_NAO_EXISTE, { ms: 5000 }); return false; }
+  prepararParaOAviso();
+  prepararLinhaPara(t);
+  render();
+  const cartao = mostrarCartao(t.id, false);
+  if (cartao) cartao.querySelector('.abrir').focus({ preventScroll: true }); // a ficha devolve o foco a ele
+  abrirFicha(t.id);
+  if (cartao && painel === $ficha) mostrarAcimaDaFicha(cartao);
+  return painel === $ficha;
+}
+// Com a ficha aberta, o cartão aparece (sob o véu) no meio da faixa que ela deixa livre em cima: dá para ver onde o
+// compromisso está na Linha. A altura da ficha vem do layout (a animação de entrada não conta). Se a faixa não cabe o
+// cartão, ou ele já está nela, nada rola.
+function mostrarAcimaDaFicha(cartao) {
+  const rc = $corpo.getBoundingClientRect();
+  const topoFicha = Math.min(rc.bottom, window.innerHeight - $ficha.offsetHeight);
+  const faixa = topoFicha - rc.top;
+  const r = cartao.getBoundingClientRect();
+  if (faixa < r.height + 16 || (r.top >= rc.top + 8 && r.bottom <= topoFicha - 8)) return;
+  const alvo = $corpo.scrollTop + (r.top - rc.top) - (faixa - r.height) / 2;
+  rolarAte(() => Math.max(0, alvo), false);
+}
+function irAoDiaPeloAviso(iso) {
+  prepararParaOAviso();
+  if (iso < desdeLinha()) linhaDesde = iso;
+  else if (iso > ateLinha()) linhaAte = iso;
+  if (iso < diaAtual) diasAbertos.add(iso); // C3: o dia passado recolhido abre (num dia que não recolhe, não muda nada)
+  render();
+  if (iso === diaAtual) { irParaHoje(false); focarDiaDoAviso(iso); return; }
+  if (iso < diaAtual && $corpo.querySelector('.atr-dia[data-data="' + iso + '"]')) { irParaAtrasadosDe(iso); return; }
+  const alvo = elementoDoDia(iso);
+  if (!alvo) return;
+  if (alvo.classList.contains('cv')) alvo.classList.remove('cv'); // desenhada de verdade: a medida abaixo vale
+  desenharPerto(alvo.offsetTop);
+  rolarAte(() => (alvo.isConnected ? alvo.offsetTop : null), false);
+  atualizarCabecalho();
+  focarDiaDoAviso(iso);
+}
+// Fecha o que estava aberto, faz a virada do dia que estava esperando e vai para a Linha (sem desenhar: quem chama
+// prepara o corte e desenha uma vez só).
+function prepararParaOAviso() {
+  fecharCamadasParaEntrada();
+  if (hojeIso() !== diaAtual) virar(); // o app voltou do fundo depois da meia-noite: a virada vem antes
+  if (aba === 'linha') return;
+  aba = 'linha';
+  gravarArmazenado(CHAVE_ABA, aba);
+  linhaDesde = null;
+  linhaAte = null;
+  $corpo.scrollTop = 0;
+  mostrarFab();
+}
+// A seção do dia na Linha; sem ela, a linha "livres" que contém o dia; sem as duas, a primeira coisa depois dele (ou a
+// última antes).
+function elementoDoDia(iso) {
+  const sec = $corpo.querySelector('section.dia[data-data="' + iso + '"]');
+  if (sec) return sec;
+  const itens = [...$corpo.querySelectorAll('section.dia, .vazio[data-de]')];
+  const de = (x) => x.dataset.data || x.dataset.de, ate = (x) => x.dataset.data || x.dataset.ate;
+  return itens.find((x) => de(x) <= iso && iso <= ate(x)) || itens.find((x) => de(x) > iso) || itens[itens.length - 1] || null;
+}
+// O foco no começo do dia: a faixa que recolhe (dia passado), o primeiro compromisso ou o "+ compromisso".
+function focarDiaDoAviso(iso) {
+  const sec = $corpo.querySelector('section.dia[data-data="' + iso + '"]');
+  const b = sec && (sec.querySelector('.dia-resumo, .dia-alt') || sec.querySelector('.task .abrir') || sec.querySelector('.gap, .mais'));
+  if (b) b.focus({ preventScroll: true });
 }
 const FAB_FOLGA_PX = 70; // FAB e borda de baixo: um cartão "à vista" fica acima disso
 function realcar(cartao) {
@@ -8525,20 +8644,7 @@ const MSG_NOTA_CORTADA = 'O texto passava de ' + Nucleo.LIMITE_NOTA + ' caracter
 function receberTexto(recebido) {
   const r = Nucleo.textoRecebido(recebido);
   if (!r.titulo && !r.nota) return false; // nada para lançar
-  if (arraste) cancelarArraste();
-  if (rascunhoDoAviso && toastRascunho && toastAtual === toastRascunho) {
-    const antes = rascunhoDoAviso;
-    toastRascunho = null;
-    rascunhoDoAviso = null;
-    fecharToast();
-    guardarRascunho(antes);
-  }
-  while (painel) {
-    if (painel !== $folha) { fecharPainel(); continue; }
-    const meu = tirarRascunho();
-    fecharCamada();
-    guardarRascunho(meu);
-  }
+  fecharCamadasParaEntrada();
   const hoje = hojeIso();
   const cat = ultimaCat();
   abrirFolha(null, {
@@ -8554,6 +8660,25 @@ function receberTexto(recebido) {
   mostrarCorteNota(r.cortou);
   if (!r.titulo) $titulo.focus(); // só um link: o título fica para escrever
   return true;
+}
+// O que chega de fora (o texto compartilhado, C1; o aviso tocado, T9) fecha o que estava aberto, camada por camada (o
+// histórico desfaz as entradas delas). A folha com alterações fica guardada sem prazo (guardarRascunho), e o
+// "Recuperar" de 6 s que estava na tela também fica.
+function fecharCamadasParaEntrada() {
+  if (arraste) cancelarArraste();
+  if (rascunhoDoAviso && toastRascunho && toastAtual === toastRascunho) {
+    const antes = rascunhoDoAviso;
+    toastRascunho = null;
+    rascunhoDoAviso = null;
+    fecharToast();
+    guardarRascunho(antes);
+  }
+  while (painel) {
+    if (painel !== $folha) { fecharPainel(); continue; }
+    const meu = tirarRascunho();
+    fecharCamada();
+    guardarRascunho(meu);
+  }
 }
 function mostrarCorteNota(cortou) {
   $notaAviso.textContent = cortou ? MSG_NOTA_CORTADA : '';
@@ -8611,6 +8736,7 @@ addEventListener('pagehide', () => {
 });
 // Voltou do bfcache com a folha ainda aberta: os rascunhos da sessão não valem (os da memória continuam). E, se a volta
 // foi a de um compartilhar (o texto espera no sessionStorage), ele abre aqui, fechando as camadas como no launchQueue.
+// T9: o mesmo com o alvo de um aviso tocado (a ficha ou o dia).
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
   aplicarTema(); // C14: a escolha (outra janela) ou o tema do celular podem ter mudado com a página guardada
@@ -8618,7 +8744,7 @@ addEventListener('pageshow', (e) => {
   indoReceber = false;
   try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); sessionStorage.removeItem(CHAVE_GUARDADOS_SESSAO); } catch (err) { /* nada */ }
   const pendente = lerPendente(true);
-  if (pendente) receberTexto(pendente);
+  if (pendente) tratarEntrada(pendente);
 });
 // Os rascunhos que sobreviveram a um recarregar, do mais antigo ao mais novo (lidos uma vez e apagados).
 function rascunhosDaSessao() {
@@ -10550,27 +10676,45 @@ if (textoCorrompido !== null) {
 }
 // C1: o texto compartilhado (a URL já foi limpa no começo do script) e o rascunho que sobreviveu a um recarregar.
 // Indo para outra entrada do app (indoReceber), nada abre aqui: a outra página abre o texto e o rascunho.
+// T9: ou o alvo de um aviso tocado ("?abrir=<id>", "?dia=<iso>").
 if (!indoReceber) receberNaEntrada(RECEBIDO_NA_ENTRADA);
 function receberNaEntrada(recebido) {
   for (const r of rascunhosDaSessao()) if (!r.u28 || recebido) guardarRascunho(r);
-  if (recebido) receberTexto(recebido);
+  if (recebido) tratarEntrada(recebido);
 }
-// App já aberto (launch_handler "focus-existing"): o texto chega aqui, sem recarregar. A 1ª chamada pode ser a do
-// próprio carregamento, já tratado acima.
+// O que chegou de fora: o alvo de um aviso tocado (T9) ou o texto compartilhado (C1).
+function tratarEntrada(e) {
+  const alvo = alvoValido(e);
+  if (!alvo) { receberTexto(e); return; }
+  if (alvo.abrir) abrirPeloAviso(alvo.abrir);
+  else irAoDiaPeloAviso(alvo.dia);
+}
+// App já aberto (launch_handler "focus-existing"): o texto (ou o alvo de um aviso) chega aqui, sem recarregar. A 1ª
+// chamada pode ser a do próprio carregamento, já tratado acima.
 if (window.launchQueue && typeof window.launchQueue.setConsumer === 'function') {
   let primeiraChamada = true;
   window.launchQueue.setConsumer((params) => {
-    const alvo = params && params.targetURL;
-    const daEntrada = primeiraChamada && alvo === HREF_ENTRADA;
+    const url = params && params.targetURL;
+    const daEntrada = primeiraChamada && url === HREF_ENTRADA;
     primeiraChamada = false;
-    if (!alvo || daEntrada) return;
-    const recebido = lerRecebido(alvo);
-    if (recebido) receberTexto(recebido);
+    if (!url || daEntrada) return;
+    const recebido = lerRecebido(url) || lerAlvo(url).alvo;
+    if (recebido) tratarEntrada(recebido);
   });
 }
 // PWA: service worker só em http(s) (em file:// não há SW).
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  // T9: o aviso tocado com o app aberto: o service worker foca esta janela e manda { abrir: id } ou { dia: iso }. Só
+  // vale a mensagem do nosso service worker (a origem é compartilhada com os outros apps).
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    const alvo = doNossoServiceWorker(e.source) ? alvoValido(e.data) : null;
+    if (alvo) tratarEntrada(alvo);
+  });
+  try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
+}
+function doNossoServiceWorker(fonte) {
+  try { return !!fonte && typeof fonte.scriptURL === 'string' && fonte.scriptURL === new URL('./sw.js', location.href).href; } catch (e) { return false; }
 }
 </script>
 </body>

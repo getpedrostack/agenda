@@ -1,0 +1,509 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarSW, ESCOPO } from './sw.mjs';
+import { carregarNucleo } from './nucleo.mjs';
+
+// T9 (Onda 3): avisos, parte 2: o service worker. O sw.js roda num contexto de Node (testes/sw.mjs), e os tratadores
+// de push, de clique e de troca de assinatura rodam com simulações do banco, do registro, dos clients, do pushManager e
+// do fetch. Os textos e as regras que o service worker repete do núcleo (o relativo, os horários do PUT, o corpo do PUT,
+// o base64url) são conferidos contra o próprio núcleo. As horas são locais: os testes valem em qualquer fuso.
+const N = carregarNucleo();
+const { AvisosSW: S, ouvintes, valor } = carregarSW();
+const plano = (x) => JSON.parse(JSON.stringify(x));
+const MIN = 60000;
+const DIA = 86400000;
+const MS = (a, m, d, h = 0, mi = 0) => new Date(a, m - 1, d, h, mi).getTime();
+const AGORA = MS(2026, 12, 8, 14, 30); // terça
+const aviso = (id, quando, extra = {}) => Object.assign({ chave: id + '@' + quando, tipo: 'aviso', quando, id, titulo: 'Compromisso ' + id, corpo: '15:00 · Saúde · em 30 min', data: '2026-12-08' }, extra);
+const resumo = (dia, quando) => ({ chave: 'resumo@' + quando, tipo: 'resumo', quando, titulo: 'Hoje: 2 compromissos', corpo: '08:00 Torra · DAS', data: dia });
+const espelho = (itens) => ({ versao: 1, geradoEm: AGORA - 60 * MIN, itens });
+const DEV = 'a'.repeat(32), CH = 'b'.repeat(64), CONVITE = 'convite_de-teste_T9_0123456789ABCDEF';
+const CHAVE_PUB = 'BCkfh7Vj4C7IsSiBkX5W5ZGcM9MIRItOvPa-qGPMWKyWlhJbzHTxi5IPDJEPsX-KPgueGNGtUa2G9hXCs0HkDE0';
+const CFG = { versao: 1, ativo: true, servidor: 'https://agenda-avisos.agenda-avisos.workers.dev', chavePublica: CHAVE_PUB, dispositivo: DEV, chave: CH, convite: CONVITE };
+
+// ---- simulações ----
+function bancoFalso({ esp = null, mostrados = [], cfg = null, falhar = {} } = {}) {
+  const b = {
+    esp, cfg, marcacoes: [],
+    mostrados: new Map(mostrados.map((m) => [m.chave, m])),
+    lerEspelho: async () => { if (falhar.espelho) throw new Error('banco'); return b.esp; },
+    lerCfg: async () => { if (falhar.cfg) throw new Error('banco'); return b.cfg; },
+    lerMostrados: async () => { if (falhar.mostrados) throw new Error('banco'); return [...b.mostrados].map(([chave, v]) => ({ chave, valor: v })); },
+    marcar: async (novos, velhas) => {
+      if (falhar.marcar) throw new Error('banco');
+      b.marcacoes.push(plano({ novos, velhas }));
+      for (const k of velhas) b.mostrados.delete(k);
+      for (const m of novos) b.mostrados.set(m.chave, plano(m));
+    },
+  };
+  return b;
+}
+function registroFalso({ recusar = () => false } = {}) {
+  const r = {
+    chamadas: [],          // cada showNotification: { titulo, opcoes }
+    abertas: new Map(),    // tag → a notificação na bandeja
+    showNotification: async (titulo, opcoes) => {
+      const o = plano(opcoes);
+      if (recusar(titulo, o)) throw new TypeError('No notification permission has been granted for this origin.');
+      r.chamadas.push({ titulo, opcoes: o });
+      r.abertas.set(o.tag, Object.assign({ title: titulo }, o));
+    },
+    getNotifications: async () => [...r.abertas.values()],
+  };
+  return r;
+}
+function janela(url, extra = {}) {
+  const j = Object.assign({ url, type: 'window', frameType: 'top-level', focused: false, visibilityState: 'hidden', mensagens: [], focos: 0 }, extra);
+  j.focus = async () => { j.focos++; if (extra.semFoco) throw new Error('InvalidAccessError: Not allowed to focus a window.'); return j; };
+  j.postMessage = (m) => j.mensagens.push(plano(m));
+  return j;
+}
+function clientsFalsos(lista, { abrirFalha = false } = {}) {
+  const c = {
+    lista, abertas: [], pedidos: [],
+    matchAll: async (o) => { c.pedidos.push(plano(o)); return lista; },
+    openWindow: async (url) => { c.abertas.push(url); if (abrirFalha) throw new Error('InvalidAccessError: Not allowed to open a window.'); return null; },
+  };
+  return c;
+}
+function b64url(bytes) { return Buffer.from(bytes).toString('base64url'); }
+const P256 = b64url([4].concat(Array(64).fill(7)));
+const AUTH = b64url(Array(16).fill(9));
+function assinaturaFalsa(endpoint) {
+  return { endpoint, unsubscribe: async () => { assinaturaFalsa.saidas.push(endpoint); return true; }, toJSON: () => ({ endpoint, expirationTime: null, keys: { p256dh: P256, auth: AUTH } }) };
+}
+assinaturaFalsa.saidas = [];
+function pushManagerFalso({ atual = null, falhar = false } = {}) {
+  const pm = {
+    atual, inscricoes: [],
+    getSubscription: async () => pm.atual,
+    subscribe: async (o) => {
+      pm.inscricoes.push({ userVisibleOnly: o.userVisibleOnly, chave: Array.from(o.applicationServerKey) });
+      if (falhar) throw new Error('AbortError: Registration failed - push service error');
+      pm.atual = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/t9-nova-' + pm.inscricoes.length);
+      return pm.atual;
+    },
+  };
+  return pm;
+}
+function pedirFalso(respostas = [200, 200]) {
+  const p = (url, init) => {
+    p.pedidos.push({ url, init: plano(init), corpo: JSON.parse(init.body) });
+    const s = respostas[Math.min(p.pedidos.length - 1, respostas.length - 1)];
+    if (s === 0) return Promise.reject(new TypeError('Failed to fetch'));
+    return Promise.resolve({ status: s, ok: s >= 200 && s < 300 });
+  };
+  p.pedidos = [];
+  return p;
+}
+
+// ---------- o arquivo ----------
+test('sw.js: CACHE agenda-shell-v7 (só sobe na T9), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v7');
+  assert.equal(valor('PREFIXO'), 'agenda-shell-');
+  const assets = plano(valor('ASSETS'));
+  assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
+  for (const a of ['./', './index.html', './manifest.webmanifest', './icon-any-192.png']) assert.ok(assets.includes(a), a);
+  for (const tipo of ['install', 'activate', 'fetch', 'push', 'notificationclick', 'pushsubscriptionchange']) {
+    assert.equal((ouvintes[tipo] || []).length, 1, tipo);
+  }
+  assert.equal(S.ICONE, 'icon-any-192.png');
+  assert.equal(S.BADGE, 'badge-96.png');
+  assert.equal(S.ANTES_MS, 45 * MIN);
+  assert.equal(S.DEPOIS_MS, 2 * MIN);
+  assert.equal(S.GUARDA_MS, 2 * DIA);
+  assert.equal(S.SEGUNDO_PUT_MS, 2 * MIN);
+});
+
+// ---------- push: o que mostrar ----------
+test('aMostrar: a janela [agora − 45 min, agora + 2 min], com as duas pontas', () => {
+  const itens = [
+    aviso('velho', AGORA - 45 * MIN - 1), aviso('ponta-antes', AGORA - 45 * MIN), aviso('agora', AGORA),
+    aviso('ponta-depois', AGORA + 2 * MIN), aviso('cedo', AGORA + 2 * MIN + 1), aviso('amanha', AGORA + DIA), aviso('ontem', AGORA - DIA),
+  ];
+  assert.deepEqual(plano(S.aMostrar(espelho(itens), [], AGORA).map((i) => i.id)), ['ponta-antes', 'agora', 'ponta-depois']);
+});
+
+test('aMostrar: o que já foi mostrado não volta; a chave repetida aparece uma vez; em ordem de quando (e de chave)', () => {
+  const itens = [aviso('b', AGORA), aviso('c', AGORA - 10 * MIN), aviso('a', AGORA), aviso('b', AGORA), aviso('d', AGORA + MIN), resumo('2026-12-08', AGORA - 5 * MIN)];
+  const mostrados = [{ chave: 'd@' + (AGORA + MIN), quando: AGORA + MIN, em: AGORA - MIN }];
+  const r = S.aMostrar(espelho(itens), mostrados, AGORA);
+  assert.deepEqual(plano(r.map((i) => i.chave)), ['c@' + (AGORA - 10 * MIN), 'resumo@' + (AGORA - 5 * MIN), 'a@' + AGORA, 'b@' + AGORA]);
+  // o mesmo compromisso com outra hora (outra chave) é outro aviso
+  const mudou = S.aMostrar(espelho([aviso('d', AGORA)]), mostrados, AGORA);
+  assert.deepEqual(plano(mudou.map((i) => i.chave)), ['d@' + AGORA]);
+});
+
+test('aMostrar: itens estragados ficam de fora sem derrubar os bons; espelho ausente ou estragado: nada', () => {
+  const bom = aviso('bom', AGORA);
+  const ruins = [null, 'x', 7, [], {}, Object.assign({}, bom, { chave: '' }), Object.assign({}, bom, { chave: 5 }), Object.assign({}, bom, { tipo: 'outro' }),
+    Object.assign({}, bom, { quando: 'agora' }), Object.assign({}, bom, { quando: NaN }), Object.assign({}, bom, { titulo: null }),
+    Object.assign({}, bom, { id: '' }), Object.assign({}, bom, { id: undefined }), Object.assign(resumo('2026-12-8', AGORA), {}), Object.assign(resumo(null, AGORA), {})];
+  assert.deepEqual(plano(S.aMostrar(espelho([...ruins, bom]), [], AGORA).map((i) => i.chave)), [bom.chave]);
+  for (const e of [null, undefined, 'x', [], {}, { itens: null }, { itens: 'x' }]) assert.deepEqual(plano(S.aMostrar(e, [], AGORA)), [], JSON.stringify(e));
+  // mostrados estragados não atrapalham
+  assert.equal(S.aMostrar(espelho([bom]), [null, 'x', { chave: 1 }], AGORA).length, 1);
+});
+
+test('notificacaoDe: aviso, resumo e teste (tag, data, ícone, badge, hora, renotify)', () => {
+  const a = plano(S.notificacaoDe(aviso('d1', AGORA, { titulo: 'Dentista', corpo: '15:00 · Saúde · Clínica Sorriso · em 30 min' }), AGORA + 40 * 1000));
+  assert.deepEqual(a, { titulo: 'Dentista', opcoes: { body: '15:00 · Saúde · Clínica Sorriso · em 30 min', tag: 'aviso-d1', data: { id: 'd1' }, icon: 'icon-any-192.png', badge: 'badge-96.png', timestamp: AGORA, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr' } });
+  const r = plano(S.notificacaoDe(resumo('2026-12-09', AGORA), AGORA));
+  assert.equal(r.titulo, 'Hoje: 2 compromissos');
+  assert.equal(r.opcoes.body, '08:00 Torra · DAS');
+  assert.equal(r.opcoes.tag, 'resumo-2026-12-09');
+  assert.deepEqual(r.opcoes.data, { dia: '2026-12-09' });
+  const t = plano(S.notificacaoDe(N.itemTeste(AGORA), AGORA));
+  assert.equal(t.titulo, 'Teste de aviso');
+  assert.equal(t.opcoes.body, 'Se você está vendo isto, os avisos funcionam.');
+  assert.equal(t.opcoes.tag, 'teste');
+  assert.deepEqual(t.opcoes.data, {});
+  assert.equal(t.opcoes.badge, 'badge-96.png');
+  assert.equal(plano(S.notificacaoDe(aviso('x', AGORA, { titulo: '' }), AGORA)).titulo, 'Agenda', 'sem título, o nome do app');
+});
+
+test('corpoNaHora: no horário, o corpo do espelho; atrasado ou adiantado, o relativo dito de novo para agora', () => {
+  const inicio = MS(2026, 12, 8, 15, 0);
+  const i = aviso('d1', AGORA, { corpo: '15:00 · Saúde · Clínica · Sala 2 · em 30 min', inicio });
+  assert.equal(S.corpoNaHora(i, AGORA), '15:00 · Saúde · Clínica · Sala 2 · em 30 min');
+  assert.equal(S.corpoNaHora(i, AGORA + 20 * MIN), '15:00 · Saúde · Clínica · Sala 2 · em 10 min', 'o push chegou 20 min atrasado');
+  assert.equal(S.corpoNaHora(i, AGORA + 30 * MIN), '15:00 · Saúde · Clínica · Sala 2 · agora');
+  assert.equal(S.corpoNaHora(i, AGORA + 44 * MIN), '15:00 · Saúde · Clínica · Sala 2 · agora', 'já começou: agora');
+  assert.equal(S.corpoNaHora(i, AGORA - 2 * MIN), '15:00 · Saúde · Clínica · Sala 2 · em 32 min', 'adiantado');
+  assert.equal(S.corpoNaHora(i, AGORA + 20 * 1000), '15:00 · Saúde · Clínica · Sala 2 · em 30 min', 'segundos não mudam o texto');
+  assert.equal(S.corpoNaHora(aviso('d1', AGORA, { corpo: 'em 30 min', inicio }), AGORA + 25 * MIN), 'em 5 min', 'só o relativo');
+  assert.equal(S.corpoNaHora(aviso('d1', AGORA), AGORA + 20 * MIN), '15:00 · Saúde · em 30 min', 'sem o início: como veio');
+  assert.equal(S.corpoNaHora(resumo('2026-12-08', AGORA), AGORA + 20 * MIN), '08:00 Torra · DAS');
+  assert.equal(S.corpoNaHora(N.itemTeste(AGORA), AGORA + MIN), 'Se você está vendo isto, os avisos funcionam.');
+  assert.equal(S.corpoNaHora(aviso('d1', AGORA, { corpo: 3, inicio }), AGORA), 'em 30 min', 'corpo estragado: só o relativo');
+});
+
+test('relativo: o mesmo texto de Nucleo.relativoAviso (minutos, horas, hoje, amanhã, dia da semana, meia-noite)', () => {
+  const casos = [];
+  const base = [MS(2026, 12, 8, 14, 30), MS(2026, 12, 8, 23, 50), MS(2026, 12, 9, 0, 0), MS(2026, 12, 31, 23, 59), MS(2027, 2, 28, 7, 30)];
+  const deltas = [-10, 0, 0.4, 1, 10, 29.6, 30, 59, 60, 61, 90, 359, 360, 361, 600, 1439, 1440, 1441, 2880, 4320, 10080, 10081];
+  for (const ag of base) for (const d of deltas) casos.push([ag + Math.round(d * MIN), ag]);
+  for (const [inicio, agora] of casos) assert.equal(S.relativo(inicio, agora), N.relativoAviso(inicio, agora), new Date(inicio) + ' / ' + new Date(agora));
+});
+
+test('corpoNaHora sobre o planejamento de verdade: na hora planejada o texto é o do núcleo, item a item', () => {
+  const tar = (id, data, hora, extra = {}) => Object.assign({ id, titulo: id, data, hora, cat: 'saude', nota: '', fotos: [], feito: false, criadoEm: 1, onde: 'Rua A · fundos' }, extra);
+  const tarefas = [tar('a', '2026-12-08', '15:00'), tar('b', '2026-12-08', '22:00', { aviso: 0 }), tar('c', '2026-12-10', '08:00', { aviso: 1440 }),
+    tar('d', '2026-12-10', '09:15', { aviso: 600 }), tar('e', '2026-12-16', '19:00', { aviso: 10080 }), tar('f', '2026-12-09', '00:10', { aviso: 10 })];
+  const itens = plano(N.planejarAvisos(tarefas, MS(2026, 12, 8, 10, 0), { antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, cats: N.CATS_PADRAO }));
+  assert.equal(itens.filter((i) => i.tipo === 'aviso').length, 6);
+  for (const i of itens) {
+    assert.equal(S.corpoNaHora(i, i.quando), i.corpo, i.chave);
+    if (i.tipo === 'aviso') assert.equal(i.inicio, N.instanteLocal(i.data, tarefas.find((t) => t.id === i.id).hora), 'o início é o começo do compromisso');
+  }
+});
+
+test('paraPodar: tira os de mais de 2 dias (pelo quando e pela hora em que apareceu) e os estragados', () => {
+  const lim = AGORA - 2 * DIA;
+  const reg = (chave, quando, em) => ({ chave, valor: { chave, quando, em } });
+  const r = S.paraPodar([
+    reg('velho', lim - 1, lim - 1), reg('ponta', lim, lim), reg('novo', AGORA, AGORA), reg('mostrado-tarde', lim - DIA, lim + 1),
+    { chave: 'ruim1', valor: null }, { chave: 'ruim2', valor: 'x' }, { chave: 'ruim3', valor: { chave: 'outra', quando: AGORA, em: AGORA } },
+    reg('sem-numeros', undefined, undefined),
+  ], AGORA);
+  assert.deepEqual(plano(r), ['velho', 'ruim1', 'ruim2', 'ruim3', 'sem-numeros']);
+  assert.deepEqual(plano(S.paraPodar([], AGORA)), []);
+  assert.deepEqual(plano(S.paraPodar(null, AGORA)), []);
+});
+
+test('maisRecente e reapresentacao: a mais nova das nossas, de novo, em silêncio e com a mesma tag', () => {
+  const ns = [
+    { title: 'A', body: 'a', tag: 'aviso-a', data: { id: 'a' }, timestamp: AGORA - 10 * MIN, icon: ESCOPO + 'icon-any-192.png', badge: ESCOPO + 'badge-96.png', lang: 'pt-BR', dir: 'ltr' },
+    { title: 'R', body: 'r', tag: 'resumo-2026-12-08', data: { dia: '2026-12-08' }, timestamp: AGORA - 5 * MIN },
+    { title: 'Chrome', body: 'Este site foi atualizado em segundo plano.', tag: 'user_visible_auto_notification', timestamp: AGORA },
+    { title: 'B', body: 'b', tag: 'aviso-b', data: { id: 'b' }, timestamp: AGORA - 20 * MIN },
+  ];
+  const n = S.maisRecente(ns);
+  assert.equal(n.tag, 'resumo-2026-12-08', 'o genérico do Chrome não conta');
+  assert.equal(S.maisRecente([]), null);
+  assert.equal(S.maisRecente([ns[2]]), null);
+  assert.equal(S.maisRecente([{ tag: 'teste', timestamp: 1 }, { tag: 'aviso-x', timestamp: 1 }]).tag, 'aviso-x', 'no empate, a última');
+  const r = plano(S.reapresentacao(ns[0]));
+  assert.deepEqual(r, { titulo: 'A', opcoes: { body: 'a', tag: 'aviso-a', data: { id: 'a' }, silent: true, renotify: false, icon: ESCOPO + 'icon-any-192.png', badge: ESCOPO + 'badge-96.png', timestamp: AGORA - 10 * MIN, lang: 'pt-BR', dir: 'ltr' } });
+});
+
+// ---------- push: o tratador ----------
+test('tratarPush: mostra os devidos com tag, data e corpo; marca os mostrados (com a hora) e poda os velhos', async () => {
+  const inicio = MS(2026, 12, 8, 15, 0);
+  const banco = bancoFalso({
+    esp: espelho([aviso('d1', AGORA, { titulo: 'Dentista', inicio }), aviso('fora', AGORA + 10 * MIN), resumo('2026-12-08', AGORA - 7 * 60 * MIN), aviso('e1', AGORA + MIN, { titulo: 'Ensaio' })]),
+    mostrados: [{ chave: 'velho@1', quando: AGORA - 3 * DIA, em: AGORA - 3 * DIA }, { chave: 'ontem@1', quando: AGORA - DIA, em: AGORA - DIA }],
+  });
+  const reg = registroFalso();
+  const r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA + 20 * 1000 }));
+  assert.deepEqual(r.mostrou, ['d1@' + AGORA, 'e1@' + (AGORA + MIN)]);
+  assert.deepEqual(reg.chamadas.map((c) => [c.titulo, c.opcoes.tag, c.opcoes.data, c.opcoes.body]), [
+    ['Dentista', 'aviso-d1', { id: 'd1' }, '15:00 · Saúde · em 30 min'],
+    ['Ensaio', 'aviso-e1', { id: 'e1' }, '15:00 · Saúde · em 30 min'],
+  ]);
+  assert.deepEqual(reg.chamadas.map((c) => c.opcoes.timestamp), [AGORA, AGORA + MIN], 'a hora da notificação é a do aviso, não a da chegada do push');
+  assert.deepEqual(banco.marcacoes, [{ novos: [{ chave: 'd1@' + AGORA, quando: AGORA, em: AGORA + 20000 }, { chave: 'e1@' + (AGORA + MIN), quando: AGORA + MIN, em: AGORA + 20000 }], velhas: ['velho@1'] }]);
+  assert.deepEqual([...banco.mostrados.keys()].sort(), ['d1@' + AGORA, 'e1@' + (AGORA + MIN), 'ontem@1'].sort());
+  assert.equal(r.reapresentou, undefined);
+  assert.equal(r.generico, undefined);
+});
+
+test('tratarPush: o mesmo push de novo não mostra nada novo e reapresenta em silêncio a mais recente aberta', async () => {
+  const banco = bancoFalso({ esp: espelho([aviso('a', AGORA - 5 * MIN), aviso('b', AGORA)]) });
+  const reg = registroFalso();
+  await S.tratarPush({ banco, registro: reg, agora: AGORA });
+  assert.equal(reg.chamadas.length, 2);
+  const r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA + 30 * 1000 }));
+  assert.deepEqual(r.mostrou, []);
+  assert.equal(r.reapresentou, 'aviso-b');
+  assert.equal(reg.chamadas.length, 3, 'uma chamada só: a reapresentação');
+  const ultima = reg.chamadas[2];
+  assert.equal(ultima.opcoes.tag, 'aviso-b');
+  assert.equal(ultima.opcoes.silent, true);
+  assert.equal(ultima.opcoes.renotify, false);
+  assert.deepEqual(ultima.opcoes.data, { id: 'b' });
+  assert.equal(ultima.opcoes.timestamp, AGORA, 'a hora fica a mesma (a ordem na bandeja não muda)');
+  assert.equal(banco.marcacoes.length, 1, 'nada novo a marcar');
+  assert.equal(reg.abertas.size, 2);
+});
+
+test('tratarPush: nada a mostrar e nada aberto: fica o aviso genérico do Chrome (nenhuma notificação nossa)', async () => {
+  const reg = registroFalso();
+  const r = plano(await S.tratarPush({ banco: bancoFalso({ esp: espelho([aviso('longe', AGORA + DIA)]) }), registro: reg, agora: AGORA }));
+  assert.deepEqual(r, { mostrou: [], podou: [], generico: true });
+  assert.equal(reg.chamadas.length, 0);
+});
+
+test('tratarPush: sem espelho, ou com o banco falhando, não rejeita', async () => {
+  for (const banco of [bancoFalso(), bancoFalso({ falhar: { espelho: true, mostrados: true } }), bancoFalso({ esp: espelho([aviso('a', AGORA)]), falhar: { marcar: true } })]) {
+    const reg = registroFalso();
+    const r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA }));
+    assert.ok(Array.isArray(r.mostrou));
+  }
+  // o banco falhou ao marcar: o aviso apareceu mesmo assim
+  const reg = registroFalso();
+  const r = plano(await S.tratarPush({ banco: bancoFalso({ esp: espelho([aviso('a', AGORA)]), falhar: { marcar: true } }), registro: reg, agora: AGORA }));
+  assert.deepEqual(r.mostrou, ['a@' + AGORA]);
+});
+
+test('tratarPush: um aviso que o Chrome recusa não é marcado (vai na próxima), e os outros seguem', async () => {
+  const banco = bancoFalso({ esp: espelho([aviso('a', AGORA), aviso('b', AGORA), aviso('c', AGORA)]) });
+  const reg = registroFalso({ recusar: (t) => t === 'Compromisso b' });
+  const r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA }));
+  assert.deepEqual(r.mostrou, ['a@' + AGORA, 'c@' + AGORA]);
+  assert.deepEqual([...banco.mostrados.keys()], ['a@' + AGORA, 'c@' + AGORA]);
+  const reg2 = registroFalso();
+  const r2 = plano(await S.tratarPush({ banco, registro: reg2, agora: AGORA + MIN }));
+  assert.deepEqual(r2.mostrou, ['b@' + AGORA], 'no push seguinte, ele aparece');
+});
+
+test('tratarPush: o resumo do dia e o teste, cada um com a sua tag', async () => {
+  const reg = registroFalso();
+  const teste = N.itemTeste(AGORA);
+  await S.tratarPush({ banco: bancoFalso({ esp: espelho([resumo('2026-12-08', AGORA - MIN), teste]) }), registro: reg, agora: AGORA + 5000 });
+  assert.deepEqual(reg.chamadas.map((c) => [c.titulo, c.opcoes.tag, c.opcoes.data]), [
+    ['Hoje: 2 compromissos', 'resumo-2026-12-08', { dia: '2026-12-08' }],
+    ['Teste de aviso', 'teste', {}],
+  ]);
+});
+
+// ---------- notificationclick ----------
+test('alvoDoClique e urlDoAlvo: { abrir: id } (aviso), { dia } (resumo), nada (teste); a URL no escopo do app', () => {
+  assert.deepEqual(plano(S.alvoDoClique({ id: 'd1' })), { abrir: 'd1' });
+  assert.deepEqual(plano(S.alvoDoClique({ dia: '2026-12-09' })), { dia: '2026-12-09' });
+  for (const d of [{}, null, undefined, 'd1', [], { id: '' }, { id: 5 }, { dia: '9/12' }, { dia: '' }]) assert.equal(S.alvoDoClique(d), null, JSON.stringify(d));
+  assert.equal(S.urlDoAlvo({ abrir: 'd1' }, ESCOPO), ESCOPO + '?abrir=d1');
+  assert.equal(S.urlDoAlvo({ abrir: 'a b&c=1#x' }, ESCOPO), ESCOPO + '?abrir=a%20b%26c%3D1%23x');
+  assert.equal(S.urlDoAlvo({ dia: '2026-12-09' }, ESCOPO), ESCOPO + '?dia=2026-12-09');
+  assert.equal(S.urlDoAlvo(null, ESCOPO), ESCOPO);
+  assert.equal(S.urlDoAlvo({ abrir: 'x' }, 'https://getpedrostack.github.io/agenda/'), 'https://getpedrostack.github.io/agenda/?abrir=x');
+});
+
+test('janelaDoApp: só as do escopo (a origem é compartilhada); a focada, a visível ou a primeira', () => {
+  const brew = janela('http://localhost:8765/brew/', { focused: true });
+  const a = janela(ESCOPO), b = janela(ESCOPO + 'index.html', { visibilityState: 'visible' }), c = janela(ESCOPO + '?x', { focused: true });
+  const frame = janela(ESCOPO, { frameType: 'nested', focused: true });
+  assert.equal(S.janelaDoApp([brew, a, b, c], ESCOPO), c);
+  assert.equal(S.janelaDoApp([brew, a, b], ESCOPO), b);
+  assert.equal(S.janelaDoApp([brew, a], ESCOPO), a);
+  assert.equal(S.janelaDoApp([brew, frame], ESCOPO), null);
+  assert.equal(S.janelaDoApp([brew], ESCOPO), null);
+  assert.equal(S.janelaDoApp([], ESCOPO), null);
+  assert.equal(S.janelaDoApp([janela('http://localhost:8765/agenda-velha/', { focused: true })], ESCOPO), null);
+});
+
+test('tratarClique: com o app aberto, foca a janela dele e manda { abrir: id }; o resumo manda { dia }; o teste só foca', async () => {
+  const brew = janela('http://localhost:8765/brew/', { focused: true });
+  const app = janela(ESCOPO);
+  const cl = clientsFalsos([brew, app]);
+  const r = plano(await S.tratarClique({ notificacao: { data: { id: 'd1' } }, clients: cl, escopo: ESCOPO }));
+  assert.deepEqual(cl.pedidos[0], { type: 'window', includeUncontrolled: true });
+  assert.equal(app.focos, 1);
+  assert.equal(brew.focos, 0, 'a janela do Brew não é tocada');
+  assert.deepEqual(app.mensagens, [{ abrir: 'd1' }]);
+  assert.deepEqual(cl.abertas, []);
+  assert.deepEqual(r, { focou: ESCOPO, alvo: { abrir: 'd1' } });
+  await S.tratarClique({ notificacao: { data: { dia: '2026-12-09' } }, clients: cl, escopo: ESCOPO });
+  assert.deepEqual(app.mensagens, [{ abrir: 'd1' }, { dia: '2026-12-09' }]);
+  await S.tratarClique({ notificacao: { data: {} }, clients: cl, escopo: ESCOPO });
+  assert.equal(app.focos, 3);
+  assert.equal(app.mensagens.length, 2, 'o teste não manda mensagem');
+});
+
+test('tratarClique: sem a janela do app, abre "./?abrir=<id>" (ou "./?dia=<iso>", ou "./"); sem conseguir focar, também', async () => {
+  const cl = clientsFalsos([janela('http://localhost:8765/triang/')]);
+  assert.deepEqual(plano(await S.tratarClique({ notificacao: { data: { id: 'd1' } }, clients: cl, escopo: ESCOPO })), { abriu: ESCOPO + '?abrir=d1', alvo: { abrir: 'd1' } });
+  await S.tratarClique({ notificacao: { data: { dia: '2026-12-09' } }, clients: cl, escopo: ESCOPO });
+  await S.tratarClique({ notificacao: { data: null }, clients: cl, escopo: ESCOPO });
+  await S.tratarClique({ notificacao: null, clients: cl, escopo: ESCOPO });
+  assert.deepEqual(cl.abertas, [ESCOPO + '?abrir=d1', ESCOPO + '?dia=2026-12-09', ESCOPO, ESCOPO]);
+  const travada = janela(ESCOPO, { semFoco: true });
+  const cl2 = clientsFalsos([travada]);
+  await S.tratarClique({ notificacao: { data: { id: 'x' } }, clients: cl2, escopo: ESCOPO });
+  assert.equal(travada.focos, 1);
+  assert.deepEqual(travada.mensagens, [], 'sem foco, nada de mensagem: o app abre no alvo');
+  assert.deepEqual(cl2.abertas, [ESCOPO + '?abrir=x']);
+  // matchAll falhou, openWindow falhou: não rejeita
+  const cl3 = { matchAll: async () => { throw new Error('x'); }, openWindow: async () => { throw new Error('y'); } };
+  assert.deepEqual(plano(await S.tratarClique({ notificacao: { data: { id: 'x' } }, clients: cl3, escopo: ESCOPO })), { abriu: ESCOPO + '?abrir=x', alvo: { abrir: 'x' } });
+});
+
+test('o ouvinte de notificationclick fecha a notificação e entrega o tratamento ao waitUntil', async () => {
+  const app = janela(ESCOPO);
+  const cl = clientsFalsos([app]);
+  const sw = carregarSW({ clients: cl, registration: { scope: ESCOPO } });
+  let fechou = 0;
+  const esperas = [];
+  sw.ouvintes.notificationclick[0]({ notification: { data: { id: 'd1' }, tag: 'aviso-d1', close: () => { fechou++; } }, waitUntil: (p) => esperas.push(p) });
+  assert.equal(fechou, 1);
+  assert.equal(esperas.length, 1);
+  await esperas[0];
+  assert.deepEqual(app.mensagens, [{ abrir: 'd1' }]);
+});
+
+// ---------- pushsubscriptionchange ----------
+test('deB64url, assinaturaDe e corpoPut: os mesmos do núcleo; o corpo só leva dispositivo, chave, convite, assinatura e horários', () => {
+  for (const s of [CHAVE_PUB, '', 'AQID', 'AQIDBA', 'AQIDBA==', '_-_-', 'a', 'ab+c', 'abc=d', null, 5]) {
+    const a = S.deB64url(s), b = N.deB64url(s);
+    assert.deepEqual(a === null ? null : Array.from(a), b === null ? null : Array.from(b), String(s));
+  }
+  const j = { endpoint: 'https://fcm.googleapis.com/fcm/send/x', expirationTime: 123, keys: { p256dh: P256, auth: AUTH, extra: 1 }, outra: 2 };
+  assert.deepEqual(plano(S.assinaturaDe(j)), plano(N.assinaturaDoPush(j)));
+  for (const ruim of [null, {}, { endpoint: '' }, { endpoint: 'x', keys: {} }, { endpoint: 'x', keys: { p256dh: 'a' } }]) assert.equal(S.assinaturaDe(ruim), null);
+  const assinatura = S.assinaturaDe(j);
+  const horarios = [AGORA + MIN, AGORA + DIA];
+  const meu = plano(S.corpoPut(Object.assign({}, CFG, { titulo: 'Dentista', espelho: 'x' }), assinatura, horarios));
+  const nucleo = plano(N.corpoPut({ dispositivo: DEV, chave: CH, convite: CONVITE, assinatura, horarios }));
+  assert.deepEqual(meu, nucleo);
+  assert.deepEqual(Object.keys(meu), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios']);
+  assert.ok(!JSON.stringify(meu).includes('Dentista'));
+  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: 'curto' }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: null }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+});
+
+test('horariosDoEspelho: a regra de Nucleo.horariosParaEnviar (sem o teste, só o futuro até 35 dias, sem repetidos, em ordem)', () => {
+  const itens = [aviso('a', AGORA + 5 * MIN), aviso('b', AGORA), aviso('c', AGORA - MIN), aviso('d', AGORA + 35 * DIA), aviso('e', AGORA + 35 * DIA + 1),
+    resumo('2026-12-09', AGORA + DIA), aviso('f', AGORA + 5 * MIN), N.itemTeste(AGORA + MIN), aviso('g', AGORA + 1.5), aviso('h', AGORA + 2 * MIN, { quando: 'x' }), null];
+  const meu = plano(S.horariosDoEspelho(espelho(itens), AGORA));
+  assert.deepEqual(meu, plano(N.horariosParaEnviar(itens.filter((i) => i && Number.isSafeInteger(i.quando)), AGORA)));
+  assert.deepEqual(meu, [AGORA + 5 * MIN, AGORA + DIA, AGORA + 35 * DIA]);
+  assert.deepEqual(plano(S.horariosDoEspelho(null, AGORA)), []);
+  const muitos = Array.from({ length: 600 }, (_, k) => aviso('m' + k, AGORA + (k + 1) * MIN));
+  assert.equal(S.horariosDoEspelho(espelho(muitos), AGORA).length, 500, 'no máximo 500');
+});
+
+test('cfgUtil: só a configuração ligada, com servidor, chave pública P-256 e a identidade', () => {
+  assert.equal(S.cfgUtil(CFG), true);
+  assert.equal(S.cfgUtil(Object.assign({}, CFG, { convite: null })), true, 'o convite é opcional (o registro já existe)');
+  for (const ruim of [null, {}, Object.assign({}, CFG, { ativo: false }), Object.assign({}, CFG, { servidor: '' }), Object.assign({}, CFG, { servidor: 'ftp://x' }),
+    Object.assign({}, CFG, { chavePublica: 'AQID' }), Object.assign({}, CFG, { chavePublica: null }), Object.assign({}, CFG, { dispositivo: 'x' }), Object.assign({}, CFG, { chave: 'B'.repeat(64) })]) {
+    assert.equal(S.cfgUtil(ruim), false, JSON.stringify(ruim));
+  }
+});
+
+test('tratarTrocaDeAssinatura: inscreve de novo com a chave guardada e faz o PUT (corpo do contrato); 2 min depois, o PUT de novo', async () => {
+  const inicio = MS(2026, 12, 8, 15, 0);
+  const banco = bancoFalso({ cfg: CFG, esp: espelho([aviso('d1', AGORA + 30 * MIN, { titulo: 'Dentista', inicio }), aviso('passou', AGORA - MIN), N.itemTeste(AGORA + MIN), resumo('2026-12-09', AGORA + DIA)]) });
+  const velha = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/velha');
+  const pm = pushManagerFalso({ atual: velha });
+  const pedir = pedirFalso([200, 200]);
+  let relogio = AGORA;
+  const sonos = [];
+  const r = plano(await S.tratarTrocaDeAssinatura({
+    banco, pushManager: pm, pedir, evento: { oldSubscription: velha, newSubscription: null }, relogio: () => relogio,
+    dormir: async (ms) => { sonos.push(ms); relogio += ms; banco.esp = espelho([aviso('d1', AGORA + 30 * MIN), aviso('novo', AGORA + 3 * DIA)]); },
+  }));
+  assert.ok(assinaturaFalsa.saidas.includes(velha.endpoint), 'a assinatura velha sai');
+  assert.deepEqual(pm.inscricoes, [{ userVisibleOnly: true, chave: Array.from(N.deB64url(CHAVE_PUB)) }]);
+  assert.deepEqual(sonos, [2 * MIN]);
+  assert.deepEqual(r, { feito: true, endpoint: 'https://fcm.googleapis.com/fcm/send/t9-nova-1', status: [200, 200] });
+  assert.equal(pedir.pedidos.length, 2);
+  const [p1, p2] = pedir.pedidos;
+  assert.equal(p1.url, CFG.servidor + '/v1/dispositivo');
+  assert.equal(p1.init.method, 'PUT');
+  assert.deepEqual(p1.init.headers, { 'content-type': 'application/json' });
+  assert.equal(p1.init.credentials, 'omit');
+  assert.equal(p1.init.referrerPolicy, 'no-referrer');
+  assert.deepEqual(Object.keys(p1.corpo), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios']);
+  assert.deepEqual(p1.corpo, { dispositivo: DEV, chave: CH, convite: CONVITE, assinatura: { endpoint: 'https://fcm.googleapis.com/fcm/send/t9-nova-1', keys: { p256dh: P256, auth: AUTH } }, horarios: [AGORA + 30 * MIN, AGORA + DIA] });
+  assert.ok(!JSON.stringify(p1.corpo).includes('Dentista') && !JSON.stringify(p1.corpo).includes('Teste'), 'nada da agenda no corpo');
+  assert.deepEqual(p2.corpo.horarios, [AGORA + 30 * MIN, AGORA + 3 * DIA], 'o segundo PUT lê o espelho de novo, com o relógio de então');
+  assert.deepEqual(p2.corpo.assinatura, p1.corpo.assinatura);
+});
+
+test('tratarTrocaDeAssinatura: usa a newSubscription do evento quando ela é nova; sem convite guardado, o PUT vai sem ele', async () => {
+  const nova = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/do-navegador');
+  const pm = pushManagerFalso();
+  const pedir = pedirFalso([200]);
+  const r = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: Object.assign({}, CFG, { convite: null }), esp: espelho([]) }), pushManager: pm, pedir, evento: { oldSubscription: assinaturaFalsa('https://fcm.googleapis.com/fcm/send/velha'), newSubscription: nova }, relogio: () => AGORA, dormir: async () => {} }));
+  assert.equal(pm.inscricoes.length, 0, 'não inscreve de novo');
+  assert.equal(r.endpoint, nova.endpoint);
+  assert.deepEqual(Object.keys(pedir.pedidos[0].corpo), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+  assert.deepEqual(pedir.pedidos[0].corpo.horarios, []);
+  // a "nova" igual à velha: inscreve de novo
+  const igual = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/mesma');
+  const pm2 = pushManagerFalso({ atual: igual });
+  await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: CFG, esp: null }), pushManager: pm2, pedir: pedirFalso(), evento: { oldSubscription: igual, newSubscription: igual }, relogio: () => AGORA, dormir: async () => {} });
+  assert.equal(pm2.inscricoes.length, 1);
+});
+
+test('tratarTrocaDeAssinatura: desligados, sem configuração, configuração estragada ou banco falhando: nada', async () => {
+  for (const banco of [bancoFalso({ cfg: Object.assign({}, CFG, { ativo: false }) }), bancoFalso({ cfg: null }), bancoFalso({ cfg: Object.assign({}, CFG, { dispositivo: null }) }), bancoFalso({ cfg: CFG, falhar: { cfg: true } })]) {
+    const pm = pushManagerFalso();
+    const pedir = pedirFalso();
+    const r = plano(await S.tratarTrocaDeAssinatura({ banco, pushManager: pm, pedir, evento: {}, relogio: () => AGORA, dormir: async () => {} }));
+    assert.deepEqual(r, { feito: false, motivo: 'desligados' });
+    assert.equal(pm.inscricoes.length + pedir.pedidos.length, 0);
+  }
+});
+
+test('tratarTrocaDeAssinatura: o subscribe falha: nenhum PUT; sem rede: status 0, sem rejeitar', async () => {
+  const pedir = pedirFalso();
+  const r = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: CFG }), pushManager: pushManagerFalso({ falhar: true }), pedir, evento: null, relogio: () => AGORA, dormir: async () => {} }));
+  assert.deepEqual(r, { feito: false, motivo: 'assinatura' });
+  assert.equal(pedir.pedidos.length, 0);
+  const semRede = pedirFalso([0, 500]);
+  const r2 = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: CFG }), pushManager: pushManagerFalso(), pedir: semRede, evento: undefined, relogio: () => AGORA, dormir: async () => {} }));
+  assert.deepEqual(r2.status, [0, 500]);
+});
+
+test('o ouvinte de pushsubscriptionchange entrega o tratamento ao waitUntil (sem IndexedDB aqui: não faz nada e não rejeita)', async () => {
+  const sw = carregarSW({ registration: { scope: ESCOPO, pushManager: pushManagerFalso() } });
+  const esperas = [];
+  sw.ouvintes.pushsubscriptionchange[0]({ oldSubscription: null, newSubscription: null, waitUntil: (p) => esperas.push(p) });
+  assert.equal(esperas.length, 1);
+  assert.deepEqual(plano(await esperas[0]), { feito: false, motivo: 'desligados' });
+});
+
+test('o ouvinte de push: um de cada vez, e entrega o tratamento ao waitUntil (sem IndexedDB aqui: nada a mostrar)', async () => {
+  const reg = registroFalso();
+  const sw = carregarSW({ registration: Object.assign({ scope: ESCOPO }, reg) });
+  const esperas = [];
+  sw.ouvintes.push[0]({ data: null, waitUntil: (p) => esperas.push(p) });
+  sw.ouvintes.push[0]({ data: null, waitUntil: (p) => esperas.push(p) });
+  assert.equal(esperas.length, 2);
+  const [a, b] = (await Promise.all(esperas)).map(plano);
+  assert.equal(a.generico, true);
+  assert.equal(b.generico, true);
+  assert.ok(sw.avisos.some((x) => x.includes('espelho')), 'avisou no console que não leu o espelho');
+});

@@ -261,10 +261,10 @@ test('convite: 22 a 64 caracteres [A-Za-z0-9_-]; colado (com espaços ou o link 
 });
 
 // ---------- planejarAvisos ----------
-test('planejarAvisos: o item do aviso (chave, tipo, quando, id, título, corpo e data) com a antecedência padrão', () => {
+test('planejarAvisos: o item do aviso (chave, tipo, quando, id, título, corpo, data e, da T9, o início) com a antecedência padrão', () => {
   const t = tar('t1', { titulo: 'Torra', hora: '15:00', cat: 'torrefacao' });
   const [i] = planejar([t]);
-  assert.deepEqual(i, { chave: 't1@' + MS(2026, 12, 8, 14, 30), tipo: 'aviso', quando: MS(2026, 12, 8, 14, 30), id: 't1', titulo: 'Torra', corpo: '15:00 · Torrefação · em 30 min', data: HOJE });
+  assert.deepEqual(i, { chave: 't1@' + MS(2026, 12, 8, 14, 30), tipo: 'aviso', quando: MS(2026, 12, 8, 14, 30), id: 't1', titulo: 'Torra', corpo: '15:00 · Torrefação · em 30 min', data: HOJE, inicio: MS(2026, 12, 8, 15, 0) });
   // sem cfg (ou antecedência inválida): 30 min
   assert.equal(plano(N.planejarAvisos([t], AGORA_MS))[0].quando, MS(2026, 12, 8, 14, 30));
   assert.equal(plano(N.planejarAvisos([t], AGORA_MS, { antecedencia: -1 }))[0].quando, MS(2026, 12, 8, 14, 30));
@@ -359,6 +359,29 @@ test('planejarAvisos: série diária, um aviso por dia no horizonte; a ocorrênc
   assert.equal(it2.length, 34);
   assert.equal(it2.find((i) => i.id === s[5].id).quando, MS(2026, 12, 13, 7, 0));
   assert.equal(it2.find((i) => i.id === s[6].id), undefined);
+});
+
+test('T9: o aviso leva o início do compromisso (com qualquer antecedência e na série); o resumo e o teste não', () => {
+  const cfg = Object.assign({}, CFG, { resumo: { ativo: true, hora: '07:30' } });
+  const tarefas = [tar('na-hora', { data: '2026-12-09', hora: '09:00', aviso: 0 }), tar('dia-antes', { data: '2026-12-10', hora: '08:15', aviso: 1440 }),
+    tar('semana', { data: '2026-12-15', hora: '19:00', aviso: 10080 }), tar('padrao', { data: '2026-12-09', hora: '23:59' })];
+  const itens = planejar(tarefas, AGORA_MS, cfg);
+  const avisos = so(itens, 'aviso');
+  assert.equal(avisos.length, 4);
+  for (const i of avisos) {
+    const t = tarefas.find((x) => x.id === i.id);
+    assert.equal(i.inicio, N.instanteLocal(t.data, t.hora), i.id);
+    assert.equal(i.quando, i.inicio - (t.aviso === undefined ? 30 : t.aviso) * MIN, i.id);
+    assert.equal(i.corpo.split(' · ').pop(), N.relativoAviso(i.inicio, i.quando), 'o relativo do corpo é o de relativoAviso(inicio, quando)');
+  }
+  assert.ok(so(itens, 'resumo').length >= 1 && so(itens, 'resumo').every((i) => !('inicio' in i)));
+  assert.equal('inicio' in N.itemTeste(AGORA_MS), false);
+  const s = N.criarSerie(base({ titulo: 'Remédio', hora: '08:00', cat: 'saude' }), R({ freq: 'dia' }), HOJE, AGORA);
+  assert.ok(planejar(s).every((i) => i.inicio === i.quando + 30 * MIN && i.inicio === N.instanteLocal(i.data, '08:00')));
+  // o relativo dito para outra hora (o que o service worker faz quando o push atrasa)
+  const inicio = MS(2026, 12, 8, 15, 0);
+  assert.equal(N.relativoAviso(inicio, MS(2026, 12, 8, 14, 50)), 'em 10 min');
+  assert.equal(N.relativoAviso(inicio, MS(2026, 12, 8, 15, 5)), 'agora');
 });
 
 test('planejarAvisos: o resumo do dia (dias com algo em aberto, às `hora`, depois de agora, título e corpo)', () => {

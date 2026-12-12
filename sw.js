@@ -1,8 +1,8 @@
-/* Service worker — app shell offline, amigável a updates. Só ativa em http(s).
-   A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW
-   só mexe nos caches com o prefixo 'agenda-shell-'. */
+/* Service worker — app shell offline, amigável a updates, e os avisos (T9). Só ativa em http(s).
+   A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
+   prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v6';
+const CACHE = PREFIXO + 'v7';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -13,7 +13,8 @@ const ASSETS = [
   './icon-any-192.png',
   './icon-any-512.png',
   './apple-touch-icon.png',
-  './icon-32.png'
+  './icon-32.png',
+  './badge-96.png'
 ];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
@@ -76,8 +77,9 @@ self.addEventListener('fetch', e => {
   if (isDoc) {
     // cache:'no-cache' revalida com o servidor: um publish novo não fica preso no cache HTTP.
     // (Um Request de navegação não aceita init; por isso a URL.)
-    // Sem a query: o texto compartilhado (C1, ?title=&text=&url=) não vai para a rede nem para o cache; a página é
-    // a mesma, e offline a navegação com parâmetros cai na cópia guardada.
+    // Sem a query: o texto compartilhado (C1, ?title=&text=&url=) e o alvo de um aviso tocado (T9, ?abrir= e ?dia=)
+    // não vão para a rede nem para o cache; a página é a mesma, e offline a navegação com parâmetros cai na cópia
+    // guardada.
     const semQuery = url.origin + url.pathname;
     const { resp, fim } = buscar(new Request(semQuery, { cache: 'no-cache', credentials: 'same-origin' }), semQuery,
       r => r.status === 200 && !r.redirected);
@@ -91,4 +93,370 @@ self.addEventListener('fetch', e => {
   const { resp, fim } = buscar(req, req, r => r.status === 200 || (!mesmaOrigem && r.type === 'opaque'));
   e.waitUntil(fim);
   e.respondWith(doCache(req).then(hit => hit || resp.catch(() => Response.error())));
+});
+
+// ---- T9: avisos (Web Push), parte 2: o service worker ----
+// Contrato: .superpowers/sdd/onda3/avisos-contrato.md (versão 2). O servidor manda um push SEM conteúdo na hora de cada
+// aviso; o que mostrar está no espelho que o app grava no IndexedDB agenda-avisos (espelho/'atual' = { versao: 1,
+// geradoEm, itens }, os itens de Nucleo.planejarAvisos: { chave, tipo, quando, id?, titulo, corpo, data, inicio? }).
+// Toda a lógica fica em AvisosSW: funções puras e os três tratadores, que recebem o ambiente (o banco, o registro, os
+// clients, o pushManager, o fetch, o relógio) por parâmetro. Assim os testes (testes/sw.test.mjs) carregam este arquivo
+// em Node, como o núcleo é carregado, e rodam os tratadores com simulações.
+//  - push: mostra os itens do espelho com quando em [agora − 45 min, agora + 2 min] que ainda não foram mostrados (a
+//    loja `mostrados`, podada para os últimos 2 dias), cada um com a sua tag (aviso-<id>, resumo-<dia>, teste). Nada a
+//    mostrar (um push repetido, ou de uma agenda antiga): reapresenta em silêncio, com a mesma tag, a notificação da
+//    Agenda mais recente que estiver aberta; sem nenhuma aberta, fica o aviso genérico do Chrome (raro, e é o que o
+//    Chrome faz quando um push com userVisibleOnly não mostra nada).
+//  - notificationclick: fecha a notificação, foca a janela do app (se houver) e manda { abrir: id } ou { dia: iso };
+//    sem janela, abre "./?abrir=<id>" ou "./?dia=<iso>" (o app limpa a URL antes de tudo).
+//  - pushsubscriptionchange: inscreve de novo com a chave pública guardada e faz o PUT (dispositivo, chave, convite, a
+//    nova assinatura e os horários do espelho); 2 min depois, o PUT de novo (a corrida rara do servidor, como no app).
+const AvisosSW = (() => {
+  const MIN_MS = 60000;
+  const DIA_MS = 86400000;
+  const ANTES_MS = 45 * MIN_MS;     // o que venceu há até 45 min ainda aparece (o push pode chegar atrasado)
+  const DEPOIS_MS = 2 * MIN_MS;     // e o que vence nos próximos 2 min já aparece (o servidor cobre até C + 90 s)
+  const GUARDA_MS = 2 * DIA_MS;     // `mostrados` lembra os últimos 2 dias
+  const HORIZONTE_MS = 35 * DIA_MS; // os horários do PUT: estritamente no futuro e até agora + 35 dias
+  const LIMITE_HORARIOS = 500;
+  const SEGUNDO_PUT_MS = 2 * MIN_MS;
+  const ICONE = 'icon-any-192.png'; // relativos ao sw.js: …/agenda/icon-any-192.png
+  const BADGE = 'badge-96.png';
+  const TIPOS = ['aviso', 'resumo', 'teste'];
+  const RE_ISO = /^\d{4}-\d{2}-\d{2}$/;
+  const RE_DISPOSITIVO = /^[0-9a-f]{32}$/;
+  const RE_CHAVE = /^[0-9a-f]{64}$/;
+  const RE_CONVITE = /^[A-Za-z0-9_-]{22,64}$/;
+  const DIAS = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
+  const ehObj = (o) => o !== null && typeof o === 'object' && !Array.isArray(o);
+  const p2 = (n) => String(n).padStart(2, '0');
+  const porQuando = (a, b) => a.quando - b.quando || (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0);
+
+  // ---- push: o que mostrar ----
+  // Um item do espelho que dá para mostrar: chave, tipo conhecido, quando e título; o aviso precisa do id (a tag e o
+  // clique) e o resumo, do dia.
+  function itemValido(i) {
+    if (!ehObj(i) || typeof i.chave !== 'string' || !i.chave || !TIPOS.includes(i.tipo) || !Number.isFinite(i.quando) || typeof i.titulo !== 'string') return false;
+    if (i.tipo === 'aviso') return typeof i.id === 'string' && !!i.id;
+    if (i.tipo === 'resumo') return typeof i.data === 'string' && RE_ISO.test(i.data);
+    return true;
+  }
+  // Os itens a mostrar agora: os do espelho com quando em [agora − 45 min, agora + 2 min] cuja chave não está em
+  // `mostrados` (os registros { chave, quando, em }), sem chave repetida, em ordem de quando (e de chave).
+  function aMostrar(espelho, mostrados, agora) {
+    if (!ehObj(espelho) || !Array.isArray(espelho.itens)) return [];
+    const vistas = new Set((mostrados || []).filter(ehObj).map((m) => m.chave));
+    const out = [];
+    for (const i of espelho.itens) {
+      if (!itemValido(i) || vistas.has(i.chave)) continue;
+      if (i.quando < agora - ANTES_MS || i.quando > agora + DEPOIS_MS) continue;
+      vistas.add(i.chave);
+      out.push(i);
+    }
+    return out.sort(porQuando);
+  }
+  function tagDe(i) { return i.tipo === 'aviso' ? 'aviso-' + i.id : i.tipo === 'resumo' ? 'resumo-' + i.data : 'teste'; }
+  function dadosDe(i) { return i.tipo === 'aviso' ? { id: i.id } : i.tipo === 'resumo' ? { dia: i.data } : {}; }
+
+  // O relativo do corpo, dito na hora em que o aviso aparece: o mesmo texto de Nucleo.relativoAviso ("agora", "em 30
+  // min", "em 1 h 30 min" até 6 h antes, "hoje às 20:00", "amanhã às 08:00", "sex 18 às 08:00").
+  function duracao(min) {
+    if (min < 60) return min + ' min';
+    if (min % 1440 === 0) { const d = min / 1440; return d + (d === 1 ? ' dia' : ' dias'); }
+    const h = Math.floor(min / 60), r = min % 60;
+    return h + ' h' + (r ? ' ' + r + ' min' : '');
+  }
+  const isoDe = (ms) => { const d = new Date(ms); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+  const meiaNoite = (iso) => { const [a, m, d] = iso.split('-').map(Number); return new Date(a, m - 1, d).getTime(); };
+  function relativo(inicio, agora) {
+    const min = Math.round((inicio - agora) / MIN_MS);
+    if (min <= 0) return 'agora';
+    if (min < 360) return 'em ' + duracao(min);
+    const n = Math.round((meiaNoite(isoDe(inicio)) - meiaNoite(isoDe(agora))) / DIA_MS);
+    const d = new Date(inicio), h = p2(d.getHours()) + ':' + p2(d.getMinutes());
+    if (n === 0) return 'hoje às ' + h;
+    if (n === 1) return 'amanhã às ' + h;
+    return DIAS[d.getDay()] + ' ' + d.getDate() + ' às ' + h;
+  }
+  // O corpo como ele deve aparecer agora. No aviso, o relativo (o último trecho, depois do último " · ") foi dito para
+  // a hora planejada; um push que chega atrasado (até 45 min) ou adiantado (até 2 min) o diz de novo para agora, com o
+  // início do compromisso (`inicio`). Sem o `inicio`, o corpo vai como veio.
+  function corpoNaHora(i, agora) {
+    const corpo = typeof i.corpo === 'string' ? i.corpo : '';
+    if (i.tipo !== 'aviso' || !Number.isFinite(i.inicio)) return corpo;
+    const k = corpo.lastIndexOf(' · ');
+    return (k >= 0 ? corpo.slice(0, k + 3) : '') + relativo(i.inicio, agora);
+  }
+  // { titulo, opcoes } do showNotification: a tag do item, data { id } (aviso) ou { dia } (resumo), o ícone do app, o
+  // badge monocromático e a hora do aviso. renotify: um aviso novo com a tag de outro ainda na bandeja (o compromisso
+  // mudou de hora) toca e vibra de novo, em vez de trocar o texto em silêncio.
+  function notificacaoDe(i, agora) {
+    return {
+      titulo: i.titulo || 'Agenda',
+      opcoes: { body: corpoNaHora(i, agora), tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr' },
+    };
+  }
+  // As chaves de `mostrados` a tirar: as de mais de 2 dias (pelo quando e pela hora em que apareceu) e os registros
+  // estragados. registros: [{ chave (a da loja), valor }].
+  function paraPodar(registros, agora) {
+    const limite = agora - GUARDA_MS;
+    return (registros || []).filter((r) => {
+      const v = r && r.valor;
+      if (!ehObj(v) || v.chave !== r.chave) return true;
+      return Math.max(Number.isFinite(v.quando) ? v.quando : -Infinity, Number.isFinite(v.em) ? v.em : -Infinity) < limite;
+    }).map((r) => r.chave);
+  }
+  // A notificação da Agenda mais recente entre as abertas (pela hora; no empate, a última da lista). Só as nossas tags:
+  // o aviso genérico do Chrome não volta.
+  function ehDaAgenda(n) { return !!n && typeof n.tag === 'string' && (n.tag.startsWith('aviso-') || n.tag.startsWith('resumo-') || n.tag === 'teste'); }
+  function maisRecente(notificacoes) {
+    let r = null;
+    for (const n of notificacoes || []) if (ehDaAgenda(n) && (!r || (n.timestamp || 0) >= (r.timestamp || 0))) r = n;
+    return r;
+  }
+  // A mesma notificação, de novo, em silêncio (a mesma tag a troca no lugar, sem tocar nem vibrar).
+  function reapresentacao(n) {
+    const o = { body: n.body || '', tag: n.tag, data: n.data === undefined ? null : n.data, silent: true, renotify: false };
+    for (const k of ['icon', 'badge', 'timestamp', 'lang', 'dir']) if (n[k] !== undefined && n[k] !== '') o[k] = n[k];
+    return { titulo: n.title || 'Agenda', opcoes: o };
+  }
+  // O push chegou: lê o espelho e `mostrados`, mostra o que é devido agora, marca o que mostrou e poda os velhos.
+  // amb: { banco: { lerEspelho, lerMostrados, marcar }, registro: { showNotification, getNotifications }, agora }.
+  // Nunca rejeita (o Chrome trataria como falha). Devolve o que fez, para os testes.
+  async function tratarPush(amb) {
+    const { banco, registro, agora } = amb;
+    const [espelho, registros] = await Promise.all([
+      banco.lerEspelho().catch((e) => { console.warn('Agenda: não consegui ler o espelho dos avisos', e); return null; }),
+      banco.lerMostrados().catch((e) => { console.warn('Agenda: não consegui ler os avisos mostrados', e); return []; }),
+    ]);
+    const lista = Array.isArray(registros) ? registros : [];
+    const mostrou = [];
+    for (const i of aMostrar(espelho, lista.map((r) => r && r.valor), agora)) {
+      const n = notificacaoDe(i, agora);
+      try {
+        await registro.showNotification(n.titulo, n.opcoes);
+        mostrou.push(i);
+      } catch (e) { console.warn('Agenda: não consegui mostrar o aviso', e); }
+    }
+    const novos = mostrou.map((i) => ({ chave: i.chave, quando: i.quando, em: agora }));
+    const velhas = paraPodar(lista, agora);
+    if (novos.length || velhas.length) {
+      try { await banco.marcar(novos, velhas); } catch (e) { console.warn('Agenda: não consegui marcar os avisos mostrados', e); }
+    }
+    if (mostrou.length) return { mostrou: mostrou.map((i) => i.chave), podou: velhas };
+    let abertas = [];
+    try { abertas = await registro.getNotifications(); } catch (e) { abertas = []; }
+    const n = maisRecente(abertas);
+    if (n) {
+      const r = reapresentacao(n);
+      try {
+        await registro.showNotification(r.titulo, r.opcoes);
+        return { mostrou: [], podou: velhas, reapresentou: n.tag };
+      } catch (e) { console.warn('Agenda: não consegui reapresentar o aviso', e); }
+    }
+    return { mostrou: [], podou: velhas, generico: true };
+  }
+
+  // ---- notificationclick ----
+  // { abrir: id } (aviso), { dia: iso } (resumo) ou null (o teste, ou dados estranhos: só abre o app).
+  function alvoDoClique(d) {
+    if (!ehObj(d)) return null;
+    if (typeof d.id === 'string' && d.id) return { abrir: d.id };
+    if (typeof d.dia === 'string' && RE_ISO.test(d.dia)) return { dia: d.dia };
+    return null;
+  }
+  // "./?abrir=<id>", "./?dia=<iso>" ou "./", no escopo do app.
+  function urlDoAlvo(alvo, escopo) {
+    const rel = !alvo ? './' : alvo.abrir ? './?abrir=' + encodeURIComponent(alvo.abrir) : './?dia=' + alvo.dia;
+    return new URL(rel, escopo).href;
+  }
+  // A janela do app entre as da origem (que é compartilhada: Brew, Triângulo… ficam de fora pelo escopo): a focada, a
+  // visível ou a usada por último (matchAll as devolve nessa ordem).
+  function janelaDoApp(lista, escopo) {
+    const doApp = (lista || []).filter((c) => c && typeof c.url === 'string' && c.url.startsWith(escopo) && c.frameType !== 'nested');
+    return doApp.find((c) => c.focused) || doApp.find((c) => c.visibilityState === 'visible') || doApp[0] || null;
+  }
+  // amb: { notificacao, clients, escopo }. Foca a janela do app e manda o alvo; sem janela (ou sem conseguir focá-la),
+  // abre o app no alvo.
+  async function tratarClique(amb) {
+    const { notificacao, clients, escopo } = amb;
+    const alvo = alvoDoClique(notificacao && notificacao.data);
+    let lista = [];
+    try { lista = await clients.matchAll({ type: 'window', includeUncontrolled: true }); } catch (e) { lista = []; }
+    const janela = janelaDoApp(lista, escopo);
+    if (janela) {
+      try {
+        const focada = (await janela.focus()) || janela;
+        if (alvo) focada.postMessage(alvo);
+        return { focou: focada.url, alvo };
+      } catch (e) { console.warn('Agenda: não consegui focar a janela do app', e); }
+    }
+    const url = urlDoAlvo(alvo, escopo);
+    try { await clients.openWindow(url); } catch (e) { console.warn('Agenda: não consegui abrir o app', e); }
+    return { abriu: url, alvo };
+  }
+
+  // ---- pushsubscriptionchange ----
+  const ABC_B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  // base64url → Uint8Array (o mesmo de Nucleo.deB64url); null se não for base64url.
+  function deB64url(s) {
+    if (typeof s !== 'string' || !/^[A-Za-z0-9_-]*={0,2}$/.test(s)) return null;
+    const t = s.replace(/=+$/, '');
+    if (t.length % 4 === 1) return null;
+    const out = new Uint8Array(Math.floor(t.length * 3 / 4));
+    let buf = 0, bits = 0, j = 0;
+    for (const ch of t) {
+      buf = (buf << 6) | ABC_B64URL.indexOf(ch);
+      bits += 6;
+      if (bits >= 8) { bits -= 8; out[j++] = (buf >> bits) & 255; buf &= (1 << bits) - 1; }
+    }
+    return out;
+  }
+  // A configuração do IndexedDB (cfg/'atual' = { versao, ativo, servidor, chavePublica, dispositivo, chave, convite })
+  // serve para refazer a assinatura e o PUT: ligada, com o servidor, a chave pública P-256 e a identidade.
+  function cfgUtil(c) {
+    if (!ehObj(c) || c.ativo !== true || typeof c.servidor !== 'string' || !/^https?:\/\/[^/]/.test(c.servidor)) return false;
+    const k = deB64url(c.chavePublica);
+    return !!k && k.length === 65 && k[0] === 4 && typeof c.dispositivo === 'string' && RE_DISPOSITIVO.test(c.dispositivo) &&
+      typeof c.chave === 'string' && RE_CHAVE.test(c.chave);
+  }
+  // Os horários do PUT a partir do espelho (a regra de Nucleo.horariosParaEnviar): os quando dos itens que não são
+  // teste, estritamente no futuro e até agora + 35 dias, sem repetidos, em ordem.
+  function horariosDoEspelho(espelho, agora) {
+    const s = new Set();
+    for (const i of ehObj(espelho) && Array.isArray(espelho.itens) ? espelho.itens : []) {
+      if (ehObj(i) && i.tipo !== 'teste' && Number.isSafeInteger(i.quando) && i.quando > agora && i.quando <= agora + HORIZONTE_MS) s.add(i.quando);
+    }
+    return [...s].sort((a, b) => a - b).slice(0, LIMITE_HORARIOS);
+  }
+  // A assinatura que vai ao servidor, de PushSubscription.toJSON() (o mesmo de Nucleo.assinaturaDoPush).
+  function assinaturaDe(j) {
+    if (!ehObj(j) || typeof j.endpoint !== 'string' || !j.endpoint || !ehObj(j.keys) ||
+      typeof j.keys.p256dh !== 'string' || !j.keys.p256dh || typeof j.keys.auth !== 'string' || !j.keys.auth) return null;
+    return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
+  }
+  // O corpo do PUT, campo a campo (o de Nucleo.corpoPut): nunca título, anotação, categoria ou lugar.
+  function corpoPut(cfg, assinatura, horarios) {
+    const c = { dispositivo: cfg.dispositivo, chave: cfg.chave };
+    if (typeof cfg.convite === 'string' && RE_CONVITE.test(cfg.convite)) c.convite = cfg.convite;
+    c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
+    c.horarios = horarios.slice();
+    return c;
+  }
+  // A assinatura nova: a que o navegador já fez (newSubscription, se não é a velha); senão, a atual sai e uma nova é
+  // feita com a chave pública guardada (inscrever de novo).
+  async function novaAssinatura(cfg, pushManager, evento) {
+    const nova = evento && evento.newSubscription;
+    const velha = evento && evento.oldSubscription;
+    if (nova && typeof nova.toJSON === 'function' && (!velha || nova.endpoint !== velha.endpoint)) return nova;
+    let atual = null;
+    try { atual = await pushManager.getSubscription(); } catch (e) { atual = null; }
+    if (atual) { try { await atual.unsubscribe(); } catch (e) { /* segue: o subscribe faz outra */ } }
+    return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deB64url(cfg.chavePublica) });
+  }
+  // amb: { banco: { lerCfg, lerEspelho }, pushManager, pedir (o fetch), evento, relogio (Date.now), dormir(ms) }.
+  // Devolve o que fez (os status dos PUTs; 0 é sem resposta), para os testes. Nunca rejeita.
+  async function tratarTrocaDeAssinatura(amb) {
+    const { banco, pushManager, pedir, evento, relogio, dormir } = amb;
+    let cfg = null;
+    try { cfg = await banco.lerCfg(); } catch (e) { cfg = null; }
+    if (!cfgUtil(cfg)) return { feito: false, motivo: 'desligados' };
+    let sub;
+    try { sub = await novaAssinatura(cfg, pushManager, evento); } catch (e) {
+      console.warn('Agenda: não consegui refazer a assinatura dos avisos', e);
+      return { feito: false, motivo: 'assinatura' };
+    }
+    const assinatura = assinaturaDe(sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null);
+    if (!assinatura) return { feito: false, motivo: 'assinatura' };
+    const status = [];
+    for (let vez = 0; vez < 2; vez++) {
+      if (vez) await dormir(SEGUNDO_PUT_MS);
+      let espelho = null;
+      try { espelho = await banco.lerEspelho(); } catch (e) { espelho = null; }
+      const corpo = corpoPut(cfg, assinatura, horariosDoEspelho(espelho, relogio()));
+      try {
+        const r = await pedir(cfg.servidor.replace(/\/+$/, '') + '/v1/dispositivo', {
+          method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
+          cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        });
+        status.push(r.status);
+      } catch (e) { status.push(0); }
+    }
+    return { feito: true, endpoint: assinatura.endpoint, status };
+  }
+
+  return Object.freeze({
+    ANTES_MS, DEPOIS_MS, GUARDA_MS, SEGUNDO_PUT_MS, ICONE, BADGE,
+    itemValido, aMostrar, tagDe, dadosDe, relativo, corpoNaHora, notificacaoDe, paraPodar, maisRecente, reapresentacao, tratarPush,
+    alvoDoClique, urlDoAlvo, janelaDoApp, tratarClique,
+    deB64url, cfgUtil, horariosDoEspelho, assinaturaDe, corpoPut, tratarTrocaDeAssinatura,
+  });
+})();
+
+// O IndexedDB dos avisos, aberto como o app o abre (versão 1, criando as três lojas que faltarem: um banco criado sem
+// elas quebraria o app). Cada operação abre, usa e fecha (nada fica preso entre um evento e outro).
+const BancoSW = (() => {
+  const BANCO = 'agenda-avisos';
+  const LOJAS = ['cfg', 'espelho', 'mostrados'];
+  function abrir() {
+    return new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') { reject(new Error('indexeddb')); return; }
+      let req;
+      try { req = indexedDB.open(BANCO, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => { for (const l of LOJAS) if (!req.result.objectStoreNames.contains(l)) req.result.createObjectStore(l); };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('indexeddb'));
+      req.onblocked = () => reject(new Error('indexeddb'));
+    });
+  }
+  // fn(tx) faz os pedidos e devolve uma função que lê o resultado quando a transação termina.
+  async function transacao(lojas, modo, fn) {
+    const db = await abrir();
+    try {
+      return await new Promise((resolve, reject) => {
+        let ler = () => undefined;
+        const tx = db.transaction(lojas, modo);
+        tx.oncomplete = () => resolve(ler());
+        tx.onerror = () => reject(tx.error || new Error('indexeddb'));
+        tx.onabort = () => reject(tx.error || new Error('indexeddb'));
+        ler = fn(tx) || ler;
+      });
+    } finally { db.close(); }
+  }
+  const lerAtual = (loja) => transacao([loja], 'readonly', (tx) => { const q = tx.objectStore(loja).get('atual'); return () => (q.result === undefined ? null : q.result); });
+  return Object.freeze({
+    lerCfg: () => lerAtual('cfg'),
+    lerEspelho: () => lerAtual('espelho'),
+    // [{ chave, valor }]: a chave da loja e o registro { chave, quando, em }
+    lerMostrados: () => transacao(['mostrados'], 'readonly', (tx) => {
+      const s = tx.objectStore('mostrados');
+      const ks = s.getAllKeys(), vs = s.getAll();
+      return () => (ks.result || []).map((chave, i) => ({ chave, valor: (vs.result || [])[i] }));
+    }),
+    marcar: (novos, velhas) => transacao(['mostrados'], 'readwrite', (tx) => {
+      const s = tx.objectStore('mostrados');
+      for (const k of velhas) s.delete(k);
+      for (const m of novos) s.put(m, m.chave);
+    }),
+  });
+})();
+
+// Os pushes um de cada vez: dois que chegam juntos (um repetido) não leem `mostrados` antes de o outro marcar.
+let filaPush = Promise.resolve();
+self.addEventListener('push', e => {
+  const vez = filaPush.then(() => AvisosSW.tratarPush({ banco: BancoSW, registro: self.registration, agora: Date.now() }));
+  filaPush = vez.catch(() => {});
+  e.waitUntil(vez);
+});
+
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(AvisosSW.tratarClique({ notificacao: e.notification, clients: self.clients, escopo: self.registration.scope }));
+});
+
+self.addEventListener('pushsubscriptionchange', e => {
+  e.waitUntil(AvisosSW.tratarTrocaDeAssinatura({
+    banco: BancoSW, pushManager: self.registration.pushManager, pedir: (url, init) => fetch(url, init), evento: e,
+    relogio: () => Date.now(), dormir: (ms) => new Promise(r => setTimeout(r, ms)),
+  }));
 });
