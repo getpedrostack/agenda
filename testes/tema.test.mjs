@@ -6,9 +6,8 @@ import { carregarNucleo } from './nucleo.mjs';
 
 // T7 (Onda 3): C14 tema claro "Papel". A regra do tema que vale (temaEfetivo), o script do <head> que a aplica antes da
 // primeira pintura (concorda com o núcleo), e os tokens dos dois temas no CSS: o Papel tem os seus, e os contrastes
-// (texto ≥ 4.5:1; elementos de interface ≥ 3:1) valem nos dois. Os esmaecidos (rodada 1): no Papel, também sem exceção
-// (esmaecem pela cor, e corEsmaecida dá o tom esmaecido das categorias); no escuro, continuam pela opacidade, como eram,
-// até o usuário decidir.
+// (texto ≥ 4.5:1; elementos de interface ≥ 3:1) valem nos dois. Os esmaecidos também, sem exceção, nos dois temas:
+// esmaecem pela cor, e corEsmaecida dá o tom esmaecido das categorias (o escuro, desde que o usuário escolheu, na T7).
 const N = carregarNucleo();
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const CSS = HTML.match(/<style>([\s\S]*?)<\/style>/)[1];
@@ -203,15 +202,15 @@ test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interfa
 // ---------- os esmaecidos (T7, rodada 1) ----------
 // O que está resolvido ou passou (o cartão feito, o título do mini feito, os dias passados da Semana e da régua, os
 // pontos dos dias de fora do mês, a borda de categoria do feito e do não rolou) esmaece de um de dois jeitos: pela
-// opacidade (os --esmaece-*) ou pela cor (os --esm-*, e o --c-esm de Nucleo.corEsmaecida). O Papel esmaece só pela cor,
-// com o AA garantido. O escuro continua pela opacidade, como desde as Ondas 1 e 2, até o usuário decidir. Na 1ª versão
-// da T7 o Papel também esmaecia pela opacidade (0,7 e 0,8): a hora de um feito dava 3,22:1, e os pontos dos dias de
-// fora do mês (0,5 fixo), 1,8:1.
+// opacidade (os --esmaece-*) ou pela cor (os --esm-*, e o --c-esm de Nucleo.corEsmaecida). Os dois temas esmaecem só
+// pela cor, com o AA garantido. Pela opacidade, o contraste fica à mercê do que está embaixo: na 1ª versão da T7, no
+// Papel (0,7 e 0,8), a hora de um feito dava 3,22:1 e os pontos dos dias de fora do mês (0,5 fixo), 1,8:1; no escuro,
+// como desde as Ondas 1 e 2 (0,5 e 0,6), 3,15:1 e 1,9:1, até o usuário escolher esmaecer pela cor também nele.
 const OPACIDADES = ['--esmaece', '--esmaece-leve', '--esmaece-fora'];
 const ESM_CORES = { '--esm-text': '--text', '--esm-dim': '--dim', '--esm-acao': '--acao', '--esm-caixa': '--surface', '--esm-caixa-borda': '--border' };
 const entre = (x, a, b) => rgb(x).every((v, i) => v >= Math.min(rgb(a)[i], rgb(b)[i]) && v <= Math.max(rgb(a)[i], rgb(b)[i]));
 
-test('esmaecidos: cada tema esmaece de um jeito só, e o núcleo concorda com o CSS: o Papel pela cor; o escuro pela opacidade, como era', () => {
+test('esmaecidos: cada tema esmaece de um jeito só, e o núcleo concorda com o CSS: os dois pela cor (o escuro, por escolha do usuário)', () => {
   assert.ok(Object.isFrozen(N.ESMAECE_CAT));
   assert.deepEqual(Object.keys(N.ESMAECE_CAT).sort(), ['escuro', 'papel']);
   for (const tema of ['escuro', 'papel']) {
@@ -228,10 +227,10 @@ test('esmaecidos: cada tema esmaece de um jeito só, e o núcleo concorda com o 
     }
   }
   assert.ok(N.ESMAECE_CAT.papel > 0, 'o Papel esmaece pela cor');
-  // o escuro fica como era (0,5 no feito, 0,6 no mini e nos dias passados, 0,5 nos pontos de fora do mês, a borda do
-  // resolvido a 45% do tom) até o usuário decidir; a proposta (pela cor, como o Papel) está no relatório da T7
-  assert.equal(N.ESMAECE_CAT.escuro, 0);
-  assert.deepEqual([...OPACIDADES, '--esm-borda-cat'].map((n) => ESC[n]), ['.5', '.6', '.5', '45%']);
+  // o escuro também esmaece pela cor, por escolha do usuário (T7); antes, pela opacidade: 0,5 no feito, 0,6 no mini e
+  // nos dias passados, 0,5 nos pontos de fora do mês, e a borda do resolvido a 45% do tom
+  assert.equal(N.ESMAECE_CAT.escuro, 0.5);
+  assert.deepEqual([...OPACIDADES, '--esm-borda-cat'].map((n) => ESC[n]), ['1', '1', '1', '100%']);
 });
 
 // [texto ou marca, o fundo dele, a opacidade que esmaece os dois, o que fica atrás quando o fundo também esmaece
@@ -254,24 +253,28 @@ function contrasteEsmaecido(T, [fg, fundo, op, atras]) {
   return N.contraste(misturar(tok(T, fg), base, o), atras ? misturar(f, base, o) : f);
 }
 
-test('esmaecidos no Papel: texto ≥ 4.5:1 e marca ≥ 3:1, sem exceção, onde cada um aparece', () => {
-  for (const e of ESMAECIDOS) {
-    const c = contrasteEsmaecido(PAP, e);
-    assert.ok(c >= e[4], `papel: ${e[0]} sobre ${e[1]} = ${c.toFixed(2)} (< ${e[4]}) · ${e[5]}`);
+test('esmaecidos nos dois temas: texto ≥ 4.5:1 e marca ≥ 3:1, sem exceção, onde cada um aparece', () => {
+  for (const [tema, T] of Object.entries(TEMA)) {
+    for (const e of ESMAECIDOS) {
+      const c = contrasteEsmaecido(T, e);
+      assert.ok(c >= e[4], `${tema}: ${e[0]} sobre ${e[1]} = ${c.toFixed(2)} (< ${e[4]}) · ${e[5]}`);
+    }
   }
 });
 
-test('esmaecidos no Papel: o mesmo tom mais perto do fundo (o resolvido e o passado aparecem menos), e a hierarquia fica', () => {
-  const s = tok(PAP, '--surface'), bg = tok(PAP, '--bg');
-  const c = (n) => N.contraste(tok(PAP, n), s);
-  for (const [esm, normal] of [['--esm-text', '--text'], ['--esm-dim', '--dim'], ['--esm-acao', '--acao']]) {
-    assert.ok(entre(tok(PAP, esm), tok(PAP, normal), s), `${esm} ${tok(PAP, esm)} entre ${normal} e o cartão`);
-    assert.ok(c(esm) < c(normal) - 0.5, `${esm} ${c(esm).toFixed(2)} esmaece ${normal} ${c(normal).toFixed(2)}`);
+test('esmaecidos nos dois temas: o mesmo tom mais perto do fundo (o resolvido e o passado aparecem menos), e a hierarquia fica', () => {
+  for (const [tema, T] of Object.entries(TEMA)) {
+    const s = tok(T, '--surface'), bg = tok(T, '--bg');
+    const c = (n) => N.contraste(tok(T, n), s);
+    for (const [esm, normal] of [['--esm-text', '--text'], ['--esm-dim', '--dim'], ['--esm-acao', '--acao']]) {
+      assert.ok(entre(tok(T, esm), tok(T, normal), s), `${tema}: ${esm} ${tok(T, esm)} entre ${normal} e o cartão`);
+      assert.ok(c(esm) < c(normal) - 0.5, `${tema}: ${esm} ${c(esm).toFixed(2)} esmaece ${normal} ${c(normal).toFixed(2)}`);
+    }
+    assert.ok(c('--esm-text') > c('--esm-dim') + 0.5, `${tema}: o título esmaecido continua acima do atenuado esmaecido`);
+    // a caixa do cabeçalho do dia passado na Semana: a superfície e a borda a caminho da página
+    assert.ok(entre(tok(T, '--esm-caixa'), s, bg) && tok(T, '--esm-caixa') !== s, `${tema}: --esm-caixa`);
+    assert.ok(entre(tok(T, '--esm-caixa-borda'), tok(T, '--border'), bg) && tok(T, '--esm-caixa-borda') !== tok(T, '--border'), `${tema}: --esm-caixa-borda`);
   }
-  assert.ok(c('--esm-text') > c('--esm-dim') + 0.5, 'o título esmaecido continua acima do atenuado esmaecido');
-  // a caixa do cabeçalho do dia passado na Semana: a superfície e a borda a caminho do papel
-  assert.ok(entre(tok(PAP, '--esm-caixa'), s, bg) && tok(PAP, '--esm-caixa') !== s, '--esm-caixa');
-  assert.ok(entre(tok(PAP, '--esm-caixa-borda'), tok(PAP, '--border'), bg) && tok(PAP, '--esm-caixa-borda') !== tok(PAP, '--border'), '--esm-caixa-borda');
 });
 
 test('esmaecidos: cada um usa os tokens que o contraste acima confere (o texto, o atenuado, o círculo, a caixa e o tom de categoria)', () => {
@@ -369,8 +372,11 @@ test('corEsmaecida: é o tom do tema a caminho do cartão, de 5 em 5% até a fra
   assert.deepEqual(andou, { papel: N.PALETA_CATS.length, escuro: N.PALETA_CATS.length });
 });
 
-test('corEsmaecida: no escuro (ESMAECE_CAT.escuro = 0) é o próprio tom do tema, porque o escuro esmaece pela opacidade', () => {
-  for (const cor of AMOSTRA) assert.equal(N.corEsmaecida(cor, 'escuro'), N.corNoTema(cor, 'escuro'), cor);
+test('corEsmaecida: sem fração, cada tema usa a sua (ESMAECE_CAT), e o escuro esmaece cada tom da paleta como o Papel', () => {
+  for (const cor of AMOSTRA) {
+    for (const tema of ['escuro', 'papel']) assert.equal(N.corEsmaecida(cor, tema), N.corEsmaecida(cor, tema, N.ESMAECE_CAT[tema]), `${cor} (${tema})`);
+  }
+  for (const p of N.PALETA_CATS) assert.notEqual(N.corEsmaecida(p.escuro, 'escuro'), N.corNoTema(p.escuro, 'escuro'), p.nome);
 });
 
 test('corEsmaecida: cor inválida é a cor padrão, tema desconhecido é o escuro, fração inválida é a do tema, e a resposta não muda', () => {

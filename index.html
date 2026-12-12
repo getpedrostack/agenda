@@ -52,12 +52,13 @@
      cartão feito ou não rolou (o tom esmaecido, --c-esm, na força --esm-borda-cat sobre o cartão). Há dois jeitos de
      esmaecer, e cada tema escolhe o seu: pela opacidade (os --esmaece-*) ou pela cor (os --esm-*: o texto, o texto
      atenuado, o círculo cheio do feito e a caixa do dia passado da Semana; e o --c-esm que o script põe em cada elemento
-     pintado com cor de categoria, de Nucleo.corEsmaecida). O escuro continua pela opacidade, como desde as Ondas 1 e 2
-     (os --esm-* dele são as cores normais), até o usuário decidir: assim, alguns textos esmaecidos dele ficam abaixo de
-     4.5:1 e algumas marcas abaixo de 3:1 (o relatório da T7 tem a lista e a proposta). O Papel esmaece só pela cor, com
-     o contraste garantido (testes/tema.test.mjs). */
-  --esmaece:.5;--esmaece-leve:.6;--esmaece-fora:.5;--esm-borda-cat:45%;
-  --esm-text:var(--text);--esm-dim:var(--dim);--esm-acao:var(--acao);--esm-caixa:var(--surface);--esm-caixa-borda:var(--border);
+     pintado com cor de categoria, de Nucleo.corEsmaecida). Os dois temas esmaecem só pela cor, com o contraste
+     garantido (testes/tema.test.mjs). O escuro, desde a T7, por escolha do usuário: antes ele esmaecia pela opacidade,
+     como desde as Ondas 1 e 2, e alguns textos esmaecidos ficavam abaixo de 4.5:1 e algumas marcas abaixo de 3:1. No
+     escuro, no cartão, o título esmaecido fica em 5.80:1, o atenuado em 4.62:1 e o círculo do feito em 3.22:1; a caixa
+     do dia passado da Semana é a de antes (a superfície e a borda a 60% sobre a página). */
+  --esmaece:1;--esmaece-leve:1;--esmaece-fora:1;--esm-borda-cat:100%;
+  --esm-text:#9a9f9c;--esm-dim:#7f8f8f;--esm-acao:#3b7b80;--esm-caixa:#0d2327;--esm-caixa-borda:#19363c;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -1326,10 +1327,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // tom do tema (corNoTema) misturado ao cartão (o --surface), de 5 em 5%, até `fracao` do caminho, enquanto o contraste
   // com a página e com o cartão (o --bg e o --surface, onde essas marcas ficam) continua ≥ CONTRASTE_CAT: o tom longe do
   // limite esmaece até lá; o que já está perto dele quase não esmaece; nenhum fica abaixo. Opacidade não garante isso (a
-  // 50%, um tom de 3,6:1 cai abaixo de 2:1). ESMAECE_CAT é o quanto cada tema esmaece pela cor: o Papel, até a metade;
-  // o escuro, nada, porque ele esmaece pela opacidade (os --esmaece-* do CSS), como desde as Ondas 1 e 2, até o usuário
-  // decidir (com `fracao` 0,5 o escuro também fica ≥ 3:1: os testes conferem).
-  const ESMAECE_CAT = Object.freeze({ escuro: 0, papel: 0.5 });
+  // 50%, um tom de 3,6:1 cai abaixo de 2:1). ESMAECE_CAT é o quanto cada tema esmaece pela cor: os dois, até a metade
+  // (o escuro desde a T7, por escolha do usuário; antes ele esmaecia pela opacidade, como desde as Ondas 1 e 2).
+  const ESMAECE_CAT = Object.freeze({ escuro: 0.5, papel: 0.5 });
   const esmaecidas = new Map();
   function corEsmaecida(cor, tema, fracao) {
     const t = tema === 'papel' ? 'papel' : 'escuro';
