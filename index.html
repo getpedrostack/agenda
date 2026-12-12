@@ -3848,7 +3848,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 // Antes de qualquer coisa, o fragmento sai da URL (history.replaceState): o convite não fica no histórico, num favorito
 // nem num compartilhar da página. Ele nunca chega ao GitHub Pages (o fragmento não vai na requisição). O código válido
 // vai já para agenda.avisos; o IndexedDB (que o service worker lê) o recebe no fim do boot (iniciarAvisos). Com o app
-// já aberto (o link colado na mesma aba), o mesmo vale no hashchange (avisarConvite).
+// já aberto (o link que chega na mesma aba), o popstate da navegação de fragmento faz o mesmo, sem fechar nenhuma
+// camada (conviteNaNavegacao).
 const CHAVE_AVISOS = 'agenda.avisos';
 function conviteDaUrl() {
   let r;
@@ -4542,16 +4543,19 @@ function mudarEstadoComAviso(id, novo, depois = null) {
 // Um aviso por vez: um novo substitui o anterior, e a ação do anterior deixa de valer.
 const $toast = document.getElementById('toast');
 let toastAtual = null;
+let avisoNaFila = null; // [msg, opções] do aviso de fora que espera a vez (toastSemDerrubar)
 let guardados = []; // rascunhos guardados sem prazo, do mais antigo ao mais novo (ver "rascunhos guardados")
 // aoExpirar: chamado quando o aviso some sem a ação ter sido tocada (tempo, outro aviso ou fecharToast).
 // acoes: [{ rotulo, acao }] para mais de um botão ("Ver · Desfazer" da série criada); acao/rotulo é o caso de um só.
 // semPrazo: não some com o tempo (o "Compromisso não salvo" de um rascunho guardado); outro aviso passa na frente.
 function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = false } = {}) {
   fecharToast();
-  const meu = { aoExpirar };
+  const botoes = acoes || (acao ? [{ rotulo, acao }] : []);
+  // comAcao: um "Desfazer" ou "Recuperar" que vence (o aviso de fora espera por ele); cede: o sem prazo, que volta depois
+  const meu = { aoExpirar, comAcao: !semPrazo && botoes.length > 0, cede: semPrazo };
   toastAtual = meu;
   $toast.replaceChildren(el('span', 'msg', msg));
-  for (const a of acoes || (acao ? [{ rotulo, acao }] : [])) {
+  for (const a of botoes) {
     const sep = el('span', 'sep', '·');
     sep.setAttribute('aria-hidden', 'true');
     const bt = el('button', '', a.rotulo || 'OK');
@@ -4577,7 +4581,22 @@ function fecharToast() {
   $toast.classList.remove('visivel');
   setTimeout(() => { if (!toastAtual) $toast.replaceChildren(); }, 250);
   if (t.aoExpirar) t.aoExpirar();
+  if (avisoNaFila) setTimeout(mostrarAvisoNaFila, 300); // o aviso de fora que esperava a vez entra antes do guardado
   if (guardados.length) setTimeout(mostrarAvisoGuardado, 300); // o aviso do rascunho guardado volta depois deste
+}
+// Um aviso que não nasce de um gesto aqui (o link do convite, que chega de fora) não derruba um aviso com ação em
+// vigor ("Desfazer", o "Recuperar" de 6 s): espera ele sair e entra logo depois. O aviso sem prazo do rascunho guardado
+// cede a vez, como a qualquer outro, e volta depois deste.
+function toastSemDerrubar(msg, opcoes) {
+  if (toastAtual && toastAtual.comAcao) { avisoNaFila = [msg, opcoes]; return; }
+  avisoNaFila = null;
+  toast(msg, opcoes);
+}
+function mostrarAvisoNaFila() {
+  if (!avisoNaFila || (toastAtual && !toastAtual.cede)) return; // outro aviso entrou: espera ele também
+  const [msg, opcoes] = avisoNaFila;
+  avisoNaFila = null;
+  toast(msg, opcoes);
 }
 function avisarFalha(ok) {
   if (!ok) toast(MSG_FALHA);
@@ -7555,7 +7574,42 @@ function desempilharVisor() {
   entradaVisor = false;
   voltarHistorico(1);
 }
+// T8: o link do convite com o app já aberto ("…/agenda/#convite=<código>": o Android leva o link ao app instalado, ou
+// ele é colado na barra) é uma navegação só de fragmento, no mesmo documento: o navegador empilha uma entrada nova,
+// com o código na URL, e dispara o popstate (e, depois, o hashchange). Não é um Voltar: nenhuma camada fecha, e a
+// folha continua com o que estava escrito. O código é guardado e a URL é limpa antes de qualquer outra coisa
+// (conviteDaUrl); a entrada nova é desfeita com um back nosso, e o histórico fica como antes do link. Só se desfaz a
+// entrada que o link empilhou ("push", logo acima de outra deste documento): quando a navegação troca a entrada atual
+// ("replace"), o back levaria a camada aberta, ou o app inteiro. O hashchange faz o mesmo no navegador que não
+// dispara o popstate num fragmento (no Chrome, ele chega com a URL já limpa e não faz nada).
+let tipoDoFragmento = null; // o tipo da última navegação só de fragmento (Navigation API): "push", "replace"…
+if (window.navigation && typeof window.navigation.addEventListener === 'function') {
+  window.navigation.addEventListener('navigate', (e) => { if (e.hashChange) tipoDoFragmento = e.navigationType; });
+}
+function entradaDoLink() {
+  const tipo = tipoDoFragmento;
+  tipoDoFragmento = null;
+  if (tipo && tipo !== 'push') return false;
+  try {
+    const nav = window.navigation;
+    if (!nav || !nav.currentEntry || typeof nav.entries !== 'function') return true; // sem a API: o link empilha
+    const anterior = nav.entries()[nav.currentEntry.index - 1];
+    return !!(anterior && anterior.sameDocument); // o back nunca sai do app
+  } catch (e) { return true; }
+}
+function conviteNaNavegacao() {
+  let achou = false;
+  try { achou = Nucleo.conviteDoFragmento(location.hash).achou; } catch (e) { achou = false; }
+  if (!achou) return false;
+  const desfazer = entradaDoLink() && !indoReceber; // C1: indo para outra entrada, o histórico fica com ela
+  const r = conviteDaUrl();
+  tipoDoFragmento = null; // o replaceState de conviteDaUrl também passa pelo navigate
+  if (desfazer) voltarHistorico(1);
+  if (r) avisarConvite(r);
+  return true;
+}
 addEventListener('popstate', () => {
+  if (conviteNaNavegacao()) return; // T8: o link do convite chegou (não é um Voltar)
   if (indoReceber) { receberAqui(); return; } // C1: a volta até a 1ª entrada do app ficou nesta página
   if (voltando) { // é o nosso history.go()
     voltando = false;
@@ -9775,24 +9829,31 @@ function atualizarEstadoAvisos() {
 
 // ---- os gatilhos que não são o salvar() ----
 // O convite que veio pelo link (conviteDaUrl já o guardou no localStorage): vai para o IndexedDB e o aviso diz. Um
-// código novo com os avisos ligados tira o erro "convite" da linha de estado e vai num PUT.
+// código novo com os avisos ligados tira o erro "convite" da linha de estado e vai num PUT. O aviso não derruba um
+// "Desfazer" ou "Recuperar" em vigor (toastSemDerrubar). Com os Ajustes abertos (quem seguiu a dica "Abra o link de
+// convite neste celular"), a seção é redesenhada na hora: o campo do código sai mesmo com o foco nele, e o foco vai ao
+// interruptor; o aviso não manda ir aos Ajustes. A permissão de notificar só pode ser pedida num toque, então o link
+// não liga nada: o pedido de ligar que esperava o código (o toque no interruptor) acaba aqui.
 function avisarConvite(r) {
-  if (!r.convite) { toast('Esse link de convite não é válido. Peça um novo.', { ms: 6000 }); return; }
+  if (!r.convite) { toastSemDerrubar('Esse link de convite não é válido. Peça um novo.', { ms: 6000 }); return; }
   cfgAv = lerCfgAvisos();
   if (!r.guardado) cfgAv.convite = r.convite; // sem conseguir gravar: vale nesta sessão
   BancoAvisos.gravarCfg(cfgParaBanco(cfgAv)).catch((e) => console.warn('Agenda: não consegui guardar o convite no banco', e));
   if (r.mudou && cfgAv.ativo) { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: null })); forcarProximoPut = true; agendarSincronia(); }
   conviteAberto = false;
+  ligarDepoisDoConvite = false;
   erroConvite = null;
-  toast(!r.guardado ? MSG_FALHA : cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis() ? 'Código de convite guardado.' : 'Código de convite guardado. Ligue os avisos em Ajustes.', { ms: 6000 });
-  atualizarEstadoAvisos();
+  conviteDigitado = '';
+  const curto = cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis() || painel === $ajustes;
+  toastSemDerrubar(!r.guardado ? MSG_FALHA : curto ? 'Código de convite guardado.' : 'Código de convite guardado. Ligue os avisos em Ajustes.', { ms: 6000 });
+  redesenharSecaoAvisos();
 }
 // A abertura: o convite do link e, com os avisos ligados, a 1ª sincronização (com PUT) agendada.
 function iniciarAvisos() {
   if (CONVITE_NA_ENTRADA) avisarConvite(CONVITE_NA_ENTRADA);
   agendarSincronia();
 }
-addEventListener('hashchange', () => { const r = conviteDaUrl(); if (r) avisarConvite(r); });
+addEventListener('hashchange', () => { conviteNaNavegacao(); }); // o navegador sem o popstate no fragmento (ver lá)
 // A volta ao app: com mais de 6 h desde a última, com erro na última, ou com horários novos.
 function voltouAosAvisos() {
   if (!avisosLigados()) return;
