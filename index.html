@@ -558,6 +558,31 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .aj-antigos{display:flex;align-items:center;gap:10px;margin-top:14px}
 .aj-antigos .aj-bk{flex:1;min-width:0;margin-bottom:0;color:var(--caramelo)}
 .aj-antigos .btn-sec{flex:none;padding:11px 12px;font-size:13px}
+/* T8: Avisos. O interruptor (role="switch") é uma linha com o trilho à direita: desligado, contorno e bolinha cinza;
+   ligado, trilho na cor de ação e bolinha na tinta. As escolhas (antecedência padrão, resumo do dia, "Testar aviso") só
+   aparecem com os avisos ligados; a linha de estado fica logo abaixo do interruptor (caramelo quando é um problema). */
+.aj-chave{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;padding:6px 12px 6px 14px;margin-bottom:8px;border:1.5px solid var(--border);border-radius:14px;text-align:left;font-size:15px;font-weight:800;line-height:1.3;color:var(--text)}
+.aj-chave[aria-disabled="true"]{cursor:default}
+.ch-txt{flex:1;min-width:0}
+.ch-sub{display:block;font-size:12px;font-weight:600;line-height:1.35;color:var(--dim);margin-top:1px}
+.ch-trilho{flex:none;position:relative;width:46px;height:28px;border-radius:14px;border:2px solid var(--cinza)}
+.ch-trilho:after{content:"";position:absolute;top:4px;left:4px;width:16px;height:16px;border-radius:50%;background:var(--cinza);transition:transform .15s ease}
+.aj-chave[aria-checked="true"] .ch-trilho{background:var(--acao);border-color:var(--acao)}
+.aj-chave[aria-checked="true"] .ch-trilho:after{transform:translateX(18px);background:var(--tinta)}
+.aj-estado{font-size:13px;font-weight:600;line-height:1.35;color:var(--text);margin:0 2px 12px;overflow-wrap:anywhere;text-wrap:balance}
+.aj-estado.alerta,.aj-bk.alerta{color:var(--caramelo)}
+.aj-estado[hidden]{display:none}
+.aj-sublbl{display:block;font-size:12px;font-weight:700;line-height:1.35;color:var(--dim);margin:2px 2px 6px}
+.aj-av-ant .chip,.aj-av-horas .chip{padding:0 12px}
+.aj-av-testar{display:block;width:100%;margin:2px 0 8px}
+.aj-av-testar[aria-disabled="true"]{cursor:default}
+.aj-av-teste{color:var(--text);line-height:1.35}
+.aj-convite{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
+.aj-convite .fld{flex:1 1 auto;min-width:0;min-height:44px;margin-bottom:0;font-family:var(--mono);font-size:13px}
+.aj-convite .btn-sec{flex:none;min-height:44px;padding:0 16px}
+.aj-av-conv{display:flex;align-items:center;gap:8px}
+.aj-av-conv .aj-bk{flex:1;min-width:0;margin:0}
+.aj-av-conv .chip{flex:none;font-size:12px;padding:0 12px}
 /* C10: Apagados (a lixeira, dentro dos Ajustes) */
 .aj-lixeira{display:block;width:100%;margin-bottom:10px}
 .lx-lista{list-style:none}
@@ -594,7 +619,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .visor-cont{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);text-shadow:0 1px 3px #000}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma{transition:none!important}
+@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma,.ch-trilho:after{transition:none!important}
   .task.realce,.mini.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
 </style>
 </head>
@@ -673,6 +698,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
           <p class="rep-resumo" id="f-rep-resumo" aria-live="polite"></p>
         </div>
       </div>
+      <!-- T8: "Avisar" só com os avisos ligados neste aparelho e com hora; fechada, a escolha; tocada, os chips -->
+      <div class="rep" id="f-aviso" hidden>
+        <button type="button" class="rep-linha" id="f-aviso-bt" aria-expanded="false" aria-controls="f-aviso-corpo"><span class="rep-txt"><span class="rep-lbl">Avisar:</span> <span id="f-aviso-curto"></span></span><i class="rep-seta" aria-hidden="true"></i></button>
+        <div class="rep-corpo" id="f-aviso-corpo" hidden><div class="chips" id="f-aviso-chips" role="group" aria-label="Avisar"></div></div>
+      </div>
       <div class="chips" id="f-feito-linha" hidden><button type="button" class="chip chip-feito" id="f-feito" aria-pressed="false"><i aria-hidden="true"></i>Marcar como feito</button><button type="button" class="chip chip-nr" id="f-nao-rolou" aria-pressed="false" hidden><i aria-hidden="true"></i>Não rolou</button></div>
       <div class="lbl" id="lbl-nota">Anotação</div>
       <textarea class="fld" id="f-nota" rows="3" aria-labelledby="lbl-nota" aria-describedby="f-nota-cont" placeholder="Opcional"></textarea>
@@ -707,6 +737,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <p class="fi-quando" id="fi-quando"></p>
     <p class="fi-situacao" id="fi-situacao" hidden></p>
     <p class="fi-repete" id="fi-repete" hidden><span></span></p>
+    <p class="fi-repete fi-aviso" id="fi-aviso" hidden><span></span></p>
     <p class="fi-cat" id="fi-cat"><i aria-hidden="true"></i><span></span></p>
     <div class="fi-onde" id="fi-onde" hidden><span class="fi-onde-txt"><span class="so-leitor">Onde: </span><span id="fi-onde-txt"></span></span><a class="btn-sec bt-mapa" id="fi-mapa">Abrir no mapa</a></div>
     <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
@@ -1073,9 +1104,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     } while (alvo < hojeIso);
     return { semana, duasSemanas: somaDias(semana, 7), mes: alvo };
   }
-  // O que a folha nova do "Duplicar" recebe: título, hora, categoria, anotação e o "onde" (C9, só se houver), na data
-  // escolhida. Fotos, feito, id, criadoEm e qualquer outro campo (série etc.) ficam de fora: a cópia é um compromisso
-  // novo e independente.
+  // O que a folha nova do "Duplicar" recebe: título, hora, categoria, anotação, o "onde" (C9, só se houver) e o aviso
+  // (T8, só se houver), na data escolhida. Fotos, feito, id, criadoEm e qualquer outro campo (série etc.) ficam de
+  // fora: a cópia é um compromisso novo e independente.
   function copiaPara(t, destino) {
     const c = {
       titulo: typeof t.titulo === 'string' ? t.titulo.trim() : '',
@@ -1086,6 +1117,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
     const onde = normalizarOnde(t.onde);
     if (onde) c.onde = onde;
+    if (avisoValido(t.aviso)) c.aviso = t.aviso;
     return c;
   }
 
@@ -1179,10 +1211,17 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // C9: `onde` é um texto de até LIMITE_ONDE caracteres (o lugar do compromisso).
   const LIMITE_ONDE = 120;
   const ondeOk = (o) => o === undefined || (typeof o === 'string' && o.length <= LIMITE_ONDE);
+  // T8: `aviso` é a antecedência do aviso deste compromisso, em minutos (inteiro de 0 a LIMITE_AVISO), ou false (não
+  // avisar). Sem o campo, vale a antecedência padrão dos Ajustes. É campo da série (CAMPOS_DA_SERIE), como o "onde".
+  const LIMITE_AVISO = 10080; // 7 dias
+  const avisoValido = (a) => a === false || (Number.isInteger(a) && a >= 0 && a <= LIMITE_AVISO);
+  const avisoOk = (a) => a === undefined || avisoValido(a);
+  // O aviso como a folha e as mudanças o tratam: o valor válido, ou null (sem o campo, o padrão).
+  function normalizarAviso(a) { return avisoValido(a) ? a : null; }
   const tarefaValida = (t) => ehObj(t) && typeof t.id === 'string' && t.id !== '' &&
     typeof t.titulo === 'string' && typeof t.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.data) &&
     notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie)) && estadoOk(t.estado) && apagadoOk(t.apagadoEm) &&
-    ondeOk(t.onde);
+    ondeOk(t.onde) && avisoOk(t.aviso);
   // Série malformada não derruba a agenda: o compromisso fica, só sem o campo `serie` (vira um compromisso avulso).
   function semSerieInvalida(t) {
     if (!ehObj(t) || t.serie === undefined || serieValida(t.serie)) return t;
@@ -1231,6 +1270,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const s = typeof t.onde === 'string' ? numaLinha(t.onde) : '';
     if (s !== '' && s.length <= LIMITE_ONDE) return s === t.onde ? t : Object.assign({}, t, { onde: s });
     return semCampo(t, 'onde');
+  }
+  // T8: `aviso` ao ler (carregar, validarBackup): um valor inválido sai só ele, e o compromisso fica (com o aviso
+  // padrão), como o onde, a série e o estado. Sem nada a tirar, a mesma tarefa.
+  function semAvisoInvalido(t) {
+    if (!ehObj(t) || !('aviso' in t) || avisoOk(t.aviso)) return t;
+    return semCampo(t, 'aviso');
   }
   // A lista inteira (como no armazenamento) em vivas e lixeira, cada uma na ordem em que vieram.
   function separarLixeira(tarefas) {
@@ -1487,7 +1532,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
-    const tarefas = obj.tarefas.map((t) => semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t)))));
+    const tarefas = obj.tarefas.map((t) => semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t))))));
     const cats = semCatsRepetidas(obj.cats);
     if (!tarefas.every(tarefaValida) || !catsOk(cats)) {
       return { estado: estadoInicial(), corrompido: true };
@@ -1516,7 +1561,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   // C9: `onde` entra só se houver um lugar (normalizarOnde); sem ele, o compromisso fica sem o campo.
-  function novaTarefa({ titulo, data, hora, cat, nota, fotos, onde }, agora) {
+  // T8: `aviso` entra só se for um valor válido (minutos ou false); null ou ausente é o padrão (sem o campo).
+  function novaTarefa({ titulo, data, hora, cat, nota, fotos, onde, aviso }, agora) {
     const t = typeof titulo === 'string' ? titulo.trim() : '';
     if (!t) throw new Error('titulo');
     const lugar = normalizarOnde(onde);
@@ -1528,6 +1574,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       cat,
       nota: normalizarNota(nota),
       ...(lugar ? { onde: lugar } : {}),
+      ...(avisoValido(aviso) ? { aviso } : {}),
       fotos: Array.isArray(fotos) ? fotos.slice() : [],
       feito: false,
       criadoEm: agora.getTime(),
@@ -1536,7 +1583,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   function exportar(estado, agora, fotos = {}) {
     // v3 = o formato da v2 + ocorrências de série (campo opcional `serie`) e os campos opcionais da Onda 3 (`estado`,
-    // `apagadoEm`, `onde`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela.
+    // `apagadoEm`, `onde`, `aviso`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela. A configuração dos
+    // avisos (agenda.avisos) é deste aparelho e não vai no backup.
     const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
@@ -1574,13 +1622,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     // Série malformada: como no carregar, sai só o campo `serie` e o compromisso entra (avulso); numa restauração,
     // uma série quebrada não pode levar junto os compromissos bons. seriesDescartadas conta as séries (pelo id dela,
-    // ou o compromisso, se nem id havia) para o aviso da importação. O `estado`, o `apagadoEm` e o `onde` passam pelos
-    // mesmos filtros do carregar (os da lixeira entram na lixeira).
+    // ou o compromisso, se nem id havia) para o aviso da importação. O `estado`, o `apagadoEm`, o `onde` e o `aviso`
+    // passam pelos mesmos filtros do carregar (os da lixeira entram na lixeira).
     const descartadas = new Set();
     const tarefas = obj.tarefas.map((t) => {
       const c = semSerieInvalida(t);
       if (c !== t) descartadas.add(ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id);
-      return semOndeInvalido(semApagadoInvalido(semEstadoInvalido(c)));
+      return semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(c))));
     });
     if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     // C8: as categorias com o mesmo id ficam uma só (a primeira), e o arquivo traz no máximo LIMITE_CATS_ARQUIVO.
@@ -1824,8 +1872,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function novoIdSerie(agora) {
     return 's' + agora.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
   }
-  // Ocorrência gerada a partir do modelo: título, hora, categoria e o "onde" (se houver); anotação, fotos e feito
-  // começam vazios.
+  // Ocorrência gerada a partir do modelo: título, hora, categoria, o "onde" e o aviso (T8; os dois, se houver);
+  // anotação, fotos e feito começam vazios.
   function ocorrencia(modelo, sid, regra, ate, indice, data, criadoEm) {
     return {
       id: sid + '-' + indice,
@@ -1835,6 +1883,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       cat: modelo.cat,
       nota: '',
       ...(typeof modelo.onde === 'string' && modelo.onde ? { onde: modelo.onde } : {}),
+      ...(avisoValido(modelo.aviso) ? { aviso: modelo.aviso } : {}),
       fotos: [],
       feito: false,
       criadoEm,
@@ -1961,6 +2010,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if ('hora' in m) o.hora = m.hora || null;
     if ('cat' in m) o.cat = m.cat;
     if ('onde' in m) o.onde = normalizarOnde(m.onde) || null; // null: sem lugar (o campo sai)
+    if ('aviso' in m) o.aviso = normalizarAviso(m.aviso);     // null: o aviso padrão (o campo sai)
     if ('nota' in m) o.nota = normalizarNota(m.nota);
     if ('fotos' in m) o.fotos = Array.isArray(m.fotos) ? m.fotos.slice() : [];
     if ('feito' in m) o.feito = !!m.feito;
@@ -1974,8 +2024,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // é o pedido de estado ('aberto' | 'feito' | 'naoRolou') e vira os dois campos coerentes; `feito: true` tira o não
   // rolou; mudar a data tira o não rolou, a não ser que o próprio pedido diga 'naoRolou' (C4: "mudar a data limpa").
   // C9: `onde` vazio (null ou '') tira o campo: um compromisso sem lugar não guarda `onde`.
+  // T8: `aviso` null (o padrão) também tira o campo; 0 ("na hora") e false ("não avisar") ficam.
   function porCampo(y, k, v) {
-    if (k === 'onde' && !v) delete y.onde; else y[k] = v;
+    if ((k === 'onde' && !v) || (k === 'aviso' && (v === null || v === undefined))) delete y[k]; else y[k] = v;
   }
   function aplicarCampos(y, m) {
     const eraNaoRolou = estadoDe(y) === 'naoRolou';
@@ -1986,14 +2037,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     else if (eraNaoRolou && mudouData) aplicarEstado(y, 'aberto');
     return y;
   }
-  const CAMPOS_DA_SERIE = ['titulo', 'hora', 'cat', 'onde'];
+  // T8: o aviso também é da série: a série o aplica às ocorrências, e "Este e os próximos" o leva junto.
+  const CAMPOS_DA_SERIE = ['titulo', 'hora', 'cat', 'onde', 'aviso'];
   const igual = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
   // Registro para o Desfazer: as tarefas como eram (com a posição na lista) e os ids criados.
   function novoRegistro() { return { antes: [], criadas: [] }; }
 
-  // Editar uma ocorrência. mudancas: { titulo?, data?, hora?, cat?, onde?, nota?, fotos?, feito?, estado?, regra? }
-  // (`estado`: o pedido de estado, ver aplicarCampos; feito e não rolou são só da ocorrência, como a anotação e as fotos;
-  // `onde` vazio tira o lugar).
+  // Editar uma ocorrência. mudancas: { titulo?, data?, hora?, cat?, onde?, aviso?, nota?, fotos?, feito?, estado?,
+  // regra? } (`estado`: o pedido de estado, ver aplicarCampos; feito e não rolou são só da ocorrência, como a anotação e
+  // as fotos; `onde` vazio tira o lugar; `aviso` null volta ao padrão). O aviso (T8) é da série, como o onde: onde abaixo
+  // se lê "título, hora, categoria e onde", vale também para ele.
   //  - 'so' (Só este): muda só ela; se título, dia, hora, categoria ou onde mudaram, ela vira `solta`. `regra` é
   //    ignorada.
   //  - 'proximos' (Este e os próximos), a partir da ocorrência X de data D:
@@ -2236,7 +2289,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const x = tarefas[pos];
     const y = aplicarCampos(copia(x), normalizarMudancas(mudancas || {}));
     delete y.serie;
-    const lista = criarSerie({ titulo: y.titulo, data: y.data, hora: y.hora, cat: y.cat, onde: y.onde, nota: y.nota, fotos: y.fotos }, regra, hojeIso, agora);
+    const lista = criarSerie({ titulo: y.titulo, data: y.data, hora: y.hora, cat: y.cat, onde: y.onde, aviso: y.aviso, nota: y.nota, fotos: y.fotos }, regra, hojeIso, agora);
     y.serie = lista[0].serie;
     const reg = novoRegistro();
     reg.antes.push({ pos, tarefa: copia(x) });
@@ -2485,10 +2538,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
 
   // A folha tem algo que se perderia ao fechar? retrato: { id, titulo, onde, nota, data, hora, cat, feito, naoRolou,
-  // fotos: [ids] } (feito e naoRolou: os dois botões da folha, que se excluem; naoRolou ausente vale false; onde
-  // ausente vale vazio).
-  // Compromisso novo: só conta o que foi escrito ou anexado (título, onde, anotação, fotos); trocar só o dia não conta.
-  // Edição: qualquer diferença do que estava ao abrir.
+  // aviso, fotos: [ids] } (feito e naoRolou: os dois botões da folha, que se excluem; naoRolou ausente vale false; onde
+  // ausente vale vazio; aviso ausente ou inválido vale null, o padrão).
+  // Compromisso novo: só conta o que foi escrito ou anexado (título, onde, anotação, fotos); trocar só o dia (ou só o
+  // aviso) não conta. Edição: qualquer diferença do que estava ao abrir.
   function folhaSuja(aoAbrir, agora) {
     const tit = (x) => (typeof x.titulo === 'string' ? x.titulo.trim() : '');
     const fotos = (x) => (Array.isArray(x.fotos) ? x.fotos : []);
@@ -2512,6 +2565,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (aoAbrir.data !== agora.data) m.data = agora.data;
     if ((aoAbrir.hora || null) !== (agora.hora || null)) m.hora = agora.hora || null;
     if (aoAbrir.cat !== agora.cat) m.cat = agora.cat;
+    if (normalizarAviso(aoAbrir.aviso) !== normalizarAviso(agora.aviso)) m.aviso = normalizarAviso(agora.aviso); // T8 (null: o padrão)
     if (!!aoAbrir.feito !== !!agora.feito) m.feito = !!agora.feito;
     if ((est(aoAbrir) === 'naoRolou' || est(agora) === 'naoRolou') && (est(aoAbrir) !== est(agora) || 'data' in m)) m.estado = est(agora);
     const fa = fotos(aoAbrir), fb = fotos(agora);
@@ -3457,6 +3511,313 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return out;
   }
 
+  // ---- T8: avisos (Web Push), parte 1: o planejamento ----
+  // O app avisa antes de cada compromisso com hora e, se ligado, manda o resumo do dia. O servidor de avisos recebe só os
+  // horários (epoch ms) em que deve acordar o celular, nunca o título nem a anotação; quem mostra o aviso é o service
+  // worker (T9), lendo o espelho que o app grava no IndexedDB `agenda-avisos` ({ versao: 1, geradoEm, itens }, com os
+  // itens de planejarAvisos). Contrato: .superpowers/sdd/onda3/avisos-contrato.md (versão 2).
+  const ANTECEDENCIAS = Object.freeze([0, 10, 30, 60, 1440]); // as escolhas dos Ajustes, em minutos
+  const ANTECEDENCIA_PADRAO = 30;
+  const HORIZONTE_AVISOS_DIAS = 35;
+  const LIMITE_AVISOS = 500; // o máximo de horários que o servidor aceita
+  const HORAS_RESUMO = Object.freeze(['07:00', '07:30', '08:00']);
+  const RESUMO_PADRAO = Object.freeze({ ativo: true, hora: '07:30' });
+  const LIMITE_CORPO_RESUMO = 120;
+  const MIN_MS = 60000;
+  const RE_HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
+  const RE_CONVITE = /^[A-Za-z0-9_-]{22,64}$/;
+  const RE_DISPOSITIVO = /^[0-9a-f]{32}$/;
+  const RE_CHAVE_AVISOS = /^[0-9a-f]{64}$/;
+  const RE_B64URL = /^[A-Za-z0-9_-]+$/;
+
+  function conviteValido(s) { return typeof s === 'string' && RE_CONVITE.test(s); }
+  // O convite de um texto: o código colado (com espaços ou quebras) ou o link inteiro "…/agenda/#convite=<código>".
+  // null se não houver um código válido.
+  function conviteDoTexto(texto) {
+    if (typeof texto !== 'string') return null;
+    const s = texto.trim();
+    const m = /(?:^|[#&?])convite=([^&#\s]*)/.exec(s);
+    let v = m ? m[1] : s.replace(/\s+/g, '');
+    try { v = decodeURIComponent(v); } catch (e) { /* fica como veio */ }
+    return conviteValido(v) ? v : null;
+  }
+  // O fragmento da URL de entrada (location.hash): { achou, convite }. achou: há um "convite" (a URL é limpa mesmo com
+  // ele inválido); convite: o código, se válido (senão null).
+  function conviteDoFragmento(hash) {
+    const s = typeof hash === 'string' ? hash.replace(/^#/, '') : '';
+    const achou = s.split('&').some((p) => p === 'convite' || p.startsWith('convite='));
+    return { achou, convite: achou ? conviteDoTexto('#' + s) : null };
+  }
+  // A configuração dos avisos deste aparelho (localStorage agenda.avisos), normalizada: o que falta ou é inválido vira o
+  // padrão (desligado, 30 min, resumo do dia ligado às 07:30). dispositivo e chave valem juntos (os dois, ou null os
+  // dois); o convite inválido vira null; chavePublica: a chave do servidor com que a assinatura atual foi feita.
+  function cfgAvisos(o) {
+    const c = ehObj(o) ? o : {};
+    const r = ehObj(c.resumo) ? c.resumo : {};
+    const identidade = typeof c.dispositivo === 'string' && RE_DISPOSITIVO.test(c.dispositivo) &&
+      typeof c.chave === 'string' && RE_CHAVE_AVISOS.test(c.chave);
+    return {
+      ativo: c.ativo === true,
+      antecedencia: ANTECEDENCIAS.includes(c.antecedencia) ? c.antecedencia : ANTECEDENCIA_PADRAO,
+      resumo: {
+        ativo: typeof r.ativo === 'boolean' ? r.ativo : RESUMO_PADRAO.ativo,
+        hora: typeof r.hora === 'string' && RE_HHMM.test(r.hora) ? r.hora : RESUMO_PADRAO.hora,
+      },
+      convite: conviteValido(c.convite) ? c.convite : null,
+      dispositivo: identidade ? c.dispositivo : null,
+      chave: identidade ? c.chave : null,
+      chavePublica: typeof c.chavePublica === 'string' && RE_B64URL.test(c.chavePublica) ? c.chavePublica : null,
+    };
+  }
+
+  // "10 min", "1 h", "1 h 30 min", "25 h", "1 dia", "2 dias" (dias só em múltiplos de 24 h).
+  function duracaoAviso(min) {
+    if (min < 60) return min + ' min';
+    if (min % 1440 === 0) { const d = min / 1440; return d + (d === 1 ? ' dia' : ' dias'); }
+    const h = Math.floor(min / 60), r = min % 60;
+    return h + ' h' + (r ? ' ' + r + ' min' : '');
+  }
+  // A antecedência nos chips: "Na hora", "10 min", "1 h", "1 dia antes".
+  function rotuloAntecedencia(min) {
+    return min === 0 ? 'Na hora' : duracaoAviso(min) + (min % 1440 === 0 ? ' antes' : '');
+  }
+  function rotuloPadraoAviso(padrao) {
+    return 'Padrão (' + (padrao === 0 ? 'na hora' : rotuloAntecedencia(padrao)) + ')';
+  }
+  // A linha "Avisar" da folha, fechada: a escolha ("Padrão (30 min)", "Não avisar", "Na hora", "10 min antes", "1 dia
+  // antes"). padrao: a antecedência padrão dos Ajustes.
+  function textoAvisoFolha(aviso, padrao) {
+    const a = normalizarAviso(aviso);
+    if (a === null) return rotuloPadraoAviso(padrao);
+    if (a === false) return 'Não avisar';
+    return a === 0 ? 'Na hora' : duracaoAviso(a) + ' antes';
+  }
+  // Os chips da linha "Avisar": Padrão, Não avisar e as antecedências dos Ajustes menos a padrão (que o "Padrão" já
+  // cobre), mais a do compromisso se ela não estiver entre elas, em ordem. valor: null (o padrão: sem o campo), false
+  // (não avisar) ou os minutos.
+  function opcoesAviso(padrao, atual) {
+    const a = normalizarAviso(atual);
+    const mins = ANTECEDENCIAS.filter((m) => m !== padrao);
+    if (typeof a === 'number' && !mins.includes(a)) mins.push(a);
+    mins.sort((x, y) => x - y);
+    return [{ valor: null, rotulo: rotuloPadraoAviso(padrao) }, { valor: false, rotulo: 'Não avisar' }]
+      .concat(mins.map((m) => ({ valor: m, rotulo: rotuloAntecedencia(m) })));
+  }
+  // A linha da ficha: "Aviso: 30 min antes", "Aviso: na hora", "Aviso: 1 dia antes" ou "Sem aviso".
+  function textoAvisoFicha(aviso, padrao) {
+    const a = normalizarAviso(aviso);
+    if (a === false) return 'Sem aviso';
+    const m = a === null ? padrao : a;
+    return 'Aviso: ' + (m === 0 ? 'na hora' : duracaoAviso(m) + ' antes');
+  }
+
+  const minutosDe = (hhmm) => { const m = typeof hhmm === 'string' ? RE_HHMM.exec(hhmm) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
+  // O instante (epoch ms) do dia `iso` à hora `hhmm`, no fuso do aparelho; null se um dos dois for inválido.
+  function instanteLocal(iso, hhmm) {
+    const min = minutosDe(hhmm);
+    if (min === null || !isoValido(iso)) return null;
+    const [a, m, d] = iso.split('-').map(Number);
+    return new Date(a, m - 1, d, Math.floor(min / 60), min % 60).getTime();
+  }
+  const hhmmDe = (ms) => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+  // O relativo do corpo, dito na hora em que o aviso aparece (quando) sobre o começo do compromisso (inicio): "agora",
+  // "em 30 min", "em 1 h 30 min" (até 6 h antes), "hoje às 20:00", "amanhã às 08:00" ou "sex 12 às 08:00".
+  function relativoAviso(inicio, quando) {
+    const min = Math.round((inicio - quando) / MIN_MS);
+    if (min <= 0) return 'agora';
+    if (min < 360) return 'em ' + duracaoAviso(min);
+    const di = isoDia(new Date(inicio)), n = diasEntre(isoDia(new Date(quando)), di), h = hhmmDe(inicio);
+    if (n === 0) return 'hoje às ' + h;
+    if (n === 1) return 'amanhã às ' + h;
+    const d = deIso(di);
+    return DIAS[d.getDay()] + ' ' + d.getDate() + ' às ' + h;
+  }
+  // No resumo do dia, os com hora vêm primeiro, pela hora, e os sem hora no fim ("08:00 Torra · 19:00 Ensaio · DAS").
+  function ordemResumo(x, y) {
+    if (!x.hora !== !y.hora) return x.hora ? -1 : 1;
+    if (x.hora !== y.hora) return x.hora < y.hora ? -1 : 1;
+    return (x.criadoEm || 0) - (y.criadoEm || 0);
+  }
+  const porQuando = (a, b) => a.quando - b.quando || (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0);
+
+  // Os avisos dos próximos HORIZONTE_AVISOS_DIAS dias, a partir de agoraMs.
+  //  - Entram os compromissos fora da lixeira, em aberto (nem feitos nem "não rolou"), com hora e sem `aviso: false`.
+  //  - O início é a data + hora locais; a antecedência é `t.aviso` (minutos) ou, sem ele, `cfg.antecedencia` (30).
+  //  - quando = início − antecedência; entra só se agora < quando ≤ agora + 35 dias.
+  //  - { chave: id@quando, tipo: 'aviso', quando, id, titulo, corpo: "15:00 · Torrefação · Clube · em 30 min", data }.
+  // cfg.resumo = { ativo, hora }: em cada dia do horizonte com algum compromisso em aberto (com ou sem hora, também os
+  // sem aviso), às `hora`, se depois de agora: { chave: resumo@quando, tipo: 'resumo', quando, titulo: "Hoje: N
+  // compromissos", corpo: "08:00 Torra · 19:00 Ensaio · DAS" (até ~120 caracteres), data }.
+  // cfg.cats: as categorias (o nome no corpo; sem categoria, fica de fora). Sai em ordem de quando (e de chave), sem
+  // chaves repetidas, com os LIMITE_AVISOS mais próximos.
+  function planejarAvisos(tarefas, agoraMs, cfg) {
+    const c = ehObj(cfg) ? cfg : {};
+    const padrao = Number.isInteger(c.antecedencia) && c.antecedencia >= 0 && c.antecedencia <= LIMITE_AVISO ? c.antecedencia : ANTECEDENCIA_PADRAO;
+    const fim = agoraMs + HORIZONTE_AVISOS_DIAS * DIA_MS;
+    const hoje = isoDia(new Date(agoraMs));
+    const ultimo = isoDia(new Date(fim));
+    const ate = isoDia(new Date(fim + LIMITE_AVISO * MIN_MS)); // o dia mais distante que ainda pode avisar dentro do horizonte
+    const nomes = new Map((Array.isArray(c.cats) ? c.cats : []).filter((x) => ehObj(x) && typeof x.id === 'string').map((x) => [x.id, x.nome]));
+    const itens = [];
+    const doDia = new Map(); // dia → compromissos em aberto (para o resumo)
+    for (const t of tarefas || []) {
+      if (!ehObj(t) || typeof t.id !== 'string' || !t.id || typeof t.titulo !== 'string' || typeof t.data !== 'string') continue;
+      if (t.data < hoje || t.data > ate || naLixeira(t) || estadoDe(t) !== 'aberto') continue;
+      if (t.data <= ultimo) { if (!doDia.has(t.data)) doDia.set(t.data, []); doDia.get(t.data).push(t); }
+      if (t.aviso === false) continue;
+      const inicio = instanteLocal(t.data, t.hora);
+      if (inicio === null) continue;
+      const quando = inicio - (avisoValido(t.aviso) ? t.aviso : padrao) * MIN_MS;
+      if (!(quando > agoraMs && quando <= fim)) continue;
+      const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
+      const corpo = [t.hora, nome, normalizarOnde(t.onde), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
+      itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data });
+    }
+    const r = ehObj(c.resumo) ? c.resumo : null;
+    if (r && r.ativo === true && minutosDe(r.hora) !== null) {
+      for (let d = hoje; d <= ultimo; d = somaDias(d, 1)) {
+        const quando = instanteLocal(d, r.hora);
+        const lista = doDia.get(d);
+        if (!lista || !(quando > agoraMs && quando <= fim)) continue;
+        const n = lista.length;
+        let corpo = lista.slice().sort(ordemResumo).map((t) => (t.hora ? t.hora + ' ' : '') + numaLinha(t.titulo)).join(' · ');
+        if (corpo.length > LIMITE_CORPO_RESUMO) corpo = cortarTexto(corpo, LIMITE_CORPO_RESUMO - 1).trimEnd() + '…';
+        itens.push({ chave: 'resumo@' + quando, tipo: 'resumo', quando, titulo: 'Hoje: ' + n + (n === 1 ? ' compromisso' : ' compromissos'), corpo, data: d });
+      }
+    }
+    itens.sort(porQuando);
+    const vistas = new Set(), out = [];
+    for (const i of itens) {
+      if (vistas.has(i.chave)) continue;
+      vistas.add(i.chave);
+      out.push(i);
+      if (out.length >= LIMITE_AVISOS) break;
+    }
+    return out;
+  }
+  // Os instantes dos itens, sem repetidos e em ordem.
+  function horariosDe(itens) {
+    const s = new Set();
+    for (const i of itens || []) if (ehObj(i) && Number.isSafeInteger(i.quando)) s.add(i.quando);
+    return [...s].sort((a, b) => a - b);
+  }
+  // Os horários do PUT: os dos avisos e dos resumos estritamente depois de agora e até agora + 35 dias. O teste não vai
+  // (o POST /v1/teste o manda na hora).
+  function horariosParaEnviar(itens, agoraMs) {
+    const fim = agoraMs + HORIZONTE_AVISOS_DIAS * DIA_MS;
+    return horariosDe((itens || []).filter((i) => ehObj(i) && i.tipo !== 'teste' && i.quando > agoraMs && i.quando <= fim));
+  }
+  const mesmosHorarios = (a, b) => a.length === b.length && a.every((h, i) => h === b[i]);
+  const futurosEnviados = (s, agoraMs) => (Array.isArray(s.enviados) ? s.enviados.filter((h) => h > agoraMs) : []);
+  // Precisa de PUT? s: a última sincronização ({ enviados, endpoint, okEm, erro }: os horários e o endpoint do último
+  // PUT que deu certo, quando foi, e o erro da última tentativa, ou null); a: { horarios (os de agora), endpoint,
+  // agoraMs, abertura (o 1º desta abertura do app), forcar }. Sim se: forçado, 1º da abertura (renova a expiração no
+  // servidor), a última tentativa falhou, o endpoint mudou, o último sucesso tem mais de 12 h ou os horários futuros
+  // mudaram. Os que já passaram não contam: o servidor ignora o passado, e um horário que passou não pede PUT.
+  const REFAZER_PUT_MS = 12 * 3600 * 1000;
+  function precisaPut(s, a) {
+    if (a.forcar || a.abertura) return true;
+    if (!ehObj(s) || !Number.isFinite(s.okEm) || s.erro || s.endpoint !== a.endpoint) return true;
+    if (a.agoraMs - s.okEm > REFAZER_PUT_MS) return true;
+    return !mesmosHorarios(futurosEnviados(s, a.agoraMs), a.horarios);
+  }
+  // A volta ao app (visibilitychange) sincroniza se a última sincronização tem mais de 6 h, se a última tentativa
+  // falhou ou se os horários futuros mudaram desde o último PUT.
+  const REVER_AO_VOLTAR_MS = 6 * 3600 * 1000;
+  function sincronizarAoVoltar(s, horarios, agoraMs) {
+    if (!ehObj(s) || !Number.isFinite(s.sincEm) || agoraMs - s.sincEm > REVER_AO_VOLTAR_MS || s.erro) return true;
+    return !mesmosHorarios(futurosEnviados(s, agoraMs), horarios);
+  }
+
+  // A linha de estado com os avisos ligados: "Próximo aviso: hoje 14:30 · Dentista" (o resumo: "· Resumo do dia") ou
+  // "Nenhum aviso nos próximos 35 dias". A hora é a do aviso (quando), não a do compromisso.
+  function textoProximoAviso(itens, agoraMs) {
+    let p = null;
+    for (const i of itens || []) if (ehObj(i) && i.tipo !== 'teste' && i.quando > agoraMs && (!p || i.quando < p.quando)) p = i;
+    if (!p) return 'Nenhum aviso nos próximos ' + HORIZONTE_AVISOS_DIAS + ' dias';
+    const dia = diaRelativo(isoDia(new Date(p.quando)), isoDia(new Date(agoraMs)));
+    return 'Próximo aviso: ' + dia + ' ' + hhmmDe(p.quando) + ' · ' + (p.tipo === 'resumo' ? 'Resumo do dia' : p.titulo);
+  }
+  // Uma mensagem humana para cada erro (códigos do servidor e os do aparelho). Sem código conhecido: o status HTTP.
+  const MSG_AVISOS = Object.freeze({
+    convite: 'Código de convite inválido. Abra de novo o link de convite ou cole o código.',
+    semConvite: 'Falta o código de convite: abra o link de convite neste celular ou cole o código abaixo.',
+    bloqueado: 'Notificações bloqueadas no Chrome: libere em Configurações › Notificações',
+    negado: 'Sem permissão para notificar. Toque de novo para pedir.',
+    semPermissao: 'O Chrome está sem permissão para notificar. Desligue e ligue os avisos para pedir de novo.',
+    invalido: 'O servidor recusou os dados dos avisos. Tento de novo na próxima vez.',
+    chave: 'O servidor não reconheceu este aparelho. Desligue e ligue os avisos de novo.',
+    origem: 'O servidor de avisos só atende o app publicado (getpedrostack.github.io).',
+    sem_registro: 'Este aparelho ainda não está registrado no servidor de avisos.',
+    tamanho: 'Avisos demais para mandar ao servidor.',
+    limite: 'O servidor de avisos não tem vaga para mais um aparelho.',
+    vapid: 'O servidor de avisos está com as chaves mal configuradas.',
+    interno: 'O servidor de avisos teve um problema. Tento de novo na próxima vez.',
+    rede: 'Sem conexão com o servidor de avisos. Tento de novo na próxima vez.',
+    semRede: 'Sem internet agora. Ligue os avisos quando estiver conectado.',
+    push: 'O Chrome não conseguiu inscrever este aparelho para receber avisos.',
+    sw: 'O app ainda está terminando de instalar. Feche e abra de novo.',
+    banco: 'Não deu para guardar os avisos neste aparelho.',
+  });
+  function textoErroAvisos(codigo, status) {
+    if (Object.prototype.hasOwnProperty.call(MSG_AVISOS, codigo)) return MSG_AVISOS[codigo];
+    return 'O servidor de avisos respondeu com erro' + (Number.isInteger(status) && status > 0 ? ' (' + status + ')' : '') + '. Tento de novo na próxima vez.';
+  }
+  // O resultado do "Testar aviso" (r: { ok, status, dados, erro } do pedido): o push foi aceito (status 200 a 202),
+  // ficou sem resposta (0) ou foi recusado (outro); ou o erro do servidor.
+  function textoTesteAviso(r) {
+    if (!ehObj(r)) return MSG_AVISOS.rede;
+    if (r.ok) {
+      const s = ehObj(r.dados) ? r.dados.status : undefined;
+      if (Number.isInteger(s) && s >= 200 && s <= 202) return 'Enviado ao celular';
+      if (s === 0) return 'Sem resposta do serviço de push';
+      return 'O serviço de push recusou (status ' + s + ')';
+    }
+    if (r.erro === 'limite') return 'Espere alguns segundos antes de testar de novo.';
+    return textoErroAvisos(r.erro, r.status);
+  }
+
+  // A assinatura que vai ao servidor, de PushSubscription.toJSON(): { endpoint, keys: { p256dh, auth } } (o
+  // expirationTime e o que mais vier ficam de fora). null se faltar algo.
+  function assinaturaDoPush(j) {
+    if (!ehObj(j) || typeof j.endpoint !== 'string' || !j.endpoint || !ehObj(j.keys) ||
+      typeof j.keys.p256dh !== 'string' || !j.keys.p256dh || typeof j.keys.auth !== 'string' || !j.keys.auth) return null;
+    return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
+  }
+  // O corpo do PUT /v1/dispositivo, montado campo a campo: dispositivo, chave, o convite (se houver), a assinatura e os
+  // horários. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato).
+  function corpoPut({ dispositivo, chave, convite, assinatura, horarios }) {
+    const c = { dispositivo, chave };
+    if (conviteValido(convite)) c.convite = convite;
+    c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
+    c.horarios = (horarios || []).filter((h) => Number.isSafeInteger(h));
+    return c;
+  }
+  // O item do "Testar aviso", gravado no espelho com quando = agora (o service worker o mostra quando o push chegar).
+  function itemTeste(agoraMs) {
+    return { chave: 'teste@' + agoraMs, tipo: 'teste', quando: agoraMs, titulo: 'Teste de aviso', corpo: 'Se você está vendo isto, os avisos funcionam.', data: isoDia(new Date(agoraMs)) };
+  }
+  function espelhoDe(itens, agoraMs) {
+    return { versao: 1, geradoEm: agoraMs, itens: (itens || []).map((i) => Object.assign({}, i)) };
+  }
+  function paraHex(bytes) { return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''); }
+  // base64url (com ou sem "=") → Uint8Array; null se não for base64url. Para a applicationServerKey (o núcleo roda sem
+  // o atob do navegador).
+  const ABC_B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
+  function deB64url(s) {
+    if (typeof s !== 'string' || !/^[A-Za-z0-9_-]*={0,2}$/.test(s)) return null;
+    const t = s.replace(/=+$/, '');
+    if (t.length % 4 === 1) return null;
+    const out = new Uint8Array(Math.floor(t.length * 3 / 4));
+    let buf = 0, bits = 0, j = 0;
+    for (const ch of t) {
+      buf = (buf << 6) | ABC_B64URL.indexOf(ch);
+      bits += 6;
+      if (bits >= 8) { bits -= 8; out[j++] = (buf >> bits) & 255; buf &= (1 << bits) - 1; }
+    }
+    return out;
+  }
+
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
@@ -3472,11 +3833,39 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     ESMAECE_CAT, corEsmaecida,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
-    TEMAS, COR_BARRA, normalizarTema, temaEfetivo };
+    TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
+    LIMITE_AVISO, ANTECEDENCIAS, ANTECEDENCIA_PADRAO, HORIZONTE_AVISOS_DIAS, LIMITE_AVISOS, HORAS_RESUMO, RESUMO_PADRAO,
+    normalizarAviso, conviteValido, conviteDoTexto, conviteDoFragmento, cfgAvisos, duracaoAviso, rotuloAntecedencia,
+    textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, planejarAvisos, horariosDe, horariosParaEnviar,
+    precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
+    itemTeste, espelhoDe, paraHex, deB64url };
 })();
 </script>
 <script id="ui">
 // UI: lê/grava o localStorage e desenha a aba atual a partir de `estado`.
+
+// ---- T8: o convite dos avisos no link de entrada ("…/agenda/#convite=<código>") ----
+// Antes de qualquer coisa, o fragmento sai da URL (history.replaceState): o convite não fica no histórico, num favorito
+// nem num compartilhar da página. Ele nunca chega ao GitHub Pages (o fragmento não vai na requisição). O código válido
+// vai já para agenda.avisos; o IndexedDB (que o service worker lê) o recebe no fim do boot (iniciarAvisos). Com o app
+// já aberto (o link colado na mesma aba), o mesmo vale no hashchange (avisarConvite).
+const CHAVE_AVISOS = 'agenda.avisos';
+function conviteDaUrl() {
+  let r;
+  try { r = Nucleo.conviteDoFragmento(location.hash); } catch (e) { return null; }
+  if (!r.achou) return null;
+  try { history.replaceState(history.state, '', location.pathname + location.search); } catch (e) { console.warn('Agenda: não consegui limpar a URL', e); }
+  if (r.convite) {
+    let atual = null;
+    try { atual = JSON.parse(localStorage.getItem(CHAVE_AVISOS)); } catch (e) { atual = null; }
+    const cfg = Nucleo.cfgAvisos(atual);
+    r.mudou = cfg.convite !== r.convite;
+    cfg.convite = r.convite;
+    r.guardado = gravarArmazenado(CHAVE_AVISOS, JSON.stringify(cfg));
+  }
+  return r;
+}
+const CONVITE_NA_ENTRADA = conviteDaUrl();
 
 // ---- C1: texto recebido pelo "Compartilhar" (share_target do manifest, GET com title, text e url) ----
 // Antes de tudo, a URL é limpa: recarregar não reabre o texto, e ele não fica no histórico. A folha abre no fim do
@@ -3797,6 +4186,7 @@ function salvar() {
   const texto = JSON.stringify(paraGravar());
   if (!gravarArmazenado(CHAVE, texto)) return false;
   textoConhecido = texto;
+  agendarSincronia(); // T8: com os avisos ligados, o espelho e o servidor acompanham (debounce de 1,5 s)
   return true;
 }
 
@@ -3923,6 +4313,7 @@ const ICONES = {
   duplicar: [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1' }]],
   repete: [['path', { d: 'M17 2l4 4-4 4' }], ['path', { d: 'M3 11V9a3 3 0 0 1 3-3h15' }], ['path', { d: 'M7 22l-4-4 4-4' }], ['path', { d: 'M21 13v2a3 3 0 0 1-3 3H3' }]],
   alfinete: [['path', { d: 'M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
+  sino: [['path', { d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' }], ['path', { d: 'M10.3 21a1.94 1.94 0 0 0 3.4 0' }]], // T8: avisos
 };
 // Cada ícone é montado uma vez e clonado depois (a Linha desenha um por cartão de série).
 const iconesProntos = {};
@@ -5889,6 +6280,7 @@ function desenharHora() {
   $outraHoraBt.classList.toggle('lido', avulsa && lida);
   $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
   $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora + (lida ? ', lido do texto' : '') : 'Escolher outra hora');
+  desenharAvisoFolha(); // T8: a linha "Avisar" só existe com hora
 }
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
@@ -6266,6 +6658,52 @@ $repVezes.addEventListener('input', () => {
 });
 $repVezes.addEventListener('change', () => { if (folha) { $repVezes.value = String(folha.rep.fim.n); desenharRepete(); } });
 $repVezes.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $repVezes.blur(); } });
+
+// ---- T8: a linha "Avisar" da folha ----
+// Só aparece com os avisos ligados neste aparelho e com hora escolhida. Fechada, mostra a escolha ("Avisar: Padrão
+// (30 min)"); tocada, abre os chips: "Padrão (X)" (sem o campo: vale a antecedência dos Ajustes), "Não avisar" (false) e
+// as antecedências dos Ajustes menos a padrão (Nucleo.opcoesAviso). folha.aviso: null, false ou os minutos. Numa série,
+// mudar o aviso pergunta "Só este / Este e os próximos" (é campo da série, como o "onde").
+const $avisoF = document.getElementById('f-aviso');
+const $avisoBt = document.getElementById('f-aviso-bt');
+const $avisoCurto = document.getElementById('f-aviso-curto');
+const $avisoCorpo = document.getElementById('f-aviso-corpo');
+const $avisoChips = document.getElementById('f-aviso-chips');
+$avisoBt.prepend(icone('sino'));
+const valorDoChip = (v) => (v === null ? 'padrao' : v === false ? 'nao' : String(v));
+function desenharAvisoFolha() {
+  if (!folha) return;
+  const mostrar = avisosLigados() && !!folha.hora;
+  if (!mostrar && $avisoF.contains(document.activeElement)) $repBt.focus({ preventScroll: true });
+  $avisoF.hidden = !mostrar;
+  if (!mostrar) return;
+  const padrao = cfgAv.antecedencia;
+  $avisoCurto.textContent = Nucleo.textoAvisoFolha(folha.aviso, padrao);
+  $avisoBt.classList.toggle('ligada', folha.aviso !== false);
+  $avisoBt.setAttribute('aria-expanded', folha.avisoAberto ? 'true' : 'false');
+  $avisoCorpo.hidden = !folha.avisoAberto;
+  const focado = $avisoChips.contains(document.activeElement) ? document.activeElement.dataset.aviso : undefined;
+  $avisoChips.replaceChildren(...Nucleo.opcoesAviso(padrao, folha.aviso).map((o) => {
+    const b = elChip(o.rotulo, folha.aviso === o.valor, () => escolherAvisoFolha(o.valor));
+    b.dataset.aviso = valorDoChip(o.valor);
+    return b;
+  }));
+  if (focado !== undefined) {
+    const b = $avisoChips.querySelector('[data-aviso="' + focado + '"]');
+    if (b) b.focus({ preventScroll: true });
+  }
+}
+function escolherAvisoFolha(v) {
+  if (!folha || folha.salvando || folha.pergunta) return;
+  folha.aviso = v;
+  desenharAvisoFolha();
+}
+$avisoBt.addEventListener('click', () => {
+  if (!folha) return;
+  folha.avisoAberto = !folha.avisoAberto;
+  desenharAvisoFolha();
+  if (folha.avisoAberto) $avisoCorpo.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+});
 
 // ---- sugestões da rotina (só no compromisso novo) ----
 // Com 2 letras ou mais, até 3 compromissos já lançados que casam com o título. Tocar preenche título,
@@ -6850,6 +7288,10 @@ function abrirFolha(alvo, rascunho = null) {
       : edicao && edicao.serie ? Nucleo.formularioDaRegra(edicao.serie.regra) : Nucleo.formularioVazio(),
     repAberto: !!(r && r.repAberto),
     repErro: null,
+    // T8: o aviso deste compromisso (null: o padrão dos Ajustes; false: não avisar; minutos). Vale mesmo com a linha
+    // "Avisar" escondida (avisos desligados neste aparelho, ou sem hora): o que está gravado fica como está.
+    aviso: r ? Nucleo.normalizarAviso(r.aviso) : edicao ? Nucleo.normalizarAviso(edicao.aviso) : null,
+    avisoAberto: false,
     pergunta: false,   // a pergunta "Só este / Este e os próximos" está aberta
   };
   // a categoria sumiu nesse meio-tempo (apagada, C8): a última usada; "Sem categoria" (null, de um editado) fica
@@ -6890,7 +7332,7 @@ function abrirFolha(alvo, rascunho = null) {
 // Só na memória (campos e as fotos, com os blobs das novas) e só enquanto o aviso "Recuperar" vale.
 function retratoFolha() {
   return { id: folha.id, titulo: $titulo.value, onde: $onde.value, nota: $nota.value, data: folha.data, hora: folha.hora, cat: folha.cat, feito: folha.feito,
-    naoRolou: !!folha.naoRolou, fotos: fotosFolha.map((f) => f.id) };
+    naoRolou: !!folha.naoRolou, aviso: folha.aviso, fotos: fotosFolha.map((f) => f.id) };
 }
 function tirarRascunho() {
   if (!folha || !folha.aoAbrir) return null;
@@ -6899,7 +7341,7 @@ function tirarRascunho() {
   if (!Nucleo.folhaSuja(folha.aoAbrir, agora) && !repMudou()) return null; // na edição, mudar só a regra também conta
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, onde: agora.onde, nota: agora.nota,
-    data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito, naoRolou: !!folha.naoRolou,
+    data: folha.data, avulsa: folha.avulsa, hora: folha.hora, cat: folha.cat, feito: folha.feito, naoRolou: !!folha.naoRolou, aviso: folha.aviso,
     horaTocada: folha.horaTocada, catTocada: folha.catTocada, ondeTocado: !!folha.ondeTocado, copia: folha.copia, sobreFicha: folha.sobreFicha,
     leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null, semLeitura: !!folha.semLeitura,
     rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto, repMudou: !!folha.id && repMudou(),
@@ -7017,7 +7459,7 @@ function retratoDaBase(base) {
 // como novas, com id novo, para não depender do que a outra janela apagar).
 function rascunhoSobre(r, t) {
   const escrito = { id: r.id, titulo: r.titulo, onde: r.onde, nota: r.nota, data: r.data, hora: r.hora, cat: r.cat, feito: r.feito, naoRolou: !!r.naoRolou,
-    fotos: r.fotos.map((f) => f.id) };
+    aviso: Nucleo.normalizarAviso(r.aviso), fotos: r.fotos.map((f) => f.id) };
   const mudou = Nucleo.camposMudados(r.aoAbrir, escrito);
   if (!t) {
     return Object.assign({}, r, {
@@ -7029,14 +7471,15 @@ function rascunhoSobre(r, t) {
   }
   const est = Nucleo.estadoDe(t);
   const atual = { id: t.id, titulo: t.titulo, onde: typeof t.onde === 'string' ? t.onde : '', nota: typeof t.nota === 'string' ? t.nota : '',
-    data: t.data, hora: t.hora || null, cat: t.cat, feito: est === 'feito', naoRolou: est === 'naoRolou', fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
+    data: t.data, hora: t.hora || null, cat: t.cat, feito: est === 'feito', naoRolou: est === 'naoRolou', aviso: Nucleo.normalizarAviso(t.aviso),
+    fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
   const pega = (k) => (k in mudou ? r[k] : atual[k]);
   // feito e não rolou são um campo só: o rascunho manda nos dois se mexeu em qualquer um; o "não rolou" de agora não
   // vai para o dia que o rascunho mudou (mudar a data limpa o não rolou)
   const mudouEstado = 'feito' in mudou || 'estado' in mudou;
   return Object.assign({}, r, {
     base: JSON.stringify(t), aoAbrir: atual,
-    titulo: pega('titulo'), onde: pega('onde'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'),
+    titulo: pega('titulo'), onde: pega('onde'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'), aviso: pega('aviso'),
     feito: mudouEstado ? !!r.feito : atual.feito, naoRolou: mudouEstado ? !!r.naoRolou : atual.naoRolou && pega('data') === t.data,
     avulsa: 'data' in mudou ? r.avulsa : t.data,
     rep: r.repMudou ? r.rep : t.serie && typeof t.serie === 'object' ? Nucleo.formularioDaRegra(t.serie.regra) : Nucleo.formularioVazio(),
@@ -7350,7 +7793,9 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem, mudadas = []) {
   } else if (mudouDia) {
     msg = (tinhaSerie ? 'Movido só este para ' : 'Movido para ') + qual(depois.data);
   } else {
-    const daSerie = ['titulo', 'hora', 'cat', 'onde'].some((k) => k in dados.mudancas && (dados.mudancas[k] || null) !== (antes[k] || null));
+    // T8: o aviso é da série também; nele, 0 ("na hora") e false ("não avisar") são valores, não vazio
+    const valor = (k, v) => (k === 'aviso' ? Nucleo.normalizarAviso(v) : v || null);
+    const daSerie = ['titulo', 'hora', 'cat', 'onde', 'aviso'].some((k) => k in dados.mudancas && valor(k, dados.mudancas[k]) !== valor(k, antes[k]));
     msg = tinhaSerie && daSerie ? 'Alterado só este' : 'Alterações salvas';
   }
   const retrato = retratoDaMudanca(res.desfazer);
@@ -7471,7 +7916,7 @@ async function salvarFolha(e) {
     return;
   }
   // Tudo lido antes da primeira espera: o que se salva é a folha no instante do toque.
-  const campos = { titulo, data: minha.data, hora: minha.hora, cat: minha.cat, onde: Nucleo.normalizarOnde($onde.value), nota: Nucleo.normalizarNota($nota.value) };
+  const campos = { titulo, data: minha.data, hora: minha.hora, cat: minha.cat, onde: Nucleo.normalizarOnde($onde.value), aviso: minha.aviso, nota: Nucleo.normalizarNota($nota.value) };
   const feito = !!minha.feito; // só a edição grava (o compromisso novo nasce não feito)
   const naoRolou = !!minha.id && !!minha.naoRolou; // C4: idem (só na edição)
   const lista = fotosFolha.slice();
@@ -7753,6 +8198,8 @@ const $fiSituacao = document.getElementById('fi-situacao');
 const $fiCat = document.getElementById('fi-cat');
 const $fiRepete = document.getElementById('fi-repete');
 $fiRepete.prepend(icone('repete'));
+const $fiAviso = document.getElementById('fi-aviso');
+$fiAviso.prepend(icone('sino'));
 const $fiOnde = document.getElementById('fi-onde');
 const $fiOndeTxt = document.getElementById('fi-onde-txt');
 const $fiMapa = document.getElementById('fi-mapa');
@@ -7825,6 +8272,11 @@ function desenharFicha() {
   const regra = t.serie && typeof t.serie === 'object' ? Nucleo.regraPorExtenso(t.serie.regra) : '';
   $fiRepete.hidden = !regra;
   $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : '') : '';
+  // T8: com os avisos ligados neste aparelho, o aviso de um compromisso com hora, em aberto, de hoje em diante: "Aviso:
+  // 30 min antes", "Aviso: na hora" ou "Sem aviso". O que já passou, foi feito ou não rolou não avisa: a linha some.
+  const aviso = avisosLigados() && t.hora && est === 'aberto' && t.data >= hoje ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '';
+  $fiAviso.hidden = !aviso;
+  $fiAviso.lastElementChild.textContent = aviso;
   const cat = catDe(t);
   pintarCat($fiCat, cat);
   $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
@@ -8131,8 +8583,8 @@ function rascunhosDaSessao() {
 
 // ---- C2: Duplicar (ficha e folha de edição) ----
 // "Duplicar" mostra os atalhos +1 semana, +2 semanas, Mês que vem e Escolher data… (Nucleo.destinosDuplicar).
-// Escolhido o destino, abre uma folha NOVA com a cópia (título, hora, categoria, onde e anotação; sem fotos, não feita,
-// sem série). Nada é gravado até o Salvar. A folha da cópia já nasce "com algo escrito": fechá-la sem salvar
+// Escolhido o destino, abre uma folha NOVA com a cópia (título, hora, categoria, onde, aviso e anotação; sem fotos, não
+// feita, sem série). Nada é gravado até o Salvar. A folha da cópia já nasce "com algo escrito": fechá-la sem salvar
 // guarda o rascunho e avisa "Compromisso não salvo · Recuperar" (U28). A frase (U1b) não é lida no título copiado.
 // Pela ficha, a folha da cópia abre por cima dela: Voltar e Salvar devolvem a ficha, com o foco em "Duplicar".
 // Na folha de edição, só duplica o que está salvo: com alterações não salvas, pede para salvar antes.
@@ -8152,8 +8604,9 @@ function rascunhoDaCopia(t, destino, sobreFicha) {
   const c = Nucleo.copiaPara(t, destino);
   return {
     id: null, base: null, copia: true, sobreFicha: sobreFicha || null,
-    aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: destino, hora: null, cat: c.cat, feito: false, fotos: [] },
+    aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: destino, hora: null, cat: c.cat, feito: false, aviso: null, fotos: [] },
     titulo: c.titulo, onde: c.onde || '', nota: c.nota, data: destino, avulsa: destino, hora: c.hora, cat: c.cat, feito: false,
+    aviso: Nucleo.normalizarAviso(c.aviso), // T8: a cópia leva o aviso do original
     horaTocada: true, catTocada: true, ondeTocado: true, leitura: null, fotos: [],
   };
 }
@@ -8633,7 +9086,7 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(elSecaoTema(), secCats, secLx, secBk);
+  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoAvisos(), secCats, secLx, secBk); // T8: Avisos logo depois do Tema
   marcarTema();
   desenharUltimoBackup();
   const alvo = ajTamanho;
@@ -8699,6 +9152,665 @@ function abrirAjustes() {
 function redesenharAjustes() {
   if (lixeiraAberta) desenharApagados(); else if (catEd) desenharCategoria(); else desenharAjustes();
 }
+
+// ---- T8: avisos (Web Push), parte 1: Ajustes, sincronização e o espelho ----
+// Os avisos são deste aparelho. Ligados aqui, o celular recebe um push sem conteúdo na hora de cada aviso (o servidor
+// guarda só o endereço de push e os horários) e o service worker (T9) mostra o que está no espelho. Contrato:
+// .superpowers/sdd/onda3/avisos-contrato.md (versão 2).
+//  - agenda.avisos (localStorage): a configuração, Nucleo.cfgAvisos: ligados, antecedência padrão, resumo do dia, convite,
+//    dispositivo e chave (gerados uma vez, com crypto.getRandomValues) e a chave do servidor com que a assinatura foi feita.
+//  - agenda.avisos.sinc (localStorage): a última sincronização: os horários e o endpoint do último PUT que deu certo
+//    (enviados, endpoint, okEm), quando ela rodou (sincEm) e o erro da última tentativa (erro, status).
+//  - IndexedDB agenda-avisos, para o service worker (que não lê o localStorage): cfg/'atual' = { versao: 1, ativo,
+//    servidor, chavePublica, dispositivo, chave, convite }; espelho/'atual' = { versao: 1, geradoEm, itens }; mostrados
+//    (do service worker, T9).
+// A sincronização (sincronizarAvisos) grava o espelho e faz o PUT dos horários quando precisa (Nucleo.precisaPut), depois
+// de um debounce de 1,5 s, nos gatilhos: salvar() que deu certo, outra janela (storage), virada do dia, mudança da
+// configuração, online, a volta ao app (com mais de 6 h ou horários novos) e a abertura (sempre um PUT, que renova a
+// expiração no servidor). Os pedidos vão um de cada vez, com 1 s entre eles. Erros vão para a linha de estado dos Ajustes
+// e são tentados de novo no gatilho seguinte; nada disso trava a tela.
+const AVISOS_SERVIDOR = 'https://agenda-avisos.agenda-avisos.workers.dev';
+const AVISOS_CHAVE_PUBLICA = 'BCkfh7Vj4C7IsSiBkX5W5ZGcM9MIRItOvPa-qGPMWKyWlhJbzHTxi5IPDJEPsX-KPgueGNGtUa2G9hXCs0HkDE0';
+// Nos testes, globalThis.AGENDA_AVISOS_CONFIG = { servidor, chavePublica }, posto antes do carregamento (o
+// add_init_script do Playwright), troca os dois valores. Vazios: "Avisos: ainda não configurados neste app." e nenhuma rede.
+const CONF_AVISOS = (() => {
+  let inj = null;
+  try { inj = globalThis.AGENDA_AVISOS_CONFIG; } catch (e) { inj = null; }
+  const de = (k, padrao) => (inj && typeof inj === 'object' && typeof inj[k] === 'string' ? inj[k] : padrao);
+  return Object.freeze({ servidor: de('servidor', AVISOS_SERVIDOR).replace(/\/+$/, ''), chavePublica: de('chavePublica', AVISOS_CHAVE_PUBLICA) });
+})();
+const CHAVE_AVISOS_SINC = 'agenda.avisos.sinc';
+const ESPERA_SINC_MS = 1500;           // o debounce da sincronização
+const INTERVALO_PEDIDOS_MS = 1000;     // entre um pedido ao servidor e o seguinte
+const PRAZO_PEDIDO_MS = 15000;
+const PRAZO_SW_MS = 10000;             // serviceWorker.ready nunca falha: depois disso, o erro 'sw'
+const SEGUNDO_PUT_MS = 2 * 60 * 1000;  // endpoint novo: o PUT de novo uns 2 min depois (corrida rara do servidor)
+const JANELA_SW_MS = 45 * 60 * 1000;   // o service worker mostra o que venceu há até 45 min
+const TESTE_NO_ESPELHO_MS = 10 * 60 * 1000;
+const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convite.';
+
+const BancoAvisos = (() => {
+  const BANCO = 'agenda-avisos';
+  const LOJAS = ['cfg', 'espelho', 'mostrados'];
+  let conexao = null;
+  function abrir() {
+    if (conexao) return conexao;
+    conexao = new Promise((resolve, reject) => {
+      if (typeof indexedDB === 'undefined') { reject(new Error('indexeddb')); return; }
+      let req;
+      try { req = indexedDB.open(BANCO, 1); } catch (e) { reject(e); return; }
+      req.onupgradeneeded = () => { for (const l of LOJAS) if (!req.result.objectStoreNames.contains(l)) req.result.createObjectStore(l); };
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onversionchange = () => { db.close(); conexao = null; };
+        db.onclose = () => { conexao = null; };
+        resolve(db);
+      };
+      req.onerror = () => reject(req.error || new Error('indexeddb'));
+      req.onblocked = () => reject(new Error('indexeddb'));
+    });
+    conexao.catch(() => { conexao = null; });
+    return conexao;
+  }
+  async function operar(loja, modo, fn) {
+    const db = await abrir();
+    return new Promise((resolve, reject) => {
+      let req;
+      try {
+        const tx = db.transaction(loja, modo);
+        tx.oncomplete = () => resolve(req ? req.result : undefined);
+        tx.onerror = () => reject(tx.error || new Error('indexeddb'));
+        tx.onabort = () => reject(tx.error || new Error('indexeddb'));
+        req = fn(tx.objectStore(loja));
+      } catch (e) { reject(e); }
+    });
+  }
+  return Object.freeze({
+    gravarCfg: (c) => operar('cfg', 'readwrite', (s) => s.put(c, 'atual')),
+    lerCfg: () => operar('cfg', 'readonly', (s) => s.get('atual')),
+    gravarEspelho: (e) => operar('espelho', 'readwrite', (s) => s.put(e, 'atual')),
+    lerEspelho: () => operar('espelho', 'readonly', (s) => s.get('atual')),
+    limparEspelho: () => operar('espelho', 'readwrite', (s) => s.delete('atual')),
+  });
+})();
+
+function lerJsonArmazenado(chave) {
+  try { return JSON.parse(lerArmazenado(chave) || 'null'); } catch (e) { return null; }
+}
+function lerCfgAvisos() { return Nucleo.cfgAvisos(lerJsonArmazenado(CHAVE_AVISOS)); }
+let cfgAv = lerCfgAvisos();
+function cfgParaBanco(c) {
+  return { versao: 1, ativo: c.ativo, servidor: CONF_AVISOS.servidor, chavePublica: CONF_AVISOS.chavePublica, dispositivo: c.dispositivo, chave: c.chave, convite: c.convite };
+}
+// Grava a configuração (localStorage e IndexedDB). Sem conseguir gravar no localStorage, ela vale nesta sessão e o
+// aviso diz que não salvou (como o tema).
+function gravarCfgAvisos(novo) {
+  cfgAv = Nucleo.cfgAvisos(novo);
+  const ok = gravarArmazenado(CHAVE_AVISOS, JSON.stringify(cfgAv));
+  if (!ok) toast(MSG_FALHA);
+  BancoAvisos.gravarCfg(cfgParaBanco(cfgAv)).catch((e) => console.warn('Agenda: não consegui guardar a configuração dos avisos no banco', e));
+  return ok;
+}
+function lerSincAvisos() { const o = lerJsonArmazenado(CHAVE_AVISOS_SINC); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; }
+function gravarSincAvisos(s) { gravarArmazenado(CHAVE_AVISOS_SINC, JSON.stringify(s)); }
+
+const CHAVE_DO_SERVIDOR = (() => { const b = Nucleo.deB64url(CONF_AVISOS.chavePublica); return b && b.length === 65 && b[0] === 4 ? b : null; })();
+function avisosConfigurados() { return !!CONF_AVISOS.servidor && !!CHAVE_DO_SERVIDOR; }
+function avisosDisponiveis() {
+  return /^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && typeof PushManager !== 'undefined' && typeof Notification !== 'undefined';
+}
+function avisosLigados() { return cfgAv.ativo && avisosConfigurados() && avisosDisponiveis(); }
+function permissaoAvisos() { try { return Notification.permission; } catch (e) { return 'default'; } }
+
+// ---- os pedidos ao servidor: um de cada vez, com 1 s entre eles ----
+let filaAvisos = Promise.resolve();
+let fimPedidoAvisos = -Infinity; // performance.now() do fim do último pedido
+const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+function pedirAvisos(metodo, caminho, corpo) {
+  const vez = filaAvisos.then(async () => {
+    const espera = fimPedidoAvisos + INTERVALO_PEDIDOS_MS - performance.now();
+    if (espera > 0) await dormir(espera);
+    try { return await fetchAvisos(metodo, caminho, corpo); } finally { fimPedidoAvisos = performance.now(); }
+  });
+  filaAvisos = vez.catch(() => {});
+  return vez;
+}
+// { ok, status, dados } ou { ok: false, status, erro } ('rede' sem resposta; o `erro` do servidor; 'http' sem ele).
+// Sem cookies e sem o endereço da página (referrer).
+async function fetchAvisos(metodo, caminho, corpo) {
+  const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+  const prazo = ctl ? setTimeout(() => ctl.abort(), PRAZO_PEDIDO_MS) : 0;
+  try {
+    let r;
+    try {
+      r = await fetch(CONF_AVISOS.servidor + caminho, {
+        method: metodo, headers: corpo ? { 'content-type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined,
+        cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined,
+      });
+    } catch (e) { return { ok: false, status: 0, erro: 'rede' }; }
+    let dados = null;
+    try { dados = await r.json(); } catch (e) { dados = null; }
+    if (r.ok && dados && dados.ok === true) return { ok: true, status: r.status, dados };
+    return { ok: false, status: r.status, erro: dados && typeof dados.erro === 'string' ? dados.erro : 'http', dados };
+  } finally { clearTimeout(prazo); }
+}
+
+// ---- a assinatura de push e a identidade deste aparelho ----
+function registroDoSW() {
+  return Promise.race([navigator.serviceWorker.ready, dormir(PRAZO_SW_MS).then(() => { throw new Error('sw'); })]);
+}
+function assinaturaComEstaChave(sub) {
+  const k = sub && sub.options && sub.options.applicationServerKey;
+  if (k) {
+    try {
+      const b = new Uint8Array(k);
+      return b.length === CHAVE_DO_SERVIDOR.length && b.every((x, i) => x === CHAVE_DO_SERVIDOR[i]);
+    } catch (e) { /* cai na guardada */ }
+  }
+  return cfgAv.chavePublica === CONF_AVISOS.chavePublica;
+}
+let refazerAssinatura = false; // o serviço de push disse que a assinatura morreu (404/410 no teste): fazer outra
+// A assinatura deste aparelho. Feita com outra chave do servidor (a chave trocou), ou morta: sai e é refeita. criar: sem
+// assinatura, faz uma (a permissão de notificar já foi dada). { sub, nova }.
+async function assinaturaPush(criar) {
+  const reg = await registroDoSW();
+  if (!reg || !reg.pushManager) throw new Error('push');
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && (refazerAssinatura || !assinaturaComEstaChave(sub))) {
+    try { await sub.unsubscribe(); } catch (e) { console.warn('Agenda: não consegui cancelar a assinatura antiga', e); }
+    sub = null;
+  }
+  if (sub || !criar) return { sub, nova: false };
+  sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_DO_SERVIDOR });
+  refazerAssinatura = false;
+  return { sub, nova: true };
+}
+function hexAleatorio(n) {
+  const b = new Uint8Array(n);
+  crypto.getRandomValues(b);
+  return Nucleo.paraHex(b);
+}
+// dispositivo (16 bytes) e chave (32 bytes), gerados uma vez e guardados (desligar e ligar usa os mesmos).
+function garantirIdentidade() {
+  if (cfgAv.dispositivo && cfgAv.chave) return;
+  gravarCfgAvisos(Object.assign({}, cfgAv, { dispositivo: hexAleatorio(16), chave: hexAleatorio(32) }));
+}
+
+// ---- o planejamento e a sincronização ----
+let testeAviso = null; // o item do último "Testar aviso": fica no espelho por 10 min, até o push chegar
+// futuros: os itens de agora em diante (os horários do PUT e o "Próximo aviso"). espelho: também os que venceram há até
+// 45 min (um aviso que acabou de vencer pode ter o push ainda a caminho) e o teste recente.
+function planejarAgora(agoraMs) {
+  const cfg = { antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, cats: estado.cats };
+  const futuros = Nucleo.planejarAvisos(estado.tarefas, agoraMs, cfg);
+  const recentes = Nucleo.planejarAvisos(estado.tarefas, agoraMs - JANELA_SW_MS, cfg).filter((i) => i.quando <= agoraMs);
+  const teste = testeAviso && agoraMs - testeAviso.quando < TESTE_NO_ESPELHO_MS ? [testeAviso] : [];
+  return { futuros, espelho: recentes.concat(teste, futuros) };
+}
+let timerSincAvisos = 0, timerSegundoPut = 0;
+let sincAvisos = null;          // a sincronização em andamento (promessa)
+let sincDeNovo = false;         // pediram outra no meio dela
+let putNaAbertura = true;       // o PUT desta abertura do app ainda não deu certo
+let forcarProximoPut = false;   // o próximo PUT vai mesmo sem mudança (convite novo, o segundo PUT)
+let identidadeTrocada = false;  // o servidor não reconheceu a chave: já gerei outra identidade nesta sessão
+let avisosOcupado = null;       // 'ligando' | 'desligando' durante esses gestos
+let erroLigar = null;           // por que o último "ligar" não ligou (com os avisos desligados)
+let resultadoTeste = null;      // { texto, alerta } do último "Testar aviso"
+let testando = false;
+function agendarSincronia() {
+  if (!avisosLigados() || avisosOcupado) return;
+  clearTimeout(timerSincAvisos);
+  timerSincAvisos = setTimeout(() => { timerSincAvisos = 0; sincronizarAvisos(); }, ESPERA_SINC_MS);
+}
+function sincronizarAvisos(opcoes = {}) {
+  if (opcoes.forcar) forcarProximoPut = true;
+  if (sincAvisos) { sincDeNovo = true; return sincAvisos; }
+  sincAvisos = (async () => {
+    try { await sincronizarUmaVez(); } catch (e) { console.warn('Agenda: a sincronização dos avisos falhou', e); }
+    sincAvisos = null;
+    if (sincDeNovo) { sincDeNovo = false; agendarSincronia(); }
+  })();
+  return sincAvisos;
+}
+// Espera a que está andando e roda uma nova (o que mudou agora entra).
+async function sincronizarJa(opcoes = {}) {
+  while (sincAvisos) await sincAvisos;
+  clearTimeout(timerSincAvisos);
+  timerSincAvisos = 0;
+  return sincronizarAvisos(opcoes);
+}
+function falhaAvisos(codigo, status) {
+  gravarSincAvisos(Object.assign({}, lerSincAvisos(), { sincEm: Date.now(), erro: codigo, status: status || 0 }));
+  atualizarEstadoAvisos();
+}
+async function sincronizarUmaVez() {
+  if (!avisosLigados()) return;
+  const agora = Date.now();
+  const plano = planejarAgora(agora);
+  // 1. o espelho, sempre (títulos e corpos mudam sem mudar os horários; offline também)
+  try { await BancoAvisos.gravarEspelho(Nucleo.espelhoDe(plano.espelho, agora)); } catch (e) { console.warn('Agenda: não consegui gravar o espelho dos avisos', e); return falhaAvisos('banco'); }
+  if (!avisosLigados()) return;
+  // 2. a assinatura (refeita se a chave do servidor trocou)
+  const perm = permissaoAvisos();
+  if (perm === 'denied') return falhaAvisos('bloqueado');
+  let a;
+  try { a = await assinaturaPush(perm === 'granted'); } catch (e) { return falhaAvisos(e && e.message === 'sw' ? 'sw' : 'push'); }
+  if (!avisosLigados()) return;
+  if (!a.sub) return falhaAvisos(perm === 'granted' ? 'push' : 'semPermissao');
+  if (a.nova) gravarCfgAvisos(Object.assign({}, cfgAv, { chavePublica: CONF_AVISOS.chavePublica }));
+  const assinatura = Nucleo.assinaturaDoPush(a.sub.toJSON());
+  if (!assinatura) return falhaAvisos('push');
+  garantirIdentidade();
+  // 3. o PUT, se precisa
+  const s = lerSincAvisos();
+  const horarios = Nucleo.horariosParaEnviar(plano.futuros, Date.now());
+  const forcar = forcarProximoPut;
+  if (!Nucleo.precisaPut(s, { horarios, endpoint: assinatura.endpoint, agoraMs: Date.now(), abertura: putNaAbertura, forcar })) {
+    gravarSincAvisos(Object.assign({}, s, { sincEm: Date.now() }));
+    atualizarEstadoAvisos();
+    return;
+  }
+  forcarProximoPut = false;
+  const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios });
+  const r = await pedirAvisos('PUT', '/v1/dispositivo', corpo);
+  if (!avisosLigados()) return; // desligados enquanto o pedido ia: o desligar manda o DELETE
+  if (r.ok) {
+    putNaAbertura = false;
+    const novo = assinatura.endpoint !== s.endpoint;
+    gravarSincAvisos({ enviados: horarios, endpoint: assinatura.endpoint, okEm: Date.now(), sincEm: Date.now(), erro: null });
+    if (novo) agendarSegundoPut();
+    atualizarEstadoAvisos();
+    return;
+  }
+  if (forcar) forcarProximoPut = true; // o forçado que falhou continua forçado
+  // A chave deste aparelho não bate com a do registro no servidor: uma identidade nova (com o convite) resolve. Uma vez
+  // por sessão, para não repetir à toa.
+  if (r.erro === 'chave' && !identidadeTrocada) {
+    identidadeTrocada = true;
+    gravarCfgAvisos(Object.assign({}, cfgAv, { dispositivo: null, chave: null }));
+    sincDeNovo = true;
+  }
+  falhaAvisos(r.erro, r.status);
+}
+function agendarSegundoPut() {
+  clearTimeout(timerSegundoPut);
+  timerSegundoPut = setTimeout(() => { timerSegundoPut = 0; if (avisosLigados()) sincronizarAvisos({ forcar: true }); }, SEGUNDO_PUT_MS);
+}
+
+// ---- ligar, desligar e testar (num gesto do usuário) ----
+// Ligar: sem convite, pede o código antes de pedir a permissão. Depois: a permissão de notificar (no gesto), o service
+// worker pronto, a assinatura (pushManager.subscribe), a identidade, a configuração (localStorage e IndexedDB), o
+// espelho e o PUT (sincronizarJa).
+async function ligarAvisos() {
+  if (avisosOcupado || cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis()) return;
+  if (!cfgAv.convite) { pedirConvite(); return; }
+  avisosOcupado = 'ligando';
+  erroLigar = null;
+  resultadoTeste = null;
+  let pedido;
+  try { pedido = Promise.resolve(Notification.requestPermission()); } catch (e) { pedido = Promise.resolve(permissaoAvisos()); } // ainda no gesto
+  redesenharSecaoAvisos(); // "Ligando…"
+  const perm = await pedido.catch(() => permissaoAvisos());
+  if (perm !== 'granted') { avisosOcupado = null; erroLigar = perm === 'denied' ? 'bloqueado' : 'negado'; redesenharSecaoAvisos(); return; }
+  let a;
+  try { a = await assinaturaPush(true); } catch (e) {
+    avisosOcupado = null;
+    erroLigar = e && e.message === 'sw' ? 'sw' : navigator.onLine === false ? 'semRede' : 'push'; // a assinatura precisa de internet
+    redesenharSecaoAvisos();
+    return;
+  }
+  if (!a.sub) { avisosOcupado = null; erroLigar = 'push'; redesenharSecaoAvisos(); return; }
+  gravarSincAvisos({}); // um começo limpo: o endpoint conta como novo (o segundo PUT vem 2 min depois)
+  // a identidade (gerada uma vez; desligar e ligar de novo usa a mesma) e a configuração, numa gravação só
+  const novo = Object.assign({}, cfgAv, { ativo: true, chavePublica: CONF_AVISOS.chavePublica });
+  if (!novo.dispositivo || !novo.chave) Object.assign(novo, { dispositivo: hexAleatorio(16), chave: hexAleatorio(32) });
+  gravarCfgAvisos(novo);
+  avisosOcupado = null;
+  desenharAvisoFolha();
+  redesenharSecaoAvisos();
+  await sincronizarJa({ forcar: true });
+}
+// Desligar: para a sincronização, cancela a assinatura, avisa o servidor (DELETE, melhor esforço) e limpa o espelho.
+async function desligarAvisos() {
+  if (avisosOcupado || !cfgAv.ativo) return;
+  avisosOcupado = 'desligando';
+  clearTimeout(timerSincAvisos); clearTimeout(timerSegundoPut);
+  timerSincAvisos = timerSegundoPut = 0;
+  const { dispositivo, chave } = cfgAv;
+  gravarCfgAvisos(Object.assign({}, cfgAv, { ativo: false }));
+  desenharAvisoFolha();
+  redesenharSecaoAvisos();
+  while (sincAvisos) await sincAvisos; // a que estava andando para no próximo passo (avisosLigados() é falso)
+  try {
+    const reg = await registroDoSW();
+    const sub = reg && reg.pushManager ? await reg.pushManager.getSubscription() : null;
+    if (sub) await sub.unsubscribe();
+  } catch (e) { console.warn('Agenda: não consegui cancelar a assinatura dos avisos', e); }
+  if (dispositivo && chave) {
+    const r = await pedirAvisos('DELETE', '/v1/dispositivo', { dispositivo, chave });
+    if (!r.ok) console.warn('Agenda: o servidor de avisos não confirmou o desligar (' + (r.erro || r.status) + ')');
+  }
+  try { await BancoAvisos.limparEspelho(); } catch (e) { console.warn('Agenda: não consegui limpar o espelho dos avisos', e); }
+  gravarSincAvisos({});
+  testeAviso = null;
+  resultadoTeste = null;
+  avisosOcupado = null;
+  redesenharSecaoAvisos();
+}
+// "Testar aviso": o item de teste no espelho, o POST /v1/teste e o resultado. Um 404/410 do serviço de push quer dizer
+// que a assinatura morreu (o servidor já apagou o registro): a próxima sincronização faz outra.
+// O resultado do teste e o estado do botão mudam no lugar (a mesma região viva, para o leitor de tela anunciar); sem
+// eles na tela, a seção é redesenhada.
+function mostrarResultadoTeste() {
+  const res = document.getElementById('aj-av-teste');
+  const bt = document.getElementById('aj-av-testar');
+  if (!res || !bt) { redesenharSecaoAvisos(); return; }
+  res.textContent = resultadoTeste ? resultadoTeste.texto : '';
+  res.hidden = !resultadoTeste;
+  res.classList.toggle('alerta', !!(resultadoTeste && resultadoTeste.alerta));
+  if (testando) bt.setAttribute('aria-disabled', 'true'); else bt.removeAttribute('aria-disabled');
+}
+async function testarAviso() {
+  if (testando || !avisosLigados() || avisosOcupado) return;
+  testando = true;
+  resultadoTeste = { texto: 'Testando…', alerta: false };
+  mostrarResultadoTeste();
+  try {
+    testeAviso = Nucleo.itemTeste(Date.now());
+    await sincronizarJa();
+    let r;
+    if (!cfgAv.dispositivo || !cfgAv.chave) r = { ok: false, status: 0, erro: 'sem_registro' };
+    else r = await pedirAvisos('POST', '/v1/teste', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
+    const s = r.ok && r.dados ? r.dados.status : null;
+    resultadoTeste = { texto: Nucleo.textoTesteAviso(r), alerta: !(Number.isInteger(s) && s >= 200 && s <= 202) };
+    if (s === 404 || s === 410) { refazerAssinatura = true; agendarSincronia(); }
+    // O servidor não tem este aparelho (o registro expirou ou foi apagado): a próxima sincronização o registra de novo.
+    if (!r.ok && r.erro === 'sem_registro') { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: 'sem_registro', status: 404 })); agendarSincronia(); }
+  } finally {
+    testando = false;
+    mostrarResultadoTeste();
+    atualizarEstadoAvisos(); // o sem_registro (ou outro erro) na linha de estado
+  }
+}
+
+// ---- o convite ----
+let conviteAberto = false;        // o campo "Código de convite" à vista por "Trocar código"
+let ligarDepoisDoConvite = false; // tocou em ligar sem convite: "Usar" liga em seguida
+let erroConvite = null;           // a mensagem do campo
+let conviteDigitado = '';         // o que está no campo (sobrevive a um redesenho)
+function conviteVisivel() { return avisosConfigurados() && avisosDisponiveis() && (!cfgAv.convite || conviteAberto || lerSincAvisos().erro === 'convite'); }
+function pedirConvite() {
+  ligarDepoisDoConvite = true;
+  erroConvite = Nucleo.textoErroAvisos('semConvite');
+  redesenharSecaoAvisos();
+  const campo = document.getElementById('aj-convite');
+  if (campo) campo.focus();
+}
+function usarConvite() {
+  const campo = document.getElementById('aj-convite');
+  const v = Nucleo.conviteDoTexto(campo ? campo.value : conviteDigitado);
+  if (!v) {
+    erroConvite = MSG_CONVITE_RUIM;
+    redesenharSecaoAvisos();
+    const c = document.getElementById('aj-convite');
+    if (c) c.focus();
+    return;
+  }
+  const mudou = v !== cfgAv.convite;
+  const ligar = ligarDepoisDoConvite && !cfgAv.ativo;
+  gravarCfgAvisos(Object.assign({}, cfgAv, { convite: v }));
+  conviteAberto = false;
+  ligarDepoisDoConvite = false;
+  erroConvite = null;
+  conviteDigitado = '';
+  if (mudou && cfgAv.ativo) {
+    // o erro "convite" sai da linha de estado e o PUT vai de novo, já com o código novo
+    gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: null }));
+    sincronizarJa({ forcar: true });
+  }
+  if (ligar) { ligarAvisos(); return; } // no mesmo gesto: a permissão de notificar pode ser pedida
+  redesenharSecaoAvisos();
+  const alvo = document.getElementById('aj-convite-trocar') || document.getElementById('aj-av-chave');
+  if (alvo) alvo.focus({ preventScroll: true });
+}
+
+// ---- a seção "Avisos" dos Ajustes ----
+// O interruptor "Avisar antes dos compromissos", a linha de estado, o convite (sem código, ou "Trocar código") e, com os
+// avisos ligados, a antecedência padrão, o resumo do dia e o "Testar aviso"; a nota de privacidade no fim.
+function estadoDosAvisos() {
+  if (avisosOcupado === 'ligando') return { texto: 'Ligando…' };
+  if (avisosOcupado === 'desligando') return { texto: 'Desligando…' };
+  if (permissaoAvisos() === 'denied') return { texto: Nucleo.textoErroAvisos('bloqueado'), alerta: true };
+  if (!cfgAv.ativo) return erroLigar ? { texto: Nucleo.textoErroAvisos(erroLigar), alerta: true } : { texto: '' };
+  const s = lerSincAvisos();
+  if (s.erro) return { texto: Nucleo.textoErroAvisos(s.erro, s.status), alerta: true };
+  return { texto: Nucleo.textoProximoAviso(planejarAgora(Date.now()).futuros, Date.now()) };
+}
+// O interruptor: o texto (e, se houver, uma linha menor que explica) e o trilho. O nome acessível é o texto todo.
+function elChave(id, texto, ligado, aoTocar, explica = '') {
+  const b = el('button', 'aj-chave');
+  b.type = 'button';
+  b.id = id;
+  b.setAttribute('role', 'switch');
+  b.setAttribute('aria-checked', ligado ? 'true' : 'false');
+  const txt = el('span', 'ch-txt', texto);
+  if (explica) txt.append(el('small', 'ch-sub', explica));
+  const t = el('span', 'ch-trilho');
+  t.setAttribute('aria-hidden', 'true');
+  b.append(txt, t);
+  b.addEventListener('click', aoTocar);
+  return b;
+}
+function elChipAj(id, rotulo, ligado, aoTocar) {
+  const b = elChip(rotulo, ligado, aoTocar);
+  b.id = id;
+  return b;
+}
+function elSecaoAvisos() {
+  const sec = el('section', 'aj-sec');
+  sec.id = 'aj-sec-avisos';
+  sec.setAttribute('aria-labelledby', 'aj-lbl-avisos');
+  const lbl = el('div', 'lbl', 'Avisos');
+  lbl.id = 'aj-lbl-avisos';
+  sec.append(lbl);
+  if (!avisosConfigurados()) { sec.append(el('p', 'aj-bk', 'Avisos: ainda não configurados neste app.')); return sec; }
+  if (!avisosDisponiveis()) { sec.append(el('p', 'aj-bk', 'Avisos: indisponível aqui.')); return sec; }
+  const ligado = cfgAv.ativo;
+  const chave = elChave('aj-av-chave', 'Avisar antes dos compromissos', ligado, () => {
+    if (avisosOcupado) return;
+    if (cfgAv.ativo) desligarAvisos(); else ligarAvisos();
+  });
+  if (avisosOcupado) chave.setAttribute('aria-disabled', 'true');
+  const est = estadoDosAvisos();
+  const linha = el('p', 'aj-estado' + (est.alerta ? ' alerta' : ''), est.texto);
+  linha.id = 'aj-av-estado';
+  linha.setAttribute('role', 'status');
+  linha.hidden = !est.texto;
+  chave.setAttribute('aria-describedby', linha.id);
+  sec.append(chave, linha);
+  if (conviteVisivel()) sec.append(elConviteAvisos());
+  if (ligado) {
+    const lAnt = el('span', 'aj-sublbl', 'Antecedência padrão');
+    lAnt.id = 'aj-lbl-ant';
+    const ant = el('div', 'chips aj-av-ant');
+    ant.setAttribute('role', 'group');
+    ant.setAttribute('aria-labelledby', lAnt.id);
+    for (const m of Nucleo.ANTECEDENCIAS) ant.append(elChipAj('aj-av-ant-' + m, Nucleo.rotuloAntecedencia(m), m === cfgAv.antecedencia, () => escolherAntecedencia(m)));
+    const resumo = elChave('aj-av-resumo', 'Resumo do dia', cfgAv.resumo.ativo, alternarResumo, 'Os compromissos do dia num aviso só');
+    sec.append(lAnt, ant, resumo);
+    if (cfgAv.resumo.ativo) {
+      const horas = el('div', 'chips aj-av-horas');
+      horas.setAttribute('role', 'group');
+      horas.setAttribute('aria-label', 'Hora do resumo do dia');
+      const h = cfgAv.resumo.hora;
+      for (const x of Nucleo.HORAS_RESUMO) horas.append(elChipAj('aj-av-hora-' + x.replace(':', ''), x, x === h, () => escolherHoraResumo(x)));
+      const avulsa = !Nucleo.HORAS_RESUMO.includes(h);
+      const outra = el('span', 'outra');
+      const bOutra = elChipAj('aj-av-hora-outra', avulsa ? h : 'Outra…', avulsa, () => {
+        $horaResumo.value = cfgAv.resumo.hora;
+        try { $horaResumo.showPicker(); } catch (err) { $horaResumo.focus(); $horaResumo.click(); }
+      });
+      bOutra.setAttribute('aria-label', avulsa ? 'Outra hora: ' + h : 'Escolher outra hora');
+      outra.append(bOutra, $horaResumo);
+      horas.append(outra);
+      sec.append(horas);
+    }
+    const testar = el('button', 'btn-sec aj-av-testar', 'Testar aviso');
+    testar.type = 'button';
+    testar.id = 'aj-av-testar';
+    if (testando) testar.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
+    testar.addEventListener('click', testarAviso);
+    const res = el('p', 'aj-bk aj-av-teste' + (resultadoTeste && resultadoTeste.alerta ? ' alerta' : ''), resultadoTeste ? resultadoTeste.texto : '');
+    res.id = 'aj-av-teste';
+    res.setAttribute('role', 'status');
+    res.hidden = !resultadoTeste;
+    sec.append(testar, res);
+  }
+  sec.append(el('p', 'aj-bk', 'O servidor recebe só os horários dos avisos, nunca o título nem a anotação.'));
+  if (cfgAv.convite && !conviteVisivel()) {
+    const conv = el('div', 'aj-av-conv');
+    const trocar = elChipAj('aj-convite-trocar', 'Trocar código', false, () => { conviteAberto = true; erroConvite = null; redesenharSecaoAvisos(); const c = document.getElementById('aj-convite'); if (c) c.focus(); });
+    trocar.removeAttribute('aria-pressed');
+    conv.append(el('p', 'aj-bk', 'Código de convite guardado.'), trocar);
+    sec.append(conv);
+  }
+  return sec;
+}
+function elConviteAvisos() {
+  const caixa = el('div', 'aj-av-convite');
+  const lbl = el('label', 'aj-sublbl', 'Código de convite');
+  lbl.htmlFor = 'aj-convite';
+  const linha = el('div', 'aj-convite');
+  const campo = el('input', 'fld');
+  campo.id = 'aj-convite';
+  campo.type = 'text';
+  campo.autocomplete = 'off';
+  campo.spellcheck = false;
+  campo.setAttribute('autocapitalize', 'off');
+  campo.setAttribute('autocorrect', 'off');
+  campo.enterKeyHint = 'done';
+  campo.placeholder = 'Cole o código ou o link';
+  campo.value = conviteDigitado;
+  campo.addEventListener('input', () => { conviteDigitado = campo.value; });
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); usarConvite(); } });
+  const usar = el('button', 'btn-sec', 'Usar');
+  usar.type = 'button';
+  usar.id = 'aj-convite-usar';
+  usar.addEventListener('click', usarConvite);
+  linha.append(campo, usar);
+  // o erro "convite" do servidor já está na linha de estado, logo acima
+  const dica = el('p', 'aj-bk' + (erroConvite ? ' alerta' : ''), erroConvite || 'Abra o link de convite neste celular ou cole o código aqui.');
+  dica.id = 'aj-convite-dica';
+  campo.setAttribute('aria-describedby', dica.id);
+  caixa.append(lbl, linha, dica);
+  if (cfgAv.convite && conviteAberto) {
+    const cancelar = elChipAj('aj-convite-cancelar', 'Cancelar', false, () => { conviteAberto = false; erroConvite = null; conviteDigitado = ''; redesenharSecaoAvisos(); const t = document.getElementById('aj-convite-trocar'); if (t) t.focus(); });
+    cancelar.removeAttribute('aria-pressed');
+    caixa.append(cancelar);
+  }
+  return caixa;
+}
+// A hora do resumo em "Outra…": o relógio do aparelho, como o "Outra…" da folha (o campo fica escondido e é o mesmo
+// em cada redesenho).
+const $horaResumo = el('input');
+$horaResumo.type = 'time';
+$horaResumo.tabIndex = -1;
+$horaResumo.setAttribute('aria-hidden', 'true');
+$horaResumo.addEventListener('change', () => { if (/^\d{2}:\d{2}/.test($horaResumo.value)) escolherHoraResumo($horaResumo.value.slice(0, 5)); });
+function escolherAntecedencia(m) {
+  if (m === cfgAv.antecedencia) return;
+  gravarCfgAvisos(Object.assign({}, cfgAv, { antecedencia: m }));
+  agendarSincronia();
+  redesenharSecaoAvisos();
+}
+function alternarResumo() {
+  gravarCfgAvisos(Object.assign({}, cfgAv, { resumo: Object.assign({}, cfgAv.resumo, { ativo: !cfgAv.resumo.ativo }) }));
+  agendarSincronia();
+  redesenharSecaoAvisos();
+}
+function escolherHoraResumo(h) {
+  if (h === cfgAv.resumo.hora) { redesenharSecaoAvisos(); return; }
+  gravarCfgAvisos(Object.assign({}, cfgAv, { resumo: Object.assign({}, cfgAv.resumo, { hora: h }) }));
+  agendarSincronia();
+  redesenharSecaoAvisos();
+}
+// A seção redesenhada no lugar (o foco fica no mesmo controle; o campo do convite guarda o texto e a seleção). Com a
+// confirmação da importação aberta, ela continua inerte.
+function redesenharSecaoAvisos() {
+  const velha = document.getElementById('aj-sec-avisos');
+  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  const ativo = velha.contains(document.activeElement) ? document.activeElement : null;
+  const idAtivo = ativo ? ativo.id : '';
+  const sel = ativo && ativo.id === 'aj-convite' ? [ativo.selectionStart, ativo.selectionEnd] : null;
+  const nova = elSecaoAvisos();
+  nova.inert = velha.inert;
+  if (ajConf) ajConf.secoes = ajConf.secoes.map((s) => (s === velha ? nova : s));
+  velha.replaceWith(nova);
+  if (!ativo) return;
+  const alvo = idAtivo ? document.getElementById(idAtivo) : null;
+  if (alvo && !alvo.disabled) {
+    alvo.focus({ preventScroll: true });
+    if (sel) { try { alvo.setSelectionRange(sel[0], sel[1]); } catch (e) { /* tudo bem */ } }
+  } else (nova.querySelector('#aj-av-chave') || $ajTitulo).focus({ preventScroll: true });
+}
+// O que vem de uma sincronização: a linha de estado muda no lugar (a região viva continua a mesma, e o leitor de tela
+// anuncia). A seção só é redesenhada se o que ela mostra mudou de forma (ligado/desligado, o campo do convite), e
+// nunca com o campo do convite em uso (o teclado não fecha).
+function atualizarEstadoAvisos() {
+  const sec = document.getElementById('aj-sec-avisos');
+  if (!sec || painel !== $ajustes || lixeiraAberta || catEd) return;
+  const chave = document.getElementById('aj-av-chave');
+  const campo = document.getElementById('aj-convite');
+  const linha = document.getElementById('aj-av-estado');
+  const forma = !!chave && chave.getAttribute('aria-checked') === String(cfgAv.ativo) && !!campo === conviteVisivel();
+  if (linha && (forma || (campo && document.activeElement === campo))) {
+    const est = estadoDosAvisos();
+    if (linha.textContent !== est.texto) linha.textContent = est.texto;
+    linha.hidden = !est.texto;
+    linha.classList.toggle('alerta', !!est.alerta);
+    return;
+  }
+  redesenharSecaoAvisos();
+}
+
+// ---- os gatilhos que não são o salvar() ----
+// O convite que veio pelo link (conviteDaUrl já o guardou no localStorage): vai para o IndexedDB e o aviso diz. Um
+// código novo com os avisos ligados tira o erro "convite" da linha de estado e vai num PUT.
+function avisarConvite(r) {
+  if (!r.convite) { toast('Esse link de convite não é válido. Peça um novo.', { ms: 6000 }); return; }
+  cfgAv = lerCfgAvisos();
+  if (!r.guardado) cfgAv.convite = r.convite; // sem conseguir gravar: vale nesta sessão
+  BancoAvisos.gravarCfg(cfgParaBanco(cfgAv)).catch((e) => console.warn('Agenda: não consegui guardar o convite no banco', e));
+  if (r.mudou && cfgAv.ativo) { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: null })); forcarProximoPut = true; agendarSincronia(); }
+  conviteAberto = false;
+  erroConvite = null;
+  toast(!r.guardado ? MSG_FALHA : cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis() ? 'Código de convite guardado.' : 'Código de convite guardado. Ligue os avisos em Ajustes.', { ms: 6000 });
+  atualizarEstadoAvisos();
+}
+// A abertura: o convite do link e, com os avisos ligados, a 1ª sincronização (com PUT) agendada.
+function iniciarAvisos() {
+  if (CONVITE_NA_ENTRADA) avisarConvite(CONVITE_NA_ENTRADA);
+  agendarSincronia();
+}
+addEventListener('hashchange', () => { const r = conviteDaUrl(); if (r) avisarConvite(r); });
+// A volta ao app: com mais de 6 h desde a última, com erro na última, ou com horários novos.
+function voltouAosAvisos() {
+  if (!avisosLigados()) return;
+  const agora = Date.now();
+  if (Nucleo.sincronizarAoVoltar(lerSincAvisos(), Nucleo.horariosParaEnviar(planejarAgora(agora).futuros, agora), agora)) agendarSincronia();
+}
+// Outra janela mudou a configuração (ou o estado da sincronização): esta relê, e a folha, a ficha e os Ajustes
+// acompanham. Quem mudou é que sincroniza.
+function avisosDeOutraJanela(chave) {
+  if (chave === CHAVE_AVISOS || chave === null) {
+    cfgAv = lerCfgAvisos();
+    if (!cfgAv.ativo) { clearTimeout(timerSincAvisos); clearTimeout(timerSegundoPut); timerSincAvisos = timerSegundoPut = 0; }
+    desenharAvisoFolha();
+    if (painel === $ficha) desenharFicha();
+  }
+  atualizarEstadoAvisos();
+}
+addEventListener('online', () => agendarSincronia());
 
 // ---- C10: Apagados ----
 // Limpeza automática (no boot, na virada do dia e ao abrir os Ajustes e os Apagados): tira de vez o que está na
@@ -9218,6 +10330,7 @@ function completarEGravar() {
 function virar() {
   completarEGravar();
   limparLixeira(); // C10: o que passou dos 30 dias sai de vez
+  agendarSincronia(); // T8: o horizonte dos avisos andou um dia (o resumo do dia novo, os 35 dias)
   const seguia = aba === 'semana' ? semanaInicio === Nucleo.inicioSemana(diaAtual)
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
     : true;
@@ -9241,6 +10354,7 @@ function tique() {
   }
   if (indiceAgoraHoje(horaAgora()) !== agoraIdx) { recalcularCompactas(); aplicarCompactas(); } // o AGORA andou
   if (aba === 'linha') atualizarAgora();
+  if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
 }
 
 // ---- início ----
@@ -9274,6 +10388,7 @@ document.addEventListener('visibilitychange', () => {
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
   tique();
+  voltouAosAvisos(); // T8: mais de 6 h desde a última sincronização, ou horários novos
 });
 setInterval(tique, 60000);
 
@@ -9282,6 +10397,8 @@ setInterval(tique, 60000);
 addEventListener('storage', (e) => {
   // C14: o tema escolhido em outra janela (ou o armazenamento limpo lá) vale aqui também, na hora
   if (e.key === CHAVE_TEMA || e.key === null) { temaSemGravar = null; aplicarTema(); }
+  // T8: a configuração dos avisos (ou o estado da sincronização) mudou em outra janela
+  if (e.key === CHAVE_AVISOS || e.key === CHAVE_AVISOS_SINC || e.key === null) avisosDeOutraJanela(e.key);
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
@@ -9309,6 +10426,7 @@ addEventListener('storage', (e) => {
   leituraFalhou = false; // agora há dados lidos de verdade
   render();
   acompanharCatsNaFolha(); // C8: a folha que ficou aberta segue as categorias de lá (nomes, cores, uma que sumiu)
+  agendarSincronia(); // T8: os avisos acompanham os dados de lá
   toast('Agenda atualizada em outra janela.');
 });
 
@@ -9359,6 +10477,7 @@ completarEGravar();
 limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
 render();
 irParaHoje(false);
+iniciarAvisos(); // T8: o convite do link vai para o banco; com os avisos ligados, a sincronização da abertura (com PUT)
 // Limpa fotos órfãs e tira da lista os ids sem foto, sem bloquear a tela. Só se o estado foi lido de verdade (senão tudo pareceria órfão).
 if (!leituraFalhou && textoCorrompido === null) {
   limpezaDeFotosNoInicio().catch((e) => console.warn('Agenda: limpeza de fotos falhou', e));
