@@ -1277,6 +1277,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (!ehObj(t) || !('aviso' in t) || avisoOk(t.aviso)) return t;
     return semCampo(t, 'aviso');
   }
+  // Correção final da Onda 3: a marca `serie.campos` (ver acertarSeries) e a `serie.regraOriginal` (a regra de antes
+  // do "Apagar · Este e os próximos", nas cópias da lixeira: ver grupoParaLixeira) ao ler (carregar, validarBackup).
+  // Um valor inválido sai só ele, e a série fica (como o onde, o aviso e o estado). A regraOriginal só vale na lixeira:
+  // fora dela, sai. Sem nada a tirar, a mesma tarefa. Depois do semApagadoInvalido (a lixeira já é a de verdade).
+  function semExtrasDaSerieInvalidos(t) {
+    if (!ehObj(t) || !ehObj(t.serie)) return t;
+    const tiraCampos = 'campos' in t.serie && t.serie.campos !== true;
+    const tiraOriginal = 'regraOriginal' in t.serie && !(naLixeira(t) && regraValida(t.serie.regraOriginal));
+    if (!tiraCampos && !tiraOriginal) return t;
+    let serie = t.serie;
+    if (tiraCampos) serie = semCampo(serie, 'campos');
+    if (tiraOriginal) serie = semCampo(serie, 'regraOriginal');
+    return Object.assign({}, t, { serie });
+  }
   // A lista inteira (como no armazenamento) em vivas e lixeira, cada uma na ordem em que vieram.
   function separarLixeira(tarefas) {
     const vivas = [], lixeira = [];
@@ -1532,7 +1546,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
-    const tarefas = obj.tarefas.map((t) => semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t))))));
+    const tarefas = obj.tarefas.map((t) => semExtrasDaSerieInvalidos(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t)))))));
     const cats = semCatsRepetidas(obj.cats);
     if (!tarefas.every(tarefaValida) || !catsOk(cats)) {
       return { estado: estadoInicial(), corrompido: true };
@@ -1628,7 +1642,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const tarefas = obj.tarefas.map((t) => {
       const c = semSerieInvalida(t);
       if (c !== t) descartadas.add(ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id);
-      return semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(c))));
+      return semExtrasDaSerieInvalidos(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(c)))));
     });
     if (!tarefas.every(tarefaValida)) return { ok: false, erro: 'Backup com compromisso inválido.' };
     // C8: as categorias com o mesmo id ficam uma só (a primeira), e o arquivo traz no máximo LIMITE_CATS_ARQUIVO.
@@ -1696,9 +1710,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       if (lim.fimData !== null && t.data > lim.fimData) return false;
       return t.serie.indice < lim.nMax;
     };
+    // (a regra de antes de um grupo da lixeira, a `regraOriginal`, termina na véspera de X também: ver cortarLixeira)
     const cortarAntesDeX = (t) => {
       const x = daSerieValida(t) ? refeitas.get(t.serie.id) : null;
-      return x ? Object.assign(t, { serie: Object.assign(t.serie, { regra: regraCortada(t.serie.regra, x.data) }) }) : t;
+      if (!x) return t;
+      const original = regraValida(t.serie.regraOriginal) ? { regraOriginal: regraCortada(t.serie.regraOriginal, x.data) } : {};
+      return Object.assign(t, { serie: Object.assign(t.serie, { regra: regraCortada(t.serie.regra, x.data) }, original) });
     };
     return {
       tarefas: copia(estado.tarefas).concat(copia((backup.tarefas || []).filter(vem)).map(cortarAntesDeX)),
@@ -1718,6 +1735,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //  - ate: até que dia a série já foi gerada, igual em todas as ocorrências. completarSeries só gera datas > ate:
   //    uma ocorrência apagada (data ≤ ate) nunca volta. Sem nenhuma ocorrência, a série acabou.
   //  - solta: editada ou movida sozinha ("Só este"); "Este e os próximos" não a toca.
+  //  - campos (correção final da Onda 3): true na ocorrência feita por este app (a gerada, a 1ª da série nova e as que
+  //    "Este e os próximos" acertou), que traz todos os campos da série, o onde e o aviso inclusive. O app antigo gera
+  //    as dele sem a marca, sem o onde e sem o aviso (ver acertarSeries).
+  //  - regraOriginal: só na lixeira, nas cópias de um "Apagar · Este e os próximos" (ver grupoParaLixeira).
   // O estado da série vive só nas ocorrências (nada novo no topo do estado), e anotação, fotos e feito são de cada uma.
   // Título, hora, categoria e o "onde" (C9) são da série (CAMPOS_DA_SERIE): as geradas copiam do modelo.
   const FREQS = ['dia', 'diasUteis', 'semana', 'mes', 'ano'];
@@ -1873,7 +1894,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return 's' + agora.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
   }
   // Ocorrência gerada a partir do modelo: título, hora, categoria, o "onde" e o aviso (T8; os dois, se houver);
-  // anotação, fotos e feito começam vazios.
+  // anotação, fotos e feito começam vazios. Com a marca `campos` (feita por este app).
   function ocorrencia(modelo, sid, regra, ate, indice, data, criadoEm) {
     return {
       id: sid + '-' + indice,
@@ -1887,7 +1908,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       fotos: [],
       feito: false,
       criadoEm,
-      serie: { id: sid, regra: copia(regra), indice, ate },
+      serie: { id: sid, regra: copia(regra), indice, ate, campos: true },
     };
   }
   // Ocorrência com algo só dela (anotação, fotos, feito ou "não rolou"): "Este e os próximos" nunca a apaga nem a refaz.
@@ -1907,7 +1928,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const datas = datasDaRegra(r, ate);
     if (!datas.length) throw new Error('regra');
     return datas.map((data, i) => (i === 0
-      ? Object.assign(primeira, { id: sid + '-0', serie: { id: sid, regra: copia(r), indice: 0, ate } })
+      ? Object.assign(primeira, { id: sid + '-0', serie: { id: sid, regra: copia(r), indice: 0, ate, campos: true } })
       : ocorrencia(primeira, sid, r, ate, i, data, primeira.criadoEm)));
   }
 
@@ -1948,15 +1969,65 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return escolhida;
   }
 
+  // ---- O app antigo e os campos da série (correção final da Onda 3) ----
+  // O app antigo (o publicado antes da Onda 3) não conhece o onde nem o aviso. As ocorrências que o completar dele gera
+  // (ele abre os mesmos dados numa aba esquecida, num início offline servido pelo cache antigo, ou num backup importado
+  // em outro aparelho) saem sem os dois, e a de maior índice viraria o modelo das próximas daqui (modeloDaSerie): a
+  // série perderia o lugar e o aviso ("Não avisar" inclusive) para sempre. Sem nada no dado, essa ocorrência não se
+  // distingue de uma em que o usuário tirou o lugar com "Este e os próximos"; por isso a ocorrência feita por este app
+  // leva a marca `serie.campos: true` (a gerada, a 1ª da série nova e as que "Este e os próximos" acerta), e o app
+  // antigo gera as dele sem ela. acertarSeries: numa série viva, cada ocorrência não solta sem a marca que vem depois
+  // (pelo índice) de uma não solta com a marca é do app antigo: recebe o onde e o aviso da mais próxima delas (título,
+  // hora e categoria ele copia certo) e ganha a marca, se eles eram diferentes. Uma série toda sem a marca (a dos dados
+  // de antes da Onda 3) fica como está: lá ninguém tem onde nem aviso. Não muta. Devolve { tarefas, acertadas } (as
+  // acertadas são cópias, na mesma posição); sem nada a acertar, a mesma lista.
+  // Barato (roda a cada completar e a cada aviso de outra janela): sem nenhuma ocorrência viva e não solta sem a marca,
+  // volta na hora; senão agrupa pelo id da série, sem validar de novo (o carregar já tirou as séries inválidas).
+  const CAMPOS_NOVOS_DA_SERIE = ['onde', 'aviso']; // os campos da série que o app antigo não conhece
+  const daSerieViva = (t) => ehObj(t) && ehObj(t.serie) && typeof t.serie.id === 'string' && Number.isInteger(t.serie.indice) &&
+    t.serie.solta !== true && !naLixeira(t);
+  function acertarSeries(tarefas) {
+    if (!tarefas.some((t) => daSerieViva(t) && t.serie.campos !== true)) return { tarefas, acertadas: 0 };
+    const grupos = new Map(); // id da série → as vivas não soltas
+    for (const t of tarefas) {
+      if (!daSerieViva(t)) continue;
+      if (!grupos.has(t.serie.id)) grupos.set(t.serie.id, []);
+      grupos.get(t.serie.id).push(t);
+    }
+    const acertadas = new Map(); // objeto → cópia acertada
+    for (const membros of grupos.values()) {
+      if (membros.every((t) => t.serie.campos === true) || !membros.some((t) => t.serie.campos === true)) continue;
+      const ordem = membros.slice().sort((a, b) => a.serie.indice - b.serie.indice);
+      let fonte = null;
+      for (const t of ordem) {
+        if (t.serie.campos === true) { fonte = t; continue; }
+        if (!fonte || CAMPOS_NOVOS_DA_SERIE.every((k) => igual(t[k], fonte[k]))) continue;
+        let y = Object.assign({}, t, { serie: Object.assign({}, t.serie, { campos: true }) });
+        for (const k of CAMPOS_NOVOS_DA_SERIE) {
+          if (k in fonte) y[k] = fonte[k];
+          else if (k in y) y = semCampo(y, k);
+        }
+        acertadas.set(t, y);
+      }
+    }
+    if (!acertadas.size) return { tarefas, acertadas: 0 };
+    return { tarefas: tarefas.map((t) => acertadas.get(t) || t), acertadas: acertadas.size };
+  }
+
   // Acrescenta as ocorrências que faltam até hoje + 12 meses, em todas as séries: só datas > ate e nunca um id que
-  // já existe (idempotente). Devolve { tarefas, acrescentadas }; sem nada novo, a mesma lista (mesma referência).
-  // As geradas herdam o criadoEm do modelo: duas janelas que completam o mesmo estado gravam o mesmo texto.
-  // C10: `idsFora` são os ids que existem fora de `tarefas` (a lixeira, que a tela guarda à parte): também nunca são
-  // recriados. Na lista inteira, a lixeira conta só pelo id (gruposDeSerie a deixa de fora).
+  // já existe (idempotente). Devolve { tarefas, acrescentadas, acertadas }; sem nada novo nem acertado, a mesma lista
+  // (mesma referência). As geradas herdam o criadoEm do modelo: duas janelas que completam o mesmo estado gravam o mesmo
+  // texto. C10: `idsFora` são os ids que existem fora de `tarefas` (a lixeira, que a tela guarda à parte): também nunca
+  // são recriados. Na lista inteira, a lixeira conta só pelo id (gruposDeSerie a deixa de fora).
+  // Correção final da Onda 3: antes de tudo, as ocorrências que o app antigo gerou ganham o onde e o aviso da série
+  // (acertarSeries, `acertadas`); o modelo das próximas já sai certo delas.
   function completarSeries(tarefas, hojeIso, agora, idsFora = []) {
+    const acerto = acertarSeries(tarefas);
+    const acertadas = acerto.acertadas;
+    tarefas = acerto.tarefas;
     const lim = horizonteSeries(hojeIso);
     const grupos = gruposDeSerie(tarefas);
-    if (!grupos.size) return { tarefas, acrescentadas: 0 };
+    if (!grupos.size) return { tarefas, acrescentadas: 0, acertadas };
     const ids = new Set(tarefas.map((t) => t && t.id));
     for (const id of idsFora || []) ids.add(id);
     const novas = [], tocados = new Map(); // objeto → novo ate
@@ -1981,9 +2052,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       }
       if (n) for (const t of membros) tocados.set(t, lim);
     }
-    if (!novas.length) return { tarefas, acrescentadas: 0 };
+    if (!novas.length) return { tarefas, acrescentadas: 0, acertadas };
     const lista = tarefas.map((t) => (tocados.has(t) ? Object.assign({}, t, { serie: Object.assign({}, t.serie, { ate: tocados.get(t) }) }) : t));
-    return { tarefas: lista.concat(novas), acrescentadas: novas.length };
+    return { tarefas: lista.concat(novas), acrescentadas: novas.length, acertadas };
   }
 
   // A regra das ocorrências que ficam antes de D: termina na véspera de D. Com 'vezes', vira o número de datas que
@@ -2040,6 +2111,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // T8: o aviso também é da série: a série o aplica às ocorrências, e "Este e os próximos" o leva junto.
   const CAMPOS_DA_SERIE = ['titulo', 'hora', 'cat', 'onde', 'aviso'];
   const igual = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
+  // A marca `serie.campos` (ver acertarSeries) em `y`, uma cópia (muda y e devolve y).
+  function comMarcaCampos(y) {
+    if (ehObj(y.serie)) y.serie.campos = true;
+    return y;
+  }
   // Registro para o Desfazer: as tarefas como eram (com a posição na lista) e os ids criados.
   function novoRegistro() { return { antes: [], criadas: [] }; }
 
@@ -2091,17 +2167,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     let r = mudancas && mudancas.regra !== undefined ? regraNormalizada(mudancas.regra) : null;
     const mudouRegra = !!r && !(ehObj(r) && regraValida(Object.assign({}, r, { inicio: velha.inicio })) && mesmaRegra(r, velha));
     if (!mudouRegra && novaData === D) {
-      // a) só campos: nada é gerado nem removido.
+      // a) só campos: nada é gerado nem removido. X e as que mudaram ganham a marca `campos` (o que este app acertou;
+      // ver acertarSeries): a lista vem acertada, como a tela a mantém (na abertura, na virada, ao importar e com os
+      // dados de outra janela), então os campos da série que elas não receberam aqui já são os certos.
       const campos = {};
       for (const k of CAMPOS_DA_SERIE) if (k in m) campos[k] = m[k];
       const lista = tarefas.map((t, i) => {
-        if (t === x) { guardar(t, i); return aplicarCampos(copia(t), m); }
+        if (t === x) { guardar(t, i); return comMarcaCampos(aplicarCampos(copia(t), m)); }
         if (t && ehObj(t.serie) && t.serie.id === sid && !t.serie.solta && t.data >= D &&
           Object.keys(campos).some((k) => !igual(campos[k], t[k]))) {
           guardar(t, i);
           const y = copia(t);
           for (const k of Object.keys(campos)) porCampo(y, k, campos[k]);
-          return y;
+          return comMarcaCampos(y);
         }
         return t;
       });
@@ -2158,7 +2236,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     reg.serieNova = nid; // o Desfazer tira também o que o completar tiver gerado nela depois
     // X com as mudanças e, se a regra a levou sozinha para outro dia (`movida`), também esse dia (o não rolou sai).
     const y = aplicarCampos(aplicarCampos(copia(x), m), { data: novaData });
-    y.serie = { id: nid, regra: copia(r), indice: 0, ate: ateNovo }; // sem `solta`
+    y.serie = { id: nid, regra: copia(r), indice: 0, ate: ateNovo, campos: true }; // sem `solta`
     const removidas = [], mantidas = [];
     const lista = [];
     tarefas.forEach((t, i) => {
@@ -2213,6 +2291,23 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       lista.push(t);
     });
     return { tarefas: lista, removidas, desfazer: reg };
+  }
+  // As cópias que o "Apagar · Este e os próximos" manda para a lixeira (C10), todas com o mesmo `apagadoEm`. Correção
+  // final da Onda 3: o app antigo não conhece a lixeira, e para ele elas continuam vivas. Numa série apagada inteira
+  // (desde a 1ª que restava, ou com as anteriores já fora), o completar dele faria a série crescer de novo, viva (sem o
+  // apagadoEm), um dia depois do outro, e este app a levaria adiante. Por isso cada cópia vai com a regra cortada na
+  // véspera de D (o 1º dia do grupo, o da que foi apagada), como "Este e os próximos" deixa as anteriores: para o app
+  // antigo a série acabou antes de D. A regra de antes fica em `serie.regraOriginal`, e o Restaurar a põe de volta
+  // antes de tudo (restaurarDaLixeira); um fim que a série tiver depois corta as duas (cortarLixeira). Numa série que
+  // ainda tem as anteriores vivas, a regra cortada é a mesma delas. Não muta.
+  function grupoParaLixeira(removidas, apagadoEm, D) {
+    return removidas.map((t) => {
+      const y = Object.assign({}, t, { apagadoEm });
+      if (ehObj(t.serie) && serieValida(t.serie) && isoValido(D)) {
+        y.serie = Object.assign({}, t.serie, { regra: regraCortada(t.serie.regra, D), regraOriginal: copia(t.serie.regra) });
+      }
+      return y;
+    });
   }
 
   // Desfazer de editarSerie/apagarSerie: tira as criadas e devolve cada tarefa como era, na posição em que estava.
@@ -2774,14 +2869,18 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // lixeira, e o grupo restaurado devolve o fim (ver restaurarDaLixeira). Não muta. Devolve { lixeira, mudadas: [{ id,
   // apagadoEm, antes, depois }] } (o `serie` de antes e o de agora, para o Desfazer da operação); sem nada a mudar, a
   // mesma lista.
+  // A cópia de um "Apagar · Este e os próximos" (grupoParaLixeira) guarda a regra de antes em `regraOriginal`: ela é
+  // cortada na mesma data (é a que o Restaurar põe de volta).
   function cortarLixeira(lixeira, corte) {
     const mudadas = [];
     if (!ehObj(corte) || !isoValido(corte.data)) return { lixeira, mudadas };
     const nova = lixeira.map((t) => {
       if (!(ehObj(t) && ehObj(t.serie) && t.serie.id === corte.serie && regraValida(t.serie.regra))) return t;
       const regra = regraCortada(t.serie.regra, corte.data);
-      if (JSON.stringify(regra) === JSON.stringify(t.serie.regra)) return t;
-      const serie = Object.assign({}, t.serie, { regra });
+      const original = regraValida(t.serie.regraOriginal) ? regraCortada(t.serie.regraOriginal, corte.data) : null;
+      if (JSON.stringify(regra) === JSON.stringify(t.serie.regra) &&
+        (!original || JSON.stringify(original) === JSON.stringify(t.serie.regraOriginal))) return t;
+      const serie = Object.assign({}, t.serie, { regra }, original ? { regraOriginal: original } : {});
       mudadas.push({ id: t.id, apagadoEm: t.apagadoEm, antes: t.serie, depois: serie });
       return Object.assign({}, t, { serie });
     });
@@ -2834,12 +2933,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // A mesma sequência de datas (a regra sem o término): os cortes só mudam o fim.
   const semFim = (r) => JSON.stringify(canonico(Object.assign({}, r, { fim: null })));
   const mesmaSequencia = (a, b) => ehObj(a) && ehObj(b) && semFim(a) === semFim(b);
+  // Correção final da Onda 3: a cópia de um "Apagar · Este e os próximos" (grupoParaLixeira) volta, antes de tudo, com a
+  // regra de antes (`regraOriginal`, com o fim que a série teve depois: cortarLixeira); daí em diante é como era.
+  function comRegraOriginal(y) {
+    if (!(ehObj(y.serie) && 'regraOriginal' in y.serie)) return y;
+    const serie = semCampo(y.serie, 'regraOriginal');
+    if (regraValida(y.serie.regraOriginal)) serie.regra = y.serie.regraOriginal;
+    y.serie = serie;
+    return y;
+  }
   function restaurarDaLixeira(vivas, lixeira, ids) {
     const quer = new Set(ids);
     const voltam = [], fica = [];
     for (const t of lixeira) (ehObj(t) && quer.has(t.id) ? voltam : fica).push(t);
     if (!voltam.length) return { vivas, lixeira, restaurados: [], modo: 'exato' };
-    let restaurados = voltam.map((t) => semCampo(copia(t), 'apagadoEm'));
+    let restaurados = voltam.map((t) => comRegraOriginal(semCampo(copia(t), 'apagadoEm')));
     const porSerie = new Map(); // id da série → { grupo (as restauradas dela), q (o apagadoEm mais recente delas) }
     restaurados.forEach((y, i) => {
       if (!(ehObj(y.serie) && serieValida(y.serie))) return;
@@ -3822,6 +3930,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
+    acertarSeries, grupoParaLixeira,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
@@ -4212,7 +4321,7 @@ function salvar() {
   const texto = JSON.stringify(paraGravar());
   if (!gravarArmazenado(CHAVE, texto)) return false;
   textoConhecido = texto;
-  agendarSincronia(); // T8: com os avisos ligados, o espelho e o servidor acompanham (debounce de 1,5 s)
+  avisosAcompanham(); // T8: com os avisos ligados, o espelho já e o servidor depois do debounce de 1,5 s
   return true;
 }
 
@@ -7982,12 +8091,15 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem, mudadas = []) {
 // "Este e os próximos" no Apagar da folha: esta e todas as da série com data ≥ a dela (Nucleo.apagarSerie). É pedido
 // do usuário (C10): todas vão para a lixeira com o mesmo apagadoEm, inclusive as geradas intactas, e lá aparecem como
 // um grupo ("Remédio · 300 ocorrências · desde 12/12"); as anteriores ficam com a regra cortada, como antes. O
-// Desfazer devolve tudo exatamente (Nucleo.desfazerSerie) e tira o grupo da lixeira.
+// Desfazer devolve tudo exatamente (Nucleo.desfazerSerie) e tira o grupo da lixeira. Na lixeira, as cópias vão com a
+// regra cortada na véspera do 1º dia do grupo e a de antes guardada (Nucleo.grupoParaLixeira): o app antigo, que não
+// conhece a lixeira, não faz a série apagada crescer de novo.
 function apagarProximos(id) {
+  const x = estado.tarefas.find((t) => t.id === id);
   let res;
   try { res = Nucleo.apagarSerie(estado.tarefas, id, 'proximos'); } catch (e) { return; }
   const quando = novoApagadoEm();
-  const grupo = res.removidas.map((t) => Object.assign({}, t, { apagadoEm: quando }));
+  const grupo = Nucleo.grupoParaLixeira(res.removidas, quando, x.data);
   if (!aplicarListas(res.tarefas, estado.lixeira.concat(grupo))) { toast(MSG_FALHA); return; }
   render();
   const retrato = retratoDaMudanca(res.desfazer);
@@ -9349,6 +9461,8 @@ function redesenharAjustes() {
 // configuração, online, a volta ao app (com mais de 6 h ou horários novos) e a abertura (sempre um PUT, que renova a
 // expiração no servidor). Os pedidos vão um de cada vez, com 1 s entre eles. Erros vão para a linha de estado dos Ajustes
 // e são tentados de novo no gatilho seguinte; nada disso trava a tela.
+// Correção final da Onda 3: depois de salvar() (e das escolhas dos Ajustes) o espelho já vai, sem o debounce, que fica só
+// para o PUT; e o app que vai para o fundo ou sai não deixa nada pendente (ver "a saída do app", avisosNaSaida).
 const AVISOS_SERVIDOR = 'https://agenda-avisos.agenda-avisos.workers.dev';
 const AVISOS_CHAVE_PUBLICA = 'BCkfh7Vj4C7IsSiBkX5W5ZGcM9MIRItOvPa-qGPMWKyWlhJbzHTxi5IPDJEPsX-KPgueGNGtUa2G9hXCs0HkDE0';
 // Nos testes, globalThis.AGENDA_AVISOS_CONFIG = { servidor, chavePublica }, posto antes do carregamento (o
@@ -9373,6 +9487,7 @@ const BancoAvisos = (() => {
   const BANCO = 'agenda-avisos';
   const LOJAS = ['cfg', 'espelho', 'mostrados'];
   let conexao = null;
+  let aberto = null; // o banco já aberto: a gravação da saída começa a transação ali mesmo (gravarEspelhoJa)
   function abrir() {
     if (conexao) return conexao;
     conexao = new Promise((resolve, reject) => {
@@ -9382,8 +9497,9 @@ const BancoAvisos = (() => {
       req.onupgradeneeded = () => { for (const l of LOJAS) if (!req.result.objectStoreNames.contains(l)) req.result.createObjectStore(l); };
       req.onsuccess = () => {
         const db = req.result;
-        db.onversionchange = () => { db.close(); conexao = null; };
-        db.onclose = () => { conexao = null; };
+        db.onversionchange = () => { db.close(); conexao = null; aberto = null; };
+        db.onclose = () => { conexao = null; aberto = null; };
+        aberto = db;
         resolve(db);
       };
       req.onerror = () => reject(req.error || new Error('indexeddb'));
@@ -9392,23 +9508,40 @@ const BancoAvisos = (() => {
     conexao.catch(() => { conexao = null; });
     return conexao;
   }
-  async function operar(loja, modo, fn) {
-    const db = await abrir();
+  // A transação, com o fim dela numa promessa; lança na hora se o banco já fechou. `ja`: confirmada na hora (commit),
+  // sem esperar o fim da tarefa: na saída do app (pagehide) o pedido de gravar e o de confirmar já ficam com o
+  // navegador antes de a página acabar.
+  function transacao(db, loja, modo, fn, ja) {
+    const tx = db.transaction(loja, modo);
     return new Promise((resolve, reject) => {
       let req;
+      tx.oncomplete = () => resolve(req ? req.result : undefined);
+      tx.onerror = () => reject(tx.error || new Error('indexeddb'));
+      tx.onabort = () => reject(tx.error || new Error('indexeddb'));
       try {
-        const tx = db.transaction(loja, modo);
-        tx.oncomplete = () => resolve(req ? req.result : undefined);
-        tx.onerror = () => reject(tx.error || new Error('indexeddb'));
-        tx.onabort = () => reject(tx.error || new Error('indexeddb'));
         req = fn(tx.objectStore(loja));
+        if (ja && typeof tx.commit === 'function') tx.commit();
       } catch (e) { reject(e); }
     });
   }
+  async function operar(loja, modo, fn) {
+    return transacao(await abrir(), loja, modo, fn, false);
+  }
+  const gravarEspelho = (e) => operar('espelho', 'readwrite', (s) => s.put(e, 'atual'));
+  // O espelho gravado já: com o banco aberto, a transação começa aqui mesmo, sem nenhum await antes (na saída do app não
+  // dá para esperar); senão (ou se o banco fechou), pelo caminho de sempre.
+  function gravarEspelhoJa(e) {
+    if (aberto) {
+      try { return transacao(aberto, 'espelho', 'readwrite', (s) => s.put(e, 'atual'), true); } catch (err) { aberto = null; }
+    }
+    return gravarEspelho(e);
+  }
   return Object.freeze({
+    abrir: () => abrir().then(() => true),
     gravarCfg: (c) => operar('cfg', 'readwrite', (s) => s.put(c, 'atual')),
     lerCfg: () => operar('cfg', 'readonly', (s) => s.get('atual')),
-    gravarEspelho: (e) => operar('espelho', 'readwrite', (s) => s.put(e, 'atual')),
+    gravarEspelho,
+    gravarEspelhoJa,
     lerEspelho: () => operar('espelho', 'readonly', (s) => s.get('atual')),
     limparEspelho: () => operar('espelho', 'readwrite', (s) => s.delete('atual')),
   });
@@ -9444,28 +9577,47 @@ function permissaoAvisos() { try { return Notification.permission; } catch (e) {
 
 // ---- os pedidos ao servidor: um de cada vez, com 1 s entre eles ----
 let filaAvisos = Promise.resolve();
+let pedidosNaFila = 0;           // os pedidos esperando a vez ou andando
 let fimPedidoAvisos = -Infinity; // performance.now() do fim do último pedido
 const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
 function pedirAvisos(metodo, caminho, corpo) {
+  pedidosNaFila++;
   const vez = filaAvisos.then(async () => {
     const espera = fimPedidoAvisos + INTERVALO_PEDIDOS_MS - performance.now();
     if (espera > 0) await dormir(espera);
-    try { return await fetchAvisos(metodo, caminho, corpo); } finally { fimPedidoAvisos = performance.now(); }
+    try { return await fetchAvisos(metodo, caminho, corpo); } finally { fimPedidoAvisos = performance.now(); pedidosNaFila--; }
   });
   filaAvisos = vez.catch(() => {});
   return vez;
 }
+// Na saída do app (pagehide): com a fila parada e o intervalo cumprido, o pedido sai agora mesmo, no próprio evento
+// (fetchAvisos chama o fetch antes do primeiro await), e os seguintes esperam por ele, como na fila. Senão entra na
+// fila como os outros: um de cada vez e com 1 s entre eles, mesmo na saída (se a página acabar antes, a próxima
+// abertura manda).
+function pedirAvisosJa(metodo, caminho, corpo) {
+  if (pedidosNaFila || performance.now() - fimPedidoAvisos < INTERVALO_PEDIDOS_MS) return pedirAvisos(metodo, caminho, corpo);
+  pedidosNaFila++;
+  const vez = (async () => {
+    try { return await fetchAvisos(metodo, caminho, corpo); } finally { fimPedidoAvisos = performance.now(); pedidosNaFila--; }
+  })();
+  filaAvisos = vez.catch(() => {});
+  return vez;
+}
 // { ok, status, dados } ou { ok: false, status, erro } ('rede' sem resposta; o `erro` do servidor; 'http' sem ele).
-// Sem cookies e sem o endereço da página (referrer).
+// Sem cookies e sem o endereço da página (referrer). Com keepalive (o corpo tem poucos KB; o navegador aceita até 64 KB
+// em andamento): o pedido vai até o fim mesmo se o app fechar no meio dele.
+const LIMITE_KEEPALIVE = 60000;
 async function fetchAvisos(metodo, caminho, corpo) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const prazo = ctl ? setTimeout(() => ctl.abort(), PRAZO_PEDIDO_MS) : 0;
   try {
     let r;
     try {
+      const texto = corpo ? JSON.stringify(corpo) : undefined;
       r = await fetch(CONF_AVISOS.servidor + caminho, {
-        method: metodo, headers: corpo ? { 'content-type': 'application/json' } : {}, body: corpo ? JSON.stringify(corpo) : undefined,
+        method: metodo, headers: corpo ? { 'content-type': 'application/json' } : {}, body: texto,
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined,
+        keepalive: !texto || texto.length < LIMITE_KEEPALIVE,
       });
     } catch (e) { return { ok: false, status: 0, erro: 'rede' }; }
     let dados = null;
@@ -9520,8 +9672,9 @@ function garantirIdentidade() {
 let testeAviso = null; // o item do último "Testar aviso": fica no espelho por 10 min, até o push chegar
 // futuros: os itens de agora em diante (os horários do PUT e o "Próximo aviso"). espelho: também os que venceram há até
 // 45 min (um aviso que acabou de vencer pode ter o push ainda a caminho) e o teste recente.
+function cfgDoPlano() { return { antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, cats: estado.cats }; }
 function planejarAgora(agoraMs) {
-  const cfg = { antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, cats: estado.cats };
+  const cfg = cfgDoPlano();
   const futuros = Nucleo.planejarAvisos(estado.tarefas, agoraMs, cfg);
   const recentes = Nucleo.planejarAvisos(estado.tarefas, agoraMs - JANELA_SW_MS, cfg).filter((i) => i.quando <= agoraMs);
   const teste = testeAviso && agoraMs - testeAviso.quando < TESTE_NO_ESPELHO_MS ? [testeAviso] : [];
@@ -9537,10 +9690,34 @@ let avisosOcupado = null;       // 'ligando' | 'desligando' durante esses gestos
 let erroLigar = null;           // por que o último "ligar" não ligou (com os avisos desligados)
 let resultadoTeste = null;      // { texto, alerta } do último "Testar aviso"
 let testando = false;
+// Correção final da Onda 3 (a saída do app): o espelho vai já, e o debounce fica só para o PUT.
+let timerEspelho = 0;
+let espelhoSujo = false;        // os dados (ou a configuração) mudaram e o espelho ainda não foi regravado
+let assinaturaVista = null;     // a assinatura de push da última sincronização (ou da abertura): o PUT da saída a usa
 function agendarSincronia() {
   if (!avisosLigados() || avisosOcupado) return;
   clearTimeout(timerSincAvisos);
   timerSincAvisos = setTimeout(() => { timerSincAvisos = 0; sincronizarAvisos(); }, ESPERA_SINC_MS);
+}
+// Os dados (salvar) ou a configuração dos avisos mudaram: o espelho, que o service worker lê quando o push chega, é
+// gravado já, logo depois desta tarefa (várias gravações seguidas, um espelho só); o PUT espera o debounce. Um Feito ou
+// um apagar com o app fechado logo depois não deixa o aviso dele no espelho.
+function avisosAcompanham() {
+  if (!avisosLigados() || avisosOcupado) return;
+  espelhoSujo = true;
+  if (!timerEspelho) timerEspelho = setTimeout(gravarEspelhoAgora, 0);
+  agendarSincronia();
+}
+// O espelho do que está na memória agora, numa transação começada já (BancoAvisos.gravarEspelhoJa). Um erro aqui fica
+// para a sincronização, que grava o espelho de novo e diz na linha de estado.
+function gravarEspelhoAgora() {
+  clearTimeout(timerEspelho);
+  timerEspelho = 0;
+  if (!avisosLigados() || avisosOcupado) return;
+  espelhoSujo = false;
+  const agora = Date.now();
+  BancoAvisos.gravarEspelhoJa(Nucleo.espelhoDe(planejarAgora(agora).espelho, agora))
+    .catch((e) => console.warn('Agenda: não consegui gravar o espelho dos avisos', e));
 }
 function sincronizarAvisos(opcoes = {}) {
   if (opcoes.forcar) forcarProximoPut = true;
@@ -9548,7 +9725,8 @@ function sincronizarAvisos(opcoes = {}) {
   sincAvisos = (async () => {
     try { await sincronizarUmaVez(); } catch (e) { console.warn('Agenda: a sincronização dos avisos falhou', e); }
     sincAvisos = null;
-    if (sincDeNovo) { sincDeNovo = false; agendarSincronia(); }
+    // a pedida no meio: com o app no fundo, já (ele pode ser encerrado a qualquer momento); senão, com o debounce
+    if (sincDeNovo) { sincDeNovo = false; if (document.visibilityState === 'hidden') sincronizarAvisos(); else agendarSincronia(); }
   })();
   return sincAvisos;
 }
@@ -9567,7 +9745,10 @@ async function sincronizarUmaVez() {
   if (!avisosLigados()) return;
   const agora = Date.now();
   const plano = planejarAgora(agora);
-  // 1. o espelho, sempre (títulos e corpos mudam sem mudar os horários; offline também)
+  // 1. o espelho, sempre (títulos e corpos mudam sem mudar os horários; offline também); o que esperava a vez sai junto
+  clearTimeout(timerEspelho);
+  timerEspelho = 0;
+  espelhoSujo = false;
   try { await BancoAvisos.gravarEspelho(Nucleo.espelhoDe(plano.espelho, agora)); } catch (e) { console.warn('Agenda: não consegui gravar o espelho dos avisos', e); return falhaAvisos('banco'); }
   if (!avisosLigados()) return;
   // 2. a assinatura (refeita se a chave do servidor trocou)
@@ -9576,23 +9757,34 @@ async function sincronizarUmaVez() {
   let a;
   try { a = await assinaturaPush(perm === 'granted'); } catch (e) { return falhaAvisos(e && e.message === 'sw' ? 'sw' : 'push'); }
   if (!avisosLigados()) return;
-  if (!a.sub) return falhaAvisos(perm === 'granted' ? 'push' : 'semPermissao');
+  if (!a.sub) { assinaturaVista = null; return falhaAvisos(perm === 'granted' ? 'push' : 'semPermissao'); }
   if (a.nova) gravarCfgAvisos(Object.assign({}, cfgAv, { chavePublica: CONF_AVISOS.chavePublica }));
   const assinatura = Nucleo.assinaturaDoPush(a.sub.toJSON());
   if (!assinatura) return falhaAvisos('push');
+  assinaturaVista = assinatura;
   garantirIdentidade();
   // 3. o PUT, se precisa
+  return putHorarios(assinatura, false);
+}
+// O PUT dos horários, se precisa (Nucleo.precisaPut), e o que vem dele. Os horários são os de agora, planejados aqui
+// mesmo (não os do começo da sincronização): um PUT que sai depois nunca leva dados mais velhos que um que saiu antes
+// (o da saída do app passa na frente de uma sincronização que ainda esperava a assinatura). `ja`: na saída do app (ver
+// avisosNaSaida), pela pedirAvisosJa; até o fetch, nada espera. Na saída, o PUT da abertura (sem mudança: só renova a
+// expiração) não conta: ele vai na próxima abertura, como antes desta correção num app fechado antes do debounce. A
+// saída leva só o que mudou (ou o PUT forçado, ou o de mais de 12 h).
+async function putHorarios(assinatura, ja) {
   const s = lerSincAvisos();
-  const horarios = Nucleo.horariosParaEnviar(plano.futuros, Date.now());
+  const agoraPut = Date.now();
+  const horarios = Nucleo.horariosParaEnviar(Nucleo.planejarAvisos(estado.tarefas, agoraPut, cfgDoPlano()), agoraPut);
   const forcar = forcarProximoPut;
-  if (!Nucleo.precisaPut(s, { horarios, endpoint: assinatura.endpoint, agoraMs: Date.now(), abertura: putNaAbertura, forcar })) {
+  if (!Nucleo.precisaPut(s, { horarios, endpoint: assinatura.endpoint, agoraMs: agoraPut, abertura: ja ? false : putNaAbertura, forcar })) {
     gravarSincAvisos(Object.assign({}, s, { sincEm: Date.now() }));
     atualizarEstadoAvisos();
     return;
   }
   forcarProximoPut = false;
   const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios });
-  const r = await pedirAvisos('PUT', '/v1/dispositivo', corpo);
+  const r = await (ja ? pedirAvisosJa : pedirAvisos)('PUT', '/v1/dispositivo', corpo);
   if (!avisosLigados()) return; // desligados enquanto o pedido ia: o desligar manda o DELETE
   if (r.ok) {
     putNaAbertura = false;
@@ -9615,6 +9807,53 @@ async function sincronizarUmaVez() {
 function agendarSegundoPut() {
   clearTimeout(timerSegundoPut);
   timerSegundoPut = setTimeout(() => { timerSegundoPut = 0; if (avisosLigados()) sincronizarAvisos({ forcar: true }); }, SEGUNDO_PUT_MS);
+}
+
+// ---- a saída do app (correção final da Onda 3) ----
+// Fora da tela, o app pode ser encerrado a qualquer momento e sem aviso (tirado dos recentes, o sistema sem memória), e
+// o que esperava o debounce de 1,5 s só iria na próxima abertura: um Feito, um "Não rolou" ou um apagar ainda no
+// espelho (o aviso dele tocaria), um compromisso novo, movido ou com outra hora sem o horário no servidor (o aviso não
+// tocaria). Por isso:
+//  - visibilitychange → hidden (o app foi para o fundo; a página continua viva): o espelho, se o que ele mostra mudou,
+//    vai na hora, e a sincronização pendente (o debounce andando, ou a pedida no meio de outra) roda já, pelo caminho
+//    de sempre (a assinatura conferida, a fila com 1 s entre os pedidos);
+//  - pagehide (a página está acabando: o Voltar que sai do app, o app fechado): tudo no próprio evento, sem nenhum
+//    await antes, porque depois dele nada mais roda: o espelho numa transação confirmada ali mesmo, e, se o servidor
+//    precisa (Nucleo.precisaPut), o PUT com keepalive (o navegador o leva até o fim mesmo com a página fechada), com a
+//    assinatura da última sincronização desta sessão. Um de cada vez e com 1 s entre eles, como sempre
+//    (pedirAvisosJa): com outro pedido andando ou terminado há menos de 1 s, o PUT entra na fila e, se a página acabar
+//    antes, vai na próxima abertura; o espelho já está certo.
+// Os pedidos de antes também vão com keepalive (fetchAvisos): um PUT que já estava indo não é cortado quando o app fecha.
+function avisosParaOFundo() {
+  if (!avisosLigados() || avisosOcupado) return;
+  if (espelhoSujo || timerEspelho) gravarEspelhoAgora();
+  if (timerSincAvisos || sincDeNovo) {
+    clearTimeout(timerSincAvisos);
+    timerSincAvisos = 0;
+    sincronizarAvisos(); // com outra andando, a pedida roda logo depois dela (sincronizarAvisos, com o app no fundo)
+  }
+}
+function avisosNaSaida() {
+  if (!avisosLigados() || avisosOcupado) return;
+  if (espelhoSujo || timerEspelho) gravarEspelhoAgora();
+  if (!assinaturaVista || !cfgAv.dispositivo || !cfgAv.chave || permissaoAvisos() !== 'granted') return;
+  clearTimeout(timerSincAvisos);
+  timerSincAvisos = 0;
+  putHorarios(assinaturaVista, true).catch((e) => console.warn('Agenda: o PUT da saída falhou', e));
+}
+addEventListener('pagehide', avisosNaSaida);
+// A assinatura de push que o aparelho tem agora, guardada para o PUT da saída (sem criar nem refazer nada: isso é da
+// sincronização). Na abertura e na volta ao app: com o app no fundo, o service worker pode ter trocado a assinatura
+// (pushsubscriptionchange), e o PUT da saída não pode levar a velha.
+function lembrarAssinatura() {
+  if (!avisosLigados()) return;
+  registroDoSW()
+    .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
+    .then((sub) => {
+      if (!avisosLigados() || refazerAssinatura) return;
+      assinaturaVista = sub && assinaturaComEstaChave(sub) ? Nucleo.assinaturaDoPush(sub.toJSON()) : null;
+    })
+    .catch(() => { /* a sincronização é que diz o erro */ });
 }
 
 // ---- ligar, desligar e testar (num gesto do usuário) ----
@@ -9654,8 +9893,10 @@ async function ligarAvisos() {
 async function desligarAvisos() {
   if (avisosOcupado || !cfgAv.ativo) return;
   avisosOcupado = 'desligando';
-  clearTimeout(timerSincAvisos); clearTimeout(timerSegundoPut);
-  timerSincAvisos = timerSegundoPut = 0;
+  clearTimeout(timerSincAvisos); clearTimeout(timerSegundoPut); clearTimeout(timerEspelho);
+  timerSincAvisos = timerSegundoPut = timerEspelho = 0;
+  espelhoSujo = false;
+  assinaturaVista = null;
   const { dispositivo, chave } = cfgAv;
   gravarCfgAvisos(Object.assign({}, cfgAv, { ativo: false }));
   desenharAvisoFolha();
@@ -9703,7 +9944,7 @@ async function testarAviso() {
     else r = await pedirAvisos('POST', '/v1/teste', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
     const s = r.ok && r.dados ? r.dados.status : null;
     resultadoTeste = { texto: Nucleo.textoTesteAviso(r), alerta: !(Number.isInteger(s) && s >= 200 && s <= 202) };
-    if (s === 404 || s === 410) { refazerAssinatura = true; agendarSincronia(); }
+    if (s === 404 || s === 410) { refazerAssinatura = true; assinaturaVista = null; agendarSincronia(); }
     // O servidor não tem este aparelho (o registro expirou ou foi apagado): a próxima sincronização o registra de novo.
     if (!r.ok && r.erro === 'sem_registro') { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: 'sem_registro', status: 404 })); agendarSincronia(); }
   } finally {
@@ -9900,18 +10141,18 @@ $horaResumo.addEventListener('change', () => { if (/^\d{2}:\d{2}/.test($horaResu
 function escolherAntecedencia(m) {
   if (m === cfgAv.antecedencia) return;
   gravarCfgAvisos(Object.assign({}, cfgAv, { antecedencia: m }));
-  agendarSincronia();
+  avisosAcompanham(); // o espelho já, o PUT com o debounce
   redesenharSecaoAvisos();
 }
 function alternarResumo() {
   gravarCfgAvisos(Object.assign({}, cfgAv, { resumo: Object.assign({}, cfgAv.resumo, { ativo: !cfgAv.resumo.ativo }) }));
-  agendarSincronia();
+  avisosAcompanham();
   redesenharSecaoAvisos();
 }
 function escolherHoraResumo(h) {
   if (h === cfgAv.resumo.hora) { redesenharSecaoAvisos(); return; }
   gravarCfgAvisos(Object.assign({}, cfgAv, { resumo: Object.assign({}, cfgAv.resumo, { hora: h }) }));
-  agendarSincronia();
+  avisosAcompanham();
   redesenharSecaoAvisos();
 }
 // A seção redesenhada no lugar (o foco fica no mesmo controle; o campo do convite guarda o texto e a seleção). Com a
@@ -9975,14 +10216,21 @@ function avisarConvite(r) {
   redesenharSecaoAvisos();
 }
 // A abertura: o convite do link e, com os avisos ligados, a 1ª sincronização (com PUT) agendada.
+// Correção final da Onda 3: o banco dos avisos já aberto e a assinatura já guardada, para a saída do app (que não
+// espera nada) poder gravar o espelho e mandar o PUT mesmo logo depois de abrir.
 function iniciarAvisos() {
   if (CONVITE_NA_ENTRADA) avisarConvite(CONVITE_NA_ENTRADA);
+  if (avisosLigados()) {
+    BancoAvisos.abrir().catch((e) => console.warn('Agenda: não consegui abrir o banco dos avisos', e));
+    lembrarAssinatura();
+  }
   agendarSincronia();
 }
 addEventListener('hashchange', () => { conviteNaNavegacao(); }); // o navegador sem o popstate no fragmento (ver lá)
 // A volta ao app: com mais de 6 h desde a última, com erro na última, ou com horários novos.
 function voltouAosAvisos() {
   if (!avisosLigados()) return;
+  lembrarAssinatura(); // o service worker pode ter trocado a assinatura com o app no fundo
   const agora = Date.now();
   if (Nucleo.sincronizarAoVoltar(lerSincAvisos(), Nucleo.horariosParaEnviar(planejarAgora(agora).futuros, agora), agora)) agendarSincronia();
 }
@@ -10493,20 +10741,32 @@ $arquivo.addEventListener('change', async () => {
 });
 
 // Recorrência: acrescenta as ocorrências que faltam até hoje + 12 meses (ao abrir, na virada do dia e depois de
-// importar) e grava só se algo foi acrescentado. Aplica no lugar: os objetos que já existem continuam os mesmos
-// (só o `serie.ate` deles muda), para nada que guarde uma referência (folha, avisos com Desfazer) ficar órfão.
+// importar) e grava só se algo foi acrescentado (ou acertado, ver abaixo). Aplica no lugar: os objetos que já existem
+// continuam os mesmos (só o `serie` deles muda, e o onde e o aviso de uma acertada), para nada que guarde uma
+// referência (folha, avisos com Desfazer) ficar órfão.
 // Se a gravação falhar, as novas ficam na memória e vão com o próximo salvar (os ids são os mesmos de qualquer jeito).
 // C10: os ids da lixeira contam como existentes (nunca são recriados).
+// Correção final da Onda 3: antes, as ocorrências que o app antigo gerou ganham o onde e o aviso da série
+// (Nucleo.acertarSeries); no lugar também. Devolve quantas foram acrescentadas ou acertadas (para gravar).
 function completarSeriesAgora(tarefas = estado.tarefas, lixeira = estado.lixeira) {
   const r = Nucleo.completarSeries(tarefas, hojeIso(), new Date(), lixeira.map((t) => t.id));
-  if (!r.acrescentadas) return 0;
+  if (!r.acrescentadas && !r.acertadas) return 0;
   const porId = new Map(tarefas.map((t) => [t.id, t]));
   for (const t of r.tarefas) {
     const v = porId.get(t.id);
     if (!v) tarefas.push(t);
-    else if (v !== t) v.serie = t.serie;
+    else if (v !== t) acompanharNoLugar(v, t);
   }
-  return r.acrescentadas;
+  return r.acrescentadas + r.acertadas;
+}
+// O objeto que já existe recebe o que o completar mudou nele: a série (o `ate`, a marca `campos`) e, numa ocorrência
+// acertada, o onde e o aviso.
+function acompanharNoLugar(v, t) {
+  v.serie = t.serie;
+  for (const k of ['onde', 'aviso']) {
+    if (k in t) v[k] = t[k];
+    else if (k in v) delete v[k];
+  }
 }
 function completarEGravar() {
   if (completarSeriesAgora() && !salvar()) console.warn('Agenda: ocorrências novas das séries ainda não foram gravadas.');
@@ -10571,7 +10831,7 @@ addEventListener('pointercancel', soltarMais, true);
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes(); });
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') return;
+  if (document.visibilityState !== 'visible') { avisosParaOFundo(); return; } // o app pode ser encerrado no fundo
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
   tique();
@@ -10590,6 +10850,9 @@ addEventListener('storage', (e) => {
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
   r.estado = emMemoria(r.estado); // C10: vivas e lixeira à parte (apagado lá, o compromisso some daqui)
+  // Correção final da Onda 3: a outra janela pode ser o app antigo, que completa as séries sem o onde e o aviso. Aqui
+  // elas já chegam acertadas (Nucleo.acertarSeries; grava no próximo salvar), para "Este e os próximos" partir delas.
+  r.estado.tarefas = Nucleo.acertarSeries(r.estado.tarefas).tarefas;
   textoConhecido = e.newValue;
   // A folha de compromisso aberta não perde o que está nela (a outra janela grava sozinha na virada do dia e ao
   // abrir, quando completa as séries). Se o compromisso dela não mudou lá nos campos que se veem (o serie.ate, que

@@ -507,3 +507,37 @@ test('o ouvinte de push: um de cada vez, e entrega o tratamento ao waitUntil (se
   assert.equal(b.generico, true);
   assert.ok(sw.avisos.some((x) => x.includes('espelho')), 'avisou no console que não leu o espelho');
 });
+
+// ---------- correção final da Onda 3: o que não é GET não passa pelo service worker ----------
+// O PUT que o app manda ao sair (keepalive, no pagehide) se perdia numa navegação para fora do app com a página
+// controlada: o Chromium o entregava a este service worker, e a navegação o descartava. As regras da Static Routing API
+// mandam PUT, POST e DELETE direto para a rede; recusadas (ou sem a API), a instalação segue como antes.
+test('install: PUT, POST e DELETE direto para a rede (addRoutes), sem derrubar a instalação', async () => {
+  const sw = carregarSW({
+    caches: { open: async () => ({ addAll: async () => {} }) },
+    Request: function Request(u, o) { this.url = u; this.opcoes = o; },
+  });
+  const evento = (addRoutes) => {
+    const esperas = [];
+    return { e: Object.assign({ waitUntil: (p) => esperas.push(p) }, addRoutes ? { addRoutes } : {}), esperas };
+  };
+  let regras = null;
+  const a = evento(async (r) => { regras = plano(r); });
+  sw.ouvintes.install[0](a.e);
+  await Promise.all(a.esperas);
+  assert.deepEqual(regras, ['PUT', 'POST', 'DELETE'].map((m) => ({ condition: { requestMethod: m }, source: 'network' })));
+  assert.equal(a.esperas.length, 2, 'as regras e o cache');
+  // recusadas (um navegador sem a condição requestMethod): a instalação não falha
+  const b = evento(async () => { throw new TypeError('condição desconhecida'); });
+  sw.ouvintes.install[0](b.e);
+  await assert.doesNotReject(Promise.all(b.esperas));
+  // addRoutes que lança na hora, e sem a API: só o cache
+  const c = evento(() => { throw new TypeError('fora do install'); });
+  assert.doesNotThrow(() => sw.ouvintes.install[0](c.e));
+  await assert.doesNotReject(Promise.all(c.esperas));
+  assert.equal(c.esperas.length, 1);
+  const d = evento(null);
+  sw.ouvintes.install[0](d.e);
+  await Promise.all(d.esperas);
+  assert.equal(d.esperas.length, 1, 'sem a API, só o cache');
+});

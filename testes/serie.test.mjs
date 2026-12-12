@@ -187,7 +187,8 @@ test('criarSerie: do início até hoje + 12 meses; a 1ª é a do formulário; id
   assert.match(sid, /^s[0-9a-z]+$/);
   lista.forEach((t, i) => {
     assert.equal(t.id, sid + '-' + i);
-    assert.deepEqual(plano(t.serie), { id: sid, regra: { intervalo: 1, inicio: '2026-12-08', fim: { tipo: 'nunca' }, freq: 'semana', dias: [2, 4] }, indice: i, ate: '2027-12-07' });
+    // correção final da Onda 3: toda ocorrência feita por este app leva a marca `campos` (ver acertarSeries)
+    assert.deepEqual(plano(t.serie), { id: sid, regra: { intervalo: 1, inicio: '2026-12-08', fim: { tipo: 'nunca' }, freq: 'semana', dias: [2, 4] }, indice: i, ate: '2027-12-07', campos: true });
     assert.equal(t.titulo, 'Aula');
     assert.equal(t.hora, '19:00');
     assert.equal(t.cat, 'forro');
@@ -428,7 +429,7 @@ test('editarSerie "proximos" mudando a regra: passadas cortadas, futuras limpas 
   const y = r.tarefas.find((t) => t.id === X);
   const nid = y.serie.id;
   assert.notEqual(nid, sid);
-  assert.deepEqual(plano(y.serie), { id: nid, regra: { ...nova, inicio: '2027-01-05' }, indice: 0, ate: '2027-12-07' });
+  assert.deepEqual(plano(y.serie), { id: nid, regra: { ...nova, inicio: '2027-01-05' }, indice: 0, ate: '2027-12-07', campos: true }); // a marca: correção final da Onda 3
   assert.equal(y.titulo, 'Aula (ter e qui)');
   // a série nova: ter e qui a partir de 05/01, menos nas datas ocupadas (19/01, 26/01, 02/02 com dados, 09/02 original
   // da solta, 04/02 onde a solta está, 16/02 apagada)

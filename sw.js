@@ -19,6 +19,15 @@ const ASSETS = [
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', e => {
+  // Correção final da Onda 3: o que não é GET (os pedidos ao servidor de avisos) nem passa por este service worker; o
+  // fetch abaixo já não trata esses pedidos. Passando por aqui, o PUT que o app manda ao sair (keepalive, no pagehide)
+  // se perdia numa navegação para fora do app: o Chromium entrega o pedido ao service worker, e a navegação o descarta.
+  // Static Routing API (Chrome 123+). Sem ela, ou se a regra for recusada, tudo fica como antes (a instalação segue).
+  try {
+    if (typeof e.addRoutes === 'function') {
+      e.waitUntil(e.addRoutes(['PUT', 'POST', 'DELETE'].map(m => ({ condition: { requestMethod: m }, source: 'network' }))).catch(() => {}));
+    }
+  } catch (err) { /* sem a API */ }
   // cache:'reload' para não instalar uma cópia velha vinda do cache HTTP
   e.waitUntil(
     caches.open(CACHE)
