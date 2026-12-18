@@ -258,3 +258,80 @@ test('U13: um temporizador só no minuto cheio para o tique e o "a seguir" (sem 
   assert.match(UI.match(/function render\(\) \{([\s\S]*?)\n\}/)[1], /atualizarASeguir\(\);/);
   assert.match(UI.match(/document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.visibilityState !== 'visible'\) \{ avisosParaOFundo\(\); return; \}([\s\S]*?)\n\}\);/)[1], /atualizarASeguir\(\);[^\n]*\n\s*agendarMinuto\(\);/);
 });
+
+// ---------- o encaixe do "PRÓXIMO" (revisão da T1, rodada 1) ----------
+// O código do rótulo (atualizarASeguir e encaixarASeguir), tirado do index.html, roda sobre um rótulo de mentira: o texto
+// mede 7 px por letra e o rótulo tem 222 px, como em 360 px de tela. Conta as medidas (as leituras do scrollWidth).
+function rotuloDeMentira() {
+  const no = (classe, texto) => ({ className: classe || '', textContent: String(texto) });
+  const r = {
+    largura: 222, medidas: 0, filhos: [], className: 'aba', disabled: true, atributos: {},
+    setAttribute(k, v) { this.atributos[k] = String(v); },
+    removeAttribute(k) { delete this.atributos[k]; },
+    get textContent() { return this.filhos.map((f) => f.textContent).join(''); },
+    set textContent(v) { this.filhos = [no('', v)]; },
+    replaceChildren(...n) { this.filhos = n; },
+    querySelector(sel) { return this.filhos.find((f) => f.className && '.' + f.className === sel) || null; },
+    get scrollWidth() { this.medidas++; return this.textContent.length * 7; },
+    get clientWidth() { return this.largura; },
+    get pre() { const p = this.querySelector('.as-pre'); return p ? p.textContent : null; },
+  };
+  return { r, el: (tag, classe, texto) => no(classe, texto) };
+}
+function montarASeguir(tarefas, quando) {
+  const { r, el } = rotuloDeMentira();
+  const relogio = { ms: new Date(quando).getTime() };
+  class Relogio extends Date { constructor(...a) { if (a.length) super(...a); else super(relogio.ms); } }
+  const bloco = UI.match(/\/\/ ---- U13 \(Onda 4\): o que vem a seguir, no topo ----\n([\s\S]*?)\n\/\/ O toque no "a seguir"/)[1];
+  const estado = { tarefas };
+  const fabrica = new Function('document', 'Nucleo', 'el', 'Date', 'ROTULO_ABA', 'estado',
+    'let leituraFalhou = false; const aba = "linha";\n' + bloco +
+    '\nreturn { atualizarASeguir, encaixarASeguir, falhar: (v) => { leituraFalhou = v; } };');
+  const f = fabrica({ getElementById: () => r }, N, el, Relogio, { linha: 'Linha do tempo', semana: 'Semana', mes: 'Mês' }, estado);
+  return { r, estado, relogio, ...f };
+}
+
+test('U13: "PRÓXIMO 21:00" vira "21:00" também na volta de um rótulo que não encolhe (A → B → A), e o mesmo não é medido de novo', () => {
+  const baile = t('Baile de forró no Clube das Pás', HOJE, '21:00');
+  const almoco = t('Almoço na casa da mãe', AMANHA, '12:00');
+  const x = montarASeguir([baile, almoco], HOJE + 'T18:10:00');
+  x.atualizarASeguir();
+  // "PRÓXIMO 21:00 · Baile de forró no Clube das Pás" (329 px) não cabe em 222: o prefixo encolhe, o título fica
+  assert.equal(x.r.pre, '21:00');
+  assert.equal(x.r.textContent, '21:00 · Baile de forró no Clube das Pás');
+  // o mesmo texto não é medido de novo (cada render() passa por aqui)
+  const m = x.r.medidas;
+  x.atualizarASeguir(); x.atualizarASeguir();
+  assert.equal(x.r.medidas, m);
+  assert.equal(x.r.pre, '21:00');
+  // feito e desmarcado (pelo círculo, pela outra janela, ou apagado e desfeito): B é "AMANHÃ 12:00", que não encolhe
+  baile.feito = true; x.atualizarASeguir();
+  assert.equal(x.r.pre, 'AMANHÃ 12:00');
+  baile.feito = false; x.atualizarASeguir();
+  assert.equal(x.r.pre, '21:00', 'a volta redesenha o prefixo inteiro, que é medido de novo');
+  // um "EM" no meio, só com o tempo passando: "Café" às 18:12 é "EM 2 MIN"; às 18:13 o baile volta, como "21:00"
+  x.estado.tarefas.push(t('Café', HOJE, '18:12'));
+  x.atualizarASeguir();
+  assert.equal(x.r.pre, 'EM 2 MIN');
+  x.relogio.ms = new Date(HOJE + 'T18:13:00').getTime(); x.atualizarASeguir();
+  assert.equal(x.r.pre, '21:00');
+  x.relogio.ms = new Date(HOJE + 'T19:30:00').getTime(); x.atualizarASeguir();
+  assert.equal(x.r.pre, '21:00');
+  // a leitura da agenda falhando (o nome da aba) e voltando
+  x.falhar(true); x.atualizarASeguir();
+  assert.equal(x.r.textContent, 'Linha do tempo');
+  x.falhar(false); x.atualizarASeguir();
+  assert.equal(x.r.pre, '21:00');
+  // outra largura (resize): com lugar, "PRÓXIMO 21:00" volta; sem lugar de novo, "21:00"
+  x.r.largura = 400; x.encaixarASeguir(true);
+  assert.equal(x.r.pre, 'PRÓXIMO 21:00');
+  x.r.largura = 222; x.encaixarASeguir(true);
+  assert.equal(x.r.pre, '21:00');
+  // um título curto cabe com o "PRÓXIMO", também na volta
+  const y = montarASeguir([t('Ensaio de xote', HOJE, '19:30'), t('Baile', HOJE, '21:00')], HOJE + 'T18:10:00');
+  y.atualizarASeguir();
+  assert.equal(y.r.textContent, 'PRÓXIMO 19:30 · Ensaio de xote');
+  y.estado.tarefas[0].feito = true; y.atualizarASeguir();
+  y.estado.tarefas[0].feito = false; y.atualizarASeguir();
+  assert.equal(y.r.textContent, 'PRÓXIMO 19:30 · Ensaio de xote');
+});

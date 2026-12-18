@@ -6683,15 +6683,18 @@ function atualizarASeguir() {
   encaixarASeguir();
 }
 // "PRÓXIMO 21:00" vira só "21:00" quando a linha inteira não cabe: o título fica com o lugar (e o que ainda sobrar corta
-// com reticências). Refeito quando o texto muda e, com `forcar`, quando a largura muda (resize) e quando a fonte chega;
-// o mesmo texto não é medido de novo (cada render() passa por aqui, e a medida obrigaria o navegador a refazer o layout).
-let aSeguirEncaixado = ''; // o texto do último encaixe
+// com reticências). A medida fica presa ao prefixo desenhado (o .as-pre): cada redesenho do rótulo traz um novo, com o
+// prefixo inteiro, que é medido mesmo quando o texto volta a um já medido (o próximo feito e desmarcado, apagado e
+// desfeito, com um "EM N MIN" ou um "AMANHÃ" no meio; revisão da T1). Com `forcar`, o mesmo é medido de novo, quando a
+// largura muda (resize) e quando a fonte chega. Fora isso, o prefixo já medido não é medido a cada render() (a medida
+// obrigaria o navegador a refazer o layout).
+let aSeguirMedido = null; // o .as-pre do último encaixe
 function encaixarASeguir(forcar = false) {
   const tx = aSeguirAgora ? Nucleo.textoASeguir(aSeguirAgora) : null;
   const pre = tx && tx.curto !== tx.prefixo ? $aSeguir.querySelector('.as-pre') : null;
   if (!pre) return;
-  if (!forcar && aSeguirDesenhado === aSeguirEncaixado) return;
-  aSeguirEncaixado = aSeguirDesenhado;
+  if (!forcar && pre === aSeguirMedido) return;
+  aSeguirMedido = pre;
   if (pre.textContent !== tx.prefixo) pre.textContent = tx.prefixo;
   if ($aSeguir.scrollWidth > $aSeguir.clientWidth) pre.textContent = tx.curto;
 }
