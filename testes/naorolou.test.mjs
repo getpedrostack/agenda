@@ -107,14 +107,15 @@ test('compactasHoje: o não rolou de hoje encolhe como o feito', () => {
   assert.deepEqual(N.compactasHoje(ts, HOJE, '10:00').sort(), ['nr', 'nrDepois']);
 });
 
-test('pontosDia e pontosRegua dizem qual ponto é de um não rolou, na ordem do dia', () => {
+// U18 (Onda 4): os pontos passaram a dizer o estado de cada um (estados), no lugar de só marcar o não rolou (naoRolou).
+test('pontosDia e pontosRegua dizem qual ponto é de um não rolou (e, U18, de um feito), na ordem do dia', () => {
   const cats = [{ id: 'pessoal', nome: 'P', cor: '#111111' }, { id: 'forro', nome: 'F', cor: '#222222' }];
   const ts = [tar('b', HOJE, { hora: '21:00', cat: 'forro', estado: 'naoRolou' }), tar('a', HOJE, { hora: '08:00' }), tar('c', HOJE, { feito: true })];
-  assert.deepEqual(plano(N.pontosDia(ts, HOJE, cats)), { cores: ['#111111', '#111111', '#222222'], mais: false, naoRolou: [false, false, true] });
-  assert.deepEqual(plano(N.pontosRegua(ts, cats)), { cores: ['#111111', '#111111', '#222222'], mais: false, naoRolou: [false, false, true] });
+  assert.deepEqual(plano(N.pontosDia(ts, HOJE, cats)), { cores: ['#111111', '#111111', '#222222'], mais: false, estados: ['feito', 'aberto', 'naoRolou'] });
+  assert.deepEqual(plano(N.pontosRegua(ts, cats)), { cores: ['#111111', '#111111', '#222222'], mais: false, estados: ['feito', 'aberto', 'naoRolou'] });
   const cinco = ts.concat([tar('d', HOJE, { hora: '22:00' }), tar('e', HOJE, { hora: '23:00', estado: 'naoRolou' })]);
-  assert.deepEqual(plano(N.pontosRegua(cinco, cats).naoRolou), [false, false], 'com mais de 3, só os 2 primeiros');
-  assert.deepEqual(plano(N.pontosDia(cinco, HOJE, cats).naoRolou), [false, false, true]);
+  assert.deepEqual(plano(N.pontosRegua(cinco, cats).estados), ['feito', 'aberto'], 'com mais de 3, só os 2 primeiros');
+  assert.deepEqual(plano(N.pontosDia(cinco, HOJE, cats).estados), ['feito', 'aberto', 'naoRolou']);
 });
 
 test('textoEstado: os avisos de cada troca', () => {

@@ -5,7 +5,12 @@ import { carregarNucleo } from './nucleo.mjs';
 const N = carregarNucleo();
 const plano = (x) => JSON.parse(JSON.stringify(x));
 const t = (id, data, feito = false) => ({ id, titulo: id, data, hora: null, cat: 'pessoal', feito, criadoEm: 0 });
-const tipos = (L) => L.map((i) => (i.tipo === 'dia' ? 'dia ' : i.tipo === 'atrasado' ? 'atr ' : 'liv ') + (i.data || i.de + '..' + i.ate));
+// U15 (Onda 4): o divisor de mês aparece como 'mes AAAA-MM', no lugar em que entra; semMeses é a lista sem os divisores
+// (os índices dos testes de antes de U15 são os dela).
+const tipos = (L) => L.map((i) => (i.tipo === 'mes' ? 'mes ' + i.ano + '-' + String(i.mes).padStart(2, '0')
+  : (i.tipo === 'dia' ? 'dia ' : i.tipo === 'atrasado' ? 'atr ' : 'liv ') + (i.data || i.de + '..' + i.ate)));
+const semMeses = (L) => L.filter((i) => i.tipo !== 'mes');
+const datados = (L) => L.filter((i) => i.tipo === 'dia' || i.tipo === 'atrasado');
 
 // Linha montada como a interface faz: atrasados saem das faixas e entram como dias com atrasado.
 const linha = (tarefas, hoje) => {
@@ -17,12 +22,13 @@ test('A2: dia passado só com atrasados não é "livre"; vira item próprio', ()
   // cenário da auditoria: hoje 05/12; 30/11 e 03/12 só têm atrasados
   const L = linha([t('a', '2026-11-28', true), t('b', '2026-11-30'), t('c', '2026-12-03'), t('d', '2026-12-05')], '2026-12-05');
   assert.deepEqual(tipos(L), [
-    'dia 2026-11-28', 'liv 2026-11-29..2026-11-29', 'atr 2026-11-30', 'liv 2026-12-01..2026-12-02', 'atr 2026-12-03',
-    'liv 2026-12-04..2026-12-04', 'dia 2026-12-05',
+    'mes 2026-11', 'dia 2026-11-28', 'liv 2026-11-29..2026-11-29', 'atr 2026-11-30', 'mes 2026-12', 'liv 2026-12-01..2026-12-02',
+    'atr 2026-12-03', 'liv 2026-12-04..2026-12-04', 'dia 2026-12-05',
   ]);
-  assert.deepEqual(L[2], { tipo: 'atrasado', data: '2026-11-30', n: 1 });
-  assert.equal(L[1].n, 1);
-  assert.equal(L[3].n, 2);
+  const S = semMeses(L);
+  assert.deepEqual(S[2], { tipo: 'atrasado', data: '2026-11-30', n: 1 });
+  assert.equal(S[1].n, 1);
+  assert.equal(S[3].n, 2);
 });
 
 test('A2: vários atrasados no mesmo dia são contados; dia com feito continua faixa normal', () => {
@@ -36,14 +42,16 @@ test('A2: vários atrasados no mesmo dia são contados; dia com feito continua f
 
 test('A2: atrasado no meio de um buraco longo divide os livres', () => {
   const L = linha([t('a', '2026-11-01', true), t('b', '2026-11-15')], '2026-12-05');
-  assert.deepEqual(tipos(L), ['dia 2026-11-01', 'liv 2026-11-02..2026-11-14', 'atr 2026-11-15', 'liv 2026-11-16..2026-12-04', 'dia 2026-12-05']);
-  assert.equal(L[1].n, 13);
-  assert.equal(L[3].n, 19);
+  // o "livres" de 19 dias atravessa a virada sem ser partido, e o divisor de dezembro vem logo depois dele (U15)
+  assert.deepEqual(tipos(L), ['mes 2026-11', 'dia 2026-11-01', 'liv 2026-11-02..2026-11-14', 'atr 2026-11-15', 'liv 2026-11-16..2026-12-04', 'mes 2026-12', 'dia 2026-12-05']);
+  const S = semMeses(L);
+  assert.equal(S[1].n, 13);
+  assert.equal(S[3].n, 19);
 });
 
 test('A2: atrasado mais antigo que tudo abre a linha', () => {
   const L = linha([t('a', '2026-12-01')], '2026-12-05');
-  assert.deepEqual(tipos(L), ['atr 2026-12-01', 'liv 2026-12-02..2026-12-04', 'dia 2026-12-05']);
+  assert.deepEqual(tipos(L), ['mes 2026-12', 'atr 2026-12-01', 'liv 2026-12-02..2026-12-04', 'dia 2026-12-05']);
 });
 
 test('montarLinha sem atrasados continua igual (parâmetro opcional)', () => {
@@ -82,12 +90,13 @@ test('cortarLinha: sem nada antes do corte, nada muda', () => {
 test('cortarLinha: esconde o que é anterior ao corte e apara o livre que atravessa', () => {
   const L = linha([t('a', '2026-10-01', true), t('b', '2026-11-02'), t('c', '2026-11-25', true), t('d', '2026-12-05')], '2026-12-05');
   const r = plano(N.cortarLinha(L, '2026-11-21'));
-  assert.deepEqual(tipos(r.itens), ['liv 2026-11-21..2026-11-24', 'dia 2026-11-25', 'liv 2026-11-26..2026-12-04', 'dia 2026-12-05']);
-  assert.equal(r.itens[0].n, 4);
+  // U15: o pedaço começa com o divisor do mês do primeiro item à vista
+  assert.deepEqual(tipos(r.itens), ['mes 2026-11', 'liv 2026-11-21..2026-11-24', 'dia 2026-11-25', 'liv 2026-11-26..2026-12-04', 'mes 2026-12', 'dia 2026-12-05']);
+  assert.equal(semMeses(r.itens)[0].n, 4);
   assert.equal(r.antes, '2026-11-02', 'o item escondido mais recente (aqui um dia com atrasado)');
   // o corte no próprio dia mantém o dia
   const r2 = plano(N.cortarLinha(L, '2026-11-02'));
-  assert.equal(r2.itens[0].tipo, 'atrasado');
+  assert.equal(semMeses(r2.itens)[0].tipo, 'atrasado');
   assert.equal(r2.antes, '2026-10-01');
 });
 
@@ -99,7 +108,7 @@ test('cortarLinha: cortes sucessivos só acrescentam itens no começo (nada some
   let desde = N.somaDias(hoje, -14), anterior = null;
   for (;;) {
     const r = plano(N.cortarLinha(L, desde));
-    const chaves = r.itens.filter((i) => i.tipo !== 'livres').map((i) => i.data);
+    const chaves = datados(r.itens).map((i) => i.data);
     assert.equal(new Set(chaves).size, chaves.length);
     if (anterior) assert.deepEqual(chaves.slice(-anterior.length), anterior);
     anterior = chaves;
@@ -112,8 +121,8 @@ test('cortarLinha: cortes sucessivos só acrescentam itens no começo (nada some
 test('cortarLinha com ate: esconde o que vem depois e apara o livre que atravessa', () => {
   const L = linha([t('a', '2026-12-05'), t('b', '2026-12-10'), t('c', '2027-01-20'), t('d', '2027-03-01')], '2026-12-05');
   const r = plano(N.cortarLinha(L, '2026-11-21', '2027-01-16'));
-  assert.deepEqual(tipos(r.itens), ['dia 2026-12-05', 'liv 2026-12-06..2026-12-09', 'dia 2026-12-10', 'liv 2026-12-11..2027-01-16']);
-  assert.equal(r.itens[3].n, 37);
+  assert.deepEqual(tipos(r.itens), ['mes 2026-12', 'dia 2026-12-05', 'liv 2026-12-06..2026-12-09', 'dia 2026-12-10', 'liv 2026-12-11..2027-01-16']);
+  assert.equal(semMeses(r.itens)[3].n, 37);
   assert.equal(r.depois, '2027-01-20', 'o primeiro item escondido depois do corte');
   assert.equal(r.antes, null);
   // o corte no próprio dia mantém o dia; sem nada depois, depois = null
@@ -127,7 +136,7 @@ test('cortarLinha com ate: esconde o que vem depois e apara o livre que atravess
 test('cortarLinha com desde e ate juntos: um livre que atravessa os dois cortes fica só no meio', () => {
   const L = linha([t('a', '2026-10-01', true), t('d', '2027-03-01')], '2026-12-05');
   const r = plano(N.cortarLinha(L, '2026-11-21', '2027-01-16'));
-  assert.deepEqual(tipos(r.itens), ['liv 2026-11-21..2026-12-04', 'dia 2026-12-05', 'liv 2026-12-06..2027-01-16']);
+  assert.deepEqual(tipos(r.itens), ['mes 2026-11', 'liv 2026-11-21..2026-12-04', 'mes 2026-12', 'dia 2026-12-05', 'liv 2026-12-06..2027-01-16']);
   assert.equal(r.antes, '2026-10-01');
   assert.equal(r.depois, '2027-03-01');
 });
@@ -142,7 +151,7 @@ test('cortarLinha: avançar o corte do futuro (como "Mostrar mais semanas") só 
   let ate = N.somaDias(hoje, 42), anterior = null, voltas = 0;
   for (;;) {
     const r = plano(N.cortarLinha(L, desde, ate));
-    const chaves = r.itens.filter((i) => i.tipo !== 'livres').map((i) => i.data);
+    const chaves = datados(r.itens).map((i) => i.data);
     assert.equal(new Set(chaves).size, chaves.length, 'nenhum dia repetido');
     assert.ok(chaves.every((d) => d >= desde && d <= ate));
     if (anterior) assert.deepEqual(chaves.slice(0, anterior.length), anterior, 'o que já estava continua, na mesma ordem');

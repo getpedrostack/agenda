@@ -59,6 +59,9 @@
      do dia passado da Semana é a de antes (a superfície e a borda a 60% sobre a página). */
   --esmaece:1;--esmaece-leve:1;--esmaece-fora:1;--esm-borda-cat:100%;
   --esm-text:#9a9f9c;--esm-dim:#7f8f8f;--esm-acao:#3b7b80;--esm-caixa:#0d2327;--esm-caixa-borda:#19363c;
+  /* U18 (Onda 4): o anel do "não rolou" na célula e na régua de hoje, que têm o fundo da ação: o cinza neutro a 45% do
+     caminho até a tinta (o --esm-dim, o anel dos outros dias, some na ação), 3.35:1 com ela e longe da tinta do feito */
+  --nr-hoje:#415659;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -80,6 +83,7 @@
      feito em 3.27:1; a caixa do dia passado da Semana é a de antes (a superfície e a borda a 80% sobre o papel) */
   --esmaece:1;--esmaece-leve:1;--esmaece-fora:1;--esm-borda-cat:100%;
   --esm-text:#65564b;--esm-dim:#706257;--esm-acao:#568688;--esm-caixa:#f1e7db;--esm-caixa-borda:#ddccb7;
+  --nr-hoje:#aeb2b0; /* o mesmo do escuro: o cinza a 45% do caminho até a tinta, 3.47:1 com a ação */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -134,6 +138,14 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .traco path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 .dlbl{font-weight:800;font-size:15px;flex:1;min-width:0}
 .dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:6px}
+/* P9 (Onda 4): o feriado ou a data da festa embaixo do nome do dia ("Sexta" / "Natal"), em duas linhas de 15 px, como a
+   situação de hoje embaixo da contagem: a altura é a do número, e a faixa não cresce nem quebra. Um nome que ainda
+   assim não coubesse cortaria com reticências. O feriado no texto forte; o ponto facultativo e a festa, atenuados, como
+   a etiqueta "hoje" */
+.dlbl.com-fer{display:flex;flex-direction:column;line-height:15px}
+.dlbl .dl-dia em{line-height:1} /* a etiqueta menor não estica a primeira linha (com 15 px, ela ficava com 16) */
+.dlbl .fer{margin-left:0;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlbl .fer.feriado{color:var(--text);font-weight:700}
 .day.hoje .dnum{color:var(--acao)}
 .day.hoje .dnum .traco{color:var(--traco-hoje)}
 .day.hoje .traco path{stroke-width:2.4}
@@ -216,7 +228,8 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
    marcadores) no --esm-dim, que toma o lugar do --dim dentro do cartão; o círculo cheio no --esm-acao */
 .task.feito>*{opacity:var(--esmaece)}
 .task.feito{color:var(--esm-text);--dim:var(--esm-dim)}
-.task.feito .ti{text-decoration:line-through}
+/* D11 (Onda 4): só o título é riscado; a linha da categoria e do lugar, a prévia e os ícones, não */
+.task.feito .tt{text-decoration:line-through}
 .task.feito .ck i{background:var(--esm-acao);border-color:var(--esm-acao)}
 .task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
 /* C4 "não rolou": título riscado em cinza, etiqueta pequena em cinza neutro e um × fino no círculo (sem tracejado).
@@ -230,6 +243,13 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .nao-rolou .ck i:after{transform:rotate(-45deg)}
 .gap{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;font-weight:600;margin-bottom:6px}
 .vazio{font-size:12px;color:var(--dim);text-align:center;padding:6px 0 2px;letter-spacing:.5px}
+/* U15 (Onda 4): o divisor de mês, "DEZEMBRO", em versalete como os outros rótulos do app (12 px, 1.5 px entre as
+   letras), no texto forte, com um fio até a borda; acima, o respiro de um mês para o outro (a faixa do dia que vem
+   depois já tem o dela). O respiro é padding, não margem: a margem se juntaria com a de baixo da linha recolhida de
+   antes só quando a seção dela é desenhada de verdade (sem content-visibility), e o que está acima de hoje mudaria
+   4 px de altura entre a abertura e o "Hoje" */
+.mes-div{display:flex;align-items:center;gap:10px;margin:0 4px;padding-top:22px;font-size:12px;font-weight:800;line-height:18px;letter-spacing:1.5px;color:var(--text);white-space:nowrap}
+.mes-div::after{content:"";flex:1;height:1px;background:var(--border)}
 .vazio.atr-dia{display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:0;color:var(--caramelo);font-weight:700;border-radius:12px}
 /* C3: dia passado recolhido numa linha, "sex 4 · ✓ Torra · ✓ Ensaio · × Baile (3)": o rótulo do dia no estilo das
    faixas, o resto atenuado e cortado com reticências; a contagem e a seta ficam sempre à vista. Aberto, o dia volta a
@@ -287,6 +307,12 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .mk .mk-i{display:inline-flex;align-items:center;gap:2px}
 .mk svg{width:14px;height:14px;flex:none}
+/* D11 (Onda 4): no cartão, a anotação e as fotos ficam no fim da linha da categoria (.mk-l); o cartão compacto, que
+   esconde essa linha, mostra a cópia delas depois do título (.mk-c). Na linha com o lugar, os ícones não encolhem: o
+   lugar corta antes. */
+.task .mk-c{display:none}
+.task.compacta .mk-c{display:inline-flex}
+.com-onde .mk-l{align-self:center}
 .mini .lin{display:flex;align-items:baseline;margin-top:2px;min-width:0}
 .mini .lin .ti{flex:1;min-width:0;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 .mini .lin .mk{margin-left:4px;font-size:12px;align-self:center}
@@ -305,8 +331,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .regua .rd.hoje{background:var(--acao);color:var(--tinta)}
 .regua .rd.hoje small,.regua .rd.hoje .pts b{color:var(--tinta)}
 .regua .rd.hoje .pts i{background:var(--tinta)}
-/* ponto de um "não rolou" (régua da Semana e Mês): vazado, só o contorno */
-.regua .rd .pts i.vazado,.cell .pts i.vazado{background:transparent;box-shadow:inset 0 0 0 1.5px var(--c,var(--acao))}
+/* U18 (Onda 4): o ponto diz o estado (régua da Semana e Mês). O pendente, inclusive o atrasado, é a bolinha cheia na cor
+   da categoria; o feito é o anel (.vazado) de 7 px na cor da categoria; o "não rolou" é o anel no cinza neutro
+   (.vazado.nr, mais abaixo), sem a cor da categoria. Na célula e na régua de hoje (o fundo é a ação), na tinta. */
+.regua .rd .pts i.vazado,.cell .pts i.vazado{width:7px;height:7px;background:transparent;box-shadow:inset 0 0 0 1.5px var(--c,var(--acao))}
 .regua .rd.hoje .pts i.vazado,.cell.hoje .pts i.vazado{background:transparent;box-shadow:inset 0 0 0 1.5px var(--tinta)}
 .regua .rd.vista::after{content:"";position:absolute;left:25%;right:25%;bottom:1px;height:2px;border-radius:2px;background:var(--dim)}
 .regua .rd.hoje.vista::after{background:var(--tinta)}
@@ -316,6 +344,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
    régua, pelo dia inteiro; --esmaece-fora no Mês) */
 .regua .rd.passado .pts i:not(.vazado),.cell.out .pts i:not(.vazado){background:var(--c-esm,var(--c,var(--acao)))}
 .regua .rd.passado .pts i.vazado,.cell.out .pts i.vazado{box-shadow:inset 0 0 0 1.5px var(--c-esm,var(--c,var(--acao)))}
+/* o anel do "não rolou": o cinza neutro (--esm-dim, ≥ 4.5:1 com o cartão e com a página), em todo dia; na célula e na
+   régua de hoje, o cinza de hoje (--nr-hoje, ≥ 3:1 com a ação), que continua diferente da tinta do anel do feito */
+.regua .rd .pts i.vazado.nr,.cell .pts i.vazado.nr,.regua .rd.passado .pts i.vazado.nr,.cell.out .pts i.vazado.nr{box-shadow:inset 0 0 0 1.5px var(--esm-dim)}
+.regua .rd.hoje .pts i.vazado.nr,.cell.hoje .pts i.vazado.nr{box-shadow:inset 0 0 0 1.5px var(--nr-hoje)}
 /* dica de primeiro uso (Semana e Mês): some para sempre ao fechar */
 .dica-aba{display:flex;align-items:center;gap:6px;background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:4px 4px 4px 14px;margin:0 0 10px;font-size:13px;font-weight:600;line-height:1.35}
 .dica-aba p{flex:1;min-width:0}
@@ -348,6 +380,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cell.out .pts b{color:var(--esm-dim)}
 .cell.hoje .pts i{background:var(--tinta)}
 .cell.hoje .pts b{color:var(--tinta)}
+/* P9 (Onda 4): o número do feriado sublinhado em pontilhado, na cor do número (o ponto facultativo e a data da festa,
+   não); na lista do dia, o nome depois da data, e o facultativo e a festa atenuados */
+.cell.fer-feriado .dn{text-decoration:underline dotted 2px;text-underline-offset:3px}
+.mlist h4 .fer.facultativo,.mlist h4 .fer.festa{color:var(--dim)}
 /* dia com atrasado: traço cobre embaixo (forma diferente dos pontos, que têm cor de categoria) */
 .cell.atr::after{content:"";position:absolute;left:30%;right:30%;bottom:4px;height:3px;border-radius:2px;background:var(--cobre)}
 /* atrasado na lista do dia do Mês: hora sublinhada em cobre e a palavra "atrasado" */
@@ -903,7 +939,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return mapa;
   }
   // Itens da Linha, em ordem de data: 'dia' (faixa com os compromissos de `tarefas`), 'atrasado' (dia passado
-  // cujos compromissos estão todos no bloco Atrasados: { data, n }) e 'livres' (dias sem nada entre dois itens).
+  // cujos compromissos estão todos no bloco Atrasados: { data, n }), 'livres' (dias sem nada entre dois itens) e, U15
+  // (Onda 4), 'mes' (o divisor antes do primeiro item de cada mês novo: comMeses).
   // `atrasados` é o que separarAtrasados tirou das faixas; sem ele, um dia só com atrasados viraria "livre".
   function montarLinha(tarefas, hojeIso, atrasados = []) {
     const mapa = porDia(tarefas);
@@ -919,15 +956,60 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       }
       itens.push(mapa.has(data) ? { tipo: 'dia', data, tarefas: ordenarDia(mapa.get(data)) } : { tipo: 'atrasado', data, n: nAtr.get(data) });
     });
-    return itens;
+    return comMeses(itens);
+  }
+  // ---- U15 (Onda 4): os meses na Linha ----
+  // Um "livres" de até LIVRES_CURTO dias é o curto, que a Linha escreve pelo nome de cada dia ("qua 9 · qui 10 —
+  // livres"); o longo vira "24 nov – 2 dez · 9 dias livres" (rotuloLivres).
+  const LIVRES_CURTO = 3;
+  // O divisor de mês, { tipo: 'mes', ano, mes } (mes de 1 a 12), entra antes do primeiro item de cada mês novo; o
+  // primeiro item da lista também abre o mês dele. O mês de um item é o do dia dele ('dia', 'atrasado') ou o do começo
+  // ('livres'). Um "livres" curto que atravessa a virada do mês é partido nela, com o divisor entre as duas partes; um
+  // longo fica inteiro, e o divisor do mês seguinte vem logo depois dele, com o próximo item (os meses que ele atravessa
+  // inteiros não ganham divisor: não há nada neles). Os divisores que a lista já tiver são refeitos, e o resultado
+  // não muda se a função for aplicada de novo.
+  function comMeses(itens) {
+    const out = [];
+    let atual = null;
+    const abrir = (iso) => {
+      const k = iso.slice(0, 7);
+      if (k === atual) return;
+      atual = k;
+      out.push({ tipo: 'mes', ano: Number(iso.slice(0, 4)), mes: Number(iso.slice(5, 7)) });
+    };
+    for (const it of itens) {
+      if (it.tipo === 'mes') continue;
+      if (it.tipo !== 'livres') { abrir(it.data); out.push(it); continue; }
+      if (it.n > LIVRES_CURTO || it.de.slice(0, 7) === it.ate.slice(0, 7)) { abrir(it.de); out.push(it); continue; }
+      for (let de = it.de; de <= it.ate;) {
+        const d = deIso(de);
+        const fimMes = isoDia(new Date(d.getFullYear(), d.getMonth() + 1, 0));
+        const ate = fimMes < it.ate ? fimMes : it.ate;
+        abrir(de);
+        out.push({ tipo: 'livres', de, ate, n: diasEntre(de, ate) + 1 });
+        de = somaDias(ate, 1);
+      }
+    }
+    return out;
+  }
+  // O divisor escrito, "DEZEMBRO", ou "JANEIRO 2027" quando o ano não é o de hojeIso; e o falado, sempre com o ano,
+  // "Dezembro de 2026".
+  function rotuloMes(ano, mes, hojeIso) {
+    const nome = MESES_EXT[mes - 1];
+    const outroAno = ano !== deIso(hojeIso).getFullYear();
+    return { texto: nome.toUpperCase() + (outroAno ? ' ' + ano : ''), falado: nome[0].toUpperCase() + nome.slice(1) + ' de ' + ano };
   }
   // A Linha desenha só de `desde` até `ate` (sem `ate`, até o fim): o que fica fora não entra, e o "livres" que
   // atravessa um corte é aparado nele. `antes` é a data do item escondido mais recente antes de `desde`, e `depois`
-  // a do primeiro escondido depois de `ate` (null se nada ficou de fora daquele lado).
+  // a do primeiro escondido depois de `ate` (null se nada ficou de fora daquele lado). U15: os divisores de mês do
+  // pedaço que fica são os da mesma regra aplicada a ele (comMeses): o primeiro mês à vista tem o divisor dele mesmo
+  // com o começo do mês escondido, nenhum mês escondido deixa divisor, e um "livres" aparado que ficou curto e atravessa
+  // a virada é partido nela, como qualquer outro. Sem nada escondido, o pedaço é a Linha inteira, igual.
   function cortarLinha(itens, desde, ate = null) {
     const fica = [];
     let antes = null, depois = null;
     for (const it of itens) {
+      if (it.tipo === 'mes') continue;
       if (it.tipo === 'livres') {
         if (it.ate < desde || (ate !== null && it.de > ate)) continue;
         const de = it.de < desde ? desde : it.de;
@@ -937,14 +1019,14 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       else if (ate !== null && it.data > ate) { if (depois === null) depois = it.data; }
       else fica.push(it);
     }
-    return { itens: fica, antes, depois };
+    return { itens: comMeses(fica), antes, depois };
   }
   function curto(iso) {
     const d = deIso(iso);
     return d.getDate() + ' ' + MESES[d.getMonth()];
   }
   function rotuloLivres(de, ate, n) {
-    if (n > 3) return curto(de) + ' – ' + curto(ate) + ' · ' + n + ' dias livres';
+    if (n > LIVRES_CURTO) return curto(de) + ' – ' + curto(ate) + ' · ' + n + ' dias livres';
     const nomes = [];
     for (let i = 0; i < n; i++) {
       const d = deIso(somaDias(de, i));
@@ -967,10 +1049,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // que a Linha não põe num dia passado, iria sem marca); os títulos vêm na ordem do dia, a mesma dos cartões quando o
   // dia abre, e a contagem é de todos eles (o texto corta com reticências na tela; a contagem fica). Para o leitor de
   // tela: `rotulo` ("Sexta, 4, 3 compromissos", o da faixa do dia aberto) e `falado` (o rótulo e cada título com o
-  // estado, o da linha recolhida).
+  // estado, o da linha recolhida). P9 (Onda 4): com o `feriado` do dia (feriadoDe), o rótulo da faixa aberta, que o
+  // mostra, diz o nome também ("Sexta, 25, Natal, feriado, 1 compromisso"); a linha recolhida não o mostra e não o diz.
   const MARCA_ESTADO = { feito: '✓', naoRolou: '×', aberto: '' };
   const FALA_ESTADO = { feito: ', feito', naoRolou: ', não rolou', aberto: '' };
-  function resumoDia(iso, tarefas) {
+  function resumoDia(iso, tarefas, feriado = null) {
     const d = deIso(iso);
     const itens = ordenarDia(tarefas).map((t) => {
       const estado = estadoDe(t);
@@ -981,12 +1064,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const texto = itens.map((i) => (i.marca ? i.marca + ' ' : '') + i.titulo).join(' · ');
     const contagem = '(' + n + ')';
     const nome = DIAS_EXT[d.getDay()];
-    const rotulo = nome[0].toUpperCase() + nome.slice(1) + ', ' + d.getDate() + ', ' + n + (n === 1 ? ' compromisso' : ' compromissos');
+    const cabeca = nome[0].toUpperCase() + nome.slice(1) + ', ' + d.getDate();
+    const quantos = n + (n === 1 ? ' compromisso' : ' compromissos');
     return {
       dia, itens, texto, n, contagem,
       linha: dia + ' · ' + texto + ' ' + contagem,
-      rotulo,
-      falado: rotulo + ': ' + itens.map((i) => i.titulo + FALA_ESTADO[i.estado]).join('; '),
+      rotulo: cabeca + (feriado ? ', ' + falaFeriado(feriado) : '') + ', ' + quantos,
+      falado: cabeca + ', ' + quantos + ': ' + itens.map((i) => i.titulo + FALA_ESTADO[i.estado]).join('; '),
     };
   }
   // ---- C12: o traço de mão no número do dia e as letras dos sem horário ----
@@ -1174,28 +1258,136 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return { data, doMes: deIso(data).getMonth() === mes0 };
     });
   }
-  // Pontos do Mês: até 3 cores, na ordem do dia, e `mais` com mais de 3. `naoRolou[i]` diz se o ponto i é de um
-  // "não rolou" (a tela o desenha vazado).
+  // Pontos do Mês: até 3 cores, na ordem do dia, e `mais` com mais de 3. U18 (Onda 4): `estados[i]` é o estado do
+  // compromisso do ponto i (estadoDe): 'aberto' (o pendente, inclusive o atrasado: a bolinha cheia na cor da categoria),
+  // 'feito' (o anel na cor da categoria) ou 'naoRolou' (o anel no cinza neutro, sem a cor da categoria).
   function pontosDia(tarefas, iso, cats) {
-    const doDia = ordenarDia(tarefas.filter((t) => t.data === iso));
-    const cor = (id) => {
-      const c = cats.find((x) => x.id === id);
-      return c ? c.cor : COR_PADRAO;
-    };
-    const vistos = doDia.slice(0, 3);
-    return { cores: vistos.map((t) => cor(t.cat)), mais: doDia.length > 3, naoRolou: vistos.map((t) => estadoDe(t) === 'naoRolou') };
+    return pontosDoDia(ordenarDia(tarefas.filter((t) => t.data === iso)), cats, 3, 3);
   }
   // Pontos da régua da Semana: até 3 cores, na ordem do dia; com mais de 3, só 2 cores e o terceiro vira "+".
-  // `naoRolou` como no Mês.
+  // `estados` como no Mês.
   function pontosRegua(tarefasDoDia, cats) {
+    return pontosDoDia(ordenarDia(tarefasDoDia), cats, 3, 2);
+  }
+  // Os pontos de uma lista do dia já ordenada: até `cabem`; com mais que isso, `comMais` pontos e o "+".
+  function pontosDoDia(doDia, cats, cabem, comMais) {
     const cor = (id) => {
       const c = cats.find((x) => x.id === id);
       return c ? c.cor : COR_PADRAO;
     };
-    const doDia = ordenarDia(tarefasDoDia);
-    const mais = doDia.length > 3;
-    const vistos = doDia.slice(0, mais ? 2 : 3);
-    return { cores: vistos.map((t) => cor(t.cat)), mais, naoRolou: vistos.map((t) => estadoDe(t) === 'naoRolou') };
+    const mais = doDia.length > cabem;
+    const vistos = doDia.slice(0, mais ? comMais : cabem);
+    return { cores: vistos.map((t) => cor(t.cat)), mais, estados: vistos.map(estadoDe) };
+  }
+  // U18 (Onda 4): o nome falado de um dia, na célula do Mês e na régua da Semana: o dia por extenso, o feriado (P9) e o
+  // que há nele, "Quarta, 16 de dezembro: 3 compromissos, 1 feito, 2 atrasados" (feitos, atrasados e não rolou só
+  // quando há; sem nada, "nenhum compromisso"). `hoje` (a régua) põe ", hoje" logo depois da data. Conta os compromissos
+  // de `tarefas` que são do dia (fora da lixeira); os feriados não entram na contagem.
+  function falaDoDia(iso, tarefas, hojeIso, { hoje = false } = {}) {
+    const d = deIso(iso);
+    const doDia = (tarefas || []).filter((t) => ehObj(t) && t.data === iso && !naLixeira(t));
+    const n = doDia.length;
+    const conta = (f) => doDia.filter(f).length;
+    const nFeito = conta((t) => estadoDe(t) === 'feito');
+    const nAtr = conta((t) => ehAtrasado(t, hojeIso));
+    const nNr = conta((t) => estadoDe(t) === 'naoRolou');
+    const nome = DIAS_EXT[d.getDay()];
+    const fer = feriadoDe(iso);
+    const quando = nome[0].toUpperCase() + nome.slice(1) + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] +
+      (hoje ? ', hoje' : '') + (fer ? ', ' + falaFeriado(fer) : '');
+    const partes = [n === 0 ? 'nenhum compromisso' : n === 1 ? '1 compromisso' : n + ' compromissos'];
+    if (nFeito) partes.push(nFeito + (nFeito === 1 ? ' feito' : ' feitos'));
+    if (nAtr) partes.push(nAtr + (nAtr === 1 ? ' atrasado' : ' atrasados'));
+    if (nNr) partes.push(nNr + ' não rolou');
+    return quando + ': ' + partes.join(', ');
+  }
+
+  // ---- P9 (Onda 4): feriados e datas da festa ----
+  // Só leitura: calculados para cada ano e nunca gravados. Não viram compromisso, não entram em contagem, Atrasados nem
+  // "livres" (um feriado sem nada continua livre) e não vão para o backup. A lista é a que o usuário escolheu em
+  // 12/12/2026, conferida (as fontes estão no relatório da T2):
+  //  - feriados nacionais (Lei 662/1949, na redação da Lei 10.607/2002; Aparecida, Lei 6.802/1980; Consciência Negra,
+  //    Lei 14.759/2023, desde 2024);
+  //  - Pernambuco: a Data Magna (Lei estadual 16.059/2017, hoje no art. 49 da 16.241/2017, desde 2018);
+  //  - Recife (a lista de feriados por comarca do TJPE): a Sexta-feira Santa, São João, N. Sra. do Carmo e N. Sra. da
+  //    Conceição;
+  //  - os pontos facultativos nacionais (Carnaval, Quarta-feira de Cinzas e Corpus Christi);
+  //  - as datas juninas (Santo Antônio e São Pedro; o São João já é feriado).
+  // `tipo`: 'feriado' (o nome e, no Mês, o número sublinhado em pontilhado), 'facultativo' (ponto facultativo) e 'festa'
+  // (data junina): os dois últimos só com o nome, mais discreto, sem o pontilhado e sem dizer "feriado". `nome` é o
+  // rótulo curto, que cabe inteiro na faixa do dia em 360 px, embaixo do nome do dia, e se lê com ele: "Sexta" /
+  // "Paixão", "Quarta" / "Cinzas"; na lista do dia do Mês, "SEXTA, 3 · PAIXÃO".
+  // [mês-dia, nome, tipo, desde (o primeiro ano)]
+  const FERIADOS_FIXOS = Object.freeze([
+    ['01-01', 'Ano-Novo', 'feriado'],
+    ['03-06', 'Data Magna', 'feriado', 2018],
+    ['04-21', 'Tiradentes', 'feriado'],
+    ['05-01', 'Dia do Trabalho', 'feriado'],
+    ['06-13', 'Santo Antônio', 'festa'],
+    ['06-24', 'São João', 'feriado'],
+    ['06-29', 'São Pedro', 'festa'],
+    ['07-16', 'N. Sra. do Carmo', 'feriado'],
+    ['09-07', 'Independência', 'feriado'],
+    ['10-12', 'Aparecida', 'feriado'],
+    ['11-02', 'Finados', 'feriado'],
+    ['11-15', 'Proclamação', 'feriado'],
+    ['11-20', 'Consciência Negra', 'feriado', 2024],
+    ['12-08', 'Conceição', 'feriado'],
+    ['12-25', 'Natal', 'feriado'],
+  ].map((f) => Object.freeze(f)));
+  // As datas móveis, em dias contados do domingo de Páscoa: [dias, nome, tipo].
+  const FERIADOS_MOVEIS = Object.freeze([
+    [-48, 'Carnaval', 'facultativo'],
+    [-47, 'Carnaval', 'facultativo'],
+    [-46, 'Cinzas', 'facultativo'],
+    [-2, 'Paixão', 'feriado'],
+    [60, 'Corpus Christi', 'facultativo'],
+  ].map((f) => Object.freeze(f)));
+  const TIPOS_FERIADO = Object.freeze(['feriado', 'facultativo', 'festa']); // do mais forte ao mais discreto
+  // O domingo de Páscoa do ano no calendário gregoriano (o algoritmo "anônimo", de Meeus/Jones/Butcher).
+  function pascoa(ano) {
+    const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4;
+    const f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30;
+    const i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const x = h + l - 7 * m + 114;
+    return isoDia(new Date(ano, Math.floor(x / 31) - 1, (x % 31) + 1));
+  }
+  // Os feriados e as datas da festa de `ano`, em ordem de data: [{ data, nome, tipo }], um por dia. Duas datas no mesmo
+  // dia (raro: a Quarta-feira de Cinzas na Data Magna, em 2030; Corpus Christi no São João, em 2038) viram uma só, com o
+  // tipo mais forte e os nomes juntos ("Data Magna e Cinzas"). Fora de 1583 a 9999 (o calendário gregoriano e as datas
+  // de 4 dígitos), nenhum. A lista de cada ano é montada uma vez e congelada.
+  const feriadosDoAno = new Map();
+  function feriados(ano) {
+    if (!Number.isInteger(ano) || ano < 1583 || ano > 9999) return Object.freeze([]);
+    if (!feriadosDoAno.has(ano)) {
+      const p = pascoa(ano), a = String(ano);
+      const todos = [];
+      for (const [md, nome, tipo, desde] of FERIADOS_FIXOS) if (!desde || ano >= desde) todos.push({ data: a + '-' + md, nome, tipo });
+      for (const [dias, nome, tipo] of FERIADOS_MOVEIS) todos.push({ data: somaDias(p, dias), nome, tipo });
+      todos.sort((x, y) => (x.data !== y.data ? (x.data < y.data ? -1 : 1) : TIPOS_FERIADO.indexOf(x.tipo) - TIPOS_FERIADO.indexOf(y.tipo)));
+      const lista = [];
+      for (const f of todos) {
+        const ant = lista[lista.length - 1];
+        if (ant && ant.data === f.data) ant.nome += ' e ' + f.nome;
+        else lista.push(Object.assign({}, f));
+      }
+      feriadosDoAno.set(ano, Object.freeze(lista.map((f) => Object.freeze(f))));
+    }
+    return feriadosDoAno.get(ano);
+  }
+  // O feriado (ou a data da festa) do dia `iso`: { data, nome, tipo }, ou null.
+  const feriadoPorDia = new Map();
+  function feriadoDe(iso) {
+    if (typeof iso !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return null;
+    const ano = Number(iso.slice(0, 4));
+    if (!feriadoPorDia.has(ano)) feriadoPorDia.set(ano, new Map(feriados(ano).map((f) => [f.data, f])));
+    return feriadoPorDia.get(ano).get(iso) || null;
+  }
+  // O feriado no nome falado: "Natal, feriado"; o ponto facultativo, "Carnaval, ponto facultativo"; a data da festa,
+  // só o nome ("Santo Antônio"). Na tela, o "feriado" é o pontilhado do Mês, e o facultativo e a festa vêm mais discretos.
+  function falaFeriado(f) {
+    if (!f) return '';
+    return f.nome + (f.tipo === 'feriado' ? ', feriado' : f.tipo === 'facultativo' ? ', ponto facultativo' : '');
   }
 
   // ---- Arrastar para mover (Semana) ----
@@ -2969,6 +3161,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //  - situacao, só em hoje e com compromissos: "faltam N" (os em aberto, com e sem hora; um só, "falta 1"), "tudo
   //    feito" (todos feitos) ou "nada pendente" (nenhum em aberto e algum "não rolou"); nos outros dias, null;
   //  - texto: as duas juntas, "7 compromissos · faltam 4".
+  // O feriado do dia (P9) não entra na contagem: a faixa o pede a feriadoDe.
   // Os dias passados (o diário, C3) ficam como eram: só a contagem. Quem chama passa a lista que a faixa conta (a Linha
   // tira os atrasados das faixas dos dias deles).
   function faixaDoDia(iso, tarefas, hojeIso) {
@@ -4198,6 +4391,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
     aSeguir, textoASeguir, faixaDoDia, textoVerAtrasados, cartoesQueCabem,
+    LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado,
     TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
@@ -4725,19 +4919,31 @@ function icone(nome) {
   }
   return iconesProntos[nome].cloneNode(true);
 }
-function marcadoresTarefa(t) {
+// O que o compromisso tem: repete (série), anotação e quantas fotos, e o texto falado disso (", repete, com anotação,
+// 2 fotos").
+function marcasDe(t) {
   const n = (t.fotos || []).length;
   const temNota = typeof t.nota === 'string' && t.nota !== '';
   const repete = !!(t.serie && typeof t.serie === 'object');
   const falado = (repete ? ', repete' : '') + (temNota ? ', com anotação' : '') + (n ? ', ' + plural(n, 'foto', 'fotos') : '');
-  if (!temNota && !n && !repete) return [];
-  const mk = el('span', 'mk');
+  return { n, temNota, repete, falado };
+}
+// Os ícones (decorativos) de `m`: a série (`rep`) e a anotação e as fotos (`anexos`); null se não sobra nenhum.
+function elMarcas(m, { rep = true, anexos = true, classe = '' } = {}) {
+  const comRep = rep && m.repete, comNota = anexos && m.temNota, comFotos = anexos && m.n > 0;
+  if (!comRep && !comNota && !comFotos) return null;
+  const mk = el('span', 'mk' + (classe ? ' ' + classe : ''));
   mk.setAttribute('aria-hidden', 'true');
-  if (repete) { const i = el('span', 'mk-i mk-rep'); i.append(icone('repete')); mk.append(i); }
-  if (temNota) { const i = el('span', 'mk-i'); i.append(icone('nota')); mk.append(i); }
-  if (n) { const i = el('span', 'mk-i'); i.append(icone('camera'), document.createTextNode(String(n))); mk.append(i); }
-  const leitor = el('span', 'so-leitor', falado);
-  return [mk, leitor];
+  if (comRep) { const i = el('span', 'mk-i mk-rep'); i.append(icone('repete')); mk.append(i); }
+  if (comNota) { const i = el('span', 'mk-i'); i.append(icone('nota')); mk.append(i); }
+  if (comFotos) { const i = el('span', 'mk-i'); i.append(icone('camera'), document.createTextNode(String(m.n))); mk.append(i); }
+  return mk;
+}
+// Todos os ícones depois do título, e o texto falado: o mini da Semana, que não tem a linha da categoria.
+function marcadoresTarefa(t) {
+  const m = marcasDe(t);
+  const mk = elMarcas(m);
+  return mk ? [mk, el('span', 'so-leitor', m.falado)] : [];
 }
 // Barra de tarefa (usada na Linha e no Mês): texto abre a ficha de leitura, círculo marca feito.
 // atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
@@ -4774,13 +4980,25 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
   } else {
     abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'));
   }
-  const ti = el('span', 'ti');
-  ti.append(el('span', 'tt', t.titulo), ...marcadoresTarefa(t));
   const naoRolou = est === 'naoRolou';
   // C9: o lugar entra na linha da categoria ("Forró · Clube das Pás"); com ele, a linha não quebra e o lugar corta
   // primeiro (.com-onde), antes da categoria, de "sem horário", "atrasado" e "não rolou".
   const onde = typeof t.onde === 'string' ? t.onde : '';
   const antes = !!(cat || onde);
+  // D11 (Onda 4): a série fica depois do título; a anotação e as fotos vão para o fim da linha da categoria (num título
+  // longo, elas ficavam numa linha só delas: o cartão do baile tinha 4 linhas em 360 px). O cartão compacto esconde
+  // essa linha, e por isso leva uma cópia delas depois do título (.mk-c, que só aparece nele): só os cartões que são ou
+  // podem ficar compactos a têm (o bloco Atrasados e os de hoje, que encolhem no lugar quando o AGORA passa). Sem essa
+  // linha (sem categoria nem lugar, nem "atrasado" ou "não rolou"), elas continuam depois do título: uma linha só para
+  // os ícones seria o mesmo problema. O texto falado fica uma vez só, logo depois do título, como antes.
+  const m = marcasDe(t);
+  const naLinha = antes || vencida || naoRolou;
+  const mkLinha = naLinha ? elMarcas(m, { rep: false, classe: 'mk-l' }) : null;
+  const copia = naLinha && (compacta || atrasada || t.data === diaAtual) ? elMarcas(m, { rep: false, classe: 'mk-c' }) : null;
+  const ti = el('span', 'ti');
+  ti.append(el('span', 'tt', t.titulo));
+  for (const mk of [elMarcas(m, { anexos: !naLinha }), copia]) if (mk) ti.append(mk);
+  if (m.falado) ti.append(el('span', 'so-leitor', m.falado));
   // C12: com letra, "sem horário" escrito é a legenda (.leg, decorativa: a fala já diz), depois da categoria e do lugar.
   // Todo cartão com letra a tem, e o CSS só a mostra no que tem .legenda (a legenda muda de cartão no lugar quando um
   // de hoje encolhe; ver aplicarCompactas). Sem categoria e lugar, ela abre a linha e leva o separador do que vem
@@ -4791,8 +5009,8 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
     leg = el('span', 'sh leg', antes ? ' · sem horário' : 'sem horário' + (vencida ? ' · ' : naoRolou ? ' ' : ''));
     leg.setAttribute('aria-hidden', 'true');
   }
-  if (antes || vencida || naoRolou || leg) {
-    const sm = el('small', onde ? 'com-onde' : antes || vencida || naoRolou ? '' : 'so-leg', !onde && cat ? cat.nome + (t.hora || comLetra ? '' : ' · sem horário') : undefined);
+  if (naLinha || leg) {
+    const sm = el('small', onde ? 'com-onde' : naLinha ? '' : 'so-leg', !onde && cat ? cat.nome + (t.hora || comLetra ? '' : ' · sem horário') : undefined);
     if (onde) {
       const co = el('span', 'co'); // "categoria · lugar": encolhe, e dentro dele só o lugar corta
       if (cat) co.append(el('span', 'cl', cat.nome));
@@ -4803,6 +5021,7 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
     if (leg) sm.append(leg);
     if (vencida) sm.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
     if (naoRolou) sm.append(cat || onde ? ' ' : '', el('span', 'etq-nr', 'não rolou'));
+    if (mkLinha) sm.append(mkLinha);
     ti.append(sm);
   }
   // U16: a primeira linha da anotação, abaixo da linha da categoria (o cartão compacto não a mostra).
@@ -5198,15 +5417,28 @@ function elTraco(iso) {
 // resumo (C3, dia passado aberto): número, nome e contagem viram o botão que recolhe o dia (o "+" fica ao lado).
 // U14 (Onda 4): o texto vem de Nucleo.faixaDoDia, sobre os compromissos que a faixa mostra (`tarefas`): a etiqueta
 // "hoje" ou "amanhã" ao lado do nome e, em hoje, a situação ("faltam 4", "tudo feito", "nada pendente") embaixo da
-// contagem (elContagem).
+// contagem (elContagem). P9 (Onda 4): o feriado ou a data da festa do dia (Nucleo.feriadoDe) vem embaixo do nome e da
+// etiqueta ("Sexta" / "Natal"), numa segunda linha, como a situação embaixo da contagem: as duas linhas têm a altura
+// do número (a faixa não cresce nem quebra), e o nome inteiro cabe em 360 px ao lado da contagem (na mesma linha do
+// nome do dia, ele era cortado em 26 das 60 faixas de 2026 a 2028 medidas com o Inter, com a contagem mais larga).
 function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
   const fx = Nucleo.faixaDoDia(iso, tarefas, diaAtual);
+  const fer = Nucleo.feriadoDe(iso);
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
   const num = el('span', 'dnum', String(Nucleo.deIso(iso).getDate()));
   num.append(elTraco(iso));
   const partes = [num];
-  const lbl = el('span', 'dlbl', DIAS_LONGOS[Nucleo.deIso(iso).getDay()]);
-  if (fx.etiqueta) lbl.append(el('em', '', fx.etiqueta));
+  const nome = DIAS_LONGOS[Nucleo.deIso(iso).getDay()];
+  let lbl;
+  if (fer) {
+    lbl = el('span', 'dlbl com-fer');
+    const linha = el('span', 'dl-dia', nome);
+    if (fx.etiqueta) linha.append(el('em', '', fx.etiqueta));
+    lbl.append(linha, el('em', 'fer ' + fer.tipo, fer.nome));
+  } else {
+    lbl = el('span', 'dlbl', nome);
+    if (fx.etiqueta) lbl.append(el('em', '', fx.etiqueta));
+  }
   partes.push(lbl);
   if (fx.contagem) partes.push(elContagem(fx));
   if (resumo) {
@@ -5282,7 +5514,7 @@ function elDia(item, hoje) {
     const comPrevia = item.tarefas.filter(temPrevia).length;
     sec.style.setProperty('--alt', (ALT_FAIXA_PX + item.tarefas.length * ALT_CARTAO_PX + comPrevia * ALT_PREVIA_PX + (item.tarefas.length ? 0 : ALT_GAP_PX)) + 'px');
   }
-  sec.append(elFaixaDia(item.data, item.tarefas, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas) : null));
+  sec.append(elFaixaDia(item.data, item.tarefas, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas, Nucleo.feriadoDe(item.data)) : null));
   if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
   if (passado) lista.id = idListaDia(item.data);
@@ -5367,6 +5599,17 @@ function abrirDiaPassado(t) {
   return true;
 }
 
+// U15 (Onda 4): o divisor de mês, "DEZEMBRO" ("JANEIRO 2027" em outro ano), antes do primeiro item de cada mês (o
+// núcleo diz onde: Nucleo.comMeses). É só um separador (role=separator, com o nome "Dezembro de 2026"): não recebe foco,
+// não é âncora da rolagem e não muda o cabeçalho (o mês do topo continua vindo das seções dos dias).
+function elMes(item) {
+  const r = Nucleo.rotuloMes(item.ano, item.mes, diaAtual);
+  const d = el('div', 'mes-div', r.texto);
+  d.setAttribute('role', 'separator');
+  d.setAttribute('aria-label', r.falado);
+  d.dataset.mes = item.ano + '-' + String(item.mes).padStart(2, '0');
+  return d;
+}
 // Dias sem nada: "qua 9 · qui 10 — livres". Os dias dela ficam nos dados (T9: o "?dia" de um dia livre para nela).
 function elLivres(item) {
   const v = el('div', 'vazio', Nucleo.rotuloLivres(item.de, item.ate, item.n));
@@ -5800,6 +6043,7 @@ function renderLinha() {
     if (item.tipo === 'dia' && item.data === diaAtual && atrasados.length) frag.append(elAtrasados(atrasados));
     frag.append(item.tipo === 'dia' ? elDia(item, diaAtual)
       : item.tipo === 'atrasado' ? elDiaAtrasado(item)
+      : item.tipo === 'mes' ? elMes(item)
       : elLivres(item));
   }
   if (depois !== null) frag.append(elPosteriores());
@@ -5920,21 +6164,21 @@ function renderSemana() {
 // ---- Semana: régua dos 7 dias ----
 // Faixa fina acima das colunas (rola com a página, não fica presa): letra e número do dia, até 3 pontos.
 // Tocar rola as colunas até o dia; o traço embaixo mostra quais colunas estão à vista. O arraste a ignora.
+// U18 (Onda 4): o nome falado vem do núcleo, o mesmo da célula do Mês ("Quarta, 16 de dezembro, hoje: 3 compromissos,
+// 1 feito, 2 atrasados"), com o feriado do dia (P9).
 function rotuloRegua(dia, hoje) {
-  const d = Nucleo.deIso(dia.data);
-  const nAtr = dia.tarefas.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
-  const nNr = dia.tarefas.filter((t) => Nucleo.estadoDe(t) === 'naoRolou').length;
-  return DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() +
-    (dia.data === hoje ? ', hoje' : '') + ', ' + rotuloContagem(dia.tarefas.length).toLowerCase() +
-    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '') + (nNr ? ', ' + nNr + ' não rolou' : '');
+  return Nucleo.falaDoDia(dia.data, dia.tarefas, hoje, { hoje: dia.data === hoje });
 }
-// Os pontos de um dia (régua da Semana e células do Mês): um por compromisso, vazado no "não rolou".
+// Os pontos de um dia (régua da Semana e células do Mês): um por compromisso, com o estado dele (U18, Onda 4): a
+// bolinha cheia é o pendente (inclusive o atrasado); o anel (.vazado, 7 px) é o feito, na cor da categoria; o anel
+// cinza (.vazado.nr) é o "não rolou", sem a cor da categoria.
 function elPontos(p) {
   const pts = el('span', 'pts');
   pts.setAttribute('aria-hidden', 'true');
   p.cores.forEach((cor, i) => {
-    const ponto = el('i', p.naoRolou && p.naoRolou[i] ? 'vazado' : undefined);
-    pintarCor(ponto, cor);
+    const e = p.estados ? p.estados[i] : 'aberto';
+    const ponto = el('i', e === 'feito' ? 'vazado' : e === 'naoRolou' ? 'vazado nr' : undefined);
+    if (e !== 'naoRolou') pintarCor(ponto, cor); // o anel do não rolou é cinza, sem a cor da categoria
     pts.append(ponto);
   });
   if (p.mais) pts.append(el('b', '', '+'));
@@ -6495,29 +6739,27 @@ function mostrarListaDoDia() {
   rolagemDoCodigo();
   $corpo.scrollTo({ top: alvo, behavior: reduzirMovimento() ? 'auto' : 'smooth' });
 }
-function rotuloCelula(iso, n, nAtr = 0, nNr = 0) {
-  const d = Nucleo.deIso(iso);
-  return d.getDate() + ' de ' + MESES_LONGOS[d.getMonth()].toLowerCase() + ', ' + rotuloContagem(n).toLowerCase() +
-    (nAtr ? ', ' + plural(nAtr, 'atrasado', 'atrasados') : '') + (nNr ? ', ' + nNr + ' não rolou' : '');
-}
+// A célula do dia no Mês. U18 (Onda 4): os pontos dizem o estado (elPontos) e o nome falado vem do núcleo ("Quarta, 16
+// de dezembro: 3 compromissos, 1 feito, 2 atrasados"), sem barra nova e sem esmaecer o número. P9: o número de um
+// feriado é sublinhado em pontilhado (o ponto facultativo e a data da festa, não), e o nome falado diz o feriado.
 function elCelula(c, hoje) {
   const doDia = estado.tarefas.filter((t) => t.data === c.data);
-  const n = doDia.length;
   const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje)).length;
-  const nNr = doDia.filter((t) => Nucleo.estadoDe(t) === 'naoRolou').length;
+  const fer = Nucleo.feriadoDe(c.data);
   const cls = ['cell'];
   if (c.data === hoje) cls.push('hoje');
   else if (!c.doMes) cls.push('out');
   else if (c.data < hoje) cls.push('passado');
   if (nAtr) cls.push('atr');
   if (c.data === diaSel) cls.push('sel');
+  if (fer) cls.push('fer-' + fer.tipo);
   const b = el('button', cls.join(' '));
   b.type = 'button';
   b.dataset.data = c.data;
-  b.setAttribute('aria-label', rotuloCelula(c.data, n, nAtr, nNr));
+  b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
   if (c.data === hoje) b.setAttribute('aria-current', 'date');
-  b.append(el('span', '', String(Nucleo.deIso(c.data).getDate())));
+  b.append(el('span', 'dn', String(Nucleo.deIso(c.data).getDate())));
   const p = Nucleo.pontosDia(doDia, c.data, estado.cats);
   if (p.cores.length) b.append(elPontos(p));
   b.addEventListener('click', () => selecionarDia(c.data));
@@ -6553,10 +6795,15 @@ function arrastarMes(grade) {
     e.preventDefault();
   }, true);
 }
+// A lista do dia escolhido no Mês. P9 (Onda 4): o título repete o feriado ou a data da festa ("SEXTA, 25 · NATAL"; o
+// ponto facultativo e a festa, mais discretos).
 function elListaDia(iso) {
   const sec = el('section', 'mlist');
   sec.dataset.data = iso;
-  sec.append(el('h4', '', DIAS_LONGOS[Nucleo.deIso(iso).getDay()] + ', ' + Nucleo.deIso(iso).getDate()));
+  const h4 = el('h4', '', DIAS_LONGOS[Nucleo.deIso(iso).getDay()] + ', ' + Nucleo.deIso(iso).getDate());
+  const fer = Nucleo.feriadoDe(iso);
+  if (fer) h4.append(el('span', 'fer ' + fer.tipo, ' · ' + fer.nome));
+  sec.append(h4);
   const doDia = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso));
   if (!doDia.length) sec.append(el('p', 'nada', 'Nada marcado neste dia'));
   const lista = el('div', 'tarefas');

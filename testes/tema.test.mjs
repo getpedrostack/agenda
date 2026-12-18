@@ -184,6 +184,10 @@ const PARES = [
   ['--cobre', '--surface', 3, 'sublinhado do atrasado, traço do Mês'], ['--caramelo', '--surface', 3, 'contorno do dia escolhido no Mês'],
   ['--lido', '--surface', 3, 'pontinho "lido do texto"'], ['--lido', '--acao-bg', 3, 'pontinho no chip marcado'],
   ['--aviso-acao', '--aviso-bg', 3, 'anel de foco no aviso'],
+  // U18 (Onda 4): os anéis dos pontos do Mês e da régua. O do feito vai na cor da categoria (a paleta e corEsmaecida já
+  // garantem 3:1 com a página e o cartão); o do não rolou, no cinza neutro; na célula e na régua de hoje, os dois sobre a ação
+  ['--esm-dim', '--surface', 3, 'anel do "não rolou" na célula do Mês'], ['--esm-dim', '--bg', 3, 'anel do "não rolou" na régua e nos dias de fora do mês'],
+  ['--tinta', '--acao', 3, 'anel do feito na célula e na régua de hoje'], ['--nr-hoje', '--acao', 3, 'anel do "não rolou" na célula e na régua de hoje'],
 ];
 
 test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interface ≥ 3:1', () => {
@@ -196,6 +200,25 @@ test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interfa
       const c = N.contraste(a, b);
       assert.ok(c >= min, `${tema}: ${fg} ${a} sobre ${bg} ${b} = ${c.toFixed(2)} (< ${min}) · ${onde}`);
     }
+  }
+});
+
+test('U18: os anéis dos pontos usam os tokens medidos acima, com 7 px, e o "não rolou" de hoje continua diferente do feito de hoje', () => {
+  const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+  const regra = (sel) => { const m = css.match(new RegExp('(?:^|})\\s*' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}')); assert.ok(m, sel); return m[1].split(';').map((d) => d.trim()); };
+  const usa = {
+    '.regua .rd .pts i.vazado,.cell .pts i.vazado': ['width:7px', 'height:7px', 'background:transparent', 'box-shadow:inset 0 0 0 1.5px var(--c,var(--acao))'],
+    '.regua .rd.hoje .pts i.vazado,.cell.hoje .pts i.vazado': ['background:transparent', 'box-shadow:inset 0 0 0 1.5px var(--tinta)'],
+    '.regua .rd .pts i.vazado.nr,.cell .pts i.vazado.nr,.regua .rd.passado .pts i.vazado.nr,.cell.out .pts i.vazado.nr': ['box-shadow:inset 0 0 0 1.5px var(--esm-dim)'],
+    '.regua .rd.hoje .pts i.vazado.nr,.cell.hoje .pts i.vazado.nr': ['box-shadow:inset 0 0 0 1.5px var(--nr-hoje)'],
+  };
+  for (const [sel, decls] of Object.entries(usa)) for (const d of decls) assert.ok(regra(sel).includes(d), `${sel} { ${d} }`);
+  // o anel do não rolou vem depois do anel esmaecido (dia passado da régua, dia de fora do mês), que ele substitui
+  assert.ok(css.indexOf('.regua .rd .pts i.vazado.nr') > css.indexOf('.regua .rd.passado .pts i.vazado,.cell.out .pts i.vazado{'));
+  for (const [tema, T] of Object.entries(TEMA)) {
+    const nr = tok(T, '--nr-hoje'), tinta = tok(T, '--tinta');
+    assert.match(nr, HEX);
+    assert.ok(N.contraste(nr, tinta) >= 2, `${tema}: o anel do não rolou de hoje (${nr}) fica longe da tinta do feito (${tinta}): ${N.contraste(nr, tinta).toFixed(2)}`);
   }
 });
 

@@ -44,12 +44,17 @@ test('ordenarDia: sem hora primeiro, depois hora, desempate por criadoEm', () =>
   assert.deepEqual(N.ordenarDia(emp).map((x) => x.id), ['y', 'x']);
 });
 
-test('montarLinha vazia mostra só hoje', () => {
-  assert.deepEqual(plano(N.montarLinha([], '2026-11-19')), [{ tipo: 'dia', data: '2026-11-19', tarefas: [] }]);
+// U15 (Onda 4): a Linha ganhou o divisor de mês ({ tipo: 'mes', ano, mes }) antes do primeiro item de cada mês; os
+// testes de antes, que olham os dias, os "livres" e os atrasados, olham a lista sem os divisores (semMeses), e os
+// divisores têm os testes deles em testes/meses.test.mjs.
+const semMeses = (L) => L.filter((i) => i.tipo !== 'mes');
+
+test('montarLinha vazia mostra só hoje (com o divisor do mês dele)', () => {
+  assert.deepEqual(plano(N.montarLinha([], '2026-11-19')), [{ tipo: 'mes', ano: 2026, mes: 11 }, { tipo: 'dia', data: '2026-11-19', tarefas: [] }]);
 });
 
 test('montarLinha com buraco curto', () => {
-  const L = plano(N.montarLinha([t('a', '2026-11-19'), t('b', '2026-11-20'), t('c', '2026-11-24')], '2026-11-19'));
+  const L = semMeses(plano(N.montarLinha([t('a', '2026-11-19'), t('b', '2026-11-20'), t('c', '2026-11-24')], '2026-11-19')));
   assert.deepEqual(L.map((i) => i.tipo), ['dia', 'dia', 'livres', 'dia']);
   assert.equal(L[0].data, '2026-11-19');
   assert.equal(L[1].data, '2026-11-20');
@@ -58,7 +63,7 @@ test('montarLinha com buraco curto', () => {
 });
 
 test('montarLinha com compromisso daqui a meses tem um único livres', () => {
-  const L = plano(N.montarLinha([t('a', '2026-11-19'), t('b', '2027-06-01')], '2026-11-19'));
+  const L = semMeses(plano(N.montarLinha([t('a', '2026-11-19'), t('b', '2027-06-01')], '2026-11-19')));
   assert.equal(L.length, 3);
   assert.equal(L[1].tipo, 'livres');
   assert.equal(L[1].n, 193);
@@ -89,7 +94,7 @@ test('separarAtrasados + montarLinha: cada tarefa aparece uma única vez', () =>
     t('d', hoje), t('e', '2026-11-22'),
   ];
   const { atrasados, resto } = N.separarAtrasados(entrada, hoje);
-  const L = plano(N.montarLinha(resto, hoje));
+  const L = semMeses(plano(N.montarLinha(resto, hoje)));
   const naLinha = L.filter((i) => i.tipo === 'dia').flatMap((i) => i.tarefas.map((x) => x.id));
   const todos = naLinha.concat(atrasados.map((x) => x.id)).sort();
   assert.deepEqual(todos, ['a', 'b', 'c', 'd', 'e']);
@@ -168,7 +173,7 @@ test('pontosDia limita a 3 cores e marca mais', () => {
 test('pontosDia: categoria ausente usa a cor padrão', () => {
   const p = plano(N.pontosDia([t('a', '2026-11-19', null, 0, 'sumiu')], '2026-11-19', []));
   // C8: a cor padrão (sem categoria, ou categoria que não existe mais) é o cinza neutro, fora da paleta
-  assert.deepEqual(p, { cores: ['#718384'], mais: false, naoRolou: [false] });
+  assert.deepEqual(p, { cores: ['#718384'], mais: false, estados: ['aberto'] });
   assert.equal(N.COR_PADRAO, '#718384');
 });
 
