@@ -175,6 +175,100 @@ test('frase: D2, "toda semana", "toda quinzena", "todo fim de semana" e "todo m�
   assert.deepEqual(ler('Pilates toda semana às terça e quinta 18h'), { data: null, hora: '18:00', titulo: 'Pilates toda semana às terça e quinta' });
   assert.deepEqual(ler('Aula toda terça, na quinta e no sábado 19h'), { data: null, hora: '19:00', titulo: 'Aula toda terça, na quinta e no sábado' });
 });
+// D2, rodada 2: a hora e o período do dia de cada item também são da lista. Antes, a lista parava na hora, e o dia de
+// depois virava a única data: "Pilates toda ter e qui 18h e sáb" gravava «Pilates toda ter e qui e» no sábado (a base
+// não lia data nenhuma: eram duas), e "Forró toda qui 21h e sáb 22h" já lia o sábado na base.
+test('frase: D2, a hora e o período do dia dentro da lista não fazem o dia de depois virar data', () => {
+  const lista = (s, hora, titulo) => {
+    assert.deepEqual(ler(s), { data: null, hora, titulo }, s);
+    assert.equal(duvida(s), null, s + ': sem "Talvez"');
+  };
+  // os casos do achado: a hora sai do título como sempre; duas horas diferentes não leem nenhuma
+  lista('Pilates toda ter e qui 18h e sáb', '18:00', 'Pilates toda ter e qui e sáb');
+  assert.deepEqual(trechos('Pilates toda ter e qui 18h e sáb'), [['18h', 'hora']]);
+  nada('Forró toda qui e sex 21h, sáb 22h');
+  nada('Torra toda seg e qui 7h, sáb 8h');
+  lista('Pilates toda ter e qui 18h, sáb também', '18:00', 'Pilates toda ter e qui, sáb também');
+  nada('Aula toda ter e qui 19h e sábado 10h');
+  nada('Inglês toda ter e qui de manhã, sábado à tarde');
+  nada('Feira toda sexta e sábado de manhã e domingo');
+  nada('Treino toda seg, qua e sex 6h; sáb 8h');
+  lista('Pilates toda ter e qui às 18h e sábado de manhã', '18:00', 'Pilates toda ter e qui e sábado de manhã');
+  lista('Torra toda seg e qui de manhã, sábado 8h', '08:00', 'Torra toda seg e qui de manhã, sábado');
+  // um dia só antes da hora (a base já lia o dia de depois)
+  nada('Forró toda qui 21h e sáb 22h');
+  nada('Pilates toda terça 18h e quinta 19h');
+  nada('Missa todo domingo 10h e quarta 19h');
+  nada('Pilates toda terça-feira 18h e quinta-feira 19h');
+  // as formas da hora: com minutos, "às" sem "h", "e meia", "horas", meio-dia, "em ponto" e "da manhã"
+  lista('Pilates toda ter 18h30 e qui', '18:30', 'Pilates toda ter e qui');
+  lista('Pilates toda ter 18:30 e qui', '18:30', 'Pilates toda ter e qui');
+  lista('Pilates toda ter às 18 e qui', '18:00', 'Pilates toda ter e qui');
+  lista('Pilates toda ter às 10 e meia e qui', '10:30', 'Pilates toda ter e qui');
+  lista('Pilates toda ter às 18 horas e qui', '18:00', 'Pilates toda ter e qui');
+  nada('Pilates toda ter 18 horas e qui');
+  lista('Pilates toda ter ao meio-dia e qui', '12:00', 'Pilates toda ter e qui');
+  lista('Pilates toda ter às 18h em ponto e qui', '18:00', 'Pilates toda ter em ponto e qui');
+  lista('Corrida toda ter às 6h da manhã e qui', '06:00', 'Corrida toda ter e qui');
+  lista('Pilates toda ter 18h e qui 18h', '18:00', 'Pilates toda ter e qui');
+  // o número solto de 0 a 23 também (a frase não o lê como hora, mas a lista passa por cima dele)
+  nada('Pilates toda ter e qui 18 e sáb');
+  nada('Torra toda seg e qui 7, sáb 8');
+  // o limite: um número que não é hora (24) ou uma data (15/12) acaba a lista, como uma palavra que não é dia
+  assert.equal(ler('Pilates toda ter e qui 24 e sáb').data, '2026-12-12');
+  assert.equal(ler('Pilates toda ter e qui 15/12 e sáb').data, null, 'duas datas (15/12 e sáb): nenhuma');
+  // as faixas, os parênteses e a vírgula antes da hora
+  nada('Aula toda ter 19-21h e qui');
+  nada('Aula toda ter 19 às 21h e qui');
+  nada('Aula toda ter das 19 às 21 e qui');
+  nada('Aula toda ter 19 a 21 e qui');
+  nada('Aula toda terça e quinta das 19h às 21h e sábado das 10h às 12h');
+  lista('Aula toda ter e qui 19h-21h, sáb 10h', '10:00', 'Aula toda ter e qui 19h-21h, sáb');
+  nada('Treino toda seg, qua e sex (6h) e sáb (8h)');
+  lista('Aula toda ter, 18h, e qui', '18:00', 'Aula toda ter, e qui');
+  // os períodos
+  nada('Corrida toda ter cedo e qui');
+  nada('Corrida toda ter pela manhã e qui');
+  nada('Corrida toda ter de madrugada e sáb');
+  nada('Feira toda sexta no fim da tarde e sábado');
+  nada('Futebol toda ter e qui à noite e domingo de manhã');
+  nada('Pilates toda ter de manhã e qui à tarde');
+  // o "dia N", o período da repetição antes da lista e a ligação só com espaço
+  nada('Pagar todo dia 5 às 10h e dia 20');
+  lista('Pagar todo dia 5 10h e dia 20', '10:00', 'Pagar todo dia 5 e dia 20');
+  nada('Reunião toda semana na sexta 10h e na segunda 9h');
+  nada('Pilates toda ter 18h qui 19h');
+  lista('Pilates toda ter 18h sáb', '18:00', 'Pilates toda ter sáb');
+  // a preposição do dia na ligação só com espaço (na rodada 1, o último dia virava a data)
+  nada('Forró toda qui na sexta e no sábado');
+  lista('Pilates toda terça no sábado 9h e no domingo', '09:00', 'Pilates toda terça no sábado e no domingo');
+  nada('Trabalho toda seg a sex e sáb');
+  // o dia da semana ligado só pelo espaço a um "dia N" também é da lista, como com a vírgula ou o "e"
+  nada('Pagar todo dia 5 sexta');
+  nada('Pagar todo dia 5, sexta');
+  lista('Aluguel todo dia 10 segunda 9h', '09:00', 'Aluguel todo dia 10 segunda');
+  // depois da lista, outra palavra ainda encerra a repetição, e o "dia N" depois de um dia só com espaço é o dia dito
+  assert.deepEqual(ler('Ensaio toda ter e qui 19h, show no sábado'), { data: '2026-12-12', hora: '19:00', titulo: 'Ensaio toda ter e qui, show' });
+  assert.deepEqual(ler('Aula toda terça 19h, reposição sábado 10h'), { data: '2026-12-12', hora: null, titulo: 'Aula toda terça 19h, reposição 10h' });
+  assert.deepEqual(ler('Pilates toda ter e qui 18h dia 15'), { data: '2026-12-15', hora: '18:00', titulo: 'Pilates toda ter e qui' });
+  assert.deepEqual(ler('Pilates toda ter e qui 18h amanhã'), { data: '2026-12-08', hora: '18:00', titulo: 'Pilates toda ter e qui' });
+  // sem "toda/todo", nada muda: dois dias não leem nenhum
+  assert.deepEqual(ler('Torra seg 7h e qui 8h'), { data: null, hora: null, titulo: 'Torra seg 7h e qui 8h' });
+  assert.deepEqual(ler('Pilates terça 18h e sábado'), { data: null, hora: '18:00', titulo: 'Pilates terça e sábado' });
+});
+// Cada pedaço da hora casa de um jeito só no regex da lista. Com dois jeitos (o espaço de ", " no separador ou depois
+// dele; "19h às 21h" como faixa ou como duas horas), uma lista longa que não fecha levava um tempo exponencial para
+// falhar: ", 18h" × 20 levava 284 ms, e cada pedaço a mais dobrava o tempo.
+test('frase: D2, uma lista longa com horas que não fecha é lida logo (sem retrocesso exponencial)', () => {
+  for (const pedaco of [', 18h', ' 19h às 21h', ' 19 às 21h', ', 18', ' (18h)', ' às 10 e meia', ', de manhã', ' 18h e 30']) {
+    const s = 'Aula toda ter' + pedaco.repeat(24) + ' x sexta';
+    const t = performance.now();
+    const r = N.lerFrase(s, HOJE);
+    const ms = performance.now() - t;
+    assert.ok(ms < 150, `${JSON.stringify(pedaco)} × 24: ${ms.toFixed(1)} ms`);
+    assert.equal(r.data, '2026-12-11', `${JSON.stringify(pedaco)} × 24: a lista acaba no "x", e a sexta é lida`);
+  }
+});
 test('frase: sem "toda/todo", a lista de dias continua como antes; fora da lista, o dia volta a ser lido', () => {
   // "Torra seg e qui 7h": dois dias diferentes não leem nenhum, e a hora sai (como antes da Onda 4)
   assert.deepEqual(ler('Torra seg e qui 7h'), { data: null, hora: '07:00', titulo: 'Torra seg e qui' });

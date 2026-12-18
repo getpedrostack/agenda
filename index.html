@@ -3288,8 +3288,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // "-feira") nem o "dia N" logo depois de "toda", "todo", "todas" ou "todos" (com o artigo, se houver), nem os que vêm
   // na mesma lista. O texto fica no título, e a hora continua sendo lida ("Pilates toda ter e qui 18h").
   //  - A lista se liga por vírgula, ";", "/", "&", "+", "e", "ou", "e/ou" ("e ou"), ", e" e ", ou" (com "também" ou
-  //    não); dois dias da semana, também só pelo espaço ("Pilates toda ter qui 18h", "Treino toda seg qua sex"). O "dia
-  //    N" depois de um dia só com espaço não é da lista ("Pilates toda ter e qui dia 15" é dia 15).
+  //    não). Antes de um dia da semana, também só pelo espaço, com o "na", "no", "às", "aos" do dia ou não ("Pilates
+  //    toda ter qui 18h", "Treino toda seg qua sex", "Forró toda qui na sexta e no sábado"). O "dia N" depois de um dia
+  //    só com espaço não é da lista ("Pilates toda ter e qui dia 15" é dia 15).
+  //  - A hora e o período do dia de cada item também são da lista, e o dia que vem depois deles continua nela ("Pilates
+  //    toda ter e qui 18h e sáb", "Forró toda qui 21h, sáb 22h", "Inglês toda ter e qui de manhã, sábado à tarde"). Vale
+  //    a hora ("18h", "18h30", "18:30", "às 18", "às 10 e meia", "18 horas", "meio-dia", e o número solto de 0 a 23,
+  //    "qui 18 e sáb"), a faixa ("19h-21h", "19 às 21h", "das 19h às 21h") e o período ("de manhã", "à tarde", "à
+  //    noite", "pela manhã", "no fim da tarde", "cedo"),
+  //    um ou mais seguidos ("das 8h da manhã às 10h"), entre parênteses ("toda seg e qua (6h) e sáb (8h)") ou depois de
+  //    uma vírgula ("toda ter, 18h, e qui"). A hora continua sendo lida como sempre: duas diferentes não leem nenhuma.
   //  - Entre "toda/todo" e a lista pode vir o período de uma repetição que tem dias: "toda semana", "todas as semanas",
   //    "toda quinzena", "todo fim de semana", "todo mês" ("Reunião toda semana na sexta", "Pilates toda semana ter e
   //    qui", "Pagar DAS todo mês no dia 20"). Assim "toda semana na sexta" fica como "toda sexta". O "na", "às", "de"
@@ -3298,14 +3306,30 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   //    sexta", "Toda Hora Café sexta 10h" e "Ensaio toda ter e qui, show no sábado" leem o dia.
   // ehRepeticao(n, ini, dia): o trecho em `ini` (de uma data) está na lista? `dia`: o trecho é um dia da semana (o que
   // pode vir depois de outro só com espaço).
+  // (Cada regex leva uma cópia só da hora, TEMPO_REPETICAO, que é grande: com várias, o navegador levava dezenas de ms
+  // para compilar o regex na 1ª frase digitada.)
   const DIA_REPETICAO = '(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?|sab(?:ado)?|dom(?:ingo)?)s?(?:[-\\s]feiras?)?\\.?';
-  const DIAS_REPETICAO = DIA_REPETICAO + '(?:\\s+' + DIA_REPETICAO + ')*'; // dias da semana ligados só pelo espaço
-  const ITEM_REPETICAO = '(?:' + DIAS_REPETICAO + '|dias?\\s+\\d{1,2}\\.?)';
+  const H_REPETICAO = '(?:[01]?\\d|2[0-3])';
+  const SUFIXO_HORA_REPETICAO = '(?:(?:h|hs|hr|hrs)(?:[0-5]\\d(?:min)?)?|:[0-5]\\d(?:h|hs)?)'; // "18h", "18h30", "18:30"
+  const TEMPO_REPETICAO = '(?:'
+    + '(?:(?:(?:por\\s+volta\\s+|a\\s+partir\\s+)?d[ao]s?|ate(?:\\s+[ao]s?)?|pel[ao]s?|ao|[ao]s?)\\s+)?(?:' + H_REPETICAO + SUFIXO_HORA_REPETICAO + '|meio[-\\s]dia|meia[-\\s]noite)' // "18h", "às 18:30", "ao meio-dia"
+    + '|(?:(?:(?:por\\s+volta\\s+|a\\s+partir\\s+)?d|ate\\s+|pel)?as|a|ate)\\s+' + H_REPETICAO + '(?![\\p{L}\\p{N}:])' // "às 18", "das 10", "a 21"
+    + '|' + H_REPETICAO + '(?![\\p{L}\\p{N}:/.]|,\\d)' // o número solto: "qui 18", "18 horas", "19 às 21h" (com o "às 21h" de depois)
+    + '|' + H_REPETICAO + SUFIXO_HORA_REPETICAO + '?\\s*[-–]\\s*' + H_REPETICAO + SUFIXO_HORA_REPETICAO + '?' // "19h-21h", "19-21h"
+    + '|(?:(?:de|da|pela|pelas|na|nas|no|ao|pelo|[ao]s?)\\s+)?(?:(?:fim|final|inicio|comeco)\\s+da\\s+)?(?:manha|tarde|noite|madrugada|tardinha|noitinha)s?|cedo|cedinho'
+    + ')(?:\\s+e\\s+(?:' + MIN_PALAVRAS + '|[0-5]?\\d)(?![\\p{L}\\p{N}/]))?(?:\\s+horas?)?(?:\\s+em\\s+ponto)?';
+  // A hora ou o período de um item: um ou mais, cada um depois de um espaço ou de uma vírgula, com parênteses ou não.
+  // Cada pedaço do texto casa de um jeito só (o espaço é do separador, e o de dentro do parêntese só vem depois dele):
+  // com dois jeitos, uma lista longa que não fecha levaria um tempo exponencial para falhar.
+  const QUANDO_REPETICAO = '(?:(?:\\s*,\\s*|\\s+)(?:\\(\\s*)?' + TEMPO_REPETICAO + '(?:\\s*\\))?)+';
+  const ITEM_REPETICAO = '(?:' + DIA_REPETICAO + '|dias?\\s+\\d{1,2}\\.?)(?:' + QUANDO_REPETICAO + ')?';
   const LIGA_REPETICAO = '(?:\\s*[,;/&+]\\s*(?:(?:e|ou)\\s+)?|\\s+(?:e\\s*/?\\s*ou|e|ou)\\s+)(?:tambem\\s+)?(?:(?:n?[ao]s?|tod[ao]s?)\\s+)?';
+  // O elo entre dois itens: a ligação, ou só o espaço antes de um dia da semana (no fim também, para o dia lido: `dia`).
+  const ELO_REPETICAO = (dia) => '(?:' + LIGA_REPETICAO + '|\\s+(?:(?:n?[ao]s?|tod[ao]s?)\\s+)?(?=' + DIA_REPETICAO + (dia ? '|$' : '') + '))';
   const PERIODO_REPETICAO = '(?:(?:semanas?|quinzenas?|mes(?:es)?|fi(?:m|ns)\\s+de\\s+semana)(?:\\s*,)?\\s+(?:(?:n?[ao]s?|de)\\s+)?)?';
-  const LISTA_REPETICAO = '(?<![\\p{L}\\p{N}])tod[ao]s?\\s+(?:[ao]s?\\s+)?' + PERIODO_REPETICAO + '(?:' + ITEM_REPETICAO + LIGA_REPETICAO + ')*';
-  const RE_REPETICAO = new RegExp(LISTA_REPETICAO + '$', 'u');
-  const RE_REPETICAO_DIA = new RegExp(LISTA_REPETICAO + '(?:' + DIAS_REPETICAO + '\\s+)?$', 'u');
+  const LISTA_REPETICAO = (dia) => '(?<![\\p{L}\\p{N}])tod[ao]s?\\s+(?:[ao]s?\\s+)?' + PERIODO_REPETICAO + '(?:' + ITEM_REPETICAO + ELO_REPETICAO(dia) + ')*';
+  const RE_REPETICAO = new RegExp(LISTA_REPETICAO(false) + '$', 'u');
+  const RE_REPETICAO_DIA = new RegExp(LISTA_REPETICAO(true) + '$', 'u');
   function ehRepeticao(n, ini, dia = false) {
     return (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
   }
