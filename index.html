@@ -62,6 +62,8 @@
   /* U18 (Onda 4): o anel do "não rolou" na célula e na régua de hoje, que têm o fundo da ação: o cinza neutro a 45% do
      caminho até a tinta (o --esm-dim, o anel dos outros dias, some na ação), 3.35:1 com ela e longe da tinta do feito */
   --nr-hoje:#415659;
+  /* U7 (Onda 4): o realce do que a busca achou (<mark>): a ação a 35% sobre o cartão, com o texto forte por cima */
+  --marca:#2a5a5f;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -84,6 +86,7 @@
   --esmaece:1;--esmaece-leve:1;--esmaece-fora:1;--esm-borda-cat:100%;
   --esm-text:#65564b;--esm-dim:#706257;--esm-acao:#568688;--esm-caixa:#f1e7db;--esm-caixa-borda:#ddccb7;
   --nr-hoje:#aeb2b0; /* o mesmo do escuro: o cinza a 45% do caminho até a tinta, 3.47:1 com a ação */
+  --marca:#aebcb6;   /* o realce da busca: a ação a 30% sobre o cartão */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -109,11 +112,14 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 #rotulo-aba.destaque .as-pre{color:var(--cobre);font-weight:700}
 #rotulo-aba .as-sep{color:var(--dim)}
 .pill{font-size:12px;font-weight:800;border:1.5px solid var(--acao);color:var(--acao);border-radius:999px;padding:6px 12px;flex-shrink:0}
-.engrenagem{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex-shrink:0;margin-bottom:-4px}
+/* U7 (Onda 4): a lupa da busca, entre o "Hoje" e a engrenagem, no mesmo desenho dela */
+.engrenagem,.lupa{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex-shrink:0;margin-bottom:-4px}
 /* área de toque de 44 px sem mudar o desenho: caixa invisível ao redor */
-.pill,.engrenagem{position:relative}
-.pill::after,.engrenagem::after{content:"";position:absolute;inset:-10px -6px}
-.engrenagem svg{width:22px;height:22px}
+.pill,.engrenagem,.lupa{position:relative}
+/* (as áreas de 48 px se sobrepõem 4 px em cada vão de 8 px, e quem vem depois no HTML fica com a sobreposição: a lupa
+   toma 4 px do "Hoje" e cede 4 px à engrenagem, e fica com 44 de largura) */
+.pill::after,.engrenagem::after,.lupa::after{content:"";position:absolute;inset:-10px -6px}
+.engrenagem svg,.lupa svg{width:22px;height:22px}
 .corpo{flex:1;position:relative;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;padding:0 calc(12px + env(safe-area-inset-right)) 96px calc(12px + env(safe-area-inset-left));scrollbar-width:none}
 .corpo::-webkit-scrollbar{display:none}
 .tabs{position:relative;z-index:6;flex-shrink:0;display:flex;height:calc(var(--abas) + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--surface);border-top:1px solid var(--border)}
@@ -575,6 +581,65 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .folha-acoes .bt-dup[hidden]{display:none}
 .bt-dup svg{width:18px;height:18px;flex-shrink:0}
 
+/* ---------- busca (U7, Onda 4) ---------- */
+/* Uma folha da altura da tela (o campo não pula quando a lista muda), abaixo da ficha e da folha: z-index 20, depois do
+   véu no HTML. Com a ficha de um resultado por cima, ela fica à vista por baixo, esmaecida com o tom do véu (o ::after) e
+   inerte: um toque ali passa para o véu e fecha a ficha, como o toque fora de qualquer folha. */
+.busca{height:calc(100% - 24px - env(safe-area-inset-top));z-index:20}
+.busca::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--veu);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .22s,visibility 0s .22s}
+.busca.por-baixo::after{opacity:1;visibility:visible;transition:opacity .22s}
+.busca .folha-topo{padding-bottom:10px}
+.busca .alca{margin-bottom:0}
+.bu-cab{flex-shrink:0;padding:0 16px}
+/* o campo, com a lupa dentro, à esquerda, e o "Limpar" (×, 46 px) à direita, no lugar do × do navegador */
+.bu-campo{position:relative;margin-bottom:8px}
+.bu-campo>svg{position:absolute;left:13px;top:50%;width:18px;height:18px;margin-top:-9px;color:var(--dim);pointer-events:none}
+.bu-campo .fld{padding-left:40px;padding-right:46px;margin-bottom:0;-webkit-appearance:none;appearance:none}
+.bu-campo .fld::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.bu-limpar{position:absolute;top:0;right:0;width:46px;height:100%;display:flex;align-items:center;justify-content:center;color:var(--dim);border-radius:12px}
+.bu-limpar[hidden]{display:none}
+.bu-limpar svg{width:18px;height:18px}
+/* os filtros: os chips das categorias numa faixa que rola de lado, como as sugestões da folha (vários ficam ligados) */
+.bu-cats{display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.bu-cats::-webkit-scrollbar{display:none}
+.bu-cats:empty{display:none}
+.bu-cats .chip{flex-shrink:0;max-width:72%}
+.bu-status{font-size:12px;font-weight:600;line-height:16px;color:var(--dim);margin:8px 2px 2px;overflow-wrap:anywhere}
+/* (o scroll-padding: o resultado que recebe o foco pelo teclado não fica por baixo do mês preso no alto) */
+.bu-lista{scroll-padding-top:36px}
+.bu-lista:focus{outline:none}
+.busca .folha-acoes{padding:0 0 env(safe-area-inset-bottom)}
+/* os meses, no versalete do divisor da Linha ("DEZEMBRO", "JANEIRO 2027"), e o "Antes de hoje" que separa o passado.
+   O mês fica preso no alto da lista enquanto os resultados dele passam: numa lista longa, o mês e o ano continuam à
+   vista, e o resultado de cima não aparece cortado logo abaixo da contagem. Sem z-index: o esmaecido da busca por baixo
+   da ficha (o ::after, depois no HTML) continua por cima dele. */
+.bu-mes{position:sticky;top:0;display:flex;align-items:center;gap:10px;margin:0;padding:14px 4px 2px;background:var(--surface);font-size:12px;font-weight:800;line-height:18px;letter-spacing:1.5px;color:var(--text);white-space:nowrap}
+.bu-mes::after{content:"";flex:1;height:1px;background:var(--border)}
+.bu-antes{margin:20px 0 0;padding:10px 4px 0;border-top:2px solid var(--border);font-size:11px;font-weight:800;line-height:16px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+.bu-antes+.bu-grupo .bu-mes{padding-top:6px}
+.bu-itens{list-style:none}
+/* um resultado: o dia e a hora (com o ponto da categoria), o título e o trecho achado, com o realce (<mark>) */
+.bu-item{display:block;width:100%;min-height:44px;padding:9px 4px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.bu-item:focus-visible{outline-offset:-2px}
+.bu-meta{display:flex;flex-wrap:wrap;align-items:center;column-gap:6px;font-size:12px;font-weight:600;line-height:16px;color:var(--dim)}
+.bu-meta i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--acao));flex:none}
+.bu-meta .bu-hora{font-family:var(--mono)}
+.bu-meta .bu-hora.sem-hora{font-family:inherit}
+.bu-meta .bu-hora::before,.bu-meta .atr::before{content:"· ";font-family:'Inter',system-ui,sans-serif;color:var(--dim)}
+.bu-meta .atr{color:var(--caramelo);font-weight:700}
+.bu-tit{display:block;margin-top:3px;font-size:15px;font-weight:700;line-height:1.3;overflow-wrap:anywhere}
+.bu-tr{display:flex;align-items:flex-start;gap:6px;margin-top:3px;font-size:13px;font-weight:500;line-height:18px;color:var(--dim);overflow-wrap:anywhere}
+.bu-tr svg{width:14px;height:14px;flex:none;margin-top:2px}
+.bu-tr span{min-width:0}
+.bu-item mark{background:var(--marca);color:var(--text);border-radius:3px}
+/* feito e "não rolou" com as marcas que já têm: o feito esmaecido pela cor e com o título riscado; o não rolou com o
+   título riscado em cinza e a etiqueta; o ponto dos dois no tom esmaecido da categoria */
+.bu-item.feito{color:var(--esm-text);--dim:var(--esm-dim)}
+.bu-item.feito .bu-tit{text-decoration:line-through}
+.bu-item.nao-rolou .bu-tit{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
+.bu-item.feito .bu-meta i,.bu-item.nao-rolou .bu-meta i{background:var(--c-esm,var(--c,var(--acao)))}
+.gap.bu-mais{margin:12px 0 8px;color:var(--acao)}
+
 /* ---------- ajustes ---------- */
 .aj-sec{margin-bottom:18px}
 .aj-sec[inert]{opacity:.35}
@@ -677,7 +742,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .visor-cont{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--text);text-shadow:0 1px 3px #000}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
-@media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma,.ch-trilho:after{transition:none!important}
+@media (prefers-reduced-motion:reduce){.veu,.folha,.busca::after,.toast,.task,.fab,.visor-palco img,.fantasma,.ch-trilho:after{transition:none!important}
   .task.realce,.mini.realce,.day.realce,.vazio.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
 </style>
 </head>
@@ -686,6 +751,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <header class="top">
     <div class="mes"><button type="button" id="rotulo-aba" class="aba">Linha do tempo</button><span id="rotulo-mes"></span></div>
     <button type="button" class="pill" id="bt-hoje">Hoje</button>
+    <button type="button" class="lupa" id="bt-buscar" aria-label="Buscar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
+    </button>
     <button type="button" class="engrenagem" id="bt-ajustes" aria-label="Ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
     </button>
@@ -699,6 +767,18 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   <button type="button" class="fab" id="bt-novo" aria-label="Novo compromisso">+</button>
 </div>
 <div class="veu" id="veu"></div>
+<!-- U7 (Onda 4): a busca. Vem antes da folha e da ficha (e fica abaixo delas): a ficha de um resultado abre por cima
+     dela, que fica por baixo, esmaecida. O rodapé vazio é o lugar do aviso (posicionarToast), como os botões das outras. -->
+<div class="folha busca" id="busca" role="dialog" aria-modal="true" aria-labelledby="busca-titulo">
+  <div class="folha-topo" id="busca-topo"><i class="alca" aria-hidden="true"></i><h2 class="so-leitor" id="busca-titulo">Buscar</h2></div>
+  <div class="bu-cab">
+    <div class="bu-campo"><input class="fld" id="bu-q" type="search" enterkeyhint="search" placeholder="Título, anotação ou lugar" aria-label="Buscar" autocomplete="off" spellcheck="false" maxlength="100"><button type="button" class="bu-limpar" id="bu-limpar" aria-label="Limpar a busca" hidden></button></div>
+    <div class="bu-cats" id="bu-cats" role="group" aria-label="Filtrar por categoria"></div>
+    <p class="bu-status" id="bu-status" role="status"></p>
+  </div>
+  <div class="folha-campos bu-lista" id="bu-lista" tabindex="-1"></div>
+  <div class="folha-acoes bu-rodape"></div>
+</div>
 <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
   <form class="folha-form" id="folha-form" novalidate autocomplete="off">
@@ -3194,6 +3274,256 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return k;
   }
 
+  // ---- U7 (Onda 4): a busca ----
+  // O texto como a busca o compara: sem acentos (NFD, sem as marcas), em minúsculas e com tudo o que não é letra nem
+  // número (pontuação, símbolos, espaços, quebras de linha) virando um espaço só, sem espaços nas pontas: "São João!" e
+  // " sao   JOAO" são o mesmo texto, "sao joao". O sigma final grego vira o comum: é a única minúscula que depende da letra
+  // vizinha, e assim a conta do texto inteiro é sempre a mesma da conta letra a letra do realce (normalizadoComMapa).
+  const RE_MARCAS_BUSCA = /[̀-ͯ]/g;
+  const RE_FORA_BUSCA = /[^\p{L}\p{N}]+/gu;
+  const RE_LETRA_BUSCA = /^[\p{L}\p{N}]$/u;
+  // Cada texto é normalizado uma vez e guardado (a função é pura: o guardado é sempre o que ela daria). A busca passa
+  // por todos os compromissos a cada consulta, e os títulos das séries, as anotações e os lugares se repetem: da 2ª
+  // consulta em diante, quase tudo vem daqui. O guardado (os textos e os normalizados) passando de MEMO_BUSCA_MAX
+  // caracteres (uns 2 MB; um ano de teste com 2 séries diárias guarda 33 mil), recomeça do zero.
+  const MEMO_BUSCA_MAX = 1000000;
+  const memoBusca = new Map();
+  let memoBuscaTam = 0;
+  function normalizarBusca(s) {
+    if (typeof s !== 'string' || !s) return '';
+    let n = memoBusca.get(s);
+    if (n === undefined) {
+      n = s.normalize('NFD').replace(RE_MARCAS_BUSCA, '').toLowerCase().replace(/ς/g, 'σ').replace(RE_FORA_BUSCA, ' ').trim();
+      memoBuscaTam += s.length + n.length;
+      if (memoBuscaTam > MEMO_BUSCA_MAX) { memoBusca.clear(); memoBuscaTam = s.length + n.length; }
+      memoBusca.set(s, n);
+    }
+    return n;
+  }
+  // As palavras da consulta, normalizadas e sem repetir. A busca só procura com MIN_BUSCA letras ou mais (somadas as
+  // palavras): uma letra sozinha não busca nada.
+  const MIN_BUSCA = 2;
+  function palavrasDaBusca(consulta) {
+    const n = normalizarBusca(consulta);
+    return n ? [...new Set(n.split(' '))] : [];
+  }
+  function buscaComTexto(consulta) {
+    return palavrasDaBusca(consulta).join('').length >= MIN_BUSCA;
+  }
+  // `w` é o começo de alguma palavra do texto normalizado `norm`.
+  function comecaPalavra(norm, w) { return norm.startsWith(w) || norm.includes(' ' + w); }
+  // Onde o compromisso casa com todas as `palavras`, cada uma o começo de uma palavra do título, da anotação ou do "Onde"
+  // (cada palavra em qualquer um deles): { campo, faltam }, com campo 'titulo' se todas estão no título; senão, o campo
+  // que tem mais das que faltam no título ('onde' no empate: o lugar, curto, diz mais), e faltam, essas palavras (o
+  // trecho mostra uma delas: é por elas que o compromisso apareceu). null se alguma não está em nenhum. A anotação e o
+  // lugar só são lidos quando uma palavra falta no título.
+  function campoDaBusca(t, palavras) {
+    const tit = normalizarBusca(t.titulo);
+    let nota = null, onde = null, nNota = 0, nOnde = 0, faltam = null;
+    for (const w of palavras) {
+      if (comecaPalavra(tit, w)) continue;
+      if (nota === null) { nota = normalizarBusca(t.nota); onde = normalizarBusca(t.onde); faltam = []; }
+      const emNota = comecaPalavra(nota, w), emOnde = comecaPalavra(onde, w);
+      if (!emNota && !emOnde) return null;
+      faltam.push(w);
+      if (emNota) nNota++;
+      if (emOnde) nOnde++;
+    }
+    return faltam ? { campo: nOnde >= nNota ? 'onde' : 'nota', faltam } : { campo: 'titulo', faltam: [] };
+  }
+  // O mesmo texto de normalizarBusca, com o caminho de volta: mapa[i] é onde, no texto original, começa o caractere que
+  // deu o caractere i do normalizado (o espaço que junta uma pontuação aponta para o primeiro dela). Feito letra a letra,
+  // só para o realce e o trecho dos resultados à vista (para todos os compromissos, a busca usa a conta nativa).
+  function normalizadoComMapa(s) {
+    const txt = typeof s === 'string' ? s : '';
+    let norm = '', espaco = true; // espaco: o último foi um espaço (ou é o começo), e outro separador não entra
+    const mapa = [];
+    for (let i = 0; i < txt.length;) {
+      const cp = txt.codePointAt(i);
+      if (cp < 128) { // o caminho curto do ASCII (quase todo o texto): a letra e o número entram, maiúscula vira minúscula
+        const min = cp >= 65 && cp <= 90 ? cp + 32 : cp;
+        if ((min >= 97 && min <= 122) || (min >= 48 && min <= 57)) { norm += String.fromCharCode(min); mapa.push(i); espaco = false; }
+        else if (!espaco) { norm += ' '; mapa.push(i); espaco = true; }
+        i++;
+        continue;
+      }
+      const ch = String.fromCodePoint(cp);
+      const n = ch.normalize('NFD').replace(RE_MARCAS_BUSCA, '').toLowerCase().replace(/ς/g, 'σ');
+      for (const c of n) {
+        if (RE_LETRA_BUSCA.test(c)) { norm += c; mapa.push(i); espaco = false; }
+        else if (!espaco) { norm += ' '; mapa.push(i); espaco = true; }
+      }
+      i += ch.length;
+    }
+    if (espaco && norm) { norm = norm.slice(0, -1); mapa.pop(); }
+    return { norm, mapa };
+  }
+  // O fim, no original, do caractere que deu o normalizado `j`: depois dele e dos acentos soltos que vierem junto (um "ã"
+  // escrito em duas partes não é cortado pelo realce).
+  function fimNoOriginal(s, mapa, j) {
+    let e = mapa[j] + (s.codePointAt(mapa[j]) > 0xffff ? 2 : 1);
+    while (e < s.length && /[̀-ͯ]/.test(s[e])) e++;
+    return e;
+  }
+  // O primeiro lugar do normalizado em que uma das palavras começa uma palavra: { k, w } (no mesmo lugar, a mais longa),
+  // ou null.
+  function primeiroAchado(norm, palavras) {
+    let melhor = null;
+    for (const w of palavras) {
+      const k = norm.startsWith(w) ? 0 : (norm.indexOf(' ' + w) + 1) || -1;
+      if (k >= 0 && (!melhor || k < melhor.k || (k === melhor.k && w.length > melhor.w.length))) melhor = { k, w };
+    }
+    return melhor;
+  }
+  // O trecho da anotação ou do lugar em volta do achado, para o resultado: numa linha só e com até TRECHO_BUSCA
+  // caracteres, as reticências contadas. Cabendo inteiro, vai inteiro. Senão, começa no começo de uma palavra até
+  // TRECHO_ANTES caracteres antes do primeiro achado (perto do fim do texto, mais para trás, para usar o espaço) e
+  // termina num espaço depois do achado, com "…" no lado cortado. Sem consulta que busque, o começo do texto.
+  const TRECHO_BUSCA = 80, TRECHO_ANTES = 24;
+  function trechoDaBusca(texto, consulta) {
+    return trechoEm(texto, buscaComTexto(consulta) ? palavrasDaBusca(consulta) : []);
+  }
+  // O mesmo, em volta da primeira das `palavras` (já normalizadas) que começa uma palavra do texto. A busca passa só as
+  // que faltaram no título: numa anotação longa, o trecho mostra a palavra que fez o compromisso aparecer, e não uma do
+  // título repetida no começo dela.
+  function trechoEm(texto, palavras) {
+    const s = typeof texto === 'string' ? numaLinha(texto) : '';
+    if (s.length <= TRECHO_BUSCA) return s;
+    const { norm, mapa } = normalizadoComMapa(s);
+    const achado = palavras.length ? primeiroAchado(norm, palavras) : null;
+    const pos = achado ? mapa[achado.k] : 0;
+    const fimAchado = achado ? fimNoOriginal(s, mapa, achado.k + achado.w.length - 1) : 0;
+    const comecos = []; // os começos de palavra, no original
+    for (let k = 0; k < norm.length; k++) if (norm[k] !== ' ' && (k === 0 || norm[k - 1] === ' ')) comecos.push(mapa[k]);
+    const comecoDesde = (x) => comecos.find((c) => c >= x);
+    let ini = pos - TRECHO_ANTES <= 0 ? 0 : comecoDesde(pos - TRECHO_ANTES);
+    const pre = ini > 0 ? '…' : '';
+    if (s.length - ini <= TRECHO_BUSCA - pre.length) { // o fim do texto cabe: começa mais cedo, para usar o espaço
+      const cedo = comecoDesde(s.length - (TRECHO_BUSCA - 1));
+      if (cedo !== undefined && cedo < ini) ini = cedo;
+      return '…' + s.slice(ini);
+    }
+    let fim = ini + TRECHO_BUSCA - pre.length - 1; // 1 para o "…" do fim
+    const corte = s.lastIndexOf(' ', fim);
+    if (corte > ini && corte >= fimAchado) fim = corte;
+    return pre + s.slice(ini, fim).trimEnd() + '…';
+  }
+  // O texto em partes para o realce, [{ texto, marca }]: marca nos começos de palavra que são palavras da consulta (só o
+  // pedaço que casa: "Xot" de "Xote", para "xot"), juntando as que se tocam. Sem consulta que busque (menos de MIN_BUSCA
+  // letras), o texto inteiro sem marca. As partes, juntas, são o texto.
+  function marcasDaBusca(texto, consulta) {
+    const s = typeof texto === 'string' ? texto : '';
+    if (!s) return [];
+    if (!buscaComTexto(consulta)) return [{ texto: s, marca: false }];
+    const { norm, mapa } = normalizadoComMapa(s);
+    const faixas = [];
+    for (const w of palavrasDaBusca(consulta)) {
+      for (let k = norm.indexOf(w); k >= 0; k = norm.indexOf(w, k + 1)) {
+        if (k === 0 || norm[k - 1] === ' ') faixas.push([mapa[k], fimNoOriginal(s, mapa, k + w.length - 1)]);
+      }
+    }
+    faixas.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const partes = [];
+    let i = 0;
+    for (const [a, b] of faixas) {
+      if (b <= i) continue;
+      const de = Math.max(a, i);
+      const ultima = partes[partes.length - 1];
+      if (de > i) partes.push({ texto: s.slice(i, de), marca: false });
+      if (de === i && ultima && ultima.marca) ultima.texto += s.slice(de, b);
+      else partes.push({ texto: s.slice(de, b), marca: true });
+      i = b;
+    }
+    if (i < s.length) partes.push({ texto: s.slice(i), marca: false });
+    return partes;
+  }
+  // A busca: os compromissos fora da lixeira, em qualquer estado, que casam com a consulta (cada palavra é o começo de
+  // uma palavra do título, da anotação ou do "Onde"; todas juntas) e com o filtro `cats` (ids de categoria; null é "Sem
+  // categoria": nenhuma, ou uma que não está em `idsCats`, as que existem). Sem consulta que busque, `cats` lista tudo
+  // daquelas categorias; sem os dois, nada. A ordem: de hojeIso em diante, crescente (no dia, a ordem da Linha); depois o
+  // passado, do mais recente para o mais antigo (no dia também). Até `limite` resultados (o "Mostrar mais" pede mais;
+  // Infinity, todos; o que não for um número ≥ 0, LIMITE_BUSCA), em grupos por mês na mesma ordem:
+  // [{ ano, mes (1 a 12), passado, itens: [{ id, campo, trecho }] }]. O mês de hoje
+  // pode vir duas vezes: a parte de hoje em diante e, depois dos meses do futuro, a parte que já passou (passado: true).
+  // campo: 'titulo', 'nota' ou 'onde' (onde casou; null sem consulta); trecho: o da anotação ou do lugar, em volta de
+  // uma das palavras que faltaram no título (trechoEm), ou null no título. total: quantos casam; cortados: quantos
+  // ficaram de fora pelo limite.
+  const LIMITE_BUSCA = 100;
+  const ISO_BUSCA = /^\d{4}-\d{2}-\d{2}$/;
+  function buscar(tarefas, consulta, { cats = null, hojeIso, limite = LIMITE_BUSCA, idsCats = null } = {}) {
+    const palavras = palavrasDaBusca(consulta);
+    const comTexto = palavras.join('').length >= MIN_BUSCA;
+    const filtro = cats ? new Set(cats) : null;
+    if (!comTexto && !(filtro && filtro.size)) return { grupos: [], total: 0, cortados: 0 };
+    const existe = idsCats ? new Set(idsCats) : null;
+    const catDa = (t) => (typeof t.cat === 'string' && (!existe || existe.has(t.cat)) ? t.cat : null);
+    const futuro = [], passado = [];
+    for (const t of tarefas || []) {
+      if (!ehObj(t) || naLixeira(t) || typeof t.data !== 'string' || !ISO_BUSCA.test(t.data)) continue;
+      if (filtro && filtro.size && !filtro.has(catDa(t))) continue;
+      const achou = comTexto ? campoDaBusca(t, palavras) : null;
+      if (comTexto && !achou) continue;
+      (t.data >= hojeIso ? futuro : passado).push({ t, achou });
+    }
+    const noDia = (x, y) => compararNoDia(x, y) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
+    futuro.sort((a, b) => (a.t.data !== b.t.data ? (a.t.data < b.t.data ? -1 : 1) : noDia(a.t, b.t)));
+    passado.sort((a, b) => (a.t.data !== b.t.data ? (a.t.data > b.t.data ? -1 : 1) : noDia(b.t, a.t)));
+    const lista = futuro.concat(passado);
+    const n = Math.min(lista.length, typeof limite === 'number' && limite >= 0 ? Math.floor(limite) : LIMITE_BUSCA);
+    const grupos = [];
+    let g = null;
+    for (let i = 0; i < n; i++) {
+      const { t, achou } = lista[i];
+      const campo = achou ? achou.campo : null;
+      const ano = Number(t.data.slice(0, 4)), mes = Number(t.data.slice(5, 7)), pass = t.data < hojeIso;
+      if (!g || g.ano !== ano || g.mes !== mes || g.passado !== pass) grupos.push(g = { ano, mes, passado: pass, itens: [] });
+      g.itens.push({ id: t.id, campo, trecho: campo === 'nota' || campo === 'onde' ? trechoEm(t[campo], achou.faltam) : null });
+    }
+    return { grupos, total: lista.length, cortados: lista.length - n };
+  }
+  // O dia do resultado: "qua 16 dez"; noutro ano que não o de hojeIso, "qua 16 dez 2025".
+  function diaDaBusca(iso, hojeIso) {
+    const d = deIso(iso);
+    const base = DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
+    return d.getFullYear() !== deIso(hojeIso).getFullYear() ? base + ' ' + d.getFullYear() : base;
+  }
+  // O nome falado do resultado, com o título na frente: "Ensaio de xote, quarta, 16 de dezembro, 19:00, Forró, feito.
+  // Onde: Casa de Tião, Várzea". O estado diz ", feito", ", não rolou" ou ", atrasado" (o de ehAtrasado); o trecho vai sem
+  // as reticências.
+  function falaDaBusca(t, hojeIso, nomeCat, campo, trecho) {
+    const hora = typeof t.hora === 'string' && HORA_OK.test(t.hora) ? t.hora : null;
+    const q = quandoPorExtenso(t.data, hora, hojeIso).replace(' · ', ', ');
+    const est = estadoDe(t);
+    const sit = est === 'feito' ? ', feito' : est === 'naoRolou' ? ', não rolou' : ehAtrasado(t, hojeIso) ? ', atrasado' : '';
+    const tr = typeof trecho === 'string' ? trecho.replace(/^…|…$/g, '').trim() : '';
+    const extra = tr && (campo === 'onde' || campo === 'nota') ? '. ' + (campo === 'onde' ? 'Onde: ' : 'Anotação: ') + tr : '';
+    return numaLinha(String(t.titulo)) + ', ' + q[0].toLowerCase() + q.slice(1) + ', ' + (nomeCat || 'Sem categoria') + sit + extra;
+  }
+  // A linha de estado da busca (`r`, o que buscar devolveu; nomesCats, os nomes dos filtros ligados): antes de buscar, o
+  // convite; sem resultado, "Nada encontrado para “xote”." (com o texto escrito; com filtro, " em Forró" ou " nas
+  // categorias escolhidas"), ou, só com filtro, "Nenhum compromisso em Forró."; com resultado, "1 compromisso", "37
+  // compromissos" ou, cortado pelo limite, "100 de 337 compromissos".
+  function textoBusca(consulta, nomesCats, r) {
+    const nomes = Array.isArray(nomesCats) ? nomesCats : [];
+    const comTexto = buscaComTexto(consulta);
+    if (!comTexto && !nomes.length) return 'Digite ao menos ' + MIN_BUSCA + ' letras ou escolha uma categoria.';
+    const total = r && r.total > 0 ? r.total : 0;
+    const em = nomes.length === 1 ? ' em ' + nomes[0] : nomes.length > 1 ? ' nas categorias escolhidas' : '';
+    if (!total) return comTexto ? 'Nada encontrado para “' + numaLinha(String(consulta)) + '”' + em + '.' : 'Nenhum compromisso' + em + '.';
+    const vistos = total - Math.max(0, (r && r.cortados) || 0);
+    return vistos < total ? vistos + ' de ' + total + ' compromissos' : total === 1 ? '1 compromisso' : total + ' compromissos';
+  }
+  // O botão do fim da lista cortada: "Mostrar mais 100", ou quantos faltam, se forem menos.
+  function textoMostrarMais(cortados) {
+    return 'Mostrar mais ' + Math.min(LIMITE_BUSCA, Math.max(0, Math.floor(cortados) || 0));
+  }
+  // Algum compromisso fora da lixeira está sem categoria (nenhuma, ou uma que não está em `idsCats`)? Só então a busca
+  // mostra o chip "Sem categoria".
+  function temSemCategoria(tarefas, idsCats) {
+    const existe = new Set(idsCats || []);
+    return (tarefas || []).some((t) => ehObj(t) && !naLixeira(t) && !(typeof t.cat === 'string' && existe.has(t.cat)));
+  }
+
   // ---- C10: lixeira "Apagados" (a lista, a limpeza e o Restaurar) ----
   // O que a limpeza automática tira de vez: na lixeira há mais de PRAZO_LIXEIRA_DIAS dias (agoraMs − apagadoEm), menos
   // os `protegidos` (ids que um Desfazer em vigor ainda pode trazer de volta). Devolve os ids.
@@ -4391,6 +4721,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
     aSeguir, textoASeguir, faixaDoDia, textoVerAtrasados, cartoesQueCabem,
+    normalizarBusca, palavrasDaBusca, MIN_BUSCA, buscaComTexto, normalizadoComMapa, TRECHO_BUSCA, trechoDaBusca, marcasDaBusca,
+    LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
     LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado,
     TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
@@ -4903,6 +5235,8 @@ const ICONES = {
   repete: [['path', { d: 'M17 2l4 4-4 4' }], ['path', { d: 'M3 11V9a3 3 0 0 1 3-3h15' }], ['path', { d: 'M7 22l-4-4 4-4' }], ['path', { d: 'M21 13v2a3 3 0 0 1-3 3H3' }]],
   alfinete: [['path', { d: 'M12 21.5s-6.5-6-6.5-11.5a6.5 6.5 0 0 1 13 0c0 5.5-6.5 11.5-6.5 11.5z' }], ['circle', { cx: 12, cy: 10, r: 2.5 }]],
   sino: [['path', { d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' }], ['path', { d: 'M10.3 21a1.94 1.94 0 0 0 3.4 0' }]], // T8: avisos
+  lupa: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'M20 20l-4-4' }]], // U7 (Onda 4): a busca
+  fechar: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
 };
 // Cada ícone é montado uma vez e clonado depois (a Linha desenha um por cartão de série).
 const iconesProntos = {};
@@ -7006,6 +7340,7 @@ function render() {
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
+  acompanharBusca(); // U7 (Onda 4): a busca aberta também (com a ficha por cima, na volta)
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
   // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
@@ -8579,6 +8914,7 @@ addEventListener('popstate', () => {
   if (voltando) { // é o nosso history.go()
     voltando = false;
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
+    if (busca && busca.porBaixo && !busca.entrada) busca.entrada = empilharHistorico({ painel: 1 }); // U7: abaixo da ficha
     if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
     if (painel === $ajustes && lixeiraAberta && !entradaApagados) entradaApagados = empilharHistorico({ apagados: 1 });
@@ -8662,6 +8998,9 @@ function fecharCamada() {
   painel = null;
   if (fechada === $folha && ficha && ficha.porBaixo) { voltarParaFicha(); mostrarGuardados(); return; }
   if (fechada === $ficha) descartarFicha();
+  // U7 (Onda 4): fechar a busca limpa a consulta; a ficha aberta por ela devolve a busca, como estava
+  if (fechada === $busca) descartarBusca();
+  else if (busca && busca.porBaixo) { voltarParaBusca(); mostrarGuardados(); return; }
   $veu.classList.remove('aberta');
   $app.inert = false;
   posicionarToast();
@@ -8775,7 +9114,7 @@ function avisarSerieCriada(serie) {
   toast(Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data), hojeIso()), {
     ms: 8000,
     acoes: [
-      { rotulo: 'Ver', acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(primeiro); } },
+      { rotulo: 'Ver', acao: () => { fecharLeitura(); verSalvo(primeiro); } }, // U7: fecha a ficha e a busca por baixo
       { rotulo: 'Desfazer', acao: () => desfazerSerieCriada(sid, retratos) },
     ],
   });
@@ -9052,8 +9391,9 @@ async function gravarFolha(minha, dados, modo) {
     render();
     fecharPainel();
     // Todo Salvar responde. Nada rola sozinho: o "Ver" do compromisso novo é que leva até ele.
-    // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia.
-    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(salva.id); } });
+    // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia (e a
+    // busca, se a ficha foi aberta por ela: U7).
+    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { fecharLeitura(); verSalvo(salva.id); } });
     else if (r.antes.data !== salva.data) {
       // o "não rolou" que a data nova tirou volta com o Desfazer do movido
       avisarMovido(salva.id, r.antes.data, salva.data, null, Nucleo.estadoDe(r.antes) === 'naoRolou' && Nucleo.estadoDe(salva) === 'aberto');
@@ -9492,6 +9832,317 @@ document.getElementById('fi-escolher').addEventListener('click', () => {
 });
 $fiData.addEventListener('change', () => { if (ISO_DIA.test($fiData.value)) moverDaFicha($fiData.value); });
 ligarAlca(document.getElementById('ficha-topo'), $ficha);
+
+// ---- U7 (Onda 4): a busca ----
+// A lupa do cabeçalho abre a busca: uma folha da altura da tela, no sistema de painéis (o Voltar, o véu, o Esc e a alça
+// fecham, e fechar limpa a consulta e os filtros). O campo ganha o foco dentro do próprio toque na lupa, e o teclado
+// abre. A busca (Nucleo.buscar) procura no título, na anotação e no "Onde", sem acento nem maiúscula, pelo começo das
+// palavras, ESPERA_BUSCA_MS depois da última tecla (o Enter, a tecla "buscar", busca na hora e baixa o teclado); os chips
+// das categorias filtram, vários ligados juntos, e sem texto listam as categorias ligadas. Os resultados vêm por mês: de
+// hoje em diante e depois o passado, do mais recente para trás, até Nucleo.LIMITE_BUSCA ("Mostrar mais" traz outros
+// tantos). Um toque num resultado abre a ficha por cima da busca, que fica por baixo como está (a consulta, a lista e a
+// rolagem), esmaecida e inerte; a ficha fechada (Voltar, véu, Esc, alça) devolve a busca, com o foco no resultado. A
+// lista acompanha os dados (outra janela, um Desfazer, o que a ficha mudou), sem perder a rolagem.
+const $busca = document.getElementById('busca');
+const $buQ = document.getElementById('bu-q');
+const $buLimpar = document.getElementById('bu-limpar');
+const $buCats = document.getElementById('bu-cats');
+const $buStatus = document.getElementById('bu-status');
+const $buLista = document.getElementById('bu-lista');
+const ESPERA_BUSCA_MS = 150;
+$buQ.before(icone('lupa'));
+$buLimpar.append(icone('fechar'));
+// Com a busca aberta: { cats (Set dos filtros ligados: ids de categoria, e null para "Sem categoria"), chaveFiltros (as
+// categorias que os chips desenhados mostram), limite, timer (a espera da última tecla), porBaixo (a ficha está por
+// cima), entrada (a entrada da busca no histórico, guardada enquanto isso), quemAbriu (o mesmo: a lupa), sujo (os dados
+// mudaram com a ficha por cima: a lista é refeita na volta) }.
+let busca = null;
+
+function abrirBusca() {
+  if (painel) return;
+  busca = { cats: new Set(), chaveFiltros: null, limite: Nucleo.LIMITE_BUSCA, timer: 0, porBaixo: false, entrada: false, quemAbriu: null, sujo: false };
+  $buQ.value = '';
+  $buLimpar.hidden = true;
+  desenharFiltros();
+  desenharBusca({ doTopo: true });
+  abrirPainel($busca, {}, $buQ); // o foco no campo, no mesmo toque da lupa: o teclado abre
+}
+// A busca fechou (Voltar, véu, Esc, alça, o que chega de fora): a consulta, os filtros e a lista saem.
+function descartarBusca() {
+  if (!busca) return;
+  clearTimeout(busca.timer);
+  pararRestoBusca();
+  busca = null;
+  $buQ.value = '';
+  $buLimpar.hidden = true;
+  $buCats.replaceChildren();
+  $buStatus.textContent = '';
+  $buLista.replaceChildren();
+  $buLista.scrollTop = 0;
+  $busca.inert = false;
+  $busca.classList.remove('por-baixo');
+}
+// O "Ver" de um aviso leva à agenda: fecha a ficha e a busca que estiver por baixo dela.
+function fecharLeitura() {
+  while (painel === $ficha || painel === $busca) fecharPainel();
+}
+
+// Os chips das categorias, na ordem dos Ajustes, e "Sem categoria" quando algum compromisso está sem uma (ou o filtro
+// dele está ligado). Só são refeitos quando as categorias mudam (outra janela, um Desfazer): o filtro de uma categoria
+// que sumiu sai, e o foco fica no mesmo chip.
+function desenharFiltros() {
+  const ids = estado.cats.map((c) => c.id);
+  for (const id of busca.cats) if (id !== null && !ids.includes(id)) busca.cats.delete(id);
+  const semCat = busca.cats.has(null) || Nucleo.temSemCategoria(estado.tarefas, ids);
+  const chave = JSON.stringify([estado.cats.map((c) => [c.id, c.nome, c.cor]), semCat]);
+  if (chave === busca.chaveFiltros) return;
+  busca.chaveFiltros = chave;
+  const focado = $buCats.contains(document.activeElement) ? document.activeElement.dataset.cat : undefined;
+  const chips = estado.cats.map((c) => elFiltro(c.id, c.nome, c));
+  if (semCat) chips.push(elFiltro(null, 'Sem categoria', null));
+  $buCats.replaceChildren(...chips);
+  const volta = focado === undefined ? null : chips.find((b) => b.dataset.cat === focado);
+  if (volta) volta.focus({ preventScroll: true });
+}
+function elFiltro(id, nome, cat) {
+  const b = el('button', 'chip cat');
+  b.type = 'button';
+  b.dataset.cat = id === null ? '' : id;
+  pintarCat(b, cat);
+  b.setAttribute('aria-pressed', busca.cats.has(id) ? 'true' : 'false');
+  const bolinha = el('i');
+  bolinha.setAttribute('aria-hidden', 'true');
+  b.append(bolinha, el('span', 'cn', nome));
+  b.addEventListener('click', () => {
+    if (!busca || painel !== $busca) return;
+    if (busca.cats.has(id)) busca.cats.delete(id); else busca.cats.add(id);
+    b.setAttribute('aria-pressed', busca.cats.has(id) ? 'true' : 'false');
+    buscarJa();
+  });
+  return b;
+}
+// A consulta e os filtros de agora, na hora (sem esperar a tecla), do começo da lista.
+function buscarJa() {
+  if (!busca) return;
+  clearTimeout(busca.timer);
+  busca.timer = 0;
+  busca.limite = Nucleo.LIMITE_BUSCA;
+  desenharBusca({ doTopo: true });
+}
+
+// A linha de estado e a lista, para a consulta e os filtros de agora. doTopo: uma busca nova, do começo da lista; ela
+// desenha de cara só os PRIMEIROS_BUSCA primeiros resultados (mais que uma tela) e o resto logo depois do quadro
+// pintado, para os primeiros aparecerem sem esperar a montagem e o layout dos 100 (com a CPU 4x, o quadro de 100
+// resultados com trecho passava dos 120 ms). Sem doTopo (os dados mudaram, "Mostrar mais"), a lista sai inteira de uma
+// vez, a rolagem fica onde estava (o resultado de cima continua no mesmo lugar) e o foco que estava na lista volta ao
+// resultado do mesmo compromisso (ou ao "Mostrar mais"; sumiu, à lista).
+const PRIMEIROS_BUSCA = 16;
+let restoBusca = { quadro: 0, timer: 0 }; // o resto de uma busca nova, esperando o quadro pintado
+function pararRestoBusca() {
+  cancelAnimationFrame(restoBusca.quadro);
+  clearTimeout(restoBusca.timer);
+  restoBusca = { quadro: 0, timer: 0 };
+}
+function desenharBusca({ doTopo = false } = {}) {
+  if (!busca) return;
+  pararRestoBusca();
+  const hoje = hojeIso();
+  const q = $buQ.value;
+  const cats = [...busca.cats];
+  const r = Nucleo.buscar(estado.tarefas, q, { cats, hojeIso: hoje, limite: busca.limite, idsCats: estado.cats.map((c) => c.id) });
+  const nomes = cats.map((id) => { const c = estado.cats.find((x) => x.id === id); return c ? c.nome : 'Sem categoria'; });
+  const status = Nucleo.textoBusca(q, nomes, r);
+  if ($buStatus.textContent !== status) $buStatus.textContent = status; // o mesmo texto não é anunciado de novo
+  const ativo = $buLista.contains(document.activeElement) ? document.activeElement : null;
+  const focoId = ativo ? ativo.dataset.id || (ativo.classList.contains('bu-mais') ? '+' : null) : null;
+  const y = $buLista.scrollTop;
+  const ancora = doTopo ? null : ancoraDaBusca();
+  const ids = new Set();
+  for (const g of r.grupos) for (const it of g.itens) ids.add(it.id);
+  const porId = new Map();
+  for (const t of estado.tarefas) if (ids.has(t.id)) porId.set(t.id, t);
+  // A lista na ordem: "Antes de hoje" (antes do 1º mês do passado), cada mês e os resultados dele.
+  const fila = [];
+  let antes = false;
+  for (const g of r.grupos) {
+    if (g.passado && !antes) { antes = true; fila.push({ antes: true }); }
+    fila.push({ g });
+    for (const it of g.itens) { const t = porId.get(it.id); if (t) fila.push({ t, it }); }
+  }
+  let mais = null;
+  if (r.cortados > 0) {
+    mais = el('button', 'gap bu-mais', Nucleo.textoMostrarMais(r.cortados));
+    mais.type = 'button';
+    mais.addEventListener('click', mostrarMaisBusca);
+  }
+  // Monta a fila de i em diante, até `corte` resultados (o mês e o "Antes de hoje" entram com o 1º resultado depois
+  // deles: nenhum mês fica sem resultado na 1ª parte). O mês novo vai para `destino`; o resultado, para o mês aberto.
+  let i = 0, n = 0, ul = null;
+  const montar = (destino, corte) => {
+    for (; i < fila.length && n < corte; i++) {
+      const x = fila[i];
+      if (x.t) {
+        const li = el('li');
+        li.append(elResultado(x.t, x.it, q, hoje));
+        ul.append(li);
+        n++;
+      } else if (x.antes) destino.append(el('p', 'bu-antes', 'Antes de hoje'));
+      else {
+        const sec = el('section', 'bu-grupo');
+        const rot = Nucleo.rotuloMes(x.g.ano, x.g.mes, hoje);
+        const h = el('h3', 'bu-mes', rot.texto);
+        h.setAttribute('aria-label', rot.falado + (x.g.passado ? ', antes de hoje' : ''));
+        ul = el('ul', 'bu-itens');
+        sec.append(h, ul);
+        destino.append(sec);
+      }
+    }
+    if (i >= fila.length && mais) destino.append(mais);
+  };
+  const raiz = document.createDocumentFragment();
+  montar(raiz, doTopo ? PRIMEIROS_BUSCA : Infinity);
+  $buLista.replaceChildren(raiz);
+  $buLista.scrollTop = doTopo ? 0 : y;
+  if (ancora) voltarAncora(ancora);
+  if (focoId) {
+    const volta = focoId === '+' ? $buLista.querySelector('.bu-mais') : $buLista.querySelector('.bu-item[data-id="' + CSS.escape(focoId) + '"]');
+    (volta || $buLista).focus({ preventScroll: true });
+  }
+  if (i >= fila.length) return;
+  // O resto, logo depois do quadro pintado (o setTimeout de dentro do requestAnimationFrame roda depois da pintura).
+  const minha = busca;
+  restoBusca.quadro = requestAnimationFrame(() => {
+    restoBusca.timer = setTimeout(() => {
+      restoBusca = { quadro: 0, timer: 0 };
+      if (busca !== minha) return;
+      const resto = document.createDocumentFragment();
+      montar(resto, Infinity);
+      $buLista.append(resto);
+    }, 0);
+  });
+}
+// O resultado de cima da lista (o primeiro que aparece, mesmo em parte) e a distância dele ao alto dela: { id, dy }, ou
+// null. Depois de a lista ser refeita, voltarAncora o põe no mesmo lugar: se um compromisso entrou ou saiu acima dele
+// (outra janela, um Desfazer), a rolagem em pixels cairia noutro resultado.
+function ancoraDaBusca() {
+  const topo = $buLista.getBoundingClientRect().top;
+  for (const li of $buLista.querySelectorAll('.bu-itens > li')) {
+    const r = li.getBoundingClientRect();
+    if (r.bottom > topo + 1) return { id: li.firstElementChild.dataset.id, dy: r.top - topo };
+  }
+  return null;
+}
+// O mesmo compromisso, se ainda estiver na lista, volta à distância de antes do alto dela (senão, a rolagem fica nos
+// pixels de antes).
+function voltarAncora(a) {
+  const b = $buLista.querySelector('.bu-item[data-id="' + CSS.escape(a.id) + '"]');
+  if (b) $buLista.scrollTop += b.parentElement.getBoundingClientRect().top - $buLista.getBoundingClientRect().top - a.dy;
+}
+// Um resultado: o ponto da categoria, o dia, a hora (ou "sem horário") e "atrasado" ou a etiqueta do "não rolou"; o
+// título; e, quando o achado é na anotação ou no lugar, o trecho, com o ícone dele. O que casou fica realçado. O nome
+// falado vem inteiro do núcleo, com o título na frente (Nucleo.falaDaBusca).
+function elResultado(t, it, q, hoje) {
+  const cat = catDe(t);
+  const est = Nucleo.estadoDe(t);
+  const b = el('button', 'bu-item' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : ''));
+  b.type = 'button';
+  b.dataset.id = t.id;
+  b.setAttribute('aria-label', Nucleo.falaDaBusca(t, hoje, cat ? cat.nome : null, it.campo, it.trecho));
+  const meta = el('span', 'bu-meta');
+  const ponto = el('i');
+  pintarCat(ponto, cat);
+  meta.append(ponto, el('span', 'bu-dia', Nucleo.diaDaBusca(t.data, hoje)), el('span', 'bu-hora' + (t.hora ? '' : ' sem-hora'), t.hora || 'sem horário'));
+  if (est === 'aberto' && Nucleo.ehAtrasado(t, hoje)) meta.append(el('span', 'atr', 'atrasado'));
+  if (est === 'naoRolou') meta.append(el('span', 'etq-nr', 'não rolou'));
+  const tit = el('span', 'bu-tit');
+  tit.append(...elRealce(t.titulo, q));
+  b.append(meta, tit);
+  if (it.trecho) {
+    const tr = el('span', 'bu-tr');
+    const txt = el('span');
+    txt.append(...elRealce(it.trecho, q));
+    tr.append(icone(it.campo === 'onde' ? 'alfinete' : 'nota'), txt);
+    b.append(tr);
+  }
+  b.addEventListener('click', () => fichaSobreBusca(t.id));
+  return b;
+}
+// O texto com as marcas do núcleo: cada pedaço achado num <mark>, o resto como texto (nada de innerHTML).
+function elRealce(texto, q) {
+  return Nucleo.marcasDaBusca(String(texto), q).map((p) => (p.marca ? el('mark', '', p.texto) : document.createTextNode(p.texto)));
+}
+// "Mostrar mais": outros tantos depois dos que já estão, sem mexer na rolagem; o foco vai para o primeiro que chegou.
+function mostrarMaisBusca() {
+  if (!busca || painel !== $busca) return;
+  const antes = $buLista.querySelectorAll('.bu-item').length;
+  busca.limite += Nucleo.LIMITE_BUSCA;
+  desenharBusca();
+  const novo = $buLista.querySelectorAll('.bu-item')[antes];
+  if (novo) novo.focus({ preventScroll: true });
+}
+
+// Um toque num resultado: a ficha abre por cima da busca, que fica por baixo como está, esmaecida e inerte; a entrada
+// dela no histórico fica guardada (a ficha empilha a sua), como a ficha por baixo da folha de edição.
+function fichaSobreBusca(id) {
+  if (painel !== $busca || !busca || busca.porBaixo || !estado.tarefas.some((t) => t.id === id)) return;
+  busca.porBaixo = true;
+  busca.entrada = entradaPainel;
+  entradaPainel = false;
+  busca.quemAbriu = quemAbriu;
+  painel = null;
+  abrirFicha(id); // o foco vai para a ficha, e ela guarda o resultado tocado para a volta
+  $busca.inert = true;
+  $busca.classList.add('por-baixo');
+  if (painel !== $ficha) voltarParaBusca(); // não abriu: a busca volta como estava
+}
+// A ficha aberta pela busca fechou: a busca volta como estava (refeita, se os dados mudaram enquanto isso), com a
+// entrada dela no histórico e o foco no resultado do compromisso da ficha, sem rolar.
+function voltarParaBusca() {
+  const q = quemAbriu;
+  busca.porBaixo = false;
+  painel = $busca;
+  entradaPainel = busca.entrada;
+  busca.entrada = false;
+  quemAbriu = busca.quemAbriu;
+  busca.quemAbriu = null;
+  $busca.inert = false;
+  $busca.classList.remove('por-baixo');
+  if (busca.sujo) { busca.sujo = false; desenharFiltros(); desenharBusca(); }
+  posicionarToast();
+  let alvo = q && q.el && q.el.isConnected && $buLista.contains(q.el) ? q.el : null;
+  if (!alvo && q && q.id) alvo = $buLista.querySelector('.bu-item[data-id="' + CSS.escape(q.id) + '"]');
+  (alvo || $buLista).focus({ preventScroll: true });
+}
+// Os dados mudaram (render): a busca aberta é refeita na hora; com a ficha por cima, na volta.
+function acompanharBusca() {
+  if (!busca) return;
+  if (painel !== $busca) { busca.sujo = true; return; }
+  desenharFiltros();
+  desenharBusca();
+}
+
+$buQ.addEventListener('input', () => {
+  if (!busca) return;
+  $buLimpar.hidden = !$buQ.value;
+  clearTimeout(busca.timer);
+  busca.timer = setTimeout(buscarJa, ESPERA_BUSCA_MS);
+});
+// O Enter (a tecla "buscar" do teclado) busca na hora e baixa o teclado, para a lista ficar à vista.
+$buQ.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || e.isComposing) return;
+  e.preventDefault();
+  buscarJa();
+  $buQ.blur();
+});
+// O "Limpar" (×) apaga a consulta e deixa o foco no campo, para escrever outra.
+$buLimpar.addEventListener('click', () => {
+  if (!busca || painel !== $busca) return;
+  $buQ.value = '';
+  $buLimpar.hidden = true;
+  buscarJa();
+  $buQ.focus();
+});
+ligarAlca(document.getElementById('busca-topo'), $busca);
 
 // ---- C1: receber o texto compartilhado e "Colar" ----
 // Abre uma folha NOVA com o texto (Nucleo.textoRecebido): a 1ª linha no título, lida pela frase (U1b) na hora, e o
@@ -11136,7 +11787,7 @@ function restaurarEntrada(e) {
   toast(Nucleo.textoRestaurado(r.restaurados, r.modo, hoje), {
     rotulo: 'Ver',
     ms: 6000,
-    acao: () => { if (painel === $ajustes || painel === $ficha) fecharPainel(); verSalvo(primeira.id); },
+    acao: () => { if (painel === $ajustes) fecharPainel(); else fecharLeitura(); verSalvo(primeira.id); },
   });
 }
 // "Apagar de vez" pede confirmação ali mesmo, no lugar dos botões da entrada.
@@ -11541,6 +12192,7 @@ function tique() {
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
       else if (painel === $folha) mudouEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece (numa série nova, o Dia e a nota acompanham)
       else if (painel === $ajustes && lixeiraAberta && !confLixeira && $ajCorpo.dataset.dia !== hojeIso()) desenharApagados(); // "há N dias", "some em N dias"
+      acompanharBusca(); // U7 (Onda 4): o de ontem passa para "Antes de hoje" (com a ficha por cima, na volta)
       return;
     }
     virar();
@@ -11573,6 +12225,7 @@ function agendarMinuto() {
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
 document.getElementById('bt-hoje').addEventListener('click', () => irParaHoje(true));
 $aSeguir.addEventListener('click', irParaASeguir); // U13
+document.getElementById('bt-buscar').addEventListener('click', () => abrirBusca()); // U7 (Onda 4)
 document.getElementById('bt-ajustes').addEventListener('click', () => abrirAjustes());
 $btNovo.addEventListener('click', () => abrirFolha());
 let cabecalhoPendente = false;
@@ -11633,7 +12286,8 @@ addEventListener('storage', (e) => {
   // mudou de verdade ou sumiu, ela fecha (e a ficha por baixo, se houver) e o que estava escrito fica guardado
   // ("Compromisso não salvo · Recuperar", sem prazo; o Recuperar põe o escrito por cima da versão nova).
   // Ajustes editaria objetos do estado antigo: fecha. A ficha sozinha só lê: fica aberta e o render() a redesenha
-  // com os dados novos (ou a fecha, se o compromisso sumiu).
+  // com os dados novos (ou a fecha, se o compromisso sumiu). U7 (Onda 4): a busca também só lê e fica, com a lista
+  // refeita pelo render() (a folha e a ficha abertas por cima dela fecham pela regra acima, e ela volta).
   if (painel === $folha && folha) {
     const velho = folha.id ? estado.tarefas.find((x) => x.id === folha.id) || null : null;
     const novo = folha.id ? r.estado.tarefas.find((x) => x.id === folha.id) || null : null;
@@ -11641,10 +12295,10 @@ addEventListener('storage', (e) => {
       if (novo) folha.base = JSON.stringify(novo); // o Recuperar confere com a versão de agora
     } else {
       const meu = tirarRascunho();
-      while (painel) fecharPainel();
+      while (painel && painel !== $busca) fecharPainel();
       guardarRascunho(meu);
     }
-  } else if (painel && painel !== $ficha) while (painel) fecharPainel();
+  } else if (painel && painel !== $ficha && painel !== $busca) while (painel) fecharPainel();
   estado = r.estado;
   leituraFalhou = false; // agora há dados lidos de verdade
   render();

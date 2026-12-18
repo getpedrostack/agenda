@@ -188,6 +188,8 @@ const PARES = [
   // garantem 3:1 com a página e o cartão); o do não rolou, no cinza neutro; na célula e na régua de hoje, os dois sobre a ação
   ['--esm-dim', '--surface', 3, 'anel do "não rolou" na célula do Mês'], ['--esm-dim', '--bg', 3, 'anel do "não rolou" na régua e nos dias de fora do mês'],
   ['--tinta', '--acao', 3, 'anel do feito na célula e na régua de hoje'], ['--nr-hoje', '--acao', 3, 'anel do "não rolou" na célula e na régua de hoje'],
+  // U7 (Onda 4): o realce do que a busca achou (<mark>), com o texto forte por cima, também no resultado feito
+  ['--text', '--marca', 4.5, 'o realce da busca'],
 ];
 
 test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interface ≥ 3:1', () => {
