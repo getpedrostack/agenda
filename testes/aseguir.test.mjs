@@ -1,0 +1,260 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { carregarNucleo } from './nucleo.mjs';
+
+// T1 (Onda 4): U13, o que vem a seguir no topo (aSeguir, textoASeguir); U14, a faixa de hoje (faixaDoDia); P3, o bloco
+// Atrasados com o título na primeira tela (textoVerAtrasados, cartoesQueCabem).
+const N = carregarNucleo();
+const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const CSS = HTML.match(/<style>([\s\S]*?)<\/style>/)[1];
+const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
+const plano = (x) => JSON.parse(JSON.stringify(x));
+const HOJE = '2026-12-12'; // sábado
+const AMANHA = '2026-12-13';
+let seq = 0;
+const t = (titulo, data, hora = null, extra = {}) => ({ id: 'k' + (++seq), titulo, data, hora, cat: 'forro', nota: '', fotos: [], feito: false, criadoEm: 1000 + seq, ...extra });
+
+// ---------- aSeguir ----------
+test('aSeguir: a hora igual é "agora"; 1 e 59 minutos antes, "em"; 60 minutos antes, "próximo"', () => {
+  const d = t('Dentista', HOJE, '15:00');
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '15:00')), { tipo: 'agora', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0 });
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:59')), { tipo: 'em', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 });
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:01')), { tipo: 'em', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 59 });
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:00')), { tipo: 'proximo', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 60 });
+  assert.equal(N.aSeguir([d], HOJE, '06:30').tipo, 'proximo');
+  assert.equal(N.aSeguir([d], HOJE, '06:30').min, 510);
+  // um minuto depois de começar, já passou: sem outro hoje, vale amanhã (livre)
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '15:01')), { tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null });
+});
+
+test('aSeguir: o primeiro pela hora e, na mesma hora, pela ordem da Linha (a de criação); a ordem de entrada não conta', () => {
+  const a = t('Torra', HOJE, '19:00', { criadoEm: 5 });
+  const b = t('Ensaio de xote', HOJE, '19:00', { criadoEm: 2 });
+  const c = t('Baile', HOJE, '21:00');
+  const cedo = t('Feira', HOJE, '07:00'); // já passou
+  for (const lista of [[a, b, c, cedo], [c, cedo, b, a], [cedo, c, a, b]]) {
+    const r = N.aSeguir(lista, HOJE, '17:40');
+    assert.equal(r.id, b.id);
+    assert.equal(r.tipo, 'proximo');
+    assert.equal(r.min, 80);
+  }
+  assert.equal(N.aSeguir([a, b, c], HOJE, '19:01').id, c.id);
+  assert.equal(N.aSeguir([a, b, c], HOJE, '19:01').tipo, 'proximo');
+  assert.equal(N.aSeguir([a, b, c], HOJE, '20:30').tipo, 'em');
+  assert.equal(N.aSeguir([a, b, c], HOJE, '20:30').min, 30);
+});
+
+test('aSeguir: feito, "não rolou" e lixeira ficam fora; o atrasado de ontem e o de outro dia também', () => {
+  const feito = t('Feito', HOJE, '19:00', { feito: true });
+  const nr = t('Não rolou', HOJE, '19:30', { estado: 'naoRolou' });
+  const lixo = t('Apagado', HOJE, '19:45', { apagadoEm: 1765500000000 });
+  const ontem = t('Ontem', '2026-12-11', '20:00');
+  const depois = t('Depois de amanhã', '2026-12-14', '08:00');
+  const bom = t('Baile', HOJE, '21:00');
+  assert.equal(N.aSeguir([feito, nr, lixo, ontem, depois, bom], HOJE, '18:10').id, bom.id);
+  // sem o baile: nada em aberto hoje nem amanhã (o de depois de amanhã não conta)
+  assert.equal(N.aSeguir([feito, nr, lixo, ontem, depois], HOJE, '18:10').tipo, 'amanhaLivre');
+  // o mesmo vale amanhã: feito, não rolou e lixeira não fazem o "amanhã"
+  const af = t('Feito amanhã', AMANHA, '08:00', { feito: true });
+  const al = t('Apagado amanhã', AMANHA, '09:00', { apagadoEm: 1765500000000 });
+  const an = t('Não rolou amanhã', AMANHA, '10:00', { estado: 'naoRolou' }); // não existe pela tela, mas um backup pode trazer
+  assert.equal(N.aSeguir([af, al, an], HOJE, '18:10').tipo, 'amanhaLivre');
+  // dado estranho não derruba
+  assert.equal(N.aSeguir([null, 3, 'x', [], bom], HOJE, '18:10').id, bom.id);
+  assert.equal(N.aSeguir(undefined, HOJE, '18:10').tipo, 'amanhaLivre');
+});
+
+test('aSeguir: os sem horário de hoje não entram; amanhã, o primeiro com hora vem antes dos sem hora', () => {
+  const sh = t('Comprar pele', HOJE);
+  const shA = t('Pagar DAS', AMANHA, null, { criadoEm: 1 });
+  const torra = t('Torra', AMANHA, '08:00');
+  const almoco = t('Almoço', AMANHA, '12:00');
+  const r = N.aSeguir([sh, shA, almoco, torra], HOJE, '22:00');
+  assert.deepEqual(plano(r), { tipo: 'amanha', id: torra.id, data: AMANHA, hora: '08:00', titulo: 'Torra', min: null });
+});
+
+test('aSeguir: amanhã só com os sem horário dá o primeiro deles pela ordem da Linha, sem hora', () => {
+  const b = t('Pagar DAS', AMANHA, null, { criadoEm: 9 });
+  const a = t('Comprar sacos', AMANHA, null, { criadoEm: 3 });
+  const feitoComHora = t('Feito com hora', AMANHA, '07:00', { feito: true });
+  const r = N.aSeguir([b, feitoComHora, a], HOJE, '23:00');
+  assert.deepEqual(plano(r), { tipo: 'amanha', id: a.id, data: AMANHA, hora: null, titulo: 'Comprar sacos', min: null });
+});
+
+test('aSeguir: nada hoje nem amanhã é "amanhaLivre"; uma agenda vazia também', () => {
+  assert.deepEqual(plano(N.aSeguir([], HOJE, '10:00')), { tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null });
+  assert.equal(N.aSeguir([t('Semana que vem', '2026-12-19', '21:00')], HOJE, '10:00').tipo, 'amanhaLivre');
+});
+
+test('aSeguir: virada da meia-noite: às 23:59 o de 00:00 é de amanhã; à meia-noite, do dia novo, é "agora"', () => {
+  const madrugada = t('Viagem', AMANHA, '00:00');
+  const tarde = t('Último da noite', HOJE, '23:59');
+  assert.equal(N.aSeguir([madrugada, tarde], HOJE, '23:58').tipo, 'em');
+  assert.equal(N.aSeguir([madrugada, tarde], HOJE, '23:58').id, tarde.id);
+  assert.equal(N.aSeguir([madrugada, tarde], HOJE, '23:59').tipo, 'agora');
+  assert.deepEqual(plano(N.aSeguir([madrugada], HOJE, '23:59')), { tipo: 'amanha', id: madrugada.id, data: AMANHA, hora: '00:00', titulo: 'Viagem', min: null });
+  assert.deepEqual(plano(N.aSeguir([madrugada], AMANHA, '00:00')), { tipo: 'agora', id: madrugada.id, data: AMANHA, hora: '00:00', titulo: 'Viagem', min: 0 });
+  // na virada do mês e do ano, "amanhã" é o dia certo
+  assert.equal(N.aSeguir([t('Réveillon', '2027-01-01', '00:30')], '2026-12-31', '23:00').tipo, 'amanha');
+  assert.equal(N.aSeguir([t('Mês novo', '2027-02-01', '08:00')], '2027-01-31', '23:00').data, '2027-02-01');
+});
+
+test('aSeguir: série diária: a ocorrência de hoje e, depois dela, a de amanhã; feita, ela sai', () => {
+  const lista = N.criarSerie({ titulo: 'Remédio da pressão', data: '2026-12-01', hora: '08:00', cat: 'saude', nota: '', fotos: [] },
+    { freq: 'dia', intervalo: 1, inicio: '2026-12-01', fim: { tipo: 'nunca' } }, HOJE, new Date(2026, 11, 12, 7, 0));
+  const deHoje = lista.find((x) => x.data === HOJE), deAmanha = lista.find((x) => x.data === AMANHA);
+  assert.ok(deHoje && deAmanha && deHoje.serie && deHoje.serie.id === deAmanha.serie.id);
+  assert.deepEqual(plano(N.aSeguir(lista, HOJE, '07:00')), { tipo: 'proximo', id: deHoje.id, data: HOJE, hora: '08:00', titulo: 'Remédio da pressão', min: 60 });
+  assert.equal(N.aSeguir(lista, HOJE, '07:30').tipo, 'em');
+  const r = N.aSeguir(lista, HOJE, '08:01');
+  assert.equal(r.id, deAmanha.id);
+  assert.equal(r.tipo, 'amanha');
+  N.aplicarEstado(deHoje, 'feito');
+  assert.equal(N.aSeguir(lista, HOJE, '07:00').id, deAmanha.id);
+});
+
+test('aSeguir: a hora de agora inválida vale como 00:00; a hora de um compromisso inválida conta como sem hora', () => {
+  const a = t('Cedo', HOJE, '00:30');
+  assert.equal(N.aSeguir([a], HOJE, 'xx').tipo, 'em');
+  assert.equal(N.aSeguir([a], HOJE, undefined).min, 30);
+  const torta = t('Hora torta', HOJE, '7h');
+  assert.equal(N.aSeguir([torta], HOJE, '06:00').tipo, 'amanhaLivre');
+  const tortaAmanha = t('Hora torta amanhã', AMANHA, '25:00');
+  assert.deepEqual(plano(N.aSeguir([tortaAmanha], HOJE, '06:00')), { tipo: 'amanha', id: tortaAmanha.id, data: AMANHA, hora: null, titulo: 'Hora torta amanhã', min: null });
+});
+
+test('aSeguir: não muda a lista de entrada', () => {
+  const lista = [t('B', HOJE, '21:00'), t('A', HOJE, '19:00'), t('C', AMANHA)];
+  const antes = JSON.stringify(lista);
+  N.aSeguir(lista, HOJE, '18:00');
+  assert.equal(JSON.stringify(lista), antes);
+});
+
+// ---------- textoASeguir ----------
+test('textoASeguir: os seis rótulos do pedido, com o nome falado por extenso', () => {
+  const x = (o) => plano(N.textoASeguir(o));
+  assert.deepEqual(x({ tipo: 'proximo', id: 'a', data: HOJE, hora: '19:00', titulo: 'Ensaio de xote', min: 50 }),
+    { prefixo: 'PRÓXIMO 19:00', curto: '19:00', titulo: 'Ensaio de xote', destaque: false, falado: 'A seguir: Ensaio de xote, hoje às 19:00' });
+  assert.deepEqual(x({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 43 }),
+    { prefixo: 'EM 43 MIN', curto: 'EM 43 MIN', titulo: 'Dentista', destaque: true, falado: 'A seguir: Dentista, hoje às 15:00, em 43 minutos' });
+  assert.equal(N.textoASeguir({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 }).falado, 'A seguir: Dentista, hoje às 15:00, em 1 minuto');
+  assert.deepEqual(x({ tipo: 'agora', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0 }),
+    { prefixo: 'AGORA', curto: 'AGORA', titulo: 'Dentista', destaque: true, falado: 'A seguir: Dentista, hoje às 15:00, agora' });
+  assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: '08:00', titulo: 'Torra', min: null }),
+    { prefixo: 'AMANHÃ 08:00', curto: 'AMANHÃ 08:00', titulo: 'Torra', destaque: false, falado: 'A seguir: Torra, amanhã às 08:00' });
+  assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: null, titulo: 'Pagar DAS', min: null }),
+    { prefixo: 'AMANHÃ', curto: 'AMANHÃ', titulo: 'Pagar DAS', destaque: false, falado: 'A seguir: Pagar DAS, amanhã, sem horário' });
+  assert.deepEqual(x({ tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null }),
+    { prefixo: 'AMANHÃ · LIVRE', curto: 'AMANHÃ · LIVRE', titulo: '', destaque: false, falado: 'A seguir: amanhã está livre' });
+});
+
+test('textoASeguir: o título fica numa linha; o que o aSeguir devolve vira texto sem falhar em nenhum tipo', () => {
+  assert.equal(N.textoASeguir({ tipo: 'proximo', hora: '19:00', titulo: '  Ensaio\n de   xote ', min: 80 }).titulo, 'Ensaio de xote');
+  const lista = [t('Agora', HOJE, '10:00'), t('Em', HOJE, '10:20'), t('Prox', HOJE, '12:00'), t('Amanhã', AMANHA, '09:00')];
+  for (const h of ['10:00', '10:01', '10:30', '12:01', '00:00']) {
+    const tx = N.textoASeguir(N.aSeguir(lista, HOJE, h));
+    assert.ok(tx.prefixo && tx.falado.startsWith('A seguir: '), h);
+  }
+});
+
+// ---------- faixaDoDia ----------
+test('faixaDoDia: hoje diz quantos faltam, com e sem hora ("falta 1" no singular)', () => {
+  const lista = [t('a', HOJE), t('b', HOJE, '07:00', { feito: true }), t('c', HOJE, '10:00', { feito: true }), t('d', HOJE, '12:30', { feito: true }),
+    t('e', HOJE, '16:00'), t('f', HOJE, '21:00'), t('g', HOJE)];
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, lista, HOJE)), { etiqueta: 'hoje', contagem: '7 compromissos', situacao: 'faltam 4', texto: '7 compromissos · faltam 4' });
+  const um = [t('a', HOJE, '09:00', { feito: true }), t('b', HOJE, '21:00')];
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, um, HOJE)), { etiqueta: 'hoje', contagem: '2 compromissos', situacao: 'falta 1', texto: '2 compromissos · falta 1' });
+  assert.equal(N.faixaDoDia(HOJE, [t('só', HOJE)], HOJE).texto, '1 compromisso · falta 1');
+});
+
+test('faixaDoDia: hoje com todos feitos é "tudo feito"; sem nenhum em aberto e algum "não rolou", "nada pendente"', () => {
+  const feitos = [t('a', HOJE, '07:00', { feito: true }), t('b', HOJE, null, { feito: true })];
+  assert.equal(N.faixaDoDia(HOJE, feitos, HOJE).texto, '2 compromissos · tudo feito');
+  const comNr = [t('a', HOJE, '07:00', { feito: true }), t('b', HOJE, '09:00', { estado: 'naoRolou' })];
+  assert.equal(N.faixaDoDia(HOJE, comNr, HOJE).texto, '2 compromissos · nada pendente');
+  assert.equal(N.faixaDoDia(HOJE, [t('b', HOJE, '09:00', { estado: 'naoRolou' })], HOJE).texto, '1 compromisso · nada pendente');
+  // um em aberto ainda é "falta"
+  assert.equal(N.faixaDoDia(HOJE, comNr.concat(t('c', HOJE)), HOJE).situacao, 'falta 1');
+});
+
+test('faixaDoDia: hoje sem compromisso não diz nada; amanhã ganha a etiqueta e só a contagem', () => {
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, [], HOJE)), { etiqueta: 'hoje', contagem: '', situacao: null, texto: '' });
+  const am = [t('a', AMANHA, '12:00'), t('b', AMANHA, '17:00', { feito: true })];
+  assert.deepEqual(plano(N.faixaDoDia(AMANHA, am, HOJE)), { etiqueta: 'amanhã', contagem: '2 compromissos', situacao: null, texto: '2 compromissos' });
+  assert.deepEqual(plano(N.faixaDoDia(AMANHA, [], HOJE)), { etiqueta: 'amanhã', contagem: '', situacao: null, texto: '' });
+});
+
+test('faixaDoDia: os outros dias (o diário do passado, o futuro) ficam como eram: só a contagem, sem etiqueta', () => {
+  const passado = [t('a', '2026-12-04', '07:00', { feito: true }), t('b', '2026-12-04', null, { estado: 'naoRolou' })];
+  assert.deepEqual(plano(N.faixaDoDia('2026-12-04', passado, HOJE)), { etiqueta: null, contagem: '2 compromissos', situacao: null, texto: '2 compromissos' });
+  assert.deepEqual(plano(N.faixaDoDia('2026-12-11', [t('a', '2026-12-11')], HOJE)), { etiqueta: null, contagem: '1 compromisso', situacao: null, texto: '1 compromisso' });
+  assert.equal(N.faixaDoDia('2026-12-19', [t('a', '2026-12-19', '21:00')], HOJE).texto, '1 compromisso');
+});
+
+test('faixaDoDia: conta só os do dia pedido, fora da lixeira; a virada do mês acerta o "amanhã"', () => {
+  const lista = [t('a', HOJE), t('b', HOJE, '09:00', { apagadoEm: 1765500000000 }), t('c', AMANHA), t('d', '2026-12-11'), null, 'x'];
+  assert.equal(N.faixaDoDia(HOJE, lista, HOJE).texto, '1 compromisso · falta 1');
+  assert.equal(N.faixaDoDia(AMANHA, lista, HOJE).etiqueta, 'amanhã');
+  assert.equal(N.faixaDoDia('2027-01-01', [], '2026-12-31').etiqueta, 'amanhã');
+  assert.equal(N.faixaDoDia('2026-12-31', [], '2027-01-01').etiqueta, null); // ontem não ganha etiqueta
+  assert.equal(N.faixaDoDia(HOJE, undefined, HOJE).texto, '');
+});
+
+// ---------- P3 ----------
+test('textoVerAtrasados: "Ver os N", e "Ver" com um só, com o nome falado por extenso', () => {
+  assert.deepEqual(plano(N.textoVerAtrasados(5)), { texto: 'Ver os 5', falado: 'Ver os 5 atrasados' });
+  assert.deepEqual(plano(N.textoVerAtrasados(10)), { texto: 'Ver os 10', falado: 'Ver os 10 atrasados' });
+  assert.deepEqual(plano(N.textoVerAtrasados(2)), { texto: 'Ver os 2', falado: 'Ver os 2 atrasados' });
+  assert.deepEqual(plano(N.textoVerAtrasados(1)), { texto: 'Ver', falado: 'Ver o atrasado' });
+});
+
+test('cartoesQueCabem: sem excesso ficam todos; tira os mais antigos até caber; nada cabe é o resumido (0)', () => {
+  const h = [50, 50, 50];
+  assert.equal(N.cartoesQueCabem(h, 0), 3);
+  assert.equal(N.cartoesQueCabem(h, -40), 3);
+  assert.equal(N.cartoesQueCabem(h, 1), 2);
+  assert.equal(N.cartoesQueCabem(h, 50), 2);
+  assert.equal(N.cartoesQueCabem(h, 51), 1);
+  assert.equal(N.cartoesQueCabem(h, 100), 1);
+  assert.equal(N.cartoesQueCabem(h, 101), 0);
+  assert.equal(N.cartoesQueCabem(h, 150), 0);
+  assert.equal(N.cartoesQueCabem(h, 900), 0); // nem resumido cabe: fica resumido assim mesmo (o título no alto)
+  // alturas diferentes: o mais antigo (o primeiro) sai antes
+  assert.equal(N.cartoesQueCabem([80, 20, 20], 70), 2);
+  assert.equal(N.cartoesQueCabem([20, 20, 80], 30), 1);
+  // sem cartões, nenhum
+  assert.equal(N.cartoesQueCabem([], 30), 0);
+  assert.equal(N.cartoesQueCabem(null, 30), 0);
+  assert.equal(N.cartoesQueCabem(h, NaN), 3);
+});
+
+// ---------- o rótulo do topo, no HTML, no CSS e no relógio da tela ----------
+test('U13 no HTML: o rótulo do topo é um botão, sem aria-live, com o mês embaixo como antes', () => {
+  const mes = HTML.match(/<div class="mes">([\s\S]*?)<\/div>/)[1];
+  assert.match(mes, /^<button type="button" id="rotulo-aba" class="aba">Linha do tempo<\/button><span id="rotulo-mes"><\/span>$/);
+  assert.doesNotMatch(mes, /aria-live/);
+  assert.doesNotMatch(UI, /rotulo-aba[^\n]*aria-live|\$aSeguir\.setAttribute\('aria-live'/);
+});
+
+test('U13 no CSS: uma linha só com reticências, a área de toque no bloco do rótulo e do mês, o cobre no destaque', () => {
+  // todas as declarações das regras com exatamente esse seletor, juntas
+  const regra = (sel) => [...CSS.matchAll(new RegExp('(?:^|\\n)' + sel.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))].map((m) => m[1]).join(';');
+  const r = regra('#rotulo-aba');
+  for (const d of ['white-space:nowrap', 'overflow:hidden', 'text-overflow:ellipsis', 'max-width:100%']) assert.ok(r.includes(d), d);
+  assert.match(regra('#rotulo-aba::after'), /position:absolute;inset:0/);
+  assert.match(regra('.top .mes'), /position:relative/);
+  assert.match(regra('#rotulo-aba.destaque .as-pre'), /color:var\(--cobre\)/);
+  assert.doesNotMatch(CSS, /caramelo[^;]*;[^}]*\}[^{]*#rotulo-aba|#rotulo-aba[^{]*\{[^}]*caramelo/);
+});
+
+test('U13: um temporizador só no minuto cheio para o tique e o "a seguir" (sem o setInterval de antes)', () => {
+  assert.doesNotMatch(UI, /setInterval\(\s*tique/);
+  const f = UI.match(/function agendarMinuto\(\) \{([\s\S]*?)\n\}/)[1];
+  assert.match(f, /^\s*clearTimeout\(timerMinuto\);/);
+  assert.equal((f.match(/setTimeout\(/g) || []).length, 1);
+  assert.match(f, /tique\(\);\s*atualizarASeguir\(\);\s*agendarMinuto\(\);/);
+  // o render() redesenha o "a seguir"; a volta ao app reagenda o relógio
+  assert.match(UI.match(/function render\(\) \{([\s\S]*?)\n\}/)[1], /atualizarASeguir\(\);/);
+  assert.match(UI.match(/document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.visibilityState !== 'visible'\) \{ avisosParaOFundo\(\); return; \}([\s\S]*?)\n\}\);/)[1], /atualizarASeguir\(\);[^\n]*\n\s*agendarMinuto\(\);/);
+});

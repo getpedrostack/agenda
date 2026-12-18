@@ -91,7 +91,19 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
 .top{display:flex;align-items:flex-end;gap:8px;padding:calc(10px + env(safe-area-inset-top)) calc(16px + env(safe-area-inset-right)) 10px calc(16px + env(safe-area-inset-left))}
 .top .mes{flex:1;min-width:0;font-size:22px;font-weight:900;letter-spacing:-.4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.top .mes small{display:block;font-size:11px;font-weight:600;color:var(--dim);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}
+/* U13 (Onda 4): no lugar do nome da aba (que as abas de baixo já mostram), o que vem a seguir, numa linha: o prefixo em
+   versalete, como era o rótulo ("PRÓXIMO 19:00"; "EM 43 MIN" e "AGORA" no cobre do AGORA da Linha), e o título em
+   caixa normal, cortado com reticências. É um botão: a área de toque (o ::after) é o bloco do rótulo e do mês, da borda
+   de cima do cabeçalho à de baixo (≥ 44 px), sem mudar o desenho. O .mes ganha o respiro do cabeçalho em padding (a
+   margem negativa devolve o lugar), para a área de toque e o anel de foco não serem cortados pelo overflow dele. Com a
+   leitura da agenda falhando, volta o nome da aba (.aba), sem ação. */
+.top .mes{position:relative;padding:10px 4px;margin:-10px -4px}
+#rotulo-aba{display:block;max-width:100%;margin-bottom:2px;font-size:12px;font-weight:600;line-height:14px;letter-spacing:0;color:var(--text);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+#rotulo-aba::after{content:"";position:absolute;inset:0}
+#rotulo-aba:disabled{cursor:default}
+#rotulo-aba.aba,#rotulo-aba .as-pre{font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
+#rotulo-aba.destaque .as-pre{color:var(--cobre);font-weight:700}
+#rotulo-aba .as-sep{color:var(--dim)}
 .pill{font-size:12px;font-weight:800;border:1.5px solid var(--acao);color:var(--acao);border-radius:999px;padding:6px 12px;flex-shrink:0}
 .engrenagem{width:36px;height:36px;display:flex;align-items:center;justify-content:center;color:var(--dim);flex-shrink:0;margin-bottom:-4px}
 /* área de toque de 44 px sem mudar o desenho: caixa invisível ao redor */
@@ -127,6 +139,11 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .day.hoje .traco path{stroke-width:2.4}
 .day.hoje .dlbl{color:var(--acao)}
 .cnt{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
+/* U14 (Onda 4): em hoje, a situação ("faltam 4", "tudo feito", "nada pendente") fica embaixo da contagem, à direita, em
+   duas linhas de 15 px (a altura do número do dia: a faixa não cresce), no texto forte; numa linha só não caberia ao lado
+   de "Domingo hoje" em 360 px */
+.cnt.com-situacao{display:flex;flex-direction:column;align-items:flex-end;line-height:15px}
+.cnt-sit{color:var(--text)}
 /* "+" da faixa do dia: 44×44 sem aumentar a faixa (as margens negativas comem o padding) */
 .day .mais{width:44px;height:44px;margin:-7px -4px -7px -6px;display:flex;align-items:center;justify-content:center;color:var(--acao);font-size:26px;font-weight:500;line-height:1;flex-shrink:0;border-radius:12px}
 .day.atr .dlbl{color:var(--caramelo);line-height:30px}
@@ -155,6 +172,8 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 /* realce de "Ver" (aviso de salvo): só cor, nunca a largura da borda */
 @keyframes realce{0%,45%{background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}100%{box-shadow:0 0 0 3px transparent}}
 .task.realce,.mini.realce{animation:realce 1.2s ease-out}
+/* U13 (Onda 4): o toque em "AMANHÃ · LIVRE" realça a faixa de amanhã, ou a linha "livres" que tem amanhã */
+.day.realce,.vazio.realce{animation:realce 1.2s ease-out;border-radius:12px}
 .task .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 0 12px 12px;text-align:left}
 .task .t{font-family:var(--mono);font-size:12px;color:var(--dim);width:40px;flex-shrink:0}
 /* C12: a letra dos sem horário numa lista do dia ("a)"), na coluna da hora, em cinza: nunca caramelo, nem num atrasado
@@ -623,13 +642,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){.veu,.folha,.toast,.task,.fab,.visor-palco img,.fantasma,.ch-trilho:after{transition:none!important}
-  .task.realce,.mini.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
+  .task.realce,.mini.realce,.day.realce,.vazio.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
 </style>
 </head>
 <body>
 <div id="app">
   <header class="top">
-    <div class="mes"><small id="rotulo-aba">Linha do tempo</small><span id="rotulo-mes"></span></div>
+    <div class="mes"><button type="button" id="rotulo-aba" class="aba">Linha do tempo</button><span id="rotulo-mes"></span></div>
     <button type="button" class="pill" id="bt-hoje">Hoje</button>
     <button type="button" class="engrenagem" id="bt-ajustes" aria-label="Ajustes">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -2890,6 +2909,98 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return 'Marcado como não feito';
   }
 
+  // ---- U13, U14 e P3 (Onda 4): o que vem a seguir, a faixa de hoje e o bloco Atrasados na abertura ----
+  // U13: o que vem a seguir, para o rótulo do topo. Candidatos: fora da lixeira, em aberto, de hoje e com hora ≥ a de
+  // agora (`horaHHMM`, o minuto cheio: às 15:00, o das 15:00 ainda conta). As ocorrências das séries entram como qualquer
+  // compromisso, porque estão gravadas. O primeiro, pela hora e depois pela ordem da Linha (compararNoDia), decide o tipo
+  // pelo que falta: 0 minuto, 'agora'; de 1 a 59, 'em' (`min` diz quantos); 60 ou mais, 'proximo'. Sem candidato hoje,
+  // vale amanhã: o primeiro em aberto com hora dá 'amanha', com a hora; só com os sem hora, o primeiro deles na ordem da
+  // Linha dá 'amanha', sem hora; nada em aberto amanhã, 'amanhaLivre'. Os sem horário de hoje não entram: a faixa de
+  // hoje (faixaDoDia) já diz quantos faltam. Devolve { tipo, id, data, hora, titulo, min }: nos de amanhã, `min` é null;
+  // no 'amanhaLivre', também id, hora e titulo (data é a de amanhã). Uma hora de agora inválida vale como 00:00.
+  function aSeguir(tarefas, hojeIso, horaHHMM) {
+    const agora = minutosDe(horaHHMM) ?? 0;
+    const amanha = somaDias(hojeIso, 1);
+    const antes = (a, t) => (a === null || compararNoDia(t, a) < 0 ? t : a);
+    let hoje = null, comHora = null, semHora = null;
+    for (const t of tarefas || []) {
+      if (!ehObj(t) || naLixeira(t) || estadoDe(t) !== 'aberto') continue;
+      const m = minutosDe(t.hora);
+      if (t.data === hojeIso) { if (m !== null && m >= agora) hoje = antes(hoje, t); }
+      else if (t.data === amanha) { if (m !== null) comHora = antes(comHora, t); else semHora = antes(semHora, t); }
+    }
+    const item = (tipo, t, min) => ({ tipo, id: t.id, data: t.data, hora: minutosDe(t.hora) === null ? null : t.hora, titulo: String(t.titulo), min });
+    if (hoje) {
+      const min = minutosDe(hoje.hora) - agora;
+      return item(min === 0 ? 'agora' : min < 60 ? 'em' : 'proximo', hoje, min);
+    }
+    const t = comHora || semHora;
+    return t ? item('amanha', t, null) : { tipo: 'amanhaLivre', id: null, data: amanha, hora: null, titulo: null, min: null };
+  }
+  // O "a seguir" escrito, para o botão do topo: { prefixo, curto, titulo, falado, destaque }.
+  //  - prefixo, em versalete: "PRÓXIMO 19:00", "EM 43 MIN", "AGORA", "AMANHÃ 08:00", "AMANHÃ" (amanhã, sem hora) ou
+  //    "AMANHÃ · LIVRE";
+  //  - curto: o prefixo quando a linha não cabe. Só o 'proximo' encolhe, para a hora sozinha ("19:00", como em "21:00 ·
+  //    Baile de forró no…"): a hora sem nada na frente já é a de hoje. Nos outros, tirar a palavra mudaria o sentido;
+  //  - titulo: o do compromisso, numa linha (vazio no livre);
+  //  - falado: o nome do botão, por extenso ("A seguir: Ensaio de xote, hoje às 19:00");
+  //  - destaque: "EM N MIN" e "AGORA", que vão no cobre do AGORA da Linha (o mesmo sentido).
+  function textoASeguir(a) {
+    const titulo = a && a.titulo ? numaLinha(String(a.titulo)) : '';
+    const hoje = (extra) => ({ falado: 'A seguir: ' + titulo + ', hoje às ' + a.hora + extra });
+    switch (a && a.tipo) {
+      case 'agora': return Object.assign({ prefixo: 'AGORA', curto: 'AGORA', titulo, destaque: true }, hoje(', agora'));
+      case 'em': {
+        const p = 'EM ' + a.min + ' MIN';
+        return Object.assign({ prefixo: p, curto: p, titulo, destaque: true }, hoje(', em ' + a.min + (a.min === 1 ? ' minuto' : ' minutos')));
+      }
+      case 'proximo': return Object.assign({ prefixo: 'PRÓXIMO ' + a.hora, curto: a.hora, titulo, destaque: false }, hoje(''));
+      case 'amanha': {
+        const p = a.hora ? 'AMANHÃ ' + a.hora : 'AMANHÃ';
+        return { prefixo: p, curto: p, titulo, destaque: false, falado: 'A seguir: ' + titulo + (a.hora ? ', amanhã às ' + a.hora : ', amanhã, sem horário') };
+      }
+      default: return { prefixo: 'AMANHÃ · LIVRE', curto: 'AMANHÃ · LIVRE', titulo: '', destaque: false, falado: 'A seguir: amanhã está livre' };
+    }
+  }
+  // U14: o texto da faixa de um dia na Linha, dos compromissos de `tarefas` que são de `iso` (fora da lixeira):
+  // { etiqueta, contagem, situacao, texto }.
+  //  - etiqueta: "hoje" ou "amanhã", ao lado do nome do dia (nos outros dias, null);
+  //  - contagem: "1 compromisso", "N compromissos" ou '' sem nenhum (a faixa não mostra nada), como sempre foi;
+  //  - situacao, só em hoje e com compromissos: "faltam N" (os em aberto, com e sem hora; um só, "falta 1"), "tudo
+  //    feito" (todos feitos) ou "nada pendente" (nenhum em aberto e algum "não rolou"); nos outros dias, null;
+  //  - texto: as duas juntas, "7 compromissos · faltam 4".
+  // Os dias passados (o diário, C3) ficam como eram: só a contagem. Quem chama passa a lista que a faixa conta (a Linha
+  // tira os atrasados das faixas dos dias deles).
+  function faixaDoDia(iso, tarefas, hojeIso) {
+    const doDia = (tarefas || []).filter((t) => ehObj(t) && t.data === iso && !naLixeira(t));
+    const n = doDia.length;
+    const etiqueta = iso === hojeIso ? 'hoje' : iso === somaDias(hojeIso, 1) ? 'amanhã' : null;
+    const contagem = n === 0 ? '' : n === 1 ? '1 compromisso' : n + ' compromissos';
+    let situacao = null;
+    if (iso === hojeIso && n) {
+      const abertos = doDia.filter((t) => estadoDe(t) === 'aberto').length;
+      if (abertos) situacao = abertos === 1 ? 'falta 1' : 'faltam ' + abertos;
+      else situacao = doDia.every((t) => estadoDe(t) === 'feito') ? 'tudo feito' : 'nada pendente';
+    }
+    return { etiqueta, contagem, situacao, texto: situacao ? contagem + ' · ' + situacao : contagem };
+  }
+  // P3: o botão que abre o bloco Atrasados fechado, quando ele esconde algum: "Ver os 5" (um só: "Ver"), com o nome
+  // falado por extenso ("Ver os 5 atrasados").
+  function textoVerAtrasados(n) {
+    return n === 1 ? { texto: 'Ver', falado: 'Ver o atrasado' } : { texto: 'Ver os ' + n, falado: 'Ver os ' + n + ' atrasados' };
+  }
+  // P3: na abertura (e no "Hoje"), o bloco Atrasados fica com o título no alto da tela, e os cartões que não cabem com
+  // hoje, o AGORA e o próximo saem do bloco (ficam escondidos, como no "Ver os N" fechado), dos mais antigos para os mais
+  // novos. alturas: o quanto cada cartão visível ocupa (com o vão de baixo), do mais antigo ao mais novo; excesso: quantos
+  // px faltam com todos eles. Devolve quantos ficam, os mais recentes: todos, sem excesso; 0, o bloco resumido (só o
+  // título e os botões), também quando nem tirando todos o excesso some.
+  function cartoesQueCabem(alturas, excesso) {
+    const hs = Array.isArray(alturas) ? alturas : [];
+    let k = hs.length, tirado = 0;
+    for (let i = 0; i < hs.length && tirado < excesso; i++) { tirado += Math.max(0, Number(hs[i]) || 0); k--; }
+    return k;
+  }
+
   // ---- C10: lixeira "Apagados" (a lista, a limpeza e o Restaurar) ----
   // O que a limpeza automática tira de vez: na lixeira há mais de PRAZO_LIXEIRA_DIAS dias (agoraMs − apagadoEm), menos
   // os `protegidos` (ids que um Desfazer em vigor ainda pode trazer de volta). Devolve os ids.
@@ -4086,6 +4197,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
+    aSeguir, textoASeguir, faixaDoDia, textoVerAtrasados, cartoesQueCabem,
     TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
@@ -4734,6 +4846,9 @@ function alternarFeito(id, doBloco = false) {
   if (!(aba === 'linha' && t.data >= diaAtual && marcarFeitoNoLugar(t))) {
     render();
     focarCirculo(id);
+  } else {
+    atualizarFaixaHoje(); // U14: "faltam 4" vira "faltam 3" sem redesenhar
+    atualizarASeguir();   // U13: o feito sai do "a seguir"
   }
   if (!doBloco || !t.feito) { avisarFalha(ok); return; }
   toast(ok ? 'Marcado como feito' : MSG_FALHA, {
@@ -5081,15 +5196,19 @@ function elTraco(iso) {
 
 // Faixa do dia: número (no traço de mão, C12), nome, contagem em texto (nada quando 0) e o "+" do dia.
 // resumo (C3, dia passado aberto): número, nome e contagem viram o botão que recolhe o dia (o "+" fica ao lado).
-function elFaixaDia(iso, n, ehHoje, resumo = null) {
+// U14 (Onda 4): o texto vem de Nucleo.faixaDoDia, sobre os compromissos que a faixa mostra (`tarefas`): a etiqueta
+// "hoje" ou "amanhã" ao lado do nome e, em hoje, a situação ("faltam 4", "tudo feito", "nada pendente") embaixo da
+// contagem (elContagem).
+function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
+  const fx = Nucleo.faixaDoDia(iso, tarefas, diaAtual);
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
   const num = el('span', 'dnum', String(Nucleo.deIso(iso).getDate()));
   num.append(elTraco(iso));
   const partes = [num];
   const lbl = el('span', 'dlbl', DIAS_LONGOS[Nucleo.deIso(iso).getDay()]);
-  if (ehHoje) lbl.append(el('em', '', 'hoje'));
+  if (fx.etiqueta) lbl.append(el('em', '', fx.etiqueta));
   partes.push(lbl);
-  if (n) partes.push(el('span', 'cnt', rotuloContagem(n)));
+  if (fx.contagem) partes.push(elContagem(fx));
   if (resumo) {
     const alt = el('button', 'dia-alt');
     alt.type = 'button';
@@ -5106,6 +5225,27 @@ function elFaixaDia(iso, n, ehHoje, resumo = null) {
   mais.addEventListener('click', () => abrirFolha({ data: iso }));
   faixa.append(mais);
   return faixa;
+}
+// U14: a contagem da faixa ("7 compromissos") e, em hoje, a situação logo embaixo ("faltam 4"), alinhadas à direita: em
+// 360 px, "Domingo hoje" e "7 compromissos · faltam 4" numa linha só não cabem (o nome do dia ficaria por baixo do
+// número), e as duas linhas de 15 px têm a altura do número do dia (a faixa não cresce). O leitor de tela as lê em
+// sequência, "7 compromissos", "faltam 4".
+function elContagem(fx) {
+  const c = el('span', 'cnt' + (fx.situacao ? ' com-situacao' : ''));
+  if (!fx.situacao) { c.textContent = fx.contagem; return c; }
+  c.append(el('span', 'cnt-n', fx.contagem), el('span', 'cnt-sit', fx.situacao));
+  return c;
+}
+// U14: a contagem e a situação de hoje mudam no lugar quando o círculo marca feito sem redesenhar (marcarFeitoNoLugar):
+// "faltam 4" vira "faltam 3", e o último feito, "tudo feito".
+function atualizarFaixaHoje() {
+  const faixa = aba === 'linha' ? $corpo.querySelector('section.dia[data-data="' + diaAtual + '"] > .day') : null;
+  if (!faixa) return;
+  const fx = Nucleo.faixaDoDia(diaAtual, estado.tarefas, diaAtual);
+  const velha = faixa.querySelector('.cnt');
+  if (!fx.contagem) { if (velha) velha.remove(); return; }
+  const nova = elContagem(fx);
+  if (velha) velha.replaceWith(nova); else faixa.querySelector('.mais').before(nova);
 }
 
 function elNovaNoDia(iso) {
@@ -5142,7 +5282,7 @@ function elDia(item, hoje) {
     const comPrevia = item.tarefas.filter(temPrevia).length;
     sec.style.setProperty('--alt', (ALT_FAIXA_PX + item.tarefas.length * ALT_CARTAO_PX + comPrevia * ALT_PREVIA_PX + (item.tarefas.length ? 0 : ALT_GAP_PX)) + 'px');
   }
-  sec.append(elFaixaDia(item.data, item.tarefas.length, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas) : null));
+  sec.append(elFaixaDia(item.data, item.tarefas, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas) : null));
   if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
   if (passado) lista.id = idListaDia(item.data);
@@ -5353,7 +5493,7 @@ function irParaAtrasadosDe(iso) {
   const { atrasados } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
   const i = atrasados.findIndex((t) => t.data === iso);
   if (i < 0) { render(); return; }
-  if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) {
+  if (atrasadoEscondido(i, atrasados.length)) {
     atrasadosAbertos = true;
     render();
   }
@@ -5372,9 +5512,21 @@ function irParaAtrasadosDe(iso) {
 
 // Bloco logo acima de hoje com os compromissos de dias passados não feitos (que saem das faixas dos seus dias).
 // Fechado, mostra só os ATRASADOS_VISIVEIS mais recentes, do mais antigo ao mais novo (o mais perto de hoje
-// fica logo acima de hoje); "Ver todos (N)" abre o bloco ali mesmo. Aberto ou fechado só vale na memória.
+// fica logo acima de hoje); "Ver os N" abre o bloco ali mesmo. Aberto ou fechado só vale na memória.
+// P3 (Onda 4): fechado, ele pode mostrar menos que isso (atrasadosCabem): ao parar em hoje (caberAtrasados), os cartões
+// que não cabem na primeira tela com o título, hoje, o AGORA e o próximo ficam escondidos; sem lugar para nenhum, ele
+// fica resumido: "Atrasados (5)", "Ver os 5" e os botões.
 const ATRASADOS_VISIVEIS = 3;
 let atrasadosAbertos = false;
+let atrasadosCabem = null; // P3: quantos cartões o bloco fechado mostra, se a abertura viu que só cabiam esses (null: o padrão)
+// Quantos o bloco fechado mostra: os ATRASADOS_VISIVEIS mais recentes, ou menos (P3).
+function visiveisFechado() {
+  return atrasadosCabem === null ? ATRASADOS_VISIVEIS : Math.min(ATRASADOS_VISIVEIS, atrasadosCabem);
+}
+// O atrasado da posição i (de n, em ordem de data) está escondido no bloco fechado?
+function atrasadoEscondido(i, n) {
+  return !atrasadosAbertos && i < n - visiveisFechado();
+}
 function elAtrasados(atrasados) {
   const sec = el('section', 'atrasados');
   sec.dataset.data = diaAtual; // para o cabeçalho, o bloco conta como hoje
@@ -5382,12 +5534,15 @@ function elAtrasados(atrasados) {
   faixa.append(el('span', 'dlbl', 'Atrasados (' + atrasados.length + ')'));
   const lista = el('div', 'tarefas');
   lista.id = 'lista-atrasados';
-  const sobra = atrasados.length > ATRASADOS_VISIVEIS;
-  const visiveis = sobra && !atrasadosAbertos ? atrasados.slice(-ATRASADOS_VISIVEIS) : atrasados;
+  const fechado = visiveisFechado();
+  const sobra = atrasados.length > fechado;
+  const visiveis = sobra && !atrasadosAbertos ? (fechado > 0 ? atrasados.slice(-fechado) : []) : atrasados;
   visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true }))); // só mais baixos (U11)
   if (sobra) {
-    const ver = el('button', 'ver', atrasadosAbertos ? 'Mostrar menos' : 'Ver todos (' + atrasados.length + ')');
+    const tx = Nucleo.textoVerAtrasados(atrasados.length);
+    const ver = el('button', 'ver', atrasadosAbertos ? 'Mostrar menos' : tx.texto);
     ver.type = 'button';
+    if (!atrasadosAbertos) ver.setAttribute('aria-label', tx.falado);
     ver.setAttribute('aria-expanded', atrasadosAbertos ? 'true' : 'false');
     ver.setAttribute('aria-controls', lista.id);
     ver.addEventListener('click', alternarAtrasados);
@@ -5511,25 +5666,58 @@ function aplicarCompactas() {
   sec.querySelectorAll('.task.letrada').forEach((c) => c.classList.toggle('legenda', c.dataset.id === legenda));
 }
 
-// Onde o "Hoje" (e a abertura do app) para na Linha. Com atrasados: no cabeçalho do bloco, se o bloco, a faixa de
-// hoje e um pouco do dia (FOLGA_HOJE_PX) cabem na tela, e também o AGORA e o próximo compromisso depois dele (U11).
-// Se não cabem, o bloco é cortado numa divisa de cartão (nunca no meio de um), o mínimo para o próximo caber;
-// no máximo, a faixa de hoje fica no topo. Hoje fica sempre à vista.
+// Onde o "Hoje" (e a abertura do app) para na Linha. Sem atrasados, na faixa de hoje. Com eles, no título do bloco.
+// Antes (U11), quando o bloco, hoje, o AGORA e o próximo não cabiam juntos, o bloco era cortado numa divisa de cartão,
+// e o título era o primeiro a sair (D5). P3 (Onda 4): caberAtrasados, que roda antes, tira do bloco os cartões que não
+// cabem, e o título fica sempre no alto da tela. Hoje fica sempre à vista.
 const FOLGA_HOJE_PX = 80;
 function secHoje() { return $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]'); }
 function posicaoHoje() {
   const hoje = secHoje();
   if (!hoje) return null;
   const atr = $corpo.querySelector('section.atrasados');
-  if (!atr) return hoje.offsetTop;
+  return atr ? atr.offsetTop : hoje.offsetTop;
+}
+// A menor rolagem que deixa na tela a faixa de hoje e um pouco do dia (FOLGA_HOJE_PX), e também o AGORA e o próximo
+// compromisso depois dele (U11).
+function minimoDeHoje(hoje) {
   const faixa = hoje.querySelector('.day');
   const agora = hoje.querySelector('.agora');
   const ate = agora ? agora.nextElementSibling || agora : null; // o próximo compromisso (ou o AGORA, se nada vem depois)
   const fim = Math.max(hoje.offsetTop + (faixa ? faixa.offsetHeight : 0) + FOLGA_HOJE_PX, ate ? ate.offsetTop + ate.offsetHeight : 0);
-  const minimo = fim - $corpo.clientHeight; // a menor rolagem com tudo isso na tela
-  if (minimo <= atr.offsetTop) return atr.offsetTop;
-  for (const slot of atr.querySelectorAll('.task-slot')) if (slot.offsetTop >= minimo) return slot.offsetTop;
-  return hoje.offsetTop;
+  return fim - $corpo.clientHeight;
+}
+// P3 (Onda 4): antes de parar em hoje (a abertura, o "Hoje", a troca de aba, a virada do dia), o bloco Atrasados volta a
+// nascer fechado, com o título no alto da tela e só os cartões mais recentes que cabem com hoje, o AGORA e o próximo
+// (Nucleo.cartoesQueCabem). Os mais antigos ficam escondidos, como no "Ver os N" fechado, e "Ver os N" abre o bloco no
+// lugar. Sem lugar para nenhum, o bloco fica resumido: "Atrasados (5)", "Ver os 5" e os botões. Num dia com tanta coisa
+// antes do AGORA que nem o resumido cabe com ele, o título fica no alto assim mesmo (o "a seguir" do topo continua
+// dizendo o próximo). Só o bloco é trocado, sem redesenhar a Linha; vale até o próximo "Hoje".
+function caberAtrasados() {
+  const voltar = atrasadosCabem !== null || atrasadosAbertos;
+  atrasadosCabem = null;
+  atrasadosAbertos = false;
+  let atr = aba === 'linha' ? $corpo.querySelector('section.atrasados') : null;
+  if (!atr || !secHoje()) return;
+  if (voltar) atr = trocarBlocoAtrasados(atr); // o bloco padrão (os 3 mais recentes), para medir
+  const excesso = minimoDeHoje(secHoje()) - atr.offsetTop;
+  if (excesso <= 0) return;
+  // o quanto cada cartão ocupa, com o vão até o seguinte (o último, com a margem de baixo)
+  const slots = [...atr.querySelectorAll('.tarefas > .task-slot')];
+  const alturas = slots.map((s, i) => (i + 1 < slots.length ? slots[i + 1].offsetTop - s.offsetTop : s.offsetHeight + (parseFloat(getComputedStyle(s).marginBottom) || 0)));
+  // a conta é a das medidas; se, trocado o bloco, ainda faltar um pixel (as margens se juntam de outro jeito sem os
+  // cartões), sai mais um
+  for (let k = Nucleo.cartoesQueCabem(alturas, excesso); ; k--) {
+    atrasadosCabem = k;
+    atr = trocarBlocoAtrasados(atr);
+    if (k <= 0 || minimoDeHoje(secHoje()) <= atr.offsetTop) break;
+  }
+}
+// Troca no lugar o bloco Atrasados pelo de agora (com atrasadosCabem e atrasadosAbertos) e devolve o novo.
+function trocarBlocoAtrasados(velho) {
+  const novo = elAtrasados(Nucleo.separarAtrasados(estado.tarefas, diaAtual).atrasados);
+  velho.replaceWith(novo);
+  return novo;
 }
 
 // Espaço no fim para que a faixa de hoje sempre possa subir até o topo.
@@ -5602,7 +5790,7 @@ function renderLinha() {
   const y = $corpo.scrollTop;
   const ancoras = lerAncoras();
   const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
-  if (atrasados.length <= ATRASADOS_VISIVEIS) atrasadosAbertos = false; // sem o botão, o bloco volta a nascer fechado
+  if (atrasados.length <= visiveisFechado()) atrasadosAbertos = false; // sem o botão, o bloco volta a nascer fechado
   const frag = document.createDocumentFragment();
   const { itens, antes, depois } = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), desdeLinha(), ateLinha());
   linhaAntes = antes;
@@ -6089,7 +6277,7 @@ function prepararLinhaPara(t) {
   if (Nucleo.ehAtrasado(t, diaAtual)) {
     const { atrasados } = Nucleo.separarAtrasados(estado.tarefas, diaAtual);
     const i = atrasados.findIndex((x) => x.id === t.id);
-    if (!atrasadosAbertos && atrasados.length > ATRASADOS_VISIVEIS && i < atrasados.length - ATRASADOS_VISIVEIS) atrasadosAbertos = true;
+    if (atrasadoEscondido(i, atrasados.length)) atrasadosAbertos = true;
   } else if (t.data < desdeLinha()) {
     linhaDesde = t.data;
   } else if (t.data > ateLinha()) {
@@ -6120,21 +6308,26 @@ function verSalvo(id) {
 // O cartão de `id` na aba atual, à vista: a um terço da altura (ou o mais perto disso que a rolagem deixa); já inteiro
 // à vista, nada rola. Devolve o cartão, ou null se ele não está desenhado.
 function mostrarCartao(id, suave) {
-  const sel = '[data-id="' + CSS.escape(id) + '"]';
-  const cartao = $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
-  if (!cartao) return null;
-  const sec = cartao.closest('section.dia.cv');
-  if (sec) sec.classList.remove('cv'); // a seção do cartão desenhada de verdade: as medidas abaixo valem
+  const sel = (aba === 'semana' ? '.mini' : '.task') + '[data-id="' + CSS.escape(id) + '"]';
+  return mostrarNaTela(() => $corpo.querySelector(sel), suave);
+}
+// O mesmo para qualquer elemento do corpo (U13: a faixa de amanhã ou a linha "livres"): achar() o devolve (de novo, se
+// um redesenho o trocar no meio da rolagem). Devolve o elemento, ou null.
+function mostrarNaTela(achar, suave) {
+  const alvo = achar();
+  if (!alvo) return null;
+  const sec = alvo.closest('section.dia.cv');
+  if (sec) sec.classList.remove('cv'); // a seção dele desenhada de verdade: as medidas abaixo valem
   // No Mês com a grade fixa, a área à vista começa abaixo dela (fixoMes).
-  const rc = $corpo.getBoundingClientRect(), r0 = cartao.getBoundingClientRect();
+  const rc = $corpo.getBoundingClientRect(), r0 = alvo.getBoundingClientRect();
   if (r0.top < rc.top + fixoMes || r0.bottom > rc.bottom - FAB_FOLGA_PX) {
     rolarAte(() => {
-      const c = cartao.isConnected ? cartao : $corpo.querySelector((aba === 'semana' ? '.mini' : '.task') + sel);
+      const c = alvo.isConnected ? alvo : achar();
       if (!c) return null;
       return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - fixoMes - ($corpo.clientHeight - fixoMes) / 3);
     }, suave);
   }
-  return cartao;
+  return alvo;
 }
 
 // ---- T9: o aviso tocado (a notificação) ----
@@ -6422,8 +6615,8 @@ function fixarGradeMes() {
   $corpo.style.scrollPaddingTop = altura + 'px'; // foco e scrollIntoView não deixam o cartão debaixo da grade
 }
 
+// O mês (ou a semana) embaixo do rótulo. U13 (Onda 4): o rótulo de cima é o "a seguir" (atualizarASeguir).
 function atualizarCabecalho() {
-  document.getElementById('rotulo-aba').textContent = ROTULO_ABA[aba];
   if (aba === 'semana') {
     document.getElementById('rotulo-mes').textContent = tituloSemana(semanaInicio === null ? Nucleo.inicioSemana(diaAtual) : semanaInicio);
     return;
@@ -6445,6 +6638,106 @@ function diaNoTopo() {
   return iso || diaAtual;
 }
 
+// ---- U13 (Onda 4): o que vem a seguir, no topo ----
+// O rótulo de cima do cabeçalho (#rotulo-aba) deixou de repetir o nome da aba (as abas de baixo já o mostram) e diz o
+// que vem a seguir, em todas as abas (Nucleo.aSeguir e Nucleo.textoASeguir): "PRÓXIMO 19:00 · Ensaio de xote", "EM 43
+// MIN · Dentista", "AGORA · Dentista", "AMANHÃ 08:00 · Torra", "AMANHÃ · Pagar DAS" ou "AMANHÃ · LIVRE". Sem lugar para a
+// linha inteira, "PRÓXIMO 21:00" vira só "21:00" (encaixarASeguir), e o título corta com reticências. Um toque leva ao
+// compromisso (irParaASeguir). Anda no minuto cheio (o relógio da tela, agendarMinuto), na volta ao app, depois de todo
+// render() (o aviso de outra janela também redesenha) e quando o círculo marca feito no lugar. Sem aria-live: mudar a
+// cada minuto seria barulho para o leitor de tela, e quem chega ao botão ouve o nome por extenso ("A seguir: Ensaio de
+// xote, hoje às 19:00"). Com a leitura da agenda falhando, volta o nome da aba, sem ação.
+const $aSeguir = document.getElementById('rotulo-aba');
+let aSeguirAgora = null;   // o "a seguir" da tela (Nucleo.aSeguir), ou null com o nome da aba
+let aSeguirDesenhado = ''; // o que está desenhado: o mesmo de antes não é refeito
+// O dia e a hora de agora, de um relógio só (os dois do mesmo instante, também na virada da meia-noite).
+function relogio() {
+  const d = new Date();
+  return { hoje: Nucleo.isoDia(d), hhmm: String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
+}
+function atualizarASeguir() {
+  if (leituraFalhou) {
+    aSeguirAgora = null;
+    if (aSeguirDesenhado === 'aba:' + aba) return;
+    aSeguirDesenhado = 'aba:' + aba;
+    $aSeguir.className = 'aba';
+    $aSeguir.disabled = true;
+    $aSeguir.removeAttribute('aria-label');
+    $aSeguir.textContent = ROTULO_ABA[aba];
+    return;
+  }
+  const { hoje, hhmm } = relogio();
+  const a = Nucleo.aSeguir(estado.tarefas, hoje, hhmm);
+  const tx = Nucleo.textoASeguir(a);
+  aSeguirAgora = a;
+  const chave = [tx.prefixo, tx.titulo, tx.falado, tx.destaque].join('\n');
+  if (aSeguirDesenhado !== chave) {
+    aSeguirDesenhado = chave;
+    $aSeguir.className = tx.destaque ? 'destaque' : '';
+    $aSeguir.disabled = false;
+    $aSeguir.setAttribute('aria-label', tx.falado);
+    const partes = [el('span', 'as-pre', tx.prefixo)];
+    if (tx.titulo) partes.push(el('span', 'as-sep', ' · '), el('span', 'as-tit', tx.titulo));
+    $aSeguir.replaceChildren(...partes);
+  }
+  encaixarASeguir();
+}
+// "PRÓXIMO 21:00" vira só "21:00" quando a linha inteira não cabe: o título fica com o lugar (e o que ainda sobrar corta
+// com reticências). Refeito quando o texto muda e, com `forcar`, quando a largura muda (resize) e quando a fonte chega;
+// o mesmo texto não é medido de novo (cada render() passa por aqui, e a medida obrigaria o navegador a refazer o layout).
+let aSeguirEncaixado = ''; // o texto do último encaixe
+function encaixarASeguir(forcar = false) {
+  const tx = aSeguirAgora ? Nucleo.textoASeguir(aSeguirAgora) : null;
+  const pre = tx && tx.curto !== tx.prefixo ? $aSeguir.querySelector('.as-pre') : null;
+  if (!pre) return;
+  if (!forcar && aSeguirDesenhado === aSeguirEncaixado) return;
+  aSeguirEncaixado = aSeguirDesenhado;
+  if (pre.textContent !== tx.prefixo) pre.textContent = tx.prefixo;
+  if ($aSeguir.scrollWidth > $aSeguir.clientWidth) pre.textContent = tx.curto;
+}
+// O toque no "a seguir" leva ao compromisso pelo caminho do "Ver" do Salvar (verSalvo, mostrarCartao, realcar), na Linha,
+// que é a agenda no tempo. Vindo da Semana ou do Mês, a Linha abre em hoje, como na troca de aba, só na memória: a aba de
+// abertura gravada não muda, como no aviso tocado. Depois rola até o cartão (só se ele não estiver inteiro à vista),
+// realça e põe o foco nele. Em "AMANHÃ · LIVRE", rola até a faixa de amanhã ou, sem ela, até a linha "livres" que tem
+// amanhã, e realça; o foco vai para o "+" de amanhã, quando há a faixa.
+function irParaASeguir() {
+  if (leituraFalhou || painel) return;
+  if (hojeIso() !== diaAtual) virar(); // a meia-noite passou e o relógio da tela ainda não redesenhou
+  atualizarASeguir(); // o de agora: o desenhado pode ser de um minuto atrás
+  const a = aSeguirAgora;
+  if (!a) return;
+  const suave = !reduzirMovimento();
+  if (aba !== 'linha') {
+    aba = 'linha';
+    linhaDesde = null;
+    linhaAte = null;
+    $corpo.scrollTop = 0;
+    render();
+    irParaHoje(false);
+    mostrarFab();
+  }
+  const t = a.id ? estado.tarefas.find((x) => x.id === a.id) : null;
+  if (t) {
+    let cartao = mostrarCartao(t.id, suave);
+    if (!cartao) { prepararLinhaPara(t); render(); cartao = mostrarCartao(t.id, suave); } // fora do que a Linha desenhou
+    if (!cartao) return;
+    realcar(cartao);
+    cartao.querySelector('.abrir').focus({ preventScroll: true });
+    return;
+  }
+  // amanhã livre: a faixa de amanhã (com o que já foi feito) ou a linha "livres" que tem amanhã
+  const achar = () => {
+    const sec = $corpo.querySelector('section.dia[data-data="' + a.data + '"]');
+    if (sec) return sec.querySelector('.day');
+    return [...$corpo.querySelectorAll('.vazio[data-de]')].find((v) => v.dataset.de <= a.data && a.data <= v.dataset.ate) || null;
+  };
+  const alvo = mostrarNaTela(achar, suave);
+  if (!alvo) { rolarAte(posicaoHoje, suave); return; } // nada depois de hoje na Linha: fica em hoje
+  realcar(alvo);
+  const mais = alvo.classList.contains('day') ? alvo.querySelector('.mais') : null;
+  if (mais) mais.focus({ preventScroll: true });
+}
+
 function render() {
   if (arraste && !trocandoSemana) cancelarArraste(); // redesenho de fora (meia-noite, outra janela): o cartão some
   diaAtual = hojeIso();
@@ -6459,6 +6752,7 @@ function render() {
   else renderMes();
   observarFim();
   atualizarCabecalho();
+  atualizarASeguir(); // U13: o "a seguir" acompanha toda mudança
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
@@ -6474,6 +6768,7 @@ function irParaHoje(suave) {
   if (aba === 'semana') { semanaInicio = null; forcarHoje = true; } // volta à semana de hoje, com a coluna de hoje à vista
   if (aba === 'mes') { mesIso = null; diaSel = null; }               // volta ao mês atual com hoje selecionado
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
+  caberAtrasados(); // P3: o bloco Atrasados com o título no alto e os cartões que cabem
   rolarAte(posicaoHoje, suave && !reduzirMovimento());
   atualizarCabecalho();
 }
@@ -11005,10 +11300,29 @@ function tique() {
   if (aba === 'linha') atualizarAgora();
   if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
 }
+// O relógio da tela: um temporizador só, no minuto cheio (U13, Onda 4). A cada minuto, o tique (o AGORA da Linha, os
+// cartões que encolhem, a virada do dia) e o "a seguir" do topo andam juntos: "EM 1 MIN" vira "AGORA" no mesmo instante
+// em que o AGORA da Linha passa o compromisso. Cada disparo agenda o seguinte para o próximo minuto cheio (sem acumular
+// atraso), e a volta ao app o reagenda (o Chrome segura os temporizadores com o app no fundo). Antes era um
+// setInterval de 60 s contado da abertura, fora do minuto cheio.
+let timerMinuto = 0;
+function agendarMinuto() {
+  clearTimeout(timerMinuto);
+  const d = new Date();
+  const falta = 60000 - (d.getSeconds() * 1000 + d.getMilliseconds());
+  // +25 ms: já do lado de lá do minuto; no mínimo 1 s, para um relógio parado (o dos testes) não disparar em sequência
+  timerMinuto = setTimeout(() => {
+    timerMinuto = 0;
+    tique();
+    atualizarASeguir();
+    agendarMinuto();
+  }, Math.max(1000, falta + 25));
+}
 
 // ---- início ----
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
 document.getElementById('bt-hoje').addEventListener('click', () => irParaHoje(true));
+$aSeguir.addEventListener('click', irParaASeguir); // U13
 document.getElementById('bt-ajustes').addEventListener('click', () => abrirAjustes());
 $btNovo.addEventListener('click', () => abrirFolha());
 let cabecalhoPendente = false;
@@ -11031,15 +11345,22 @@ $corpo.addEventListener('pointerdown', segurarMais);
 addEventListener('pointerup', soltarMais, true);
 addEventListener('pointercancel', soltarMais, true);
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
-addEventListener('resize', () => { if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes(); });
+addEventListener('resize', () => {
+  if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes();
+  encaixarASeguir(true); // U13: com outra largura, "PRÓXIMO 21:00" pode voltar (ou virar "21:00")
+});
+// U13: o Inter chega depois da primeira pintura (display=swap) e muda a largura do texto
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encaixarASeguir(true)).catch(() => { /* sem a fonte, fica a de reserva */ });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { avisosParaOFundo(); return; } // o app pode ser encerrado no fundo
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
   tique();
+  atualizarASeguir(); // U13: o "a seguir" de agora, e o relógio da tela volta ao minuto cheio
+  agendarMinuto();
   voltouAosAvisos(); // T8: mais de 6 h desde a última sincronização, ou horários novos
 });
-setInterval(tique, 60000);
+agendarMinuto(); // o relógio da tela (U13): o tique e o "a seguir" no minuto cheio
 
 // Outra cópia aberta (ex.: a aba do navegador ao lado do app instalado) gravou: adota os dados dela,
 // para esta cópia não sobrescrever o que é mais novo. Texto ilegível ou apagado é ignorado.

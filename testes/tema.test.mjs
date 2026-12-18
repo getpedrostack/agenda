@@ -174,7 +174,7 @@ const PARES = [
   ['--acao', '--surface-2', 4.5, 'ação na superfície 2'], ['--acao', '--acao-bg', 4.5, 'chip marcado'],
   ['--caramelo', '--bg', 4.5, '"Atrasados"'], ['--caramelo', '--surface', 4.5, 'data do atrasado, "Apagar", erros'],
   ['--caramelo', '--surface-2', 4.5, '"Apagar" na confirmação'],
-  ['--cobre', '--bg', 4.5, '"AGORA 10:00"'],
+  ['--cobre', '--bg', 4.5, '"AGORA 10:00" e, no topo (U13, Onda 4), o "EM 43 MIN" e o "AGORA" do "a seguir"'],
   ['--tinta', '--acao', 4.5, 'botão principal, FAB, hoje na Semana e no Mês'], ['--tinta', '--caramelo', 4.5, '"Apagar" passado do limite'],
   ['--pessego', '--cafe', 4.5, '"Apagar" do arrastar'], ['--fora', '--bg', 4.5, 'dias de fora do mês'],
   ['--aviso-txt', '--aviso-bg', 4.5, 'texto do aviso'], ['--aviso-acao', '--aviso-bg', 4.5, '"Desfazer" do aviso'],
