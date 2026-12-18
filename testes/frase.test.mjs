@@ -119,18 +119,80 @@ test('frase: "toda ter e qui", "todas as segundas", "todo sábado e domingo": a 
   assert.deepEqual(ler('Ensaio toda qua às 19h'), { data: null, hora: '19:00', titulo: 'Ensaio toda qua' });
   for (const s of ['Pilates toda ter e qui 18h', 'Pilates todas as segundas', 'Baile todo sábado e domingo']) assert.equal(duvida(s), null, s + ': sem "Talvez"');
 });
+// D2, rodada 1: a lista também se liga só pelo espaço (entre dias da semana), por "ou", "e/ou", ", e", ", ou", ";", "&"
+// e "+". Antes, "Pilates toda ter qui 18h" lia a quinta e gravava «Pilates toda ter»; "Treino toda seg, qua, e sex 6h",
+// que a base não lia (duas datas), passou a ler a sexta na T0 e gravar «Treino toda seg, qua, e».
+test('frase: D2, a lista depois de "toda" com outros separadores (espaço, ou, e/ou, ", e", ;, &, +) não vira data', () => {
+  const soHora = (s, hora) => {
+    assert.deepEqual(ler(s), { data: null, hora, titulo: s.replace(/\s+\d{1,2}h$/, '') }, s);
+    assert.equal(duvida(s), null, s + ': sem "Talvez"');
+  };
+  // só o espaço entre os dias
+  soHora('Pilates toda ter qui 18h', '18:00');
+  soHora('Treino toda seg qua 6h', '06:00');
+  soHora('Pilates toda terça quinta 18h', '18:00');
+  soHora('Treino toda seg qua sex 6h', '06:00');
+  soHora('Pilates toda terça-feira quinta-feira 18h', '18:00');
+  soHora('Pilates toda ter. qui. 18h', '18:00');
+  soHora('Academia toda segunda quarta e sexta 6h', '06:00');
+  // "ou", "e/ou", "e ou"
+  soHora('Pilates toda terça ou quinta 18h', '18:00');
+  soHora('Pilates toda ter e/ou qui 18h', '18:00');
+  soHora('Pilates toda ter e ou qui 18h', '18:00');
+  soHora('Pilates toda terça e também quinta 18h', '18:00');
+  // vírgula antes do "e" e do "ou" (a regressão da T0: a base não lia data nenhuma)
+  soHora('Pilates toda ter, e qui 18h', '18:00');
+  soHora('Pilates toda ter, ou qui 18h', '18:00');
+  soHora('Treino toda seg, qua, e sex 6h', '06:00');
+  soHora('Ensaio toda ter e qui, e sáb 19h', '19:00');
+  nada('Feira todo sábado, e domingo');
+  // ";", "&" e "+"
+  soHora('Treino toda seg e qua; sáb 8h', '08:00');
+  soHora('Pilates toda ter; qui 18h', '18:00');
+  nada('Feira toda ter & qui');
+  nada('Feira toda ter + qui');
+  assert.deepEqual(trechos('Treino toda seg, qua, e sex 6h'), [['6h', 'hora']]);
+});
+// D2, rodada 1: entre "toda/todo" e a lista pode vir o período de uma repetição que tem dias (semana, quinzena, fim de
+// semana, mês). Assim "toda semana na sexta" fica como "toda sexta" e "todo mês no dia 20" como "todo dia 20": nada vira
+// data, e o título fica inteiro (a T6 lê a repetição).
+test('frase: D2, "toda semana", "toda quinzena", "todo fim de semana" e "todo mês" antes da lista', () => {
+  assert.deepEqual(ler('Pilates toda semana ter e qui 18h'), { data: null, hora: '18:00', titulo: 'Pilates toda semana ter e qui' });
+  assert.deepEqual(ler('Treino toda semana seg qua sex 6h'), { data: null, hora: '06:00', titulo: 'Treino toda semana seg qua sex' });
+  nada('Reunião toda semana na sexta');
+  nada('Reunião toda semana, na sexta');
+  assert.deepEqual(ler('Reunião toda semana na sexta 10h'), { data: null, hora: '10:00', titulo: 'Reunião toda semana na sexta' });
+  nada('Feira toda semana sábado');
+  assert.deepEqual(ler('Ensaio todas as semanas na quinta 19h'), { data: null, hora: '19:00', titulo: 'Ensaio todas as semanas na quinta' });
+  nada('Coleta toda quinzena na sexta');
+  assert.deepEqual(ler('Ensaio todo fim de semana sábado 15h'), { data: null, hora: '15:00', titulo: 'Ensaio todo fim de semana sábado' });
+  nada('Pagar DAS todo mês no dia 20');
+  nada('Aluguel todo mês dia 5');
+  nada('Pagar todos os meses no dia 10');
+  // o "na", "às", "de" antes de cada dia também é da lista
+  assert.deepEqual(ler('Pilates toda semana na terça e na quinta 18h'), { data: null, hora: '18:00', titulo: 'Pilates toda semana na terça e na quinta' });
+  assert.deepEqual(ler('Treino toda semana de segunda e quarta 7h'), { data: null, hora: '07:00', titulo: 'Treino toda semana de segunda e quarta' });
+  assert.deepEqual(ler('Pilates toda semana às terça e quinta 18h'), { data: null, hora: '18:00', titulo: 'Pilates toda semana às terça e quinta' });
+  assert.deepEqual(ler('Aula toda terça, na quinta e no sábado 19h'), { data: null, hora: '19:00', titulo: 'Aula toda terça, na quinta e no sábado' });
+});
 test('frase: sem "toda/todo", a lista de dias continua como antes; fora da lista, o dia volta a ser lido', () => {
   // "Torra seg e qui 7h": dois dias diferentes não leem nenhum, e a hora sai (como antes da Onda 4)
   assert.deepEqual(ler('Torra seg e qui 7h'), { data: null, hora: '07:00', titulo: 'Torra seg e qui' });
-  // "todo"/"toda" que não abre uma lista de dias não tira a data de depois
+  assert.deepEqual(ler('Torra seg qui 7h'), { data: null, hora: '07:00', titulo: 'Torra seg qui' });
+  // "todo"/"toda" que não abre uma lista de dias (nem um período dela) não tira a data de depois
   assert.deepEqual(ler('Levar todo o estoque na sexta'), { data: '2026-12-11', hora: null, titulo: 'Levar todo o estoque' });
   assert.deepEqual(ler('Toda Hora Café sexta 10h'), { data: '2026-12-11', hora: '10:00', titulo: 'Toda Hora Café' });
   assert.deepEqual(ler('Pagar toda a dívida amanhã'), { data: '2026-12-08', hora: null, titulo: 'Pagar toda a dívida' });
-  // depois de "toda semana" ou "todo mês", o dia dito é o 1º e continua lido (P4 lê a repetição na T6)
-  assert.deepEqual(ler('Reunião toda semana na sexta'), { data: '2026-12-11', hora: null, titulo: 'Reunião toda semana' });
-  assert.deepEqual(ler('Pagar DAS todo mês no dia 20'), { data: '2026-12-20', hora: null, titulo: 'Pagar DAS todo mês' });
+  assert.deepEqual(ler('Todo o pessoal no sábado'), { data: '2026-12-12', hora: null, titulo: 'Todo o pessoal' });
+  assert.deepEqual(ler('Feira todo dia sexta'), { data: '2026-12-11', hora: null, titulo: 'Feira todo dia' });
+  assert.deepEqual(ler('Aniversário todo ano dia 5 de maio'), { data: '2027-05-05', hora: null, titulo: 'Aniversário todo ano' });
+  // o período seguido de outra palavra encerra a repetição
+  assert.deepEqual(ler('Toda semana reunião na sexta'), { data: '2026-12-11', hora: null, titulo: 'Toda semana reunião' });
+  assert.deepEqual(ler('Reunião toda semana com o chefe na sexta'), { data: '2026-12-11', hora: null, titulo: 'Reunião toda semana com o chefe' });
   // a lista acaba na primeira palavra que não é dia: o "sábado" de depois é lido
   assert.deepEqual(ler('Ensaio toda ter e qui, show no sábado'), { data: '2026-12-12', hora: null, titulo: 'Ensaio toda ter e qui, show' });
+  // o "dia N" depois de um dia só com espaço não é da lista: é o dia dito
+  assert.deepEqual(ler('Pilates toda ter e qui dia 15'), { data: '2026-12-15', hora: null, titulo: 'Pilates toda ter e qui' });
 });
 
 // ---- dia N ----

@@ -289,25 +289,89 @@ test('D1: inicioDaSerieNova e regraDaSerieNova; o término antes do 1º dia do p
   assert.equal(N.regraDaSerieNova(jaCasa), jaCasa, 'no padrão: a mesma regra');
   assert.equal(N.problemaDaRegra(N.regraDaSerieNova(R({ freq: 'semana', dias: [2], inicio: SAB, fim: { tipo: 'data', data: '2026-12-15' } }))), null);
 });
-test('D1: avulso que passa a se repetir (Editar → Repete) vai para o 1º dia do padrão, com id, anotação, fotos e feito; o não rolou sai; Desfazer devolve', () => {
+// O avulso que passa a se repetir (Editar → Repete), "toda terça", no sábado 12/12: o resultado de editarOcorrencia.
+const TER = N.regraDoFormulario({ tipo: 'semana', dias: [2], fim: { tipo: 'nunca' } }, SAB);
+const tornar = (t, mud = {}, regra = TER, outros = []) => {
+  const antes = [t].concat(outros);
+  const r = N.editarOcorrencia(antes, t.id, mud, { modo: 'so', regra }, SAB, AG_SAB);
+  const y = r.tarefas.find((x) => x.id === t.id);
+  const membros = porData(daSerie(r.tarefas, y.serie.id));
+  semDuplicatas(r.tarefas);
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano(antes), t.id + ': o Desfazer devolve tudo como era');
+  return { y, membros, datas: membros.map((x) => x.data), estado: N.estadoDe(y) };
+};
+test('D1: o avulso em aberto, de hoje em diante, que passa a se repetir vai para o 1º dia do padrão, com id, anotação e fotos; Desfazer devolve', () => {
   const av = tar('av', { data: SAB, titulo: 'Aula de sanfona', hora: '19:00', nota: 'trazer o método', fotos: ['f1'], criadoEm: 7 });
-  const regra = N.regraDoFormulario({ tipo: 'semana', dias: [2], fim: { tipo: 'nunca' } }, SAB);
-  const r = N.editarOcorrencia([av, tar('outro')], 'av', {}, { modo: 'so', regra }, SAB, AG_SAB);
-  const y = r.tarefas.find((t) => t.id === 'av');
-  assert.deepEqual(plano([y.data, y.serie.indice, y.serie.regra.inicio, y.nota, y.criadoEm]), ['2026-12-15', 0, '2026-12-15', 'trazer o método', 7]);
-  assert.deepEqual(plano(y.fotos), ['f1']);
-  const membros = r.tarefas.filter((t) => t.serie && t.serie.id === y.serie.id);
-  assert.ok(membros.every((t) => N.deIso(t.data).getDay() === 2), 'nenhuma no sábado');
-  assert.equal(membros.filter((t) => t.data === '2026-12-15').length, 1, 'uma só na terça 15');
-  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano([av, tar('outro')]));
-  // o não rolou de um dia que mudou sai (C4); o feito fica
-  const nr = N.editarOcorrencia([tar('nr', { data: '2026-12-11', estado: 'naoRolou' })], 'nr', {}, { modo: 'so', regra }, SAB, AG_SAB);
-  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(nr.tarefas.find((t) => t.id === 'nr'))), ['2026-12-15', 'aberto']);
-  const fe = N.editarOcorrencia([tar('fe', { data: '2026-12-11', feito: true })], 'fe', {}, { modo: 'so', regra }, SAB, AG_SAB);
-  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(fe.tarefas.find((t) => t.id === 'fe'))), ['2026-12-15', 'feito']);
-  // no padrão, fica onde está (com o não rolou)
-  const fica = N.editarOcorrencia([tar('nr', { data: '2026-12-08', estado: 'naoRolou' })], 'nr', {}, { modo: 'so', regra }, SAB, AG_SAB);
-  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(fica.tarefas.find((t) => t.id === 'nr'))), ['2026-12-08', 'naoRolou']);
+  const a = tornar(av, {}, TER, [tar('outro')]);
+  assert.deepEqual(plano([a.y.data, a.y.serie.indice, a.y.serie.regra.inicio, a.y.nota, a.y.criadoEm, a.estado]), ['2026-12-15', 0, '2026-12-15', 'trazer o método', 7, 'aberto']);
+  assert.deepEqual(plano(a.y.fotos), ['f1']);
+  assert.ok(a.membros.every((t) => N.deIso(t.data).getDay() === 2), 'nenhuma no sábado');
+  assert.equal(a.datas.filter((d) => d === '2026-12-15').length, 1, 'uma só na terça 15');
+  assert.equal(a.membros.length, 52);
+  // de um dia futuro (qua 16): vai para a ter 22
+  const fut = tornar(tar('fut', { data: '2026-12-16' }));
+  assert.deepEqual(plano([fut.y.data, fut.datas.slice(0, 2)]), ['2026-12-22', ['2026-12-22', '2026-12-29']]);
+  // o dia trocado na própria edição (de qui 10, passado, para hoje) conta: em aberto e hoje, vai para a terça
+  const trocado = tornar(tar('tr', { data: '2026-12-10' }), { data: SAB });
+  assert.deepEqual(plano([trocado.y.data, trocado.estado]), ['2026-12-15', 'aberto']);
+  // no padrão, fica onde está
+  const ter = tornar(tar('t15', { data: '2026-12-15' }));
+  assert.deepEqual(plano(ter.datas.slice(0, 2)), ['2026-12-15', '2026-12-22']);
+});
+// Rodada 1 da T0: o feito, o "não rolou" e o de dia passado são o registro do que aconteceu. Na T0, eles iam para o 1º
+// dia do padrão: o feito de qui 10 aparecia feito na ter 15 (e a qui 10 sumia do diário), e o "não rolou" ia em aberto.
+test('D1: o avulso feito, "não rolou" ou de dia passado fica no dia dele, como a ocorrência 0, e as próximas seguem o padrão', () => {
+  const regra = TER;
+  const fica = (t, mud, esperado) => {
+    const r = tornar(t, mud, regra);
+    const [data, estado] = esperado;
+    assert.deepEqual(plano([r.y.data, r.estado, r.y.serie.indice, r.y.serie.regra.inicio]), [data, estado, 0, data], t.id);
+    assert.equal(r.datas[0], data, t.id + ': ele é a 1ª da série');
+    assert.ok(r.membros.slice(1).every((x) => N.deIso(x.data).getDay() === 2 && x.data > data && N.estadoDe(x) === 'aberto'), t.id + ': as próximas, todas terças em aberto');
+    assert.equal(r.datas.filter((d) => d === data).length, 1, t.id + ': uma só no dia dele');
+    return r;
+  };
+  // feito na qui 10 (o caso do achado), com a anotação e as fotos: fica na qui 10, feito; a série segue na ter 15
+  const fe = fica(tar('fe', { data: '2026-12-10', titulo: 'Pilates', hora: '18:00', nota: 'aula boa, alongar mais', fotos: ['f1'], feito: true }), {}, ['2026-12-10', 'feito']);
+  assert.deepEqual(plano([fe.y.nota, fe.y.fotos, fe.datas.slice(0, 3), fe.membros.length]), ['aula boa, alongar mais', ['f1'], ['2026-12-10', '2026-12-15', '2026-12-22'], 53]);
+  // "não rolou" na sex 11: fica, com o "não rolou"
+  fica(tar('nr', { data: '2026-12-11', estado: 'naoRolou' }), {}, ['2026-12-11', 'naoRolou']);
+  // atrasado (em aberto, qui 10): fica no dia dele
+  fica(tar('at', { data: '2026-12-10' }), {}, ['2026-12-10', 'aberto']);
+  // de hoje, feito; e de hoje com o "não rolou" (ou o feito) pedido na mesma edição: fica no sábado
+  fica(tar('hf', { data: SAB, feito: true }), {}, [SAB, 'feito']);
+  fica(tar('hn', { data: SAB }), { estado: 'naoRolou' }, [SAB, 'naoRolou']);
+  fica(tar('hf2', { data: SAB }), { feito: true }, [SAB, 'feito']);
+  // feito num dia futuro (qua 16): fica
+  fica(tar('ff', { data: '2026-12-16', feito: true }), {}, ['2026-12-16', 'feito']);
+  // com o término antes da próxima terça, a série é só ele (a base lia assim)
+  const so = tornar(tar('so', { data: '2026-12-10', feito: true }), {}, Object.assign({}, regra, { fim: { tipo: 'data', data: '2026-12-13' } }));
+  assert.deepEqual(plano(so.datas), ['2026-12-10']);
+  // "dias úteis" e "todo mês no último dia" com o feito de sábado: fica, e as próximas seguem o padrão
+  const du = tornar(tar('du', { data: SAB, feito: true }), {}, N.regraDoFormulario({ tipo: 'diasUteis', fim: { tipo: 'nunca' } }, SAB));
+  assert.deepEqual(plano(du.datas.slice(0, 3)), [SAB, '2026-12-14', '2026-12-15']);
+  const ud = tornar(tar('ud', { data: SAB, feito: true }), {}, N.regraDoFormulario({ tipo: 'mes', ultimoDia: true, fim: { tipo: 'nunca' } }, SAB));
+  assert.deepEqual(plano(ud.datas.slice(0, 3)), [SAB, '2026-12-31', '2027-01-31']);
+});
+test('avulsoVaiProPadrao: só o avulso em aberto, de hoje em diante', () => {
+  assert.equal(N.avulsoVaiProPadrao(tar('a', { data: SAB }), SAB), true);
+  assert.equal(N.avulsoVaiProPadrao(tar('a', { data: '2026-12-20' }), SAB), true);
+  assert.equal(N.avulsoVaiProPadrao(tar('a', { data: '2026-12-11' }), SAB), false, 'dia passado');
+  assert.equal(N.avulsoVaiProPadrao(tar('a', { data: SAB, feito: true }), SAB), false, 'feito');
+  assert.equal(N.avulsoVaiProPadrao(tar('a', { data: SAB, estado: 'naoRolou' }), SAB), false, 'não rolou');
+  assert.equal(N.avulsoVaiProPadrao({ data: SAB, feito: false, estado: undefined }, SAB), true, 'o retrato da folha');
+  assert.equal(N.avulsoVaiProPadrao(null, SAB), false);
+  assert.equal(N.avulsoVaiProPadrao({ data: 'x' }, SAB), false);
+});
+test('criarSerie com noDia: a 1ª fica no dia dado, mesmo fora do padrão, e as outras seguem o padrão; sem ele, a D1', () => {
+  const l = N.criarSerie(base({ data: '2026-12-10' }), R({ freq: 'semana', dias: [2], inicio: '2026-12-10' }), SAB, AG_SAB, { noDia: true });
+  assert.deepEqual(datas(l, 3), ['2026-12-10', '2026-12-15', '2026-12-22']);
+  assert.equal(l[0].serie.regra.inicio, '2026-12-10');
+  // a mesma regra lida de novo dá as mesmas datas (o completar não muda nada)
+  assert.deepEqual(plano(N.datasDaRegra(l[0].serie.regra, l[0].serie.ate)), plano(l.map((t) => t.data)));
+  assert.equal(N.completarSeries(l, SAB, AG_SAB).acrescentadas, 0);
+  assert.deepEqual(datas(N.criarSerie(base({ data: '2026-12-10' }), R({ freq: 'semana', dias: [2], inicio: '2026-12-10' }), SAB, AG_SAB), 2), ['2026-12-15', '2026-12-22']);
+  assert.throws(() => N.criarSerie(base({ data: '2026-12-10' }), R({ freq: 'semana', dias: [] }), SAB, AG_SAB, { noDia: true }), { message: 'regra' });
 });
 test('D1: as séries que já existem não mudam: uma série antiga com o 1º dia fora do padrão continua igual ao completar e ao carregar', () => {
   // gravada antes da correção: "toda terça" criada num sábado, com o sábado na ocorrência 0

@@ -106,6 +106,17 @@ test('textoSerieCriada e regraPorExtenso', () => {
   assert.equal(T({ freq: 'dia' }, ['2026-12-20'], HOJE).includes('a partir de dom 20 dez ·'), true);
   assert.equal(T({ freq: 'dia' }, ['2027-01-05'], HOJE).includes('a partir de ter 5 jan 2027 ·'), true);
   assert.equal(N.textoSerieCriada(R({ freq: 'dia' }), ['2026-12-08']), 'Repete todo dia, a partir de ter 8 · 1 vez até dez/2026');
+  // T0, rodada 1: o avulso feito (ou "não rolou", ou de dia passado) que ficou no dia dele, fora do padrão, é o registro
+  // do que aconteceu, não a repetição: o começo e a conta vão do 1º dia do padrão depois dele
+  const feito = N.editarOcorrencia([tar('p', { data: '2026-12-10', feito: true })], 'p', {},
+    { modo: 'so', regra: N.regraDoFormulario({ tipo: 'semana', dias: [2], fim: { tipo: 'nunca' } }, '2026-12-10') }, sab, AGORA);
+  const dsFeito = daSerie(feito.tarefas, feito.tarefas[0].serie.id).map((t) => t.data);
+  assert.equal(dsFeito.length, 53);
+  assert.equal(N.textoSerieCriada(feito.tarefas[0].serie.regra, dsFeito, sab), 'Repete às terças, a partir de ter 15 · 52 vezes até dez/2027');
+  // no padrão, ele conta (é a 1ª da repetição), mesmo no passado
+  assert.equal(T({ freq: 'semana', dias: [2] }, ['2026-12-08', '2026-12-15'], sab), 'Repete às terças, a partir de ter 8 dez · 2 vezes até dez/2026');
+  // só ele (o término antes da próxima terça): ele mesmo
+  assert.equal(T({ freq: 'semana', dias: [2], inicio: '2026-12-10' }, ['2026-12-10'], sab), 'Repete às terças, a partir de qui 10 dez · 1 vez até dez/2026');
   assert.equal(N.textoSerieCriada(null, ['2026-12-08'], HOJE), 'Salvo');
   assert.equal(N.textoSerieCriada(R({ freq: 'dia' }), [], HOJE), 'Salvo');
   assert.equal(N.regraPorExtenso(R({ freq: 'semana', dias: [4, 2] })), 'Repete toda semana (ter, qui)');
