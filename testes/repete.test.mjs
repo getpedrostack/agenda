@@ -74,14 +74,40 @@ test('problemaDaRegra: fim antes do início e regra inválida', () => {
   assert.equal(N.problemaDaRegra(null), 'invalida');
 });
 
+// D1 (Onda 4): o aviso da série diz o dia e o começo ("Repete às terças, a partir de ter 15 · 52 vezes até dez/2027").
 test('textoSerieCriada e regraPorExtenso', () => {
   const lista = N.criarSerie(base(), R({ freq: 'semana', dias: [2] }), HOJE, AGORA);
-  assert.equal(N.textoSerieCriada(lista[0].serie.regra, lista.map((t) => t.data)), 'Repete toda semana · ' + lista.length + ' vezes até dez/2027');
-  assert.equal(N.textoSerieCriada(R({ freq: 'dia' }), ['2026-12-08']), 'Repete todo dia · 1 vez até dez/2026');
-  assert.equal(N.textoSerieCriada(R({ freq: 'diasUteis' }), ['2026-12-08', '2027-01-04']), 'Repete em dias úteis · 2 vezes até jan/2027');
-  assert.equal(N.textoSerieCriada(R({ freq: 'semana', intervalo: 2, dias: [2] }), ['2026-12-08']), 'Repete a cada 2 semanas · 1 vez até dez/2026');
-  assert.equal(N.textoSerieCriada(R({ freq: 'mes' }), ['2026-12-08']).startsWith('Repete todo mês'), true);
-  assert.equal(N.textoSerieCriada(R({ freq: 'ano' }), ['2026-12-08']).startsWith('Repete todo ano'), true);
+  assert.equal(N.textoSerieCriada(lista[0].serie.regra, lista.map((t) => t.data), HOJE), 'Repete às terças, a partir de amanhã · ' + lista.length + ' vezes até dez/2027');
+  // o exemplo do relatório: "toda terça" criada no sábado 12/12 começa na terça 15
+  const sab = '2026-12-12';
+  const terca = N.criarSerie(base({ data: sab }), R({ freq: 'semana', dias: [2], inicio: sab }), sab, AGORA);
+  assert.equal(N.textoSerieCriada(terca[0].serie.regra, terca.map((t) => t.data), sab), 'Repete às terças, a partir de ter 15 · 52 vezes até dez/2027');
+  // o começo é a primeira das datas, dito como no "Salvo para" (as datas podem vir fora de ordem)
+  const T = (o, datas, hoje = HOJE) => N.textoSerieCriada(R(o), datas, hoje);
+  assert.equal(T({ freq: 'dia' }, ['2026-12-08']), 'Repete todo dia, a partir de amanhã · 1 vez até dez/2026');
+  assert.equal(T({ freq: 'dia' }, ['2026-12-09', '2026-12-07', '2026-12-08']), 'Repete todo dia, a partir de hoje · 3 vezes até dez/2026');
+  assert.equal(T({ freq: 'diasUteis' }, ['2026-12-08', '2027-01-04']), 'Repete em dias úteis, a partir de amanhã · 2 vezes até jan/2027');
+  assert.equal(T({ freq: 'semana', intervalo: 2, dias: [2] }, ['2026-12-08']), 'Repete a cada 2 semanas às terças, a partir de amanhã · 1 vez até dez/2026');
+  assert.equal(T({ freq: 'mes' }, ['2026-12-08']), 'Repete todo mês no dia 8, a partir de amanhã · 1 vez até dez/2026');
+  assert.equal(T({ freq: 'mes', ultimoDia: true, inicio: '2026-12-31' }, ['2026-12-31']), 'Repete todo mês no último dia, a partir de qui 31 dez · 1 vez até dez/2026');
+  assert.equal(T({ freq: 'ano' }, ['2026-12-08']), 'Repete todo ano em 08/12, a partir de amanhã · 1 vez até dez/2026');
+  // os dias da semana como se fala, de segunda a domingo, com o artigo de cada gênero
+  const dias = (ds) => T({ freq: 'semana', dias: ds }, ['2026-12-10']).split(', a partir de ')[0];
+  assert.equal(dias([4, 2]), 'Repete às terças e quintas');
+  assert.equal(dias([1, 3, 5]), 'Repete às segundas, quartas e sextas');
+  assert.equal(dias([5, 6]), 'Repete às sextas e aos sábados');
+  assert.equal(dias([0, 6]), 'Repete aos sábados e domingos');
+  assert.equal(dias([0, 2]), 'Repete às terças e aos domingos');
+  assert.equal(dias([6]), 'Repete aos sábados');
+  assert.equal(dias([1, 2, 3, 4, 5]), 'Repete de segunda a sexta');
+  assert.equal(dias([0, 1, 2, 3, 4, 5, 6]), 'Repete todos os dias');
+  // o começo: ontem, longe, outro ano; sem hoje (chamada antiga), a data curta
+  assert.equal(T({ freq: 'dia' }, ['2026-12-06'], HOJE).includes('a partir de ontem ·'), true);
+  assert.equal(T({ freq: 'dia' }, ['2026-12-20'], HOJE).includes('a partir de dom 20 dez ·'), true);
+  assert.equal(T({ freq: 'dia' }, ['2027-01-05'], HOJE).includes('a partir de ter 5 jan 2027 ·'), true);
+  assert.equal(N.textoSerieCriada(R({ freq: 'dia' }), ['2026-12-08']), 'Repete todo dia, a partir de ter 8 · 1 vez até dez/2026');
+  assert.equal(N.textoSerieCriada(null, ['2026-12-08'], HOJE), 'Salvo');
+  assert.equal(N.textoSerieCriada(R({ freq: 'dia' }), [], HOJE), 'Salvo');
   assert.equal(N.regraPorExtenso(R({ freq: 'semana', dias: [4, 2] })), 'Repete toda semana (ter, qui)');
   assert.equal(N.regraPorExtenso(R({ freq: 'diasUteis', fim: { tipo: 'data', data: '2027-12-12' } })), 'Repete em dias úteis · até 12/12/2027');
   assert.equal(N.regraPorExtenso(R({ freq: 'mes', ultimoDia: true, fim: { tipo: 'vezes', n: 3 } })), 'Repete todo mês no último dia · 3 vezes');

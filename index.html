@@ -463,6 +463,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .rep-vezes .fld{width:88px;margin:0;font-family:var(--mono)}
 .rep-resumo{font-size:13px;font-weight:600;line-height:1.35;color:var(--dim);margin:0 2px 4px}
 .rep-resumo:empty{margin:0}
+.rep-comeca{font-size:13px;font-weight:600;line-height:1.35;color:var(--dim);margin:6px 2px 0}
+.rep-comeca[hidden]{display:none}
+.rep-comeca strong{color:var(--text);font-weight:800}
 .rep-resumo.erro{color:var(--caramelo);font-weight:700}
 /* pergunta "Só este / Este e os próximos": no lugar dos botões da folha, com os campos inertes */
 .folha-acoes[hidden]{display:none}
@@ -503,7 +506,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .fi-estado>button{min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
 .fi-estado>button[hidden]{display:none}
 .fi-mover{grid-row:2;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
-.fi-mover[hidden]{display:none}
+.fi-mover[hidden],.fi-mover .chip[hidden]{display:none}
 .fi-mover .chip:disabled{opacity:.4;cursor:default}
 .fi-acoes>button{grid-row:3;min-width:0;min-height:48px;padding:8px 6px;font-size:14px;line-height:1.2}
 .fi-acoes>.bt-icone{display:flex;align-items:center;justify-content:center;padding:0}
@@ -697,6 +700,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
           </div>
           <p class="rep-resumo" id="f-rep-resumo" aria-live="polite"></p>
         </div>
+        <!-- D1 (Onda 4): a série nova fora do padrão começa no 1º dia dele; o chip do Dia acompanha e esta nota diz quando -->
+        <p class="rep-comeca" id="f-rep-comeca" aria-live="polite" hidden></p>
       </div>
       <!-- T8: "Avisar" só com os avisos ligados neste aparelho e com hora; fechada, a escolha; tocada, os chips -->
       <div class="rep" id="f-aviso" hidden>
@@ -753,6 +758,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <button type="button" class="btn-sec" id="fi-editar">Editar</button>
     <button type="button" class="btn-sec" id="fi-mover-bt" aria-expanded="false" aria-controls="fi-mover">Mover</button>
     <div class="fi-mover" id="fi-mover" role="group" aria-label="Mover para" hidden>
+      <button type="button" class="chip" id="fi-hoje" hidden>Hoje</button>
       <button type="button" class="chip" id="fi-amanha">Amanhã</button>
       <button type="button" class="chip" id="fi-semana">+1 semana</button>
       <span class="outra"><button type="button" class="chip" id="fi-escolher">Escolher data…</button><input type="date" id="fi-data" tabindex="-1" aria-hidden="true"></span>
@@ -1079,9 +1085,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const dia = DIAS_EXT[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] + ano;
     return (rel ? rel + ', ' + dia : dia[0].toUpperCase() + dia.slice(1)) + ' · ' + (hora || 'sem horário');
   }
-  // Atalhos do "Mover" da ficha: Amanhã conta de hoje; +1 semana conta do dia do compromisso.
+  // Atalhos do "Mover" (a ficha e o menu rápido da Semana). D4/P2 (Onda 4): `hoje` só existe quando o compromisso não
+  // é de hoje; Amanhã conta de hoje; +1 semana conta do dia do compromisso, mas, num dia que já passou (atrasado, feito
+  // ou não rolou), conta de hoje: mover nunca deixa o compromisso no passado.
   function destinosMover(iso, hojeIso) {
-    return { amanha: somaDias(hojeIso, 1), semana: somaDias(iso, 7) };
+    const d = { amanha: somaDias(hojeIso, 1), semana: somaDias(iso < hojeIso ? hojeIso : iso, 7) };
+    return iso === hojeIso ? d : Object.assign({ hoje: hojeIso }, d);
+  }
+  // O destino escrito no botão ("+1 semana · sáb 19"): o dia da semana e o do mês; o mês, quando não é o de hoje; o
+  // ano, quando não é o de hoje ("seg 4 jan 2027").
+  function diaCurto(iso, hojeIso) {
+    const d = deIso(iso), h = deIso(hojeIso);
+    const base = DIAS[d.getDay()] + ' ' + d.getDate();
+    if (d.getFullYear() !== h.getFullYear()) return base + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
+    return d.getMonth() !== h.getMonth() ? base + ' ' + MESES[d.getMonth()] : base;
   }
   // C2, atalhos do "Duplicar". +1 e +2 semanas contam do dia do compromisso; só o ATRASADO (dia passado e em
   // aberto, a regra de ehAtrasado) conta de hoje. Um feito (ou "não rolou") de dia passado conta do dia dele e, se +1
@@ -1726,10 +1743,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // ---- Recorrência: séries materializadas ----
   // Cada ocorrência é um compromisso normal com `serie: { id, regra, indice, ate, solta? }`:
   //  - regra: { freq, intervalo, dias? (só 'semana'), ultimoDia? (só 'mes'), base? (só 'mes' no dia N e 'ano'), inicio,
-  //    fim }. A ocorrência 0 é sempre `inicio` (o dia do formulário, como o DTSTART do iCalendar); as seguintes são
-  //    as datas do padrão depois dele. `base`: a data de onde vêm o dia do mês ('mes') ou o dia e o mês ('ano'),
-  //    quando não é o `inicio` (a série editada a partir de uma ocorrência que está fora do dia da série continua
-  //    no dia dela); sem `base`, vêm do `inicio`.
+  //    fim }. A ocorrência 0 é sempre `inicio`, como o DTSTART do iCalendar; as seguintes são as datas do padrão depois
+  //    dele. Numa série nova, `inicio` é o dia do formulário, se ele está no padrão, ou o 1º dia do padrão depois dele
+  //    (D1, Onda 4: inicioDaSerieNova); na série editada a partir de uma ocorrência, o dia dela. `base`: a data de onde
+  //    vêm o dia do mês ('mes') ou o dia e o mês ('ano'), quando não é o `inicio` (a série editada a partir de uma
+  //    ocorrência que está fora do dia da série continua no dia dela); sem `base`, vêm do `inicio`.
   //  - indice: a posição da data em datasDaRegra; o id de uma ocorrência gerada é serie.id + '-' + indice, então
   //    duas janelas (ou duas completadas) geram os mesmos ids e nunca duplicam.
   //  - ate: até que dia a série já foi gerada, igual em todas as ocorrências. completarSeries só gera datas > ate:
@@ -1890,6 +1908,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const alvo = casa ? D : datasDaRegra(r, maisMeses(D, 13))[1] || null;
     return alvo && !(ehObj(regra.fim) && regra.fim.tipo === 'data' && alvo > regra.fim.data) ? alvo : null;
   }
+  // D1 (Onda 4): o 1º dia de uma série nova é o dia escolhido, se ele está no padrão; senão, o 1º dia do padrão depois
+  // dele. "Toda semana (ter)" criada num sábado começa na terça, e não ganha o sábado; "Dias úteis" num domingo começa
+  // na segunda; "Todo mês no último dia" criado no dia 12 começa no dia 31. O término não conta aqui (um fim antes
+  // desse dia é o 'fimAntes' de problemaDaRegra). null: regra ou data inválida.
+  function inicioDaSerieNova(regra, dataIso) {
+    if (!ehObj(regra)) return null;
+    return primeiraDoPadrao(Object.assign({}, regra, { fim: { tipo: 'nunca' } }), dataIso);
+  }
+  // A regra de uma série nova como criarSerie a grava: o `inicio` no 1º dia do padrão a partir do dia escolhido. Assim
+  // problemaDaRegra confere o término com o dia em que a série começa de fato ("toda terça" num sábado, até domingo:
+  // 'fimAntes'). Regra inválida: ela mesma.
+  function regraDaSerieNova(regra) {
+    const inicio = ehObj(regra) ? inicioDaSerieNova(regra, regra.inicio) : null;
+    return inicio && inicio !== regra.inicio ? Object.assign(copia(regra), { inicio }) : regra;
+  }
   function novoIdSerie(agora) {
     return 's' + agora.getTime().toString(36) + Math.random().toString(36).slice(2, 6);
   }
@@ -1914,14 +1947,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Ocorrência com algo só dela (anotação, fotos, feito ou "não rolou"): "Este e os próximos" nunca a apaga nem a refaz.
   const temDadosProprios = (t) => normalizarNota(t.nota) !== '' || (Array.isArray(t.fotos) && t.fotos.length > 0) || estadoDe(t) !== 'aberto';
 
-  // Série nova a partir do formulário: as ocorrências de `inicio` (= base.data) até hoje + 12 meses. A primeira é a
-  // do formulário (com anotação e fotos); as outras copiam título, hora, categoria e o "onde". Regra inválida (ou que
-  // não inclui nem o início) lança 'regra'; título vazio lança 'titulo'.
+  // Série nova a partir do formulário: as ocorrências de `inicio` até hoje + 12 meses. `inicio` é base.data se ela está
+  // no padrão; senão, o 1º dia do padrão depois dela (D1: inicioDaSerieNova), e a primeira vai para esse dia. A
+  // primeira é a do formulário (com anotação e fotos); as outras copiam título, hora, categoria e o "onde". Regra
+  // inválida (ou que termina antes do início) lança 'regra'; título vazio lança 'titulo'.
   function criarSerie(base, regra, hojeIso, agora) {
     const r = regraNormalizada(regra || {});
     if (base && base.data) r.inicio = base.data;
     ajustarBase(r);
     if (!regraValida(r)) throw new Error('regra');
+    const inicio = inicioDaSerieNova(r, r.inicio);
+    if (!inicio) throw new Error('regra');
+    r.inicio = inicio;
+    ajustarBase(r);
     const primeira = novaTarefa(Object.assign({}, base, { data: r.inicio }), agora);
     const sid = novoIdSerie(agora);
     const ate = maior(horizonteSeries(hojeIso), r.inicio);
@@ -2377,7 +2415,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 
   // Um compromisso avulso passa a se repetir (a regra escolhida na edição): ele vira a ocorrência 0 da série nova,
   // com o próprio id, criadoEm, anotação, fotos e estado (feito, não rolou), e as próximas são geradas até hoje + 12
-  // meses. Lança 'id', 'titulo' ou 'regra'.
+  // meses. É uma série nova (criarSerie): se o dia dele está fora do padrão, ele vai para o 1º dia do padrão (D1), como
+  // a folha mostra antes de salvar, e o "não rolou" sai com a data (C4). Lança 'id', 'titulo' ou 'regra'.
   function tornarSerie(tarefas, id, mudancas, regra, hojeIso, agora) {
     const pos = tarefas.findIndex((t) => t && t.id === id);
     if (pos < 0) throw new Error('id');
@@ -2385,6 +2424,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const y = aplicarCampos(copia(x), normalizarMudancas(mudancas || {}));
     delete y.serie;
     const lista = criarSerie({ titulo: y.titulo, data: y.data, hora: y.hora, cat: y.cat, onde: y.onde, aviso: y.aviso, nota: y.nota, fotos: y.fotos }, regra, hojeIso, agora);
+    if (lista[0].data !== y.data) aplicarCampos(y, { data: lista[0].data });
     y.serie = lista[0].serie;
     const reg = novoRegistro();
     reg.antes.push({ pos, tarefa: copia(x) });
@@ -2504,16 +2544,42 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (ehObj(regra.fim) && regra.fim.tipo === 'data' && isoValido(regra.fim.data) && isoValido(regra.inicio) && regra.fim.data < regra.inicio) return 'fimAntes';
     return regraValida(regra) ? null : 'invalida';
   }
-  const FREQ_FALADA = { dia: 'todo dia', diasUteis: 'em dias úteis', mes: 'todo mês', ano: 'todo ano' };
-  function freqFalada(regra) {
-    return regra.freq === 'semana' ? (regra.intervalo === 2 ? 'a cada 2 semanas' : 'toda semana') : FREQ_FALADA[regra.freq];
+  // Os dias de uma série semanal, como se fala, de segunda a domingo: "às terças", "às terças e quintas", "às segundas,
+  // quartas e sextas", "às sextas e aos sábados", "aos sábados e domingos", "de segunda a sexta", "todos os dias".
+  const DIAS_PLURAL = ['domingos', 'segundas', 'terças', 'quartas', 'quintas', 'sextas', 'sábados'];
+  function diasFalados(dias) {
+    const ds = [1, 2, 3, 4, 5, 6, 0].filter((d) => dias.includes(d));
+    if (ds.length === 7) return 'todos os dias';
+    if (ds.join() === '1,2,3,4,5') return 'de segunda a sexta';
+    let antes = null; // o gênero do dia anterior: o artigo só muda quando ele muda ("às sextas e aos sábados")
+    const partes = ds.map((d) => {
+      const masc = d === 0 || d === 6;
+      const s = (antes === masc ? '' : masc ? 'aos ' : 'às ') + DIAS_PLURAL[d];
+      antes = masc;
+      return s;
+    });
+    return partes.length === 1 ? partes[0] : partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
   }
-  // Aviso da série criada: "Repete toda semana · 52 vezes até dez/2027" (datas: as das ocorrências geradas).
-  function textoSerieCriada(regra, datas) {
+  // O padrão da regra, como se fala: "às terças", "a cada 2 semanas às terças", "todo dia", "em dias úteis", "todo mês
+  // no dia 20", "todo mês no último dia", "todo ano em 12/12".
+  function padraoFalado(regra) {
+    const b = deIso(diaBase(regra));
+    if (regra.freq === 'dia') return 'todo dia';
+    if (regra.freq === 'diasUteis') return 'em dias úteis';
+    if (regra.freq === 'semana') return (regra.intervalo === 2 ? 'a cada 2 semanas ' : '') + diasFalados(regra.dias);
+    if (regra.freq === 'mes') return 'todo mês ' + (regra.ultimoDia ? 'no último dia' : 'no dia ' + b.getDate());
+    return 'todo ano em ' + p2(b.getDate()) + '/' + p2(b.getMonth() + 1);
+  }
+  // Aviso da série criada (D1, Onda 4: diz o dia e o começo): "Repete às terças, a partir de ter 15 · 53 vezes até
+  // dez/2027" (datas: as das ocorrências geradas; o começo é a primeira delas, dito como no "Salvo para": "hoje",
+  // "amanhã", "ter 15", "qua 2 dez").
+  function textoSerieCriada(regra, datas, hojeIso) {
     if (!regraValida(regra) || !datas || !datas.length) return 'Salvo';
     const n = datas.length;
+    const primeira = datas.reduce((a, b) => (b < a ? b : a));
     const d = deIso(datas.reduce(maior));
-    return 'Repete ' + freqFalada(regra) + ' · ' + n + (n === 1 ? ' vez' : ' vezes') + ' até ' + MESES[d.getMonth()] + '/' + d.getFullYear();
+    const comeco = isoValido(hojeIso) ? diaRelativo(primeira, hojeIso) : diaCurto(primeira, primeira);
+    return 'Repete ' + padraoFalado(regra) + ', a partir de ' + comeco + ' · ' + n + (n === 1 ? ' vez' : ' vezes') + ' até ' + MESES[d.getMonth()] + '/' + d.getFullYear();
   }
   // Na ficha: "Repete toda semana (ter, qui)", "Repete em dias úteis · até 12/12/2027".
   function regraPorExtenso(regra) {
@@ -3093,8 +3159,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // Lugar + "N de <mês>" em minúscula só é nome na dúvida quando a data passa de MESES_PERTO meses à frente ("Missa na
   // Igreja 24 de dezembro" é data; "Feira na Avenida 7 de setembro", em dezembro, pode ser a avenida).
   const MESES_PERTO = 2;
-  // Depois do dia da semana, uma hora ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome, e faz o "do"/"da"
-  // antes do dia valer como "de" ("Consulta da sexta 14h").
+  // Depois do dia da semana, algo que começa como hora ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome.
+  // (O "do"/"da" antes do dia vale como "de" só com uma hora lida de fato junto dele: ver o fim de lerFrase.)
   const RE_HORA_A_SEGUIR = /^\s+(?:(?:a\s+partir\s+das|ate\s+as|ate|pelas|das|as|ao|pelo)\s+)?(?:\d|meio[-\s]dia)/u;
   // Nome do dia que é festa: "sexta-feira santa", "sexta da paixão", "quarta de cinzas", "sábado de aleluia",
   // "domingo de Páscoa" (o dia não é o da semana que vem) e a faixa "seg a sex" (rotina, não um dia): não são lidos.
@@ -3199,9 +3265,16 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (m && !tomados.some(([x, y]) => m.index >= x && m.index < y)) return true;
     return (tipo === 'hora' ? RE_FAIXA_DEPOIS_HORA : RE_FAIXA_DEPOIS_DATA).test(n.slice(fim));
   }
-  // "toda sexta", "todo dia 5": é repetição, não uma data.
+  // "toda sexta", "todo dia 5", "toda ter e qui", "todas as segundas e quartas", "todo sábado e domingo": é repetição,
+  // não uma data (D2, Onda 4). Não vira data o dia da semana (inteiro ou abreviado, "ter" inclusive, no plural e com
+  // "-feira") nem o "dia N" logo depois de "toda", "todo", "todas" ou "todos" (com o artigo, se houver), nem os que vêm
+  // na mesma lista, ligados por vírgula, "/" ou "e". O texto fica no título, e a hora continua sendo lida ("Pilates toda
+  // ter e qui 18h"). Depois da lista, outra palavra encerra a repetição: "Levar todo o estoque na sexta" é sexta.
+  const ITEM_REPETICAO = '(?:(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?|sab(?:ado)?|dom(?:ingo)?)s?(?:[-\\s]feiras?)?|dias?\\s+\\d{1,2})\\.?';
+  const RE_REPETICAO = new RegExp('(?<![\\p{L}\\p{N}])tod[ao]s?\\s+(?:[ao]s?\\s+)?(?:' + ITEM_REPETICAO +
+    '(?:\\s*[,/]\\s*|\\s+e\\s+)(?:(?:[ao]s?|tod[ao]s?)\\s+)?)*$', 'u');
   function ehRepeticao(n, ini) {
-    return /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?$/u.test(n.slice(0, ini));
+    return RE_REPETICAO.test(n.slice(0, ini));
   }
 
   function lerFrase(texto, hojeIso) {
@@ -3214,6 +3287,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     // de festa: só sugerida, nunca aplicada nem tirada do título), NADA (o trecho não é data e ninguém mais o lê) ou
     // null (não é este; outro padrão ainda pode ler o trecho). Uma data com `fica` vale, mas o trecho fica no título
     // ("Pagode de Sábado"); com `fraca`, ela só vale se nenhuma outra data foi dita ("Forró da Sexta 22h dia 18").
+    // { tipo: 'doDa', valor }: "do"/"da" + dia da semana, que entra como dúvida e vira data fraca depois de lidas as
+    // horas, se uma delas estiver junto do dia (ver o fim de lerFrase).
     function varrer(re, aoAchar) {
       re.lastIndex = 0;
       for (const m of n.matchAll(re)) {
@@ -3224,7 +3299,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         tomados.push([ini, fim]);
         if (v.tipo === 'nada') continue;
         // v.ini: onde começa o que a faixa mostra (a dúvida de um dia da semana não leva a preposição: "Sábado")
-        (v.tipo === 'data' ? datas : v.tipo === 'duvida' ? duvidas : horas).push({ ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor, fica: !!v.fica, fraca: !!v.fraca });
+        const achado = { ini: v.ini === undefined ? ini : v.ini, fim, valor: v.valor, fica: !!v.fica, fraca: !!v.fraca };
+        if (v.tipo === 'doDa') achado.doDa = { ini, fim };
+        (v.tipo === 'data' ? datas : v.tipo === 'duvida' || v.tipo === 'doDa' ? duvidas : horas).push(achado);
       }
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
@@ -3290,25 +3367,27 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     //    Sexta", "Bar Sábado"). Outra palavra em maiúscula não basta, em qualquer posição: nome de pessoa, de time ou
     //    de grupo ("Reunião com Ana Sexta", "Jogo do Sport Domingo") e a 1ª palavra, que o teclado já põe em
     //    maiúscula ("Reunião Segunda", "Dentista Sexta 14h"), deixam o dia ser lido.
-    // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), ou com "do"/"da" e uma hora logo depois ("Consulta
-    // da sexta 14h", "Missa do domingo 10h"), a data vale, mas o trecho fica no título. Com "do"/"da", ela é fraca:
-    // qualquer outra data dita vale no lugar dela, em qualquer ordem ("Forró da Sexta 22h dia 18" é dia 18, como
-    // "Forró da Sexta dia 18 22h"). "no", "na", "nesta", "próxima" e o dia sozinho são lidos e saem do título.
+    // Com "de" antes ("Pagode de Sábado", "Missa de domingo 10h"), ou com "do"/"da" e uma hora lida de fato junto do dia
+    // ("Consulta da sexta 14h", "Consulta da sexta, 14h", "Missa das 10h do domingo": ver o fim de lerFrase), a data
+    // vale, mas o trecho fica no título. Com "do"/"da", ela é fraca: qualquer outra data dita vale no lugar dela, em
+    // qualquer ordem ("Forró da Sexta 22h dia 18" é dia 18, como "Forró da Sexta dia 18 22h"). Um número que não é hora
+    // não basta: "Sobra da sexta 2 pacotes" fica no título, com o "Talvez". "da próxima terça", "do próximo sábado",
+    // "no", "na", "nesta", "próxima" e o dia sozinho são lidos e saem do título.
     const comoDiaDaSemana = (dia, ini, iNome, fimNome, fim) => {
-      const prep = n.slice(ini, iNome).trim().split(/\s+/)[0];
+      const antes = n.slice(ini, iNome);
+      const prep = antes.trim().split(/\s+/)[0];
       if (fim > fimNome) return dia; // "sexta que vem", "sexta da semana que vem": é a data
-      // A hora logo depois; o número de uma data já lida, ou na dúvida, não conta ("Feira da Sexta 15 de novembro",
-      // "Feira na Praça da Sexta 15 de Novembro").
+      // Uma hora logo depois ("Dentista Sexta Às 14h") não é palavra em maiúscula de nome.
       const aSeguir = RE_HORA_A_SEGUIR.exec(n.slice(fim));
-      const horaDepois = !!aSeguir && livre(fim, fim + aSeguir[0].length);
       const seguidoDeNome = /^\s+\p{Lu}/u.test(orig.slice(fim)) && !aSeguir;
       const pa = /([\p{L}]+)(\.?)\s+$/u.exec(n.slice(0, iNome)); // a palavra logo antes do nome
       const depoisDeLugar = !!pa && maiuscula(pa.index) && (LUGAR_ANTES_DE_DATA.has(pa[1]) || (pa[2] === '.' && LUGAR_ABREV.has(pa[1])));
       const ultima = !/[\p{L}\p{N}]/u.test(orig.slice(fim));
       const nome = maiuscula(iNome) && !naPrimeiraPalavra(iNome) && (seguidoDeNome || (depoisDeLugar && ultima));
       const doDa = prep === 'do' || prep === 'da';
-      if (nome || (doDa && !horaDepois)) return Object.assign(duvida(dia.valor), { ini: iNome });
-      if (doDa) return Object.assign(dia, { fica: true, fraca: true }); // lido só pela hora: outra data vale mais
+      if (doDa && /proxim[ao]\s+$/u.test(antes)) return dia; // "Treino da próxima terça": a data, com ou sem hora
+      if (nome) return Object.assign(duvida(dia.valor), { ini: iNome });
+      if (doDa) return { tipo: 'doDa', valor: dia.valor, ini: iNome }; // dúvida, até ver se há hora junto
       return prep === 'de' ? Object.assign(dia, { fica: true }) : dia;
     };
     varrer(RE_SEMANA, (m, ini, fim) => {
@@ -3400,6 +3479,18 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       return min === null ? null : hora(+m[2], min, m[4]);
     });
 
+    // "do"/"da" + dia (Onda 4): vale como "de" (a data vale, fraca, e o trecho fica no título) só quando uma hora foi
+    // lida de fato junto dele: logo depois ("Consulta da sexta 14h"), depois de uma vírgula ("Consulta da sexta, 14h")
+    // ou logo antes ("Missa das 10h do domingo", "Consulta 14h da sexta"). Sem isso, continua dúvida: no máximo o
+    // "Talvez", e o texto fica no título ("Bar do Sábado", "Sobra da sexta 2 pacotes", "Plantão do sábado 8h às 20h",
+    // cuja faixa de horas não é lida).
+    const junto = (a, b) => /^\s*,?\s*$/u.test(n.slice(a, b));
+    for (let i = duvidas.length - 1; i >= 0; i--) {
+      const { doDa: p, valor } = duvidas[i];
+      if (!p || !horas.some((h) => (h.ini >= p.fim && junto(p.fim, h.ini)) || (h.fim <= p.ini && junto(h.fim, p.ini)))) continue;
+      duvidas.splice(i, 1);
+      datas.push({ ini: p.ini, fim: p.fim, valor, fica: true, fraca: true });
+    }
     const unico = (lista) => (lista.length && lista.every((x) => x.valor === lista[0].valor) ? lista[0].valor : null);
     // Com alguma data que não é fraca, as fracas saem da conta: não anulam a outra nem viram trecho (o texto fica no
     // título). Só com fracas, elas contam como qualquer data (duas diferentes não leem nenhuma).
@@ -3928,8 +4019,8 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return out;
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
-    MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
+  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+    MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira,
     mesmaRegra, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
@@ -6428,6 +6519,7 @@ const $repVezesBt = document.getElementById('f-rep-vezes-bt');
 const $repVezesLinha = document.getElementById('f-rep-vezes-linha');
 const $repVezes = document.getElementById('f-rep-vezes');
 const $repResumo = document.getElementById('f-rep-resumo');
+const $repComeca = document.getElementById('f-rep-comeca');
 const ISO_DIA = /^\d{4}-\d{2}-\d{2}$/;
 const CONTADOR_A_PARTIR = 400; // o contador da anotação só aparece acima disto
 const TEXTO_LIMITE_FOTOS = 'Limite de ' + Nucleo.LIMITE_FOTOS + ' fotos';
@@ -6462,28 +6554,49 @@ function elChip(rotulo, ligado, aoTocar) {
   return b;
 }
 
+// D1 (Onda 4): a folha vai criar uma série nova? A do compromisso novo que repete e a do avulso que passa a repetir
+// (Nucleo.tornarSerie); a edição de uma série que já existe não (ela segue a regra de Nucleo.editarSerie).
+function criaSerieNova() {
+  if (!folha || folha.rep.tipo === 'nao') return false;
+  if (!folha.id) return true;
+  const t = tarefaEditada();
+  return !!t && !(t.serie && typeof t.serie === 'object');
+}
+// O dia em que o compromisso fica ao salvar: numa série nova, o 1º dia do padrão a partir do dia escolhido
+// (Nucleo.inicioDaSerieNova, o mesmo de criarSerie); fora dela, o próprio dia escolhido. folha.data guarda a escolha:
+// voltar para "Não repete" (ou pôr o dia no padrão) devolve o dia escolhido.
+function inicioDaFolha() {
+  if (!criaSerieNova()) return folha.data;
+  const r = regraDaFolha();
+  return (r && Nucleo.inicioDaSerieNova(r, folha.data)) || folha.data;
+}
 // Hoje, Amanhã, os 3 dias seguintes e, se a data da tarefa (ou a escolhida em "outra data")
-// não for nenhum deles, um chip com ela.
+// não for nenhum deles, um chip com ela. O chip aceso é o do dia em que o compromisso fica (inicioDaFolha): numa série
+// nova fora do padrão, o 1º dia dele, com um chip próprio se não for nenhum desses.
 function desenharDias() {
   const hoje = hojeIso();
   const opcoes = [0, 1, 2, 3, 4].map((n) => {
     const iso = Nucleo.somaDias(hoje, n);
     return { iso, rotulo: n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : rotuloDiaCurto(iso) };
   });
+  const cinco = opcoes.length;
   if (folha.avulsa && !opcoes.some((o) => o.iso === folha.avulsa)) {
     opcoes.push({ iso: folha.avulsa, rotulo: rotuloDataAvulsa(folha.avulsa) });
   }
+  const inicio = inicioDaFolha();
+  if (!opcoes.some((o) => o.iso === inicio)) opcoes.push({ iso: inicio, rotulo: rotuloDataAvulsa(inicio) });
   const focado = $dias.contains(document.activeElement) ? document.activeElement.dataset.iso : undefined;
   const L = folha.leitura;
   $dias.querySelectorAll('.chip-dia').forEach((b) => b.remove());
-  for (const o of opcoes) {
-    const b = elChip(o.rotulo, o.iso === folha.data, () => escolherDia(o.iso));
+  opcoes.forEach((o, i) => {
+    // o chip além dos 5 dias, tocado, fica como a data avulsa da folha (o do 1º dia da série inclusive)
+    const b = elChip(o.rotulo, o.iso === inicio, () => escolherDia(o.iso, i >= cinco));
     b.classList.add('chip-dia');
     b.dataset.iso = o.iso;
-    if (L && L.data && o.iso === folha.data) marcarLido(b);
+    if (L && L.data && o.iso === folha.data && inicio === folha.data) marcarLido(b);
     $outra.before(b);
     if (o.iso === focado) b.focus();
-  }
+  });
   folha.repErro = null; // o dia pode ter mudado: o aviso da data final é refeito no próximo Salvar
   desenharRepete();     // "No dia N" e o dia da semana marcado acompanham o dia
   desenharEstadoFolha(); // o "Não rolou" só aparece com o dia em hoje ou antes
@@ -6832,10 +6945,16 @@ function desenharRepete() {
   if (document.activeElement !== $repVezes) $repVezes.value = String(n);
   $repResumo.classList.toggle('erro', !!folha.repErro);
   $repResumo.textContent = folha.repErro ? MSG_REPETE[folha.repErro] : ligado ? resumo : '';
+  // D1: a série nova fora do padrão começa no 1º dia dele ("Começa ter 15"); o chip do Dia já está nele
+  const inicio = inicioDaFolha();
+  const comeca = inicio !== folha.data ? Nucleo.diaRelativo(inicio, hojeIso()) : '';
+  $repComeca.hidden = !comeca;
+  if ($repComeca.textContent !== (comeca ? 'Começa ' + comeca : '')) $repComeca.replaceChildren(...(comeca ? ['Começa ', el('strong', '', comeca)] : []));
 }
+// A regra mudou: o Dia também é redesenhado (numa série nova, o chip aceso é o 1º dia do padrão), e ele redesenha a
+// linha "Repete".
 function mudouRepete() {
-  folha.repErro = null;
-  desenharRepete();
+  desenharDias();
   limparFalha();
 }
 // Erro no Salvar: abre as escolhas, mostra o aviso e põe o foco no "Até…".
@@ -6882,9 +7001,10 @@ $repFim.addEventListener('click', (e) => {
   const b = e.target.closest('[data-fim]');
   if (!b || !folha) return;
   if (b.dataset.fim === 'data') {
-    // o calendário do aparelho; só vira "Até …" quando uma data é escolhida
-    $repAte.min = folha.data;
-    $repAte.value = folha.rep.fim.data && folha.rep.fim.data >= folha.data ? folha.rep.fim.data : Nucleo.somaDias(folha.data, 30);
+    // o calendário do aparelho; só vira "Até …" quando uma data é escolhida. Começa no dia em que a série começa (D1).
+    const inicio = inicioDaFolha();
+    $repAte.min = inicio;
+    $repAte.value = folha.rep.fim.data && folha.rep.fim.data >= inicio ? folha.rep.fim.data : Nucleo.somaDias(inicio, 30);
     try { $repAte.showPicker(); } catch (err) { $repAte.focus(); $repAte.click(); }
     return;
   }
@@ -8035,7 +8155,7 @@ function apagarFotosQueSairam(ids) {
 function avisarSerieCriada(serie) {
   const sid = serie[0].serie.id, primeiro = serie[0].id;
   const retratos = Object.fromEntries(serie.slice(1).map((t) => [t.id, Nucleo.retratoSemAte(t)]));
-  toast(Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data)), {
+  toast(Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data), hojeIso()), {
     ms: 8000,
     acoes: [
       { rotulo: 'Ver', acao: () => { if (painel === $ficha) fecharPainel(); verSalvo(primeiro); } },
@@ -8063,7 +8183,7 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem, mudadas = []) {
   const qual = (d) => rotuloDataAvulsa(d).toLowerCase();
   let msg;
   if (!tinhaSerie && depois && depois.serie) {
-    msg = Nucleo.textoSerieCriada(depois.serie.regra, estado.tarefas.filter((t) => t.serie && t.serie.id === depois.serie.id).map((t) => t.data));
+    msg = Nucleo.textoSerieCriada(depois.serie.regra, estado.tarefas.filter((t) => t.serie && t.serie.id === depois.serie.id).map((t) => t.data), hojeIso());
   } else if (tinhaSerie && modo === 'proximos' && dados.regra === null) {
     msg = 'Não repete mais a partir deste';
   } else if (tinhaSerie && modo === 'proximos' && dados.regra) {
@@ -8218,7 +8338,8 @@ async function salvarFolha(e) {
   const regraForm = Nucleo.regraDoFormulario(minha.rep, campos.data);
   const regraMudou = minha.id ? repMudou() : !!regraForm;
   if (regraForm && regraMudou) {
-    const problema = Nucleo.problemaDaRegra(regraForm);
+    // numa série nova, o término é conferido com o dia em que ela começa de fato (D1: o 1º dia do padrão)
+    const problema = Nucleo.problemaDaRegra(criaSerieNova() ? Nucleo.regraDaSerieNova(regraForm) : regraForm);
     if (problema) { mostrarErroRepete(problema); return; }
   }
   const dados = {
@@ -8499,6 +8620,7 @@ const $fiNaoRolou = document.getElementById('fi-nao-rolou');
 const $fiMoverBt = document.getElementById('fi-mover-bt');
 const $fiMover = document.getElementById('fi-mover');
 const $fiAcoes = document.querySelector('#ficha .fi-acoes');
+const $fiHoje = document.getElementById('fi-hoje');
 const $fiAmanha = document.getElementById('fi-amanha');
 const $fiSemana = document.getElementById('fi-semana');
 const $fiData = document.getElementById('fi-data');
@@ -8586,11 +8708,17 @@ function desenharFicha() {
   if (!comNaoRolou && document.activeElement === $fiNaoRolou) $fiFeito.focus({ preventScroll: true });
   $fiNaoRolou.hidden = !comNaoRolou;
   $fiNaoRolou.textContent = est === 'naoRolou' ? 'Rolou, sim' : 'Não rolou';
+  // D4/P2: "Hoje" só fora de hoje; o "+1 semana" diz o destino ("+1 semana · sáb 19"), que num dia passado conta de hoje
   const destinos = Nucleo.destinosMover(t.data, hoje);
+  if ($fiHoje.hidden !== !destinos.hoje) {
+    if (!destinos.hoje && document.activeElement === $fiHoje) $fiMoverBt.focus({ preventScroll: true });
+    $fiHoje.hidden = !destinos.hoje;
+  }
   if ($fiAmanha.disabled !== (destinos.amanha === t.data)) {
     if (document.activeElement === $fiAmanha) $fiMoverBt.focus({ preventScroll: true });
     $fiAmanha.disabled = destinos.amanha === t.data; // já é amanhã
   }
+  $fiSemana.textContent = '+1 semana · ' + Nucleo.diaCurto(destinos.semana, hoje);
   desenharFotosFicha(t);
 }
 
@@ -8735,6 +8863,7 @@ function moverDaFicha(destino) {
   mostrarMover(false);
   if (destino !== t.data) moverPara(t.id, t.data, destino); // render() redesenha a ficha; o aviso traz Desfazer
 }
+$fiHoje.addEventListener('click', () => { const t = tarefaDaFicha(); const d = t && Nucleo.destinosMover(t.data, hojeIso()).hoje; if (d) moverDaFicha(d); });
 $fiAmanha.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).amanha); });
 $fiSemana.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).semana); });
 document.getElementById('fi-escolher').addEventListener('click', () => {

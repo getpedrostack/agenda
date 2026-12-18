@@ -204,7 +204,7 @@ test('criarSerie: do início até hoje + 12 meses; a 1ª é a do formulário; id
   assert.ok(r.estado.tarefas.every((t) => t.serie));
 });
 
-test('criarSerie: o dia do formulário manda no início; vezes; início além do horizonte; início no passado', () => {
+test('criarSerie: o dia do formulário manda no início (se está no padrão); vezes; início além do horizonte; início no passado', () => {
   const l1 = N.criarSerie(base({ data: '2026-12-10' }), R({ freq: 'dia', inicio: '2026-01-01', fim: { tipo: 'vezes', n: 10 } }), HOJE, AGORA);
   assert.equal(l1.length, 10);
   assert.equal(l1[0].data, '2026-12-10');
@@ -215,8 +215,115 @@ test('criarSerie: o dia do formulário manda no início; vezes; início além do
   const l3 = N.criarSerie(base({ data: '2026-11-30' }), R({ freq: 'semana', dias: [1] }), HOJE, AGORA);
   assert.equal(l3[0].data, '2026-11-30');
   assert.equal(l3[1].data, '2026-12-07');
+  // "Todo mês no último dia" num dia 8: começa no dia 31, sem a ocorrência extra no dia 8 (D1, Onda 4; antes, a 1ª
+  // ficava no dia 8 e a 2ª no dia 31)
   const l4 = N.criarSerie(base(), R({ freq: 'mes', dias: undefined, ultimoDia: true }), HOJE, AGORA);
-  assert.equal(l4[1].data, '2026-12-31');
+  assert.deepEqual(plano(l4.slice(0, 3).map((t) => t.data)), ['2026-12-31', '2027-01-31', '2027-02-28']);
+  assert.equal(l4[0].serie.regra.inicio, '2026-12-31');
+});
+
+// ---------- D1 (Onda 4): a série nova começa no 1º dia do padrão ----------
+// Hoje = sábado, 12/12/2026 (o dia do relatório): ter 15, qui 17, seg 14.
+const SAB = '2026-12-12';
+const AG_SAB = new Date(2026, 11, 12, 18, 10);
+const nova = (data, o) => N.criarSerie(base({ data }), R(Object.assign({ inicio: data }, o)), SAB, AG_SAB);
+const datas = (l, n = 4) => plano(l.slice(0, n).map((t) => t.data));
+test('D1: "toda semana (ter)" criada num sábado começa na terça e não ganha o sábado; a 1ª, a do formulário, vai junto', () => {
+  const l = N.criarSerie(base({ data: SAB, nota: 'levar a sanfona', fotos: ['f1'] }), R({ freq: 'semana', dias: [2], inicio: SAB }), SAB, AG_SAB);
+  assert.deepEqual(datas(l), ['2026-12-15', '2026-12-22', '2026-12-29', '2027-01-05']);
+  assert.ok(l.every((t) => N.deIso(t.data).getDay() === 2), 'nenhuma fora da terça');
+  assert.equal(l[0].serie.regra.inicio, '2026-12-15');
+  assert.equal(l[0].serie.indice, 0);
+  assert.equal(l[0].nota, 'levar a sanfona');
+  assert.deepEqual(plano(l[0].fotos), ['f1']);
+  assert.equal(l.length, 52);
+  // ter e qui
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', dias: [2, 4] })), ['2026-12-15', '2026-12-17', '2026-12-22', '2026-12-24']);
+  // num dia do meio da semana, o próximo dia escolhido dela: qua 16 com (seg, sex) começa na sex 18
+  assert.deepEqual(datas(nova('2026-12-16', { freq: 'semana', dias: [1, 5] })), ['2026-12-18', '2026-12-21', '2026-12-25', '2026-12-28']);
+  // com 'vezes', as N contam do 1º dia do padrão
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', dias: [2], fim: { tipo: 'vezes', n: 3 } }), 9), ['2026-12-15', '2026-12-22', '2026-12-29']);
+});
+test('D1: "a cada 2 semanas" fora dos dias marcados começa no próximo dia marcado e conta as semanas a partir dele', () => {
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', intervalo: 2, dias: [2] })), ['2026-12-15', '2026-12-29', '2027-01-12', '2027-01-26']);
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', intervalo: 2, dias: [1, 4] })), ['2026-12-14', '2026-12-17', '2026-12-28', '2026-12-31']);
+  // num domingo, a semana dele é a 1ª: (seg) começa no dia seguinte
+  assert.deepEqual(datas(nova('2026-12-13', { freq: 'semana', intervalo: 2, dias: [1] }), 2), ['2026-12-14', '2026-12-28']);
+});
+test('D1: "dias úteis" num sábado ou num domingo começa na segunda', () => {
+  assert.deepEqual(datas(nova(SAB, { freq: 'diasUteis' }), 6), ['2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-21']);
+  assert.deepEqual(datas(nova('2026-12-13', { freq: 'diasUteis' }), 1), ['2026-12-14']);
+});
+test('D1: o início que já está no padrão não muda (semana, dias úteis, todo dia, todo mês e todo ano)', () => {
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', dias: [6] }), 2), ['2026-12-12', '2026-12-19']);
+  assert.deepEqual(datas(nova(SAB, { freq: 'semana', dias: [2, 6] }), 3), ['2026-12-12', '2026-12-15', '2026-12-19']);
+  assert.deepEqual(datas(nova('2026-12-15', { freq: 'semana', intervalo: 2, dias: [2] }), 2), ['2026-12-15', '2026-12-29']);
+  assert.deepEqual(datas(nova('2026-12-14', { freq: 'diasUteis' }), 2), ['2026-12-14', '2026-12-15']);
+  assert.deepEqual(datas(nova(SAB, { freq: 'dia' }), 2), ['2026-12-12', '2026-12-13']);
+  // todo mês no dia N e todo ano seguem o próprio dia: sempre casam
+  assert.deepEqual(datas(nova(SAB, { freq: 'mes' }), 3), ['2026-12-12', '2027-01-12', '2027-02-12']);
+  assert.deepEqual(datas(nova('2027-01-31', { freq: 'mes' }), 3), ['2027-01-31', '2027-02-28', '2027-03-31']);
+  assert.deepEqual(datas(nova(SAB, { freq: 'ano' }), 2), ['2026-12-12', '2027-12-12']);
+  assert.deepEqual(datas(N.criarSerie(base({ data: '2028-02-29' }), R({ freq: 'ano', inicio: '2028-02-29' }), '2028-02-29', AG_SAB), 2), ['2028-02-29', '2029-02-28']);
+  // todo mês no último dia: o último dia já casa; outro dia vai para o último do mês
+  assert.deepEqual(datas(nova('2026-12-31', { freq: 'mes', ultimoDia: true }), 2), ['2026-12-31', '2027-01-31']);
+  assert.deepEqual(datas(nova(SAB, { freq: 'mes', ultimoDia: true }), 2), ['2026-12-31', '2027-01-31']);
+});
+test('D1: inicioDaSerieNova e regraDaSerieNova; o término antes do 1º dia do padrão é "fimAntes" (e criarSerie lança "regra")', () => {
+  const ter = R({ freq: 'semana', dias: [2], inicio: SAB });
+  assert.equal(N.inicioDaSerieNova(ter, SAB), '2026-12-15');
+  assert.equal(N.inicioDaSerieNova(ter, '2026-12-15'), '2026-12-15');
+  assert.equal(N.inicioDaSerieNova(R({ freq: 'diasUteis' }), '2026-12-13'), '2026-12-14');
+  assert.equal(N.inicioDaSerieNova(R({ freq: 'mes', ultimoDia: true }), '2027-02-10'), '2027-02-28');
+  assert.equal(N.inicioDaSerieNova(null, SAB), null);
+  assert.equal(N.inicioDaSerieNova(R({ freq: 'semana', dias: [] }), SAB), null);
+  // o término não muda o 1º dia: quem confere é problemaDaRegra
+  const ateDomingo = R({ freq: 'semana', dias: [2], inicio: SAB, fim: { tipo: 'data', data: '2026-12-13' } });
+  assert.equal(N.inicioDaSerieNova(ateDomingo, SAB), '2026-12-15');
+  assert.equal(N.problemaDaRegra(ateDomingo), null, 'a regra da folha, no sábado, ainda passa');
+  assert.equal(N.problemaDaRegra(N.regraDaSerieNova(ateDomingo)), 'fimAntes');
+  assert.throws(() => N.criarSerie(base({ data: SAB }), ateDomingo, SAB, AG_SAB), { message: 'regra' });
+  assert.equal(N.regraDaSerieNova(ateDomingo).inicio, '2026-12-15');
+  assert.equal(ateDomingo.inicio, SAB, 'não muta a regra recebida');
+  const jaCasa = R({ freq: 'semana', dias: [6], inicio: SAB });
+  assert.equal(N.regraDaSerieNova(jaCasa), jaCasa, 'no padrão: a mesma regra');
+  assert.equal(N.problemaDaRegra(N.regraDaSerieNova(R({ freq: 'semana', dias: [2], inicio: SAB, fim: { tipo: 'data', data: '2026-12-15' } }))), null);
+});
+test('D1: avulso que passa a se repetir (Editar → Repete) vai para o 1º dia do padrão, com id, anotação, fotos e feito; o não rolou sai; Desfazer devolve', () => {
+  const av = tar('av', { data: SAB, titulo: 'Aula de sanfona', hora: '19:00', nota: 'trazer o método', fotos: ['f1'], criadoEm: 7 });
+  const regra = N.regraDoFormulario({ tipo: 'semana', dias: [2], fim: { tipo: 'nunca' } }, SAB);
+  const r = N.editarOcorrencia([av, tar('outro')], 'av', {}, { modo: 'so', regra }, SAB, AG_SAB);
+  const y = r.tarefas.find((t) => t.id === 'av');
+  assert.deepEqual(plano([y.data, y.serie.indice, y.serie.regra.inicio, y.nota, y.criadoEm]), ['2026-12-15', 0, '2026-12-15', 'trazer o método', 7]);
+  assert.deepEqual(plano(y.fotos), ['f1']);
+  const membros = r.tarefas.filter((t) => t.serie && t.serie.id === y.serie.id);
+  assert.ok(membros.every((t) => N.deIso(t.data).getDay() === 2), 'nenhuma no sábado');
+  assert.equal(membros.filter((t) => t.data === '2026-12-15').length, 1, 'uma só na terça 15');
+  assert.deepEqual(plano(N.desfazerSerie(r.tarefas, r.desfazer)), plano([av, tar('outro')]));
+  // o não rolou de um dia que mudou sai (C4); o feito fica
+  const nr = N.editarOcorrencia([tar('nr', { data: '2026-12-11', estado: 'naoRolou' })], 'nr', {}, { modo: 'so', regra }, SAB, AG_SAB);
+  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(nr.tarefas.find((t) => t.id === 'nr'))), ['2026-12-15', 'aberto']);
+  const fe = N.editarOcorrencia([tar('fe', { data: '2026-12-11', feito: true })], 'fe', {}, { modo: 'so', regra }, SAB, AG_SAB);
+  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(fe.tarefas.find((t) => t.id === 'fe'))), ['2026-12-15', 'feito']);
+  // no padrão, fica onde está (com o não rolou)
+  const fica = N.editarOcorrencia([tar('nr', { data: '2026-12-08', estado: 'naoRolou' })], 'nr', {}, { modo: 'so', regra }, SAB, AG_SAB);
+  assert.deepEqual(plano(((x) => [x.data, N.estadoDe(x)])(fica.tarefas.find((t) => t.id === 'nr'))), ['2026-12-08', 'naoRolou']);
+});
+test('D1: as séries que já existem não mudam: uma série antiga com o 1º dia fora do padrão continua igual ao completar e ao carregar', () => {
+  // gravada antes da correção: "toda terça" criada num sábado, com o sábado na ocorrência 0
+  const regra = { freq: 'semana', intervalo: 1, dias: [2], inicio: SAB, fim: { tipo: 'nunca' } };
+  const ate = '2027-01-12';
+  const antigas = N.datasDaRegra(regra, ate).map((data, i) => tar('sv-' + i, { data, serie: { id: 'sv', regra, indice: i, ate, campos: true } }));
+  assert.equal(antigas[0].data, SAB);
+  const c = N.carregar(JSON.stringify({ tarefas: antigas }));
+  assert.equal(c.corrompido, false);
+  assert.deepEqual(plano(c.estado.tarefas), plano(antigas));
+  const r = N.completarSeries(c.estado.tarefas, '2027-02-01', new Date(2027, 1, 1, 10));
+  assert.ok(r.acrescentadas > 0);
+  const todas = r.tarefas.filter((t) => t.serie && t.serie.id === 'sv');
+  assert.equal(todas[0].data, SAB, 'o sábado gravado fica');
+  assert.ok(todas.slice(1).every((t) => N.deIso(t.data).getDay() === 2));
+  assert.deepEqual(plano(todas.map((t) => t.serie.indice)), plano(todas.map((t, i) => i)), 'os índices seguem a regra gravada');
 });
 
 test('criarSerie lança "titulo" e "regra"', () => {

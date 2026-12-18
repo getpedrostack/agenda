@@ -100,6 +100,38 @@ test('frase: "toda sexta" e "todo dia 5" são repetição, não data', () => {
   nada('Ensaio toda sexta');
   nada('Pagar DAS todo dia 20');
 });
+// D2 (Onda 4, versão mínima): depois de "toda/todo/todas/todos", nenhum dia da semana (nem os da mesma lista) e nenhum
+// "dia N" vira data; o título fica inteiro e a hora ainda é lida. Antes, "Pilates toda ter e qui 18h" lia a quinta e
+// gravava "Pilates toda ter e".
+test('frase: "toda ter e qui", "todas as segundas", "todo sábado e domingo": a lista inteira é repetição; a hora é lida', () => {
+  assert.deepEqual(ler('Pilates toda ter e qui 18h'), { data: null, hora: '18:00', titulo: 'Pilates toda ter e qui' });
+  assert.deepEqual(trechos('Pilates toda ter e qui 18h'), [['18h', 'hora']]);
+  nada('Pilates todas as segundas');
+  nada('Pagar DAS todo dia 20');
+  nada('Ensaio todas as quartas e sextas');
+  assert.deepEqual(ler('Torra toda seg e qui 7h'), { data: null, hora: '07:00', titulo: 'Torra toda seg e qui' });
+  assert.deepEqual(ler('Academia toda segunda, quarta e sexta 6h'), { data: null, hora: '06:00', titulo: 'Academia toda segunda, quarta e sexta' });
+  assert.deepEqual(ler('Treino toda terça-feira e quinta-feira 7h'), { data: null, hora: '07:00', titulo: 'Treino toda terça-feira e quinta-feira' });
+  nada('Baile todo sábado e domingo');
+  nada('Feira toda ter/qui');
+  nada('Missa todo domingo e toda quarta');
+  nada('Pagar todo dia 5 e dia 20');
+  assert.deepEqual(ler('Ensaio toda qua às 19h'), { data: null, hora: '19:00', titulo: 'Ensaio toda qua' });
+  for (const s of ['Pilates toda ter e qui 18h', 'Pilates todas as segundas', 'Baile todo sábado e domingo']) assert.equal(duvida(s), null, s + ': sem "Talvez"');
+});
+test('frase: sem "toda/todo", a lista de dias continua como antes; fora da lista, o dia volta a ser lido', () => {
+  // "Torra seg e qui 7h": dois dias diferentes não leem nenhum, e a hora sai (como antes da Onda 4)
+  assert.deepEqual(ler('Torra seg e qui 7h'), { data: null, hora: '07:00', titulo: 'Torra seg e qui' });
+  // "todo"/"toda" que não abre uma lista de dias não tira a data de depois
+  assert.deepEqual(ler('Levar todo o estoque na sexta'), { data: '2026-12-11', hora: null, titulo: 'Levar todo o estoque' });
+  assert.deepEqual(ler('Toda Hora Café sexta 10h'), { data: '2026-12-11', hora: '10:00', titulo: 'Toda Hora Café' });
+  assert.deepEqual(ler('Pagar toda a dívida amanhã'), { data: '2026-12-08', hora: null, titulo: 'Pagar toda a dívida' });
+  // depois de "toda semana" ou "todo mês", o dia dito é o 1º e continua lido (P4 lê a repetição na T6)
+  assert.deepEqual(ler('Reunião toda semana na sexta'), { data: '2026-12-11', hora: null, titulo: 'Reunião toda semana' });
+  assert.deepEqual(ler('Pagar DAS todo mês no dia 20'), { data: '2026-12-20', hora: null, titulo: 'Pagar DAS todo mês' });
+  // a lista acaba na primeira palavra que não é dia: o "sábado" de depois é lido
+  assert.deepEqual(ler('Ensaio toda ter e qui, show no sábado'), { data: '2026-12-12', hora: null, titulo: 'Ensaio toda ter e qui, show' });
+});
 
 // ---- dia N ----
 test('frase: "dia 20" exige a palavra "dia"; "no dia 20" leva a preposição', () => {
@@ -640,8 +672,10 @@ test('frase: "do"/"da" + dia com hora logo depois vale como "de": a data vale e 
   const r = lido('Consulta da sexta 14h');
   assert.deepEqual(r.trechos.map((t) => ['Consulta da sexta 14h'.slice(t.ini, t.fim), t.tipo, !!t.fica]), [['da sexta', 'data', true], ['14h', 'hora', false]]);
   assert.equal(N.tirarTrechos('Consulta da sexta 14h', r.trechos), 'Consulta da sexta');
-  // uma hora que não chega a ser lida (faixa "8h às 20h") também diz que o dia é data
-  assert.deepEqual(ler('Plantão do sábado 8h às 20h'), { data: '2026-12-12', hora: null, titulo: 'Plantão do sábado 8h às 20h' });
+  // uma hora que não chega a ser lida (a faixa "8h às 20h") não basta (Onda 4: só uma hora lida de fato): o dia fica na
+  // dúvida, como "Bar do Sábado"
+  assert.deepEqual(ler('Plantão do sábado 8h às 20h'), { data: null, hora: null, titulo: 'Plantão do sábado 8h às 20h' });
+  assert.equal(duvida('Plantão do sábado 8h às 20h').data, '2026-12-12');
   // sem hora, continuam só sugestão
   for (const [s, data] of [['Bar do Sábado', '2026-12-12'], ['Feira da Sexta', '2026-12-11'], ['Reunião da segunda', '2026-12-14']]) {
     assert.deepEqual(ler(s), { data: null, hora: null, titulo: s }, s);
@@ -678,4 +712,61 @@ test('frase: "do"/"da" + dia + hora cede a outra data dita na frase, em qualquer
   // dois desses dias, diferentes e sem outra data: nenhum é lido, como quaisquer duas datas diferentes
   assert.deepEqual(ler('Consulta da sexta 14h e Treino do sábado 8h'), { data: null, hora: null, titulo: 'Consulta da sexta 14h e Treino do sábado 8h' });
   assert.equal(duvida('Consulta da sexta 14h e Treino do sábado 8h'), null);
+});
+
+// ---- Onda 4, T0: resíduos da Onda 3 na frase (Menores da revisão da T0 da Onda 3). Hoje = segunda, 07/12/2026: ter 8,
+// qua 9, qui 10, sex 11, sáb 12, dom 13, ter 15.
+test('frase: "do"/"da" + dia + número que não é hora lida fica como antes da Onda 3: hoje, com o "Talvez", e o título inteiro', () => {
+  for (const [s, data] of [
+    // os do achado
+    ['Sobra da sexta 2 pacotes', '2026-12-11'], ['Lote da sexta 3 sacos', '2026-12-11'], ['Pagamento da quinta 300 reais', '2026-12-10'],
+    ['Ingressos do sábado 2', '2026-12-12'], ['Ensaio do sábado 20 dezembro', '2026-12-12'],
+    // a mesma classe: o número que parece hora mas não é lido (faixa, duração até 5h, "10 horas" e "9 e meia" sem "às")
+    ['Torra do sábado 2 lotes', '2026-12-12'], ['Treino da terça 5h', '2026-12-08'], ['Missa do domingo 10 horas', '2026-12-13'],
+    ['Culto do domingo 9 e meia', '2026-12-13'],
+  ]) {
+    assert.deepEqual(ler(s), { data: null, hora: null, titulo: s }, s);
+    assert.equal(duvida(s).data, data, s);
+  }
+  // "Ensaio do sábado 20 dezembro" não vai mais para o próximo sábado
+  assert.equal(N.lerFrase('Ensaio do sábado 20 dezembro', HOJE).data, null);
+});
+test('frase: "da próxima terça", "do próximo sábado" são a data, com ou sem hora, e saem do título', () => {
+  assert.deepEqual(ler('Treino da próxima terça'), { data: '2026-12-08', hora: null, titulo: 'Treino' });
+  assert.deepEqual(ler('Treino da próxima terça 7h'), { data: '2026-12-08', hora: '07:00', titulo: 'Treino' });
+  assert.deepEqual(ler('Baile do próximo sábado'), { data: '2026-12-12', hora: null, titulo: 'Baile' });
+  assert.deepEqual(ler('Reunião da próxima sexta às 10h'), { data: '2026-12-11', hora: '10:00', titulo: 'Reunião' });
+  assert.deepEqual(ler('Feira da próxima qua'), { data: '2026-12-09', hora: null, titulo: 'Feira' });
+  assert.deepEqual(trechos('Treino da próxima terça'), [['da próxima terça', 'data']]);
+  assert.equal(duvida('Treino da próxima terça'), null);
+  // é data forte: outra data diferente dita na frase anula as duas, como quaisquer duas datas
+  assert.equal(ler('Treino da próxima terça dia 20').data, null);
+});
+test('frase: a hora logo antes do dia, ou depois de uma vírgula, também faz o "do"/"da" + dia valer (fraco, e o trecho fica)', () => {
+  for (const [s, data, hora, titulo] of [
+    ['Missa das 10h do domingo', '2026-12-13', '10:00', 'Missa do domingo'], ['Consulta 14h da sexta', '2026-12-11', '14:00', 'Consulta da sexta'],
+    ['Consulta da sexta, 14h', '2026-12-11', '14:00', 'Consulta da sexta'], ['Culto às 19h da quarta', '2026-12-09', '19:00', 'Culto da quarta'],
+    ['Almoço ao meio-dia do domingo', '2026-12-13', '12:00', 'Almoço do domingo'], ['Consulta da sexta, às 14h30', '2026-12-11', '14:30', 'Consulta da sexta'],
+    // a vírgula entre os dois que ficam no título fica, como em qualquer trecho tirado (tirarTrechos)
+    ['Consulta 14h, da sexta', '2026-12-11', '14:00', 'Consulta, da sexta'],
+  ]) {
+    assert.deepEqual(ler(s), { data, hora, titulo }, s);
+    assert.equal(duvida(s), null, s);
+  }
+  const r = lido('Missa das 10h do domingo');
+  assert.deepEqual(r.trechos.map((t) => ['Missa das 10h do domingo'.slice(t.ini, t.fim), t.tipo, !!t.fica]), [['das 10h', 'hora', false], ['do domingo', 'data', true]]);
+  // a hora longe do dia não conta: "Consulta da sexta com o Dr. Paulo 14h" fica na dúvida (a hora é lida)
+  assert.deepEqual(ler('Consulta da sexta com o Dr. Paulo 14h'), { data: null, hora: '14:00', titulo: 'Consulta da sexta com o Dr. Paulo' });
+  assert.equal(duvida('Consulta da sexta com o Dr. Paulo 14h').data, '2026-12-11');
+});
+test('frase: a regra da Onda 3 continua: o "do"/"da" + dia com hora é data fraca, e outra data dita vence, em qualquer ordem', () => {
+  for (const [s, data, hora, titulo] of [
+    ['Missa das 10h do domingo dia 20', '2026-12-20', '10:00', 'Missa do domingo'], ['Amanhã Consulta 14h da sexta', '2026-12-08', '14:00', 'Consulta da sexta'],
+    ['Consulta da sexta, 14h, 18/12', '2026-12-18', '14:00', 'Consulta da sexta'], ['Culto às 19h da quarta no sábado', '2026-12-12', '19:00', 'Culto da quarta'],
+  ]) {
+    assert.deepEqual(ler(s), { data, hora, titulo }, s);
+    assert.equal(duvida(s), null, s);
+  }
+  // dois dias fracos diferentes, sem outra data: nenhum
+  assert.deepEqual(ler('Missa das 10h do domingo e Feira da sexta 8h'), { data: null, hora: null, titulo: 'Missa das 10h do domingo e Feira da sexta 8h' });
 });
