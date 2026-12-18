@@ -617,6 +617,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .bu-mes::after{content:"";flex:1;height:1px;background:var(--border)}
 .bu-antes{margin:20px 0 0;padding:10px 4px 0;border-top:2px solid var(--border);font-size:11px;font-weight:800;line-height:16px;letter-spacing:1.5px;text-transform:uppercase;color:var(--dim)}
 .bu-antes+.bu-grupo .bu-mes{padding-top:6px}
+/* Cada mês só é desenhado perto da tela (content-visibility), como os dias da Linha; até lá, ocupa a altura estimada
+   que a lista põe nele (contain-intrinsic-size) e, depois de desenhado uma vez, a de verdade. Com centenas de resultados
+   à vista, o que mexe na busca inteira (o inert e o esmaecido da ficha por cima, um mês que entra longe da tela) só
+   custa os meses perto da tela: com a CPU 4x e os 731 de "remédio", pôr e tirar o inert caiu de ~100 ms para ~17 ms.
+   O mês preso no alto fica dentro do contexto de empilhamento do mês dele, por cima dos resultados, e o esmaecido da
+   busca (o ::after, depois no HTML) continua por cima de tudo. */
+.bu-grupo{content-visibility:auto;contain-intrinsic-size:auto 600px}
 .bu-itens{list-style:none}
 /* um resultado: o dia e a hora (com o ponto da categoria), o título e o trecho achado, com o realce (<mark>) */
 .bu-item{display:block;width:100%;min-height:44px;padding:9px 4px 10px;text-align:left;border-bottom:1px solid var(--border)}
@@ -3499,6 +3506,29 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const extra = tr && (campo === 'onde' || campo === 'nota') ? '. ' + (campo === 'onde' ? 'Onde: ' : 'Anotação: ') + tr : '';
     return numaLinha(String(t.titulo)) + ', ' + q[0].toLowerCase() + q.slice(1) + ', ' + (nomeCat || 'Sem categoria') + sit + extra;
   }
+  // Tudo o que o resultado da busca mostra, e a tela monta o botão só daqui: o estado ('feito', 'naoRolou' ou
+  // 'aberto') e o "atrasado", o dia ("qua 16 dez"), a hora (null: "sem horário"), o título, o campo e o trecho do achado,
+  // a cor da categoria (a de "Sem categoria" sem uma) e o nome falado. `it` é o item de buscar ({ id, campo, trecho });
+  // `cat`, a categoria do compromisso ({ nome, cor }) ou null. A `chave` junta tudo isso e a consulta (que decide o
+  // realce): duas vistas com a mesma chave dão o mesmo botão. A lista refeita (dados novos, "Mostrar mais", a meia-noite)
+  // só monta de novo os resultados cuja chave mudou.
+  function vistaDaBusca(t, it, consulta, hojeIso, cat) {
+    const v = {
+      id: t.id,
+      estado: estadoDe(t),
+      atrasado: ehAtrasado(t, hojeIso),
+      dia: diaDaBusca(t.data, hojeIso),
+      hora: t.hora || null,
+      titulo: String(t.titulo),
+      campo: it.campo,
+      trecho: it.trecho || null,
+      cor: cat ? cat.cor : COR_PADRAO,
+      fala: falaDaBusca(t, hojeIso, cat ? cat.nome : null, it.campo, it.trecho),
+    };
+    // (JSON: nenhum texto do usuário, nem um com o separador, faz duas vistas diferentes terem a mesma chave)
+    v.chave = JSON.stringify([typeof consulta === 'string' ? consulta : '', v.id, v.estado, v.atrasado, v.dia, v.hora, v.titulo, v.campo, v.trecho, v.cor, v.fala]);
+    return v;
+  }
   // A linha de estado da busca (`r`, o que buscar devolveu; nomesCats, os nomes dos filtros ligados): antes de buscar, o
   // convite; sem resultado, "Nada encontrado para “xote”." (com o texto escrito; com filtro, " em Forró" ou " nas
   // categorias escolhidas"), ou, só com filtro, "Nenhum compromisso em Forró."; com resultado, "1 compromisso", "37
@@ -4722,7 +4752,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     diaRecolhivel, resumoDia,
     aSeguir, textoASeguir, faixaDoDia, textoVerAtrasados, cartoesQueCabem,
     normalizarBusca, palavrasDaBusca, MIN_BUSCA, buscaComTexto, normalizadoComMapa, TRECHO_BUSCA, trechoDaBusca, marcasDaBusca,
-    LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
+    LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, vistaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
     LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado,
     TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
@@ -5473,7 +5503,7 @@ function mudarEstadoComAviso(id, novo, depois = null) {
   render();
   if (depois) depois();
   const dia = t.data;
-  toast(Nucleo.textoEstado(novo, antes, dia, diaAtual), {
+  toast(Nucleo.textoEstado(novo, antes, dia, hojeIso()), { // hoje de verdade: com a busca aberta, a agenda (diaAtual) espera
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
@@ -7323,6 +7353,17 @@ function irParaASeguir() {
 }
 
 function render() {
+  // U7 (Onda 4): com a busca aberta (e a ficha e a folha abertas por ela), a agenda fica coberta, por baixo, e só é
+  // redesenhada quando a busca fecha (agendaPendente; como a virada do dia). O que está à vista acompanha na hora: a
+  // ficha aberta e a lista da busca, só no que mudou. Até a rodada 1 da revisão, um Desfazer ou outra janela com a busca
+  // aberta redesenhava também a Linha escondida (~100 ms com a CPU 4x).
+  if (busca) {
+    agendaPendente = true;
+    if (ficha && painel === $ficha) desenharFicha();
+    acompanharBusca();
+    return;
+  }
+  agendaPendente = false;
   if (arraste && !trocandoSemana) cancelarArraste(); // redesenho de fora (meia-noite, outra janela): o cartão some
   diaAtual = hojeIso();
   if (compactasDia !== diaAtual) recalcularCompactas(); // abertura e virada do dia
@@ -7340,7 +7381,6 @@ function render() {
   fabY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarFab(); // sem o que rolar, o FAB nunca fica escondido
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
-  acompanharBusca(); // U7 (Onda 4): a busca aberta também (com a ficha por cima, na volta)
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
   // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
@@ -7473,6 +7513,7 @@ let fotosFolha = [];
 let painel = null;          // a folha aberta no momento (#folha ou #ajustes)
 let quemAbriu = null;       // para devolver o foco ao fechar
 let viradaPendente = false; // a meia-noite passou com a folha aberta
+let agendaPendente = false; // U7 (Onda 4): os dados mudaram com a busca aberta; a agenda é redesenhada quando ela fecha
 
 function rotuloDiaCurto(iso) {
   const d = Nucleo.deIso(iso);
@@ -9008,6 +9049,10 @@ function fecharCamada() {
   if (viradaPendente) {
     viradaPendente = false;
     virar();
+  } else if (agendaPendente) {
+    // U7 (Onda 4): a busca fechou depois de os dados mudarem: a agenda é redesenhada antes do próximo quadro (quem
+    // fecha a busca para mostrar um compromisso, como o "Ver", já redesenha, e aí este não refaz)
+    requestAnimationFrame(() => { if (agendaPendente) render(); });
   }
   devolverFoco();
   mostrarGuardados(); // sem folha, o rascunho guardado volta ao aviso
@@ -9855,12 +9900,12 @@ $buLimpar.append(icone('fechar'));
 // Com a busca aberta: { cats (Set dos filtros ligados: ids de categoria, e null para "Sem categoria"), chaveFiltros (as
 // categorias que os chips desenhados mostram), limite, timer (a espera da última tecla), porBaixo (a ficha está por
 // cima), entrada (a entrada da busca no histórico, guardada enquanto isso), quemAbriu (o mesmo: a lupa), sujo (os dados
-// mudaram com a ficha por cima: a lista é refeita na volta) }.
+// mudaram com a ficha por cima: a lista é refeita na volta), dia (o hoje da lista desenhada) }.
 let busca = null;
 
 function abrirBusca() {
   if (painel) return;
-  busca = { cats: new Set(), chaveFiltros: null, limite: Nucleo.LIMITE_BUSCA, timer: 0, porBaixo: false, entrada: false, quemAbriu: null, sujo: false };
+  busca = { cats: new Set(), chaveFiltros: null, limite: Nucleo.LIMITE_BUSCA, timer: 0, porBaixo: false, entrada: false, quemAbriu: null, sujo: false, dia: null };
   $buQ.value = '';
   $buLimpar.hidden = true;
   desenharFiltros();
@@ -9930,12 +9975,17 @@ function buscarJa() {
   desenharBusca({ doTopo: true });
 }
 
-// A linha de estado e a lista, para a consulta e os filtros de agora. doTopo: uma busca nova, do começo da lista; ela
-// desenha de cara só os PRIMEIROS_BUSCA primeiros resultados (mais que uma tela) e o resto logo depois do quadro
-// pintado, para os primeiros aparecerem sem esperar a montagem e o layout dos 100 (com a CPU 4x, o quadro de 100
-// resultados com trecho passava dos 120 ms). Sem doTopo (os dados mudaram, "Mostrar mais"), a lista sai inteira de uma
-// vez, a rolagem fica onde estava (o resultado de cima continua no mesmo lugar) e o foco que estava na lista volta ao
-// resultado do mesmo compromisso (ou ao "Mostrar mais"; sumiu, à lista).
+// A linha de estado e a lista, para a consulta e os filtros de agora.
+//  - doTopo, uma busca nova: do começo da lista, com os PRIMEIROS_BUSCA primeiros resultados de cara (mais que uma tela)
+//    e o resto logo depois do quadro pintado, para os primeiros aparecerem sem esperar a montagem e o layout dos 100
+//    (com a CPU 4x, o quadro de 100 resultados com trecho passava dos 120 ms).
+//  - Sem doTopo, a mesma busca com dados novos ("Mostrar mais", outra janela, um Desfazer, a volta da ficha, a
+//    meia-noite): só o que mudou é trocado (acertarLista), e o custo não cresce com o que já está à vista. O "Mostrar
+//    mais" só acrescenta os novos: buscar com um limite maior devolve os mesmos primeiros, na mesma ordem. A rolagem
+//    fica onde estava (o resultado de cima continua no mesmo lugar), e o foco que estava na lista fica, ou volta ao
+//    resultado do mesmo compromisso (ou ao "Mostrar mais"; sumiu, à lista).
+// Até a rodada 1 da revisão, todo redesenho montava a lista inteira de novo: com um ano e duas séries diárias e a CPU
+// 4x, o 7º "Mostrar mais" levava 350 ms, e o render() com os 731 de "remédio" à vista, mais de 400 ms.
 const PRIMEIROS_BUSCA = 16;
 let restoBusca = { quadro: 0, timer: 0 }; // o resto de uma busca nova, esperando o quadro pintado
 function pararRestoBusca() {
@@ -9950,85 +10000,181 @@ function desenharBusca({ doTopo = false } = {}) {
   const q = $buQ.value;
   const cats = [...busca.cats];
   const r = Nucleo.buscar(estado.tarefas, q, { cats, hojeIso: hoje, limite: busca.limite, idsCats: estado.cats.map((c) => c.id) });
+  busca.dia = hoje; // o dia desta lista: depois da meia-noite, o tique só a refaz uma vez (acompanharDiaBusca)
   const nomes = cats.map((id) => { const c = estado.cats.find((x) => x.id === id); return c ? c.nome : 'Sem categoria'; });
   const status = Nucleo.textoBusca(q, nomes, r);
   if ($buStatus.textContent !== status) $buStatus.textContent = status; // o mesmo texto não é anunciado de novo
   const ativo = $buLista.contains(document.activeElement) ? document.activeElement : null;
   const focoId = ativo ? ativo.dataset.id || (ativo.classList.contains('bu-mais') ? '+' : null) : null;
-  const y = $buLista.scrollTop;
-  const ancora = doTopo ? null : ancoraDaBusca();
+  const blocos = blocosDaBusca(r, hoje);
+  if (doTopo) {
+    $buLista.replaceChildren();
+    $buLista.scrollTop = 0;
+    let n = 0;
+    for (const b of blocos) if (b.itens) n += b.itens.length;
+    acertarLista(n > PRIMEIROS_BUSCA ? primeirosBlocos(blocos, PRIMEIROS_BUSCA) : blocos, q, hoje);
+    if (n > PRIMEIROS_BUSCA) {
+      // O resto, logo depois do quadro pintado (o setTimeout de dentro do requestAnimationFrame roda depois da
+      // pintura): os primeiros ficam, e o resto e o "Mostrar mais" entram depois deles.
+      const minha = busca;
+      restoBusca.quadro = requestAnimationFrame(() => {
+        restoBusca.timer = setTimeout(() => {
+          restoBusca = { quadro: 0, timer: 0 };
+          if (busca !== minha) return;
+          acertarLista(blocos, q, hoje);
+        }, 0);
+      });
+    }
+  } else {
+    const ancora = ancoraDaBusca();
+    acertarLista(blocos, q, hoje);
+    if (ancora) voltarAncora(ancora);
+  }
+  if (focoId && !$buLista.contains(document.activeElement)) {
+    const volta = focoId === '+' ? $buLista.querySelector('.bu-mais') : $buLista.querySelector('.bu-item[data-id="' + CSS.escape(focoId) + '"]');
+    (volta || $buLista).focus({ preventScroll: true });
+  }
+}
+// A lista que a busca de agora pede, em blocos, cada um com a chave dele: "Antes de hoje" (antes do 1º mês do
+// passado), cada mês com os resultados dele ({ id, t, it }: o compromisso e o achado) e o "Mostrar mais" (quando o
+// limite cortou). O mesmo mês pode vir duas vezes (de hoje em diante e o que já passou): a chave diz qual.
+function blocosDaBusca(r, hoje) {
   const ids = new Set();
   for (const g of r.grupos) for (const it of g.itens) ids.add(it.id);
   const porId = new Map();
   for (const t of estado.tarefas) if (ids.has(t.id)) porId.set(t.id, t);
-  // A lista na ordem: "Antes de hoje" (antes do 1º mês do passado), cada mês e os resultados dele.
-  const fila = [];
+  const blocos = [];
   let antes = false;
   for (const g of r.grupos) {
-    if (g.passado && !antes) { antes = true; fila.push({ antes: true }); }
-    fila.push({ g });
-    for (const it of g.itens) { const t = porId.get(it.id); if (t) fila.push({ t, it }); }
+    const itens = [];
+    for (const it of g.itens) { const t = porId.get(it.id); if (t) itens.push({ id: t.id, t, it }); }
+    if (!itens.length) continue;
+    if (g.passado && !antes) { antes = true; blocos.push({ chave: 'antes' }); }
+    const rot = Nucleo.rotuloMes(g.ano, g.mes, hoje);
+    blocos.push({ chave: 'mes ' + (g.passado ? 'antes ' : '') + g.ano + '-' + g.mes, texto: rot.texto, fala: rot.falado + (g.passado ? ', antes de hoje' : ''), itens });
   }
-  let mais = null;
-  if (r.cortados > 0) {
-    mais = el('button', 'gap bu-mais', Nucleo.textoMostrarMais(r.cortados));
-    mais.type = 'button';
-    mais.addEventListener('click', mostrarMaisBusca);
+  if (r.cortados > 0) blocos.push({ chave: 'mais', texto: Nucleo.textoMostrarMais(r.cortados) });
+  return blocos;
+}
+// Os blocos até `n` resultados (o último mês cortado nele), sem o "Mostrar mais": a 1ª parte de uma busca nova. O
+// "Antes de hoje" só entra com o mês que vem depois dele.
+function primeirosBlocos(blocos, n) {
+  const out = [];
+  for (const b of blocos) {
+    if (n <= 0 || b.chave === 'mais') break;
+    if (b.itens) { out.push(b.itens.length > n ? Object.assign({}, b, { itens: b.itens.slice(0, n) }) : b); n -= b.itens.length; }
+    else out.push(b);
   }
-  // Monta a fila de i em diante, até `corte` resultados (o mês e o "Antes de hoje" entram com o 1º resultado depois
-  // deles: nenhum mês fica sem resultado na 1ª parte). O mês novo vai para `destino`; o resultado, para o mês aberto.
-  let i = 0, n = 0, ul = null;
-  const montar = (destino, corte) => {
-    for (; i < fila.length && n < corte; i++) {
-      const x = fila[i];
-      if (x.t) {
-        const li = el('li');
-        li.append(elResultado(x.t, x.it, q, hoje));
-        ul.append(li);
-        n++;
-      } else if (x.antes) destino.append(el('p', 'bu-antes', 'Antes de hoje'));
-      else {
-        const sec = el('section', 'bu-grupo');
-        const rot = Nucleo.rotuloMes(x.g.ano, x.g.mes, hoje);
-        const h = el('h3', 'bu-mes', rot.texto);
-        h.setAttribute('aria-label', rot.falado + (x.g.passado ? ', antes de hoje' : ''));
-        ul = el('ul', 'bu-itens');
-        sec.append(h, ul);
-        destino.append(sec);
-      }
+  return out;
+}
+// A vista de um resultado pedido (Nucleo.vistaDaBusca: tudo o que o botão dele mostra, e a chave), feita só quando a
+// lista precisa dela, uma vez: a 1ª parte de uma busca nova faz só as dos primeiros.
+function vistaDe(x, q, hoje) {
+  return x.v || (x.v = Nucleo.vistaDaBusca(x.t, x.it, q, hoje, catDe(x.t)));
+}
+// Põe na lista os blocos pedidos, mexendo só no que mudou. O mês, o "Antes de hoje" e o "Mostrar mais" que já estão
+// ficam (o texto do mês e o do botão acompanham). Cada resultado fica, no lugar, se a vista dele tem a mesma chave;
+// senão, é montado de novo. Os que saíram são tirados, e os que entraram, montados no lugar deles. Um Feito troca um
+// botão; o "Mostrar mais" só acrescenta.
+const chaveNaBusca = new WeakMap(); // cada bloco e cada resultado (o <li>) desenhado na lista: a chave dele
+function acertarLista(blocos, q, hoje) {
+  const pedidos = new Set(blocos.map((b) => b.chave));
+  const chaves = new Map(); // id → a chave da vista pedida
+  for (const b of blocos) if (b.itens) for (const x of b.itens) chaves.set(x.id, vistaDe(x, q, hoje).chave);
+  const blocosVelhos = new Map();
+  for (const e of $buLista.children) blocosVelhos.set(chaveNaBusca.get(e), e);
+  const lis = new Map();
+  for (const li of $buLista.querySelectorAll('.bu-itens > li')) lis.set(li.firstElementChild.dataset.id, li);
+  const serve = (li) => chaves.get(li.firstElementChild.dataset.id) === chaveNaBusca.get(li);
+  let ref = $buLista.firstElementChild;
+  for (const b of blocos) {
+    while (ref && !pedidos.has(chaveNaBusca.get(ref))) ref = tirarDaLista(ref);
+    const e = blocosVelhos.get(b.chave) || elBlocoBusca(b);
+    if (e === ref) ref = ref.nextElementSibling;
+    else $buLista.insertBefore(e, ref);
+    const rot = b.itens ? e.firstElementChild : e;
+    if (b.texto !== undefined && rot.textContent !== b.texto) rot.textContent = b.texto;
+    if (b.fala !== undefined && rot.getAttribute('aria-label') !== b.fala) rot.setAttribute('aria-label', b.fala);
+    if (b.itens) {
+      acertarItens(e.lastElementChild, b.itens, lis, serve, q, hoje);
+      const alt = altMesBusca(b);
+      if (altNaBusca.get(e) !== alt) { altNaBusca.set(e, alt); e.style.containIntrinsicSize = 'auto ' + alt + 'px'; }
     }
-    if (i >= fila.length && mais) destino.append(mais);
-  };
-  const raiz = document.createDocumentFragment();
-  montar(raiz, doTopo ? PRIMEIROS_BUSCA : Infinity);
-  $buLista.replaceChildren(raiz);
-  $buLista.scrollTop = doTopo ? 0 : y;
-  if (ancora) voltarAncora(ancora);
-  if (focoId) {
-    const volta = focoId === '+' ? $buLista.querySelector('.bu-mais') : $buLista.querySelector('.bu-item[data-id="' + CSS.escape(focoId) + '"]');
-    (volta || $buLista).focus({ preventScroll: true });
   }
-  if (i >= fila.length) return;
-  // O resto, logo depois do quadro pintado (o setTimeout de dentro do requestAnimationFrame roda depois da pintura).
-  const minha = busca;
-  restoBusca.quadro = requestAnimationFrame(() => {
-    restoBusca.timer = setTimeout(() => {
-      restoBusca = { quadro: 0, timer: 0 };
-      if (busca !== minha) return;
-      const resto = document.createDocumentFragment();
-      montar(resto, Infinity);
-      $buLista.append(resto);
-    }, 0);
-  });
+  while (ref) ref = tirarDaLista(ref);
+}
+// A altura de um mês ainda não desenhado (o rótulo e os resultados, os com trecho mais altos): só vale até ele ser
+// desenhado uma vez (content-visibility), e então vale a de verdade. Medidas em 360 e 412: o rótulo 34 px, o resultado
+// 59,5 px, e o trecho de uma linha, mais 21.
+const ALT_MES_BUSCA_PX = 34, ALT_RESULTADO_PX = 60, ALT_TRECHO_PX = 21;
+const altNaBusca = new WeakMap(); // cada mês desenhado: a altura estimada posta nele
+function altMesBusca(b) {
+  let alt = ALT_MES_BUSCA_PX;
+  for (const x of b.itens) alt += ALT_RESULTADO_PX + (x.it.trecho ? ALT_TRECHO_PX : 0);
+  return alt;
+}
+// Os resultados de um mês (`ul`), na ordem pedida: o que serve (a mesma chave) fica ou é trazido de onde estava; o
+// resto é montado. O que sobra no fim sai (se servir a outro mês, ele o traz de volta).
+function acertarItens(ul, itens, lis, serve, q, hoje) {
+  let ref = ul.firstElementChild;
+  for (const x of itens) {
+    while (ref && !serve(ref)) ref = tirarDaLista(ref);
+    const v = vistaDe(x, q, hoje);
+    let li = lis.get(v.id);
+    if (li && chaveNaBusca.get(li) === v.chave) {
+      if (li === ref) { ref = ref.nextElementSibling; continue; }
+    } else {
+      li = el('li');
+      li.append(elResultado(v, q));
+      chaveNaBusca.set(li, v.chave);
+    }
+    ul.insertBefore(li, ref);
+  }
+  while (ref) ref = tirarDaLista(ref);
+}
+function tirarDaLista(e) {
+  const prox = e.nextElementSibling;
+  e.remove();
+  return prox;
+}
+// Um bloco novo: o "Antes de hoje", o "Mostrar mais" ou um mês (o rótulo, preso no alto enquanto os resultados dele
+// passam, e a lista deles, vazia: acertarItens a enche).
+function elBlocoBusca(b) {
+  let e;
+  if (b.chave === 'antes') e = el('p', 'bu-antes', 'Antes de hoje');
+  else if (b.chave === 'mais') {
+    e = el('button', 'gap bu-mais', b.texto);
+    e.type = 'button';
+    e.addEventListener('click', mostrarMaisBusca);
+  } else {
+    e = el('section', 'bu-grupo');
+    const h = el('h3', 'bu-mes', b.texto);
+    h.setAttribute('aria-label', b.fala);
+    e.append(h, el('ul', 'bu-itens'));
+  }
+  chaveNaBusca.set(e, b.chave);
+  return e;
 }
 // O resultado de cima da lista (o primeiro que aparece, mesmo em parte) e a distância dele ao alto dela: { id, dy }, ou
 // null. Depois de a lista ser refeita, voltarAncora o põe no mesmo lugar: se um compromisso entrou ou saiu acima dele
-// (outra janela, um Desfazer), a rolagem em pixels cairia noutro resultado.
+// (outra janela, um Desfazer), a rolagem em pixels cairia noutro resultado. A busca é binária (meses e resultados estão
+// em ordem na tela): primeiro o mês que passa pelo alto, depois o resultado dentro dele. Poucas medidas, e só dentro de
+// um mês perto da tela (medir um resultado de um mês longe da tela, que não é desenhado, obrigaria a desenhá-lo).
 function ancoraDaBusca() {
-  const topo = $buLista.getBoundingClientRect().top;
-  for (const li of $buLista.querySelectorAll('.bu-itens > li')) {
-    const r = li.getBoundingClientRect();
-    if (r.bottom > topo + 1) return { id: li.firstElementChild.dataset.id, dy: r.top - topo };
+  const topo = $buLista.getBoundingClientRect().top + 1;
+  const primeiro = (lista) => { // o primeiro de `lista` cuja borda de baixo passa do alto da lista
+    let a = 0, b = lista.length;
+    while (a < b) {
+      const m = (a + b) >> 1;
+      if (lista[m].getBoundingClientRect().bottom > topo) b = m; else a = m + 1;
+    }
+    return a;
+  };
+  const meses = $buLista.querySelectorAll(':scope > .bu-grupo');
+  for (let m = primeiro(meses); m < meses.length; m++) {
+    const lis = meses[m].lastElementChild.children;
+    const i = primeiro(lis);
+    if (i < lis.length) return { id: lis[i].firstElementChild.dataset.id, dy: lis[i].getBoundingClientRect().top - topo + 1 };
   }
   return null;
 }
@@ -10038,40 +10184,39 @@ function voltarAncora(a) {
   const b = $buLista.querySelector('.bu-item[data-id="' + CSS.escape(a.id) + '"]');
   if (b) $buLista.scrollTop += b.parentElement.getBoundingClientRect().top - $buLista.getBoundingClientRect().top - a.dy;
 }
-// Um resultado: o ponto da categoria, o dia, a hora (ou "sem horário") e "atrasado" ou a etiqueta do "não rolou"; o
-// título; e, quando o achado é na anotação ou no lugar, o trecho, com o ícone dele. O que casou fica realçado. O nome
-// falado vem inteiro do núcleo, com o título na frente (Nucleo.falaDaBusca).
-function elResultado(t, it, q, hoje) {
-  const cat = catDe(t);
-  const est = Nucleo.estadoDe(t);
-  const b = el('button', 'bu-item' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : ''));
+// Um resultado, da vista dele (Nucleo.vistaDaBusca): o ponto da categoria, o dia, a hora (ou "sem horário") e
+// "atrasado" ou a etiqueta do "não rolou"; o título; e, quando o achado é na anotação ou no lugar, o trecho, com o
+// ícone dele. O que casou com a consulta `q` fica realçado. O nome falado vem inteiro do núcleo, com o título na frente.
+function elResultado(v, q) {
+  const b = el('button', 'bu-item' + (v.estado === 'feito' ? ' feito' : v.estado === 'naoRolou' ? ' nao-rolou' : ''));
   b.type = 'button';
-  b.dataset.id = t.id;
-  b.setAttribute('aria-label', Nucleo.falaDaBusca(t, hoje, cat ? cat.nome : null, it.campo, it.trecho));
+  b.dataset.id = v.id;
+  b.setAttribute('aria-label', v.fala);
   const meta = el('span', 'bu-meta');
   const ponto = el('i');
-  pintarCat(ponto, cat);
-  meta.append(ponto, el('span', 'bu-dia', Nucleo.diaDaBusca(t.data, hoje)), el('span', 'bu-hora' + (t.hora ? '' : ' sem-hora'), t.hora || 'sem horário'));
-  if (est === 'aberto' && Nucleo.ehAtrasado(t, hoje)) meta.append(el('span', 'atr', 'atrasado'));
-  if (est === 'naoRolou') meta.append(el('span', 'etq-nr', 'não rolou'));
+  pintarCor(ponto, v.cor);
+  meta.append(ponto, el('span', 'bu-dia', v.dia), el('span', 'bu-hora' + (v.hora ? '' : ' sem-hora'), v.hora || 'sem horário'));
+  if (v.atrasado) meta.append(el('span', 'atr', 'atrasado'));
+  if (v.estado === 'naoRolou') meta.append(el('span', 'etq-nr', 'não rolou'));
   const tit = el('span', 'bu-tit');
-  tit.append(...elRealce(t.titulo, q));
+  tit.append(...elRealce(v.titulo, q));
   b.append(meta, tit);
-  if (it.trecho) {
+  if (v.trecho) {
     const tr = el('span', 'bu-tr');
     const txt = el('span');
-    txt.append(...elRealce(it.trecho, q));
-    tr.append(icone(it.campo === 'onde' ? 'alfinete' : 'nota'), txt);
+    txt.append(...elRealce(v.trecho, q));
+    tr.append(icone(v.campo === 'onde' ? 'alfinete' : 'nota'), txt);
     b.append(tr);
   }
-  b.addEventListener('click', () => fichaSobreBusca(t.id));
+  b.addEventListener('click', () => fichaSobreBusca(v.id));
   return b;
 }
 // O texto com as marcas do núcleo: cada pedaço achado num <mark>, o resto como texto (nada de innerHTML).
 function elRealce(texto, q) {
   return Nucleo.marcasDaBusca(String(texto), q).map((p) => (p.marca ? el('mark', '', p.texto) : document.createTextNode(p.texto)));
 }
-// "Mostrar mais": outros tantos depois dos que já estão, sem mexer na rolagem; o foco vai para o primeiro que chegou.
+// "Mostrar mais": outros tantos depois dos que já estão (só eles são montados), sem mexer na rolagem; o foco vai para
+// o primeiro que chegou.
 function mostrarMaisBusca() {
   if (!busca || painel !== $busca) return;
   const antes = $buLista.querySelectorAll('.bu-item').length;
@@ -10113,12 +10258,18 @@ function voltarParaBusca() {
   if (!alvo && q && q.id) alvo = $buLista.querySelector('.bu-item[data-id="' + CSS.escape(q.id) + '"]');
   (alvo || $buLista).focus({ preventScroll: true });
 }
-// Os dados mudaram (render): a busca aberta é refeita na hora; com a ficha por cima, na volta.
+// Os dados mudaram (render): a busca aberta é refeita na hora (só o que mudou); com a ficha por cima, na volta.
 function acompanharBusca() {
   if (!busca) return;
   if (painel !== $busca) { busca.sujo = true; return; }
   desenharFiltros();
   desenharBusca();
+}
+// O tique do minuto, com o dia virado e a busca aberta: o de ontem passa para "Antes de hoje" uma vez só. A virada da
+// agenda espera a busca fechar, e até lá o tique continua vendo o dia virado a cada minuto; antes (rodada 1 da revisão),
+// cada um deles refazia a lista inteira.
+function acompanharDiaBusca() {
+  if (busca && busca.dia !== hojeIso()) acompanharBusca();
 }
 
 $buQ.addEventListener('input', () => {
@@ -12192,7 +12343,7 @@ function tique() {
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
       else if (painel === $folha) mudouEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece (numa série nova, o Dia e a nota acompanham)
       else if (painel === $ajustes && lixeiraAberta && !confLixeira && $ajCorpo.dataset.dia !== hojeIso()) desenharApagados(); // "há N dias", "some em N dias"
-      acompanharBusca(); // U7 (Onda 4): o de ontem passa para "Antes de hoje" (com a ficha por cima, na volta)
+      acompanharDiaBusca(); // U7 (Onda 4): o de ontem passa para "Antes de hoje" (com a ficha por cima, na volta)
       return;
     }
     virar();

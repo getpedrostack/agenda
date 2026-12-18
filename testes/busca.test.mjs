@@ -405,6 +405,64 @@ test('falaDaBusca: o título na frente, o dia por extenso, a hora, a categoria, 
   assert.equal(N.falaDaBusca(t('Natal', '2027-12-25', '20:00'), HOJE, 'Pessoal', null, null), 'Natal, sábado, 25 de dezembro de 2027, 20:00, Pessoal');
 });
 
+// Rodada 1 da revisão: a lista refeita (dados novos, "Mostrar mais", a meia-noite) só monta de novo os resultados cuja
+// vista mudou. A vista tem tudo o que o botão mostra, e a chave muda quando (e só quando) algo que se vê muda.
+test('vistaDaBusca: tudo o que o resultado mostra, vindo das funções da busca', () => {
+  const forro = { id: 'forro', nome: 'Forró', cor: '#da9c5e' };
+  const e = t('Ensaio de xote', '2026-12-20', '19:00', { onde: 'Casa de Tião, Várzea' });
+  const it = { id: e.id, campo: 'onde', trecho: 'Casa de Tião, Várzea' };
+  const v = plano(N.vistaDaBusca(e, it, 'xote tiao', HOJE, forro));
+  assert.equal(typeof v.chave, 'string');
+  delete v.chave;
+  assert.deepEqual(v, { id: e.id, estado: 'aberto', atrasado: false, dia: 'dom 20 dez', hora: '19:00', titulo: 'Ensaio de xote', campo: 'onde',
+    trecho: 'Casa de Tião, Várzea', cor: '#da9c5e', fala: N.falaDaBusca(e, HOJE, 'Forró', 'onde', 'Casa de Tião, Várzea') });
+  // sem categoria: a cor de "Sem categoria" e o nome falado dela; sem hora; no título, sem trecho
+  const s = plano(N.vistaDaBusca(t('Lembrete', '2026-12-18'), { id: 'x', campo: 'titulo', trecho: null }, 'lembrete', HOJE, null));
+  assert.deepEqual([s.cor, s.hora, s.campo, s.trecho, s.fala], [N.COR_PADRAO, null, 'titulo', null, 'Lembrete, sexta, 18 de dezembro, sem horário, Sem categoria']);
+  // feito, não rolou e atrasado (o atrasado só no aberto, de ontem para trás)
+  const f = N.vistaDaBusca(t('Torra', '2026-12-10', null, { feito: true }), { id: 'f', campo: null, trecho: null }, '', HOJE, forro);
+  const nr = N.vistaDaBusca(t('Baile', '2026-12-12', '21:00', { estado: 'naoRolou' }), { id: 'n', campo: null, trecho: null }, '', HOJE, forro);
+  const at = N.vistaDaBusca(t('DAS', '2026-12-15'), { id: 'a', campo: null, trecho: null }, '', HOJE, forro);
+  assert.deepEqual([f.estado, f.atrasado, nr.estado, nr.atrasado, at.estado, at.atrasado], ['feito', false, 'naoRolou', false, 'aberto', true]);
+  assert.equal(N.vistaDaBusca(t('Natal', '2027-12-25', '20:00'), { id: 'z', campo: null, trecho: null }, '', HOJE, forro).dia, 'sáb 25 dez 2027');
+});
+
+test('vistaDaBusca: a chave muda com tudo o que se vê (e a consulta, que decide o realce), e não muda com o que não se vê', () => {
+  const forro = { id: 'forro', nome: 'Forró', cor: '#da9c5e' };
+  const e = t('Ensaio de xote', '2026-12-20', '19:00', { nota: 'Levar a zabumba', onde: 'Casa de Tião, Várzea' });
+  const it = { id: e.id, campo: 'onde', trecho: 'Casa de Tião, Várzea' };
+  const chave = (x = e, i = it, q = 'xote tiao', hoje = HOJE, cat = forro) => N.vistaDaBusca(x, i, q, hoje, cat).chave;
+  const c0 = chave();
+  const mudam = {
+    titulo: chave({ ...e, titulo: 'Ensaio de baião' }),
+    data: chave({ ...e, data: '2026-12-21' }),
+    hora: chave({ ...e, hora: '20:00' }),
+    semHora: chave({ ...e, hora: null }),
+    feito: chave({ ...e, feito: true }),
+    naoRolou: chave({ ...e, estado: 'naoRolou' }),
+    campo: chave(e, { id: e.id, campo: 'titulo', trecho: null }),
+    trecho: chave(e, { id: e.id, campo: 'onde', trecho: 'Casa de Tião' }),
+    nota: chave(e, { id: e.id, campo: 'nota', trecho: 'Levar a zabumba' }),
+    consulta: chave(e, it, 'xote'),
+    nomeCat: chave(e, it, 'xote tiao', HOJE, { ...forro, nome: 'Forró pé de serra' }),
+    corCat: chave(e, it, 'xote tiao', HOJE, { ...forro, cor: '#5bb8bd' }),
+    semCat: chave(e, it, 'xote tiao', HOJE, null),
+    amanha: chave(e, it, 'xote tiao', '2026-12-19'), // "amanhã" no nome falado
+    hoje: chave(e, it, 'xote tiao', '2026-12-20'),
+    outroAno: chave(e, it, 'xote tiao', '2027-01-02'), // "dom 20 dez 2026" e o atrasado
+  };
+  for (const [k, c] of Object.entries(mudam)) assert.notEqual(c, c0, k);
+  assert.equal(new Set(Object.values(mudam)).size, Object.keys(mudam).length);
+  // o que não se vê: a anotação (o achado é no lugar), as fotos, o aviso, a série, o criadoEm; e o dia que anda longe
+  // da data (nem hoje, nem amanhã, nem ontem, no mesmo ano)
+  for (const x of [{ ...e, nota: 'outra' }, { ...e, fotos: ['f1'] }, { ...e, aviso: 30 }, { ...e, serie: { id: 's1' } }, { ...e, criadoEm: 99 }]) assert.equal(chave(x), c0);
+  assert.equal(chave(e, it, 'xote tiao', '2026-12-17'), c0);
+  // o atrasado: o mesmo aberto de ontem, antes e depois da meia-noite
+  const d = t('DAS', '2026-12-14');
+  const i2 = { id: d.id, campo: null, trecho: null };
+  assert.notEqual(N.vistaDaBusca(d, i2, '', '2026-12-14', null).chave, N.vistaDaBusca(d, i2, '', '2026-12-15', null).chave);
+});
+
 test('textoBusca: o convite antes de buscar, "Nada encontrado para “…”." com o texto escrito, e a contagem', () => {
   const vazio = { grupos: [], total: 0, cortados: 0 };
   for (const q of ['', ' ', 'x', null]) assert.equal(N.textoBusca(q, [], vazio), 'Digite ao menos 2 letras ou escolha uma categoria.');
@@ -474,20 +532,54 @@ test('o realce da busca usa o token --marca dos dois temas, com o texto forte po
 });
 
 test('uma busca nova desenha os primeiros de cara e o resto depois do quadro; a lista refeita volta pelo resultado de cima', () => {
-  const desenhar = trechoUI('function desenharBusca(', 'function elResultado(');
+  const desenhar = trechoUI('function desenharBusca(', 'function blocosDaBusca(');
   assert.match(UI, /const PRIMEIROS_BUSCA = \d+;/);
   assert.ok(Number(UI.match(/const PRIMEIROS_BUSCA = (\d+);/)[1]) >= 16, 'mais que uma tela de 915 px');
-  assert.match(desenhar, /montar\(raiz, doTopo \? PRIMEIROS_BUSCA : Infinity\);/);
+  // a busca nova: do começo, os primeiros de cara
+  assert.match(desenhar, /if \(doTopo\) \{\n\s*\$buLista\.replaceChildren\(\);\n\s*\$buLista\.scrollTop = 0;[\s\S]*?acertarLista\(n > PRIMEIROS_BUSCA \? primeirosBlocos\(blocos, PRIMEIROS_BUSCA\) : blocos, q, hoje\);/);
   // o resto: depois do quadro pintado (o setTimeout dentro do requestAnimationFrame), só se a busca ainda for a mesma
-  assert.match(desenhar, /requestAnimationFrame\(\(\) => \{\n\s*restoBusca\.timer = setTimeout\(\(\) => \{[\s\S]*?if \(busca !== minha\) return;[\s\S]*?montar\(resto, Infinity\);/);
+  assert.match(desenhar, /requestAnimationFrame\(\(\) => \{\n\s*restoBusca\.timer = setTimeout\(\(\) => \{[\s\S]*?if \(busca !== minha\) return;\n\s*acertarLista\(blocos, q, hoje\);/);
   // uma busca nova, um redesenho ou fechar cancelam o resto que esperava
   assert.match(desenhar, /if \(!busca\) return;\n\s*pararRestoBusca\(\);/);
   assert.match(trechoUI('function descartarBusca()', 'function fecharLeitura()'), /pararRestoBusca\(\);/);
-  // a lista refeita (sem doTopo) volta pelo resultado de cima
-  assert.match(desenhar, /const ancora = doTopo \? null : ancoraDaBusca\(\);/);
-  assert.match(desenhar, /\$buLista\.replaceChildren\(raiz\);\n\s*\$buLista\.scrollTop = doTopo \? 0 : y;\n\s*if \(ancora\) voltarAncora\(ancora\);/);
+  // a lista refeita (sem doTopo) volta pelo resultado de cima, sem tirar o que está na tela
+  assert.match(desenhar, /\} else \{\n\s*const ancora = ancoraDaBusca\(\);\n\s*acertarLista\(blocos, q, hoje\);\n\s*if \(ancora\) voltarAncora\(ancora\);/);
+  assert.equal((desenhar.match(/replaceChildren/g) || []).length, 1, 'só a busca nova esvazia a lista');
   // o mês preso no alto da lista, sem z-index (o esmaecido da busca por baixo da ficha fica por cima dele)
   const mes = regraCss('.bu-mes');
   assert.match(mes, /position:sticky;top:0/);
   assert.doesNotMatch(mes, /z-index/);
+});
+
+// Rodada 1 da revisão: o custo da lista não cresce com o que já está à vista.
+test('a lista refeita só troca o que mudou: o "Mostrar mais" acrescenta, e cada resultado fica se a vista dele não mudou', () => {
+  // o "Mostrar mais" pede mais ao núcleo e refaz sem doTopo (acertarLista: os que já estão ficam)
+  assert.match(trechoUI('function mostrarMaisBusca()', '// Um toque num resultado'), /busca\.limite \+= Nucleo\.LIMITE_BUSCA;\n\s*desenharBusca\(\);/);
+  // cada resultado é montado da vista do núcleo (feita só quando a lista precisa dela), e um <li> fica quando a chave
+  // dele é a da vista pedida
+  assert.match(trechoUI('function vistaDe(', 'function acertarLista('), /return x\.v \|\| \(x\.v = Nucleo\.vistaDaBusca\(x\.t, x\.it, q, hoje, catDe\(x\.t\)\)\);/);
+  const itens = trechoUI('function acertarItens(', 'function tirarDaLista(');
+  assert.match(itens, /if \(li && chaveNaBusca\.get\(li\) === v\.chave\) \{\n\s*if \(li === ref\) \{ ref = ref\.nextElementSibling; continue; \}/);
+  assert.match(itens, /li\.append\(elResultado\(v, q\)\);\n\s*chaveNaBusca\.set\(li, v\.chave\);/);
+  // o botão sai só da vista (nada do estado da agenda nele)
+  const botao = trechoUI('function elResultado(v, q) {', 'function elRealce(');
+  assert.doesNotMatch(botao, /estado\.|catDe|Nucleo\.(falaDaBusca|diaDaBusca|estadoDe|ehAtrasado)/);
+  // os meses longe da tela não são desenhados (content-visibility), e o resultado de cima é achado mês a mês
+  assert.match(regraCss('.bu-grupo'), /content-visibility:auto;contain-intrinsic-size:auto \d+px/);
+  assert.match(trechoUI('function ancoraDaBusca()', 'function voltarAncora('), /querySelectorAll\(':scope > \.bu-grupo'\)/);
+});
+
+test('com a busca aberta, a agenda por baixo espera ela fechar; a meia-noite refaz a lista uma vez só', () => {
+  // render(): com a busca aberta, só a ficha e a busca acompanham, e a agenda fica pendente
+  const render = trechoUI('function render() {', '// ---- navegação ----');
+  assert.match(render, /^function render\(\) \{\n(\s*\/\/.*\n)*\s*if \(busca\) \{\n\s*agendaPendente = true;\n\s*if \(ficha && painel === \$ficha\) desenharFicha\(\);\n\s*acompanharBusca\(\);\n\s*return;\n\s*\}\n\s*agendaPendente = false;/);
+  assert.ok(render.indexOf('if (busca) {') < render.indexOf('renderLinha()'));
+  // a busca fechou: a agenda é redesenhada antes do próximo quadro (a virada pendente já redesenha)
+  assert.match(trechoUI('function fecharCamada() {', 'function devolverFoco()'), /if \(viradaPendente\) \{\n\s*viradaPendente = false;\n\s*virar\(\);\n\s*\} else if \(agendaPendente\) \{[\s\S]*?requestAnimationFrame\(\(\) => \{ if \(agendaPendente\) render\(\); \}\);/);
+  // o aviso do Feito / não rolou conta do hoje de verdade (com a busca aberta, diaAtual é o da agenda, que espera)
+  assert.match(UI, /toast\(Nucleo\.textoEstado\(novo, antes, dia, hojeIso\(\)\)/);
+  // a meia-noite: o tique só refaz a busca quando o dia dela mudou
+  assert.match(trechoUI('function tique() {', 'function agendarMinuto()'), /acompanharDiaBusca\(\);/);
+  assert.match(UI, /function acompanharDiaBusca\(\) \{\n\s*if \(busca && busca\.dia !== hojeIso\(\)\) acompanharBusca\(\);\n\}/);
+  assert.match(trechoUI('function desenharBusca(', 'function blocosDaBusca('), /busca\.dia = hoje;/);
 });
