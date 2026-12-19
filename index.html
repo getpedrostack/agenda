@@ -141,31 +141,37 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 /* ---------- linha do tempo ---------- */
 /* T10 (Onda 4): sem o fio embaixo da faixa do dia (o cartão da lista, logo abaixo, já separa) */
 .day{display:flex;align-items:center;gap:10px;padding:14px 4px 8px;margin-bottom:2px}
-.dnum{position:relative;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;flex-shrink:0}
+/* (a caixa do número, 30 px, cresce com a letra dele até 44 px: com o texto do sistema grande, os dois algarismos
+   passavam por cima do anel. Em ch pelo mesmo motivo da coluna da hora) */
+.dnum{position:relative;width:clamp(30px,3.84ch,44px);height:clamp(30px,3.84ch,44px);display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;flex-shrink:0}
 /* C12: em volta do número, um traço de caneta (o SVG de elTraco, com o caminho do dia): a caixa do desenho
-   (Nucleo.TRACO_CAIXA, 40) é 5 px maior que a do número de cada lado e fica por fora dela, sem ocupar lugar (a faixa
-   não muda). Hoje, na cor de ação e mais forte; os outros dias, num tom discreto. Sem animação. */
-.dnum .traco{position:absolute;left:-5px;top:-5px;width:40px;height:40px;overflow:visible;pointer-events:none;color:var(--traco)}
+   (Nucleo.TRACO_CAIXA, 40) é 1/6 maior que a do número de cada lado (5 px) e fica por fora dela, sem ocupar lugar (a
+   faixa não muda). Hoje, na cor de ação e mais forte; os outros dias, num tom discreto. Sem animação. */
+.dnum .traco{position:absolute;left:-16.6667%;top:-16.6667%;width:133.3333%;height:133.3333%;overflow:visible;pointer-events:none;color:var(--traco)}
 .traco path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-/* (T10: a base é a do texto, e não 0: sem lugar, com a letra grande, o nome do dia e a contagem quebram os dois, em vez de
-   um passar por cima do outro) */
-.dlbl{font-weight:800;font-size:15px;flex:1 1 auto;min-width:0}
-.dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:6px}
+/* T10 (Onda 4): o nome do dia e a contagem (.dia-tx), entre o anel e o "+". Ficam lado a lado, a contagem à direita; sem
+   lugar para os dois (o texto do sistema grande), a contagem desce inteira para baixo do nome. Nenhum dos dois fica
+   menor que a palavra mais comprida dele, e por isso nunca passam um por cima do outro nem do "+". A etiqueta "hoje" ou
+   "amanhã" também pode descer (há um espaço de verdade antes dela). */
+.dia-tx{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.dlbl{font-weight:800;font-size:15px;flex:1 1 auto}
+.dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:2px}
 /* P9 (Onda 4): o feriado ou a data da festa embaixo do nome do dia ("Sexta" / "Natal"), em duas linhas de 15 px, como a
    situação de hoje embaixo da contagem: a altura é a do número, e a faixa não cresce nem quebra. Um nome que ainda
-   assim não coubesse cortaria com reticências. O feriado no texto forte; o ponto facultativo e a festa, atenuados, como
-   a etiqueta "hoje" */
+   assim não coubesse cortaria com reticências (a largura dele não conta na do nome, com o contain: senão, um feriado
+   comprido mandaria a contagem para a linha de baixo). O feriado no texto forte; o ponto facultativo e a festa,
+   atenuados, como a etiqueta "hoje" */
 .dlbl.com-fer{display:flex;flex-direction:column;line-height:15px}
 .dlbl .dl-dia em{line-height:1} /* a etiqueta menor não estica a primeira linha (com 15 px, ela ficava com 16) */
-.dlbl .fer{margin-left:0;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dlbl .fer{margin-left:0;line-height:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;contain:inline-size}
 .dlbl .fer.feriado{color:var(--text);font-weight:700}
 .day.hoje .dnum{color:var(--acao)}
 .day.hoje .dnum .traco{color:var(--traco-hoje)}
 .day.hoje .traco path{stroke-width:2.4}
 .day.hoje .dlbl{color:var(--acao)}
 /* U14 e T10 (Onda 4): a contagem ("3 compromissos") e, em hoje, a forma só de "4 de 7 pendentes", com o número de
-   pendentes no texto forte. Sem lugar (letra grande), ela quebra em vez de empurrar a faixa para fora da tela. */
-.cnt{font-size:12px;font-weight:600;color:var(--dim);min-width:0;text-align:right}
+   pendentes no texto forte */
+.cnt{font-size:12px;font-weight:600;color:var(--dim)}
 .cnt b{color:var(--text);font-weight:700}
 /* "+" da faixa do dia: 44×44 sem aumentar a faixa (as margens negativas comem o padding) */
 .day .mais{width:44px;height:44px;margin:-7px -4px -7px -6px;display:flex;align-items:center;justify-content:center;color:var(--acao);font-size:26px;font-weight:500;line-height:1;flex-shrink:0;border-radius:12px}
@@ -179,20 +185,30 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .bt-discreto{min-height:44px;padding:4px 10px;border:1.5px solid var(--border);border-radius:12px;font-size:13px;font-weight:700;line-height:1.2;color:var(--text)}
 /* (lado a lado, metade cada um; sem lugar para a frase inteira, ela quebra dentro do botão, que continua com 44 px) */
 .atr-limpar .bt-discreto{flex:1 1 130px;text-wrap:balance}
+/* resumido (P3: na abertura não coube nenhuma linha), o bloco é só os dois botões, sem a caixa em volta: uma caixa com
+   dois contornos dentro não diz nada, e a altura dela (24 px) é a que o próximo precisa para caber na primeira tela */
+.tarefas.resumida{background:none;border:0;border-radius:0;overflow:visible}
+.tarefas.resumida .atr-limpar{padding:0}
 .boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
 .boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
 /* ---------- a lista do dia (T10, Onda 4): um cartão por dia, as linhas em coluna de horário ----------
    Os compromissos do dia ficam num cartão só (a superfície, a borda de 1 px e o raio de 16 px), com as linhas dentro,
    separadas por um fio de 1 px que começa logo depois da barra da categoria. Cada linha é uma grade: a coluna da hora
-   (--col-hora: 3,6 vezes a letra da hora, 54 px, e cresce junto quando o texto do sistema é maior) | a barra da
-   categoria (3 px, arredondada, a altura do conteúdo) | o título e a linha secundária | o círculo de feito (alvo de
-   44 px). As barras e os títulos de todas as linhas ficam na mesma vertical, com ou sem hora. O cartão recorta o que
+   (--col-hora, 54 px, que cresce com o texto do sistema) | a barra da categoria (3 px, arredondada, a altura do
+   conteúdo) | o título e a linha secundária | o círculo de feito (alvo de 44 px). As barras e os títulos de todas as
+   linhas ficam na mesma vertical, com ou sem hora. O cartão recorta o que
    passa da borda dele (overflow: clip, que não vira uma caixa de rolagem): o fundo "Apagar" do arrastar aparece dentro
    dele, cortado pelo raio, e os anéis de foco ficam por dentro. O cartão não é posicionado: os offsetTop das linhas
    continuam contados do corpo (o AGORA, o "Hoje" e o bloco Atrasados que cabe medem por eles). Os tamanhos de letra da
-   lista são os tokens --t-* (a escala que a T11 leva para o resto da agenda). */
+   lista são os tokens --t-* (a escala que a T11 leva para o resto da agenda).
+   A coluna da hora sai do tamanho que a letra tem de fato no cartão: 3,6 vezes a letra da hora (54 px), ou 5,7
+   algarismos dela, o que for maior. São as duas medidas porque o celular aumenta o texto de dois jeitos: no zoom da
+   página tudo cresce junto; no ajuste de texto do Chrome (o do text-size-adjust) a letra cresce, mas o em continua o de
+   antes, e só o ch, medido na fonte, acompanha. O @property resolve a conta uma vez, no cartão, e as linhas, o fio e o
+   ponto do AGORA herdam a mesma largura em px (sem ele, cada um faria a conta com a letra dele). */
 :root{--t-hora:15px;--t-titulo:16px;--t-meta:13px;--t-rotulo:12px;--t-relativo:11.5px;--t-agora:11px}
-.tarefas{--col-hora:calc(var(--t-hora) * 3.6);--esq:14px;--vao:12px;--linha:color-mix(in srgb,var(--border) 70%,var(--surface));background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:clip;margin-bottom:6px}
+@property --col-hora{syntax:'<length>';inherits:true;initial-value:54px}
+.tarefas{font-size:var(--t-hora);--col-hora:max(3.6em,5.7ch);--esq:14px;--vao:12px;--linha:color-mix(in srgb,var(--border) 70%,var(--surface));background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:clip;margin-bottom:6px}
 .tarefas:empty{display:none}
 .task{position:relative;display:flex;align-items:stretch;background:var(--surface);min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease}
 /* o fio entre as linhas: começa depois da barra e vai até a borda; não há fio na 1ª linha, logo depois do AGORA (o
@@ -221,18 +237,22 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
    barata de desenhar: a Linha de um ano tem centenas de linhas) */
 .task .abrir{flex:1;min-width:0;display:flex;align-items:center;min-height:62px;padding:10px var(--vao) 10px var(--esq);text-align:left}
 /* a hora em destaque, na coluna da hora (a largura fixa): 15 px, peso 600, algarismos tabulares, no texto forte; embaixo
-   dela, o relativo do próximo e do que passou ("em 2 h 50", "há 2 h"), que pode usar o vão antes da barra */
+   dela, o relativo do próximo e do que passou ("em 2 h 50", "há 2 h"), que pode usar o vão antes da barra (menos 1 px);
+   o que nem assim couber ("em 12 h 50" com a letra grande) quebra, e nunca passa por cima da barra */
 .task .t{flex:none;width:var(--col-hora);font-size:var(--t-hora);font-weight:600;line-height:1.2;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
-.task .t .rel{display:block;margin-top:3px;font-size:var(--t-relativo);font-weight:600;letter-spacing:0}
-/* "Sem horário", no 1º sem horário do dia: menor, atenuado, e pode quebrar em duas linhas (nunca corta) */
-.task .t.sh{font-size:var(--t-rotulo);line-height:1.25;letter-spacing:0;color:var(--dim);white-space:normal;overflow-wrap:anywhere}
+.task .t .rel{display:block;margin:3px calc(1px - var(--vao)) 0 0;font-size:var(--t-relativo);font-weight:600;letter-spacing:0;white-space:normal}
+/* "Sem horário", no 1º sem horário do dia: menor, atenuado, e quebra em duas linhas, entre as palavras (nunca corta) */
+.task .t.sh{font-size:var(--t-rotulo);line-height:1.25;letter-spacing:0;color:var(--dim);white-space:normal}
 /* a barra da categoria: 3 px, arredondada, da altura do conteúdo, com o vão de cada lado. É o ::before do botão,
    posto entre a hora e o texto (order): um elemento a menos por linha */
 .task .abrir::before{content:"";order:1;flex:none;align-self:stretch;width:3px;margin:3px var(--vao);border-radius:3px;background:var(--c,var(--acao))}
 .task .ti{order:2;flex:1;min-width:0}
 /* o título: 16 px, peso 600, até 2 linhas, com reticências (a ficha mostra o título inteiro). A linha dele leva também o
-   que nunca some: a etiqueta "não rolou" e, na linha compacta, os ícones */
-.task .ttl{display:flex;align-items:baseline;min-width:0}
+   que nunca some: a etiqueta "não rolou" e, na linha compacta, os ícones. O título cede até uns 5 algarismos de largura;
+   se nem isso sobra (o texto do sistema grande), a etiqueta desce para a linha de baixo, em vez de o título virar uma
+   letra só */
+.task .ttl{display:flex;flex-wrap:wrap;align-items:baseline;min-width:0}
+.task .ttl>.tt{flex:1 1 5ch;max-width:max-content}
 .task .tt{min-width:0;font-size:var(--t-titulo);font-weight:600;line-height:1.3;letter-spacing:-.005em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 .task .ttl .mk{align-self:center}
 /* a linha secundária: 13 px, peso 500, atenuada, numa linha só: "categoria · lugar", "atrasado" (no Mês) e os ícones
@@ -337,9 +357,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 /* T10 (Onda 4): o traço AGORA, dentro do cartão de hoje, entre as linhas: "AGORA" e a hora na coluna da hora (em duas
    linhas, como o dia e a hora dos atrasados), e o fio da vertical das barras (o ponto) até a borda do cartão. Anda com o
    relógio (atualizarAgora). A cor é a do cobre do AGORA, um pouco mais clara no escuro (--agora): o cobre sobre o cartão
-   daria 4,23:1. */
-.agora{position:relative;display:flex;align-items:center;min-height:32px;padding:3px var(--vao) 3px var(--esq);color:var(--agora);pointer-events:none}
-.agora .ag{width:var(--col-hora);font-size:var(--t-agora);font-weight:800;line-height:13px;letter-spacing:.06em;text-transform:uppercase}
+   daria 4,23:1. A altura é só a das duas linhas, com 2 px embaixo (26 px): o respiro de cima já vem da linha de antes, e
+   o próximo precisa caber na primeira tela. */
+.agora{position:relative;display:flex;align-items:center;min-height:26px;padding:0 var(--vao) 2px var(--esq);color:var(--agora);pointer-events:none}
+.agora .ag{width:var(--col-hora);font-size:var(--t-agora);font-weight:800;line-height:12px;letter-spacing:.06em;text-transform:uppercase}
 .agora .ag b{display:block;font-weight:800;letter-spacing:0;font-variant-numeric:tabular-nums}
 .agora::before{content:"";position:absolute;top:50%;left:calc(var(--esq) + var(--col-hora) + var(--vao) - 2px);width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:currentColor}
 .agora::after{content:"";position:absolute;top:50%;left:calc(var(--esq) + var(--col-hora) + var(--vao) + 1.5px);right:0;height:1.5px;margin-top:-.75px;background:currentColor}
@@ -363,9 +384,20 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
   .agora .ag b{display:inline}
   .agora::before{left:calc(var(--esq) - 2px)}
   .agora::after{position:static;flex:1;margin:0 0 0 8px}
-  /* a faixa do dia: a contagem desce para a linha de baixo, embaixo do nome, em vez de passar por cima dele */
-  .day{flex-wrap:wrap;column-gap:8px}
-  .day>.cnt{order:3;flex:1 0 100%;padding-left:38px;text-align:left}
+  /* a faixa do dia: o anel, o nome e o "+" na 1ª linha, e a contagem na de baixo, que vai até a borda, por baixo do "+"
+     (a caixa de toque dele sobe uns px, para não descer sobre ela). No dia passado aberto (.dia-alt), a contagem começa
+     embaixo do anel, com a seta ao lado */
+  .day:not(.atr),.day .dia-alt{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px}
+  .dia-tx{display:contents}
+  .dnum{grid-area:1/1}
+  .dia-tx>.dlbl{grid-area:1/2}
+  .cnt{grid-area:2/2/3/4}
+  .day .mais{grid-area:1/3;margin:-12px -4px -2px -6px;padding-top:10px}
+  .day .dia-alt{grid-area:1/1/3/3}
+  .dia-alt .dlbl{grid-area:1/2/2/4}
+  .dia-alt .cnt{grid-area:2/1/3/3}
+  .dia-alt .dia-seta{grid-area:2/3}
+  .dia-alt+.mais{align-self:start}
 }
 
 /* ---------- semana ---------- */
@@ -6162,20 +6194,23 @@ function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
   const faixa = el('div', 'day' + (ehHoje ? ' hoje' : ''));
   const num = el('span', 'dnum', String(Nucleo.deIso(iso).getDate()));
   num.append(elTraco(iso));
-  const partes = [num];
   const nome = DIAS_LONGOS[Nucleo.deIso(iso).getDay()];
   let lbl;
   if (fer) {
     lbl = el('span', 'dlbl com-fer');
     const linha = el('span', 'dl-dia', nome);
-    if (fx.etiqueta) linha.append(el('em', '', fx.etiqueta));
+    if (fx.etiqueta) linha.append(' ', el('em', '', fx.etiqueta));
     lbl.append(linha, el('em', 'fer ' + fer.tipo, fer.nome));
   } else {
     lbl = el('span', 'dlbl', nome);
-    if (fx.etiqueta) lbl.append(el('em', '', fx.etiqueta));
+    if (fx.etiqueta) lbl.append(' ', el('em', '', fx.etiqueta));
   }
-  partes.push(lbl);
-  if (fx.contagem) partes.push(elContagem(fx));
+  // T10: o nome e a contagem juntos (.dia-tx): com a letra do sistema grande, a contagem desce para baixo do nome, e o
+  // "+" fica na linha do número
+  const tx = el('span', 'dia-tx');
+  tx.append(lbl);
+  if (fx.contagem) tx.append(elContagem(fx));
+  const partes = [num, tx];
   if (resumo) {
     const alt = el('button', 'dia-alt');
     alt.type = 'button';
@@ -6211,7 +6246,7 @@ function atualizarFaixaHoje() {
   const velha = faixa.querySelector('.cnt');
   if (!fx.contagem) { if (velha) velha.remove(); return; }
   const nova = elContagem(fx);
-  if (velha) velha.replaceWith(nova); else faixa.querySelector('.mais').before(nova);
+  if (velha) velha.replaceWith(nova); else faixa.querySelector('.dia-tx').append(nova);
 }
 
 // "+ compromisso no sábado": em hoje e no dia vazio (T10: um botão discreto, sem o tracejado).
@@ -6519,11 +6554,11 @@ function elAtrasados(atrasados) {
   sec.dataset.data = diaAtual; // para o cabeçalho, o bloco conta como hoje
   const faixa = el('div', 'day atr');
   faixa.append(el('span', 'dlbl', 'Atrasados (' + atrasados.length + ')'));
-  const lista = el('div', 'tarefas');
-  lista.id = 'lista-atrasados';
   const fechado = visiveisFechado();
   const sobra = atrasados.length > fechado;
   const visiveis = sobra && !atrasadosAbertos ? (fechado > 0 ? atrasados.slice(-fechado) : []) : atrasados;
+  const lista = el('div', 'tarefas' + (visiveis.length ? '' : ' resumida')); // resumido: só os botões, sem a caixa
+  lista.id = 'lista-atrasados';
   // só mais baixas (U11): compactas, como o que passou em aberto hoje (T10: a coluna da hora no caramelo, o dia e a hora)
   visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true })));
   if (sobra) {
@@ -6735,6 +6770,13 @@ function caberAtrasados() {
     atr = trocarBlocoAtrasados(atr);
     if (k <= 0 || minimoDeHoje(secHoje()) <= atr.offsetTop) break;
   }
+}
+// T10 (Onda 4): a abertura mede com a fonte reserva, porque o Inter chega logo depois; com ele, um título pode quebrar, e
+// o próximo passava da tela. Com a Linha ainda parada onde a abertura (ou o "Hoje") a deixou, a conta é refeita; se a
+// pessoa já rolou ou já abriu o bloco, nada se mexe.
+function reencaixarHoje() {
+  const alvo = aba === 'linha' && !atrasadosAbertos && $corpo.querySelector('section.atrasados') ? posicaoHoje() : null;
+  if (alvo !== null && Math.abs($corpo.scrollTop - alvo) <= 2) irParaHoje(false);
 }
 // Troca no lugar o bloco Atrasados pelo de agora (com atrasadosCabem e atrasadosAbertos) e devolve o novo.
 function trocarBlocoAtrasados(velho) {
@@ -13233,8 +13275,9 @@ addEventListener('resize', () => {
   if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes();
   encaixarASeguir(true); // U13: com outra largura, "PRÓXIMO 21:00" pode voltar (ou virar "21:00")
 });
-// U13: o Inter chega depois da primeira pintura (display=swap) e muda a largura do texto
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => encaixarASeguir(true)).catch(() => { /* sem a fonte, fica a de reserva */ });
+// U13: o Inter chega depois da primeira pintura (display=swap) e muda a largura do texto: o "a seguir" se encaixa de novo,
+// e a primeira tela também (reencaixarHoje)
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { encaixarASeguir(true); reencaixarHoje(); }).catch(() => { /* sem a fonte, fica a de reserva */ });
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { avisosParaOFundo(); return; } // o app pode ser encerrado no fundo
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
