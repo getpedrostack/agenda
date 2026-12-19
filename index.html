@@ -315,6 +315,8 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
    para o leitor de tela, e os ícones ficam depois do título (a cópia .mk-c) */
 .task.compacta .abrir{min-height:46px;padding-top:6px;padding-bottom:6px}
 .task.compacta .tt{display:block;white-space:nowrap;text-overflow:ellipsis}
+/* o que passou e continua em aberto é o que pede atenção: o título dele não perde o fim (até 2 linhas, como os futuros) */
+.task.compacta:has(>.abrir>.t.atencao) .tt{display:-webkit-box;white-space:normal}
 .task.compacta .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);margin:0}
 .task.compacta .pv{display:none}
 .task .mk-c{display:none}
@@ -11503,7 +11505,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v8';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v9';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

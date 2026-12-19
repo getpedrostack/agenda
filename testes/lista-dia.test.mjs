@@ -214,7 +214,8 @@ const regra = (sel) => {
 };
 
 test('CSS: a linha em grade, com a coluna da hora de 54 px que cresce com a letra da hora, a barra de 3 px e o círculo de 44 px', () => {
-  assert.ok(regra('.tarefas').includes('--col-hora:calc(var(--t-hora) * 3.6)'));
+  // a largura sai da letra de fato no cartão: 3,6 em (54 px) ou 5,7 algarismos, o que for maior (o celular aumenta o texto de dois jeitos)
+  assert.ok(regra('.tarefas').includes('--col-hora:max(3.6em,5.7ch)') && regra('.tarefas').includes('font-size:var(--t-hora)'));
   assert.ok(regra(':root').includes('--t-hora:15px'));
   assert.equal(15 * 3.6, 54);
   for (const d of ['display:flex', 'padding:10px var(--vao) 10px var(--esq)', 'min-height:62px']) assert.ok(regra('.task .abrir').includes(d), d);
