@@ -6,15 +6,18 @@
 //
 // Ambiente:
 //   AVISOS         KV. "d:<dispositivo>" é o registro e só o PUT grava; "e:<dispositivo>" diz
-//                  até onde o aparelho já foi avisado e só o cron grava; "indice" lista os
-//                  aparelhos como pares [dispositivo, criadoEm].
+//                  até onde o aparelho já foi avisado e só o cron grava; "s:<dispositivo>" é a
+//                  última tentativa de push (o cron e o /v1/teste gravam); "r:<dispositivo>" é o
+//                  último recebimento que o aparelho confirmou (só o /v1/recebido grava);
+//                  "indice" lista os aparelhos como pares [dispositivo, criadoEm]; "falhas" guarda
+//                  as últimas 20 respostas de erro, sem identificador.
 //   VAPID_PRIVADA  secret com a JWK privada P-256 em JSON.
 //   CONVITE        secret exigido para criar um registro (22 a 64 caracteres [A-Za-z0-9_-]).
 //   VAPID_PUBLICA  var com a chave pública não comprimida (65 bytes) em base64url.
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '2.1.0';
+const VERSAO = '2.2.1';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -32,8 +35,21 @@ const JANELA_FUTURO = 40 * DIA; // ...até agora + 40 dias, com as duas pontas
 const MAX_ENDPOINT = 2048;
 const INTERVALO_TESTE = 10 * SEGUNDO; // /v1/teste: no máximo um a cada 10 s por aparelho
 
+// Recibo (/v1/recebido)
+const INTERVALO_RECIBO = 3 * SEGUNDO; // no máximo uma gravação de r: a cada 3 s por aparelho
+const JANELA_RECIBO = 2 * DIA; // emAparelho aceito de agora − 2 dias até agora + 2 dias, com as duas pontas
+const MAX_TIPOS = 10;
+const MAX_MOSTROU = 50;
+const TIPOS_RECIBO = new Set(['aviso', 'resumo', 'teste']);
+
+// Registro de falhas
+const MAX_FALHAS = 20; // entradas guardadas, a mais nova no fim
+const INTERVALO_FALHAS = 5 * SEGUNDO; // cada isolado grava no máximo uma vez a cada 5 s...
+const MAX_FALHAS_DIA = 50; // ...e 50 vezes por dia (UTC)
+const LIMITE_DETALHE = 120; // caracteres do detalhe guardado
+
 // KV
-const VALIDADE = 45 * 24 * 60 * 60; // segundos: d: e e: somem sozinhos 45 dias depois da última gravação
+const VALIDADE = 45 * 24 * 60 * 60; // segundos: d:, e:, s:, r: e falhas somem 45 dias depois da última gravação
 const RENOVAR = 7 * DIA; // o PUT igual regrava d: quando a última gravação tem mais de 7 dias
 const CARENCIA_INDICE = 10 * MINUTO; // aparelho sem d: só sai do índice 10 min depois de criado
 const LEITURA = { cacheTtl: 30 }; // o mínimo do KV: uma leitura velha dura no máximo 30 s no local
@@ -54,6 +70,7 @@ const PRAZO_PUSH = 10 * SEGUNDO;
 const MAX_MEMORIA = 1000; // entradas em cada mapa de memória do isolado
 
 const CHAVE_INDICE = 'indice';
+const CHAVE_FALHAS = 'falhas';
 const METODOS_CORS = 'GET, PUT, POST, DELETE, OPTIONS';
 
 const RE_DISPOSITIVO = /^[a-f0-9]{32}$/;
@@ -63,17 +80,20 @@ const RE_CONVITE = /^[A-Za-z0-9_-]{22,64}$/;
 const RE_B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
 const RE_ENDPOINT = /^[\x21-\x7e]+$/; // ASCII visível: sem espaço, CR, LF nem caractere de controle
 const RE_SUB = /^(https:\/\/|mailto:)\S+$/;
+const RE_TESTE = /^teste[A-Za-z0-9@_-]{0,40}$/; // a chave do item de teste no espelho do app
 
 // Hosts dos serviços de push aceitos. Qualquer outro host é recusado, para o Worker
 // não servir de proxy para uma URL qualquer.
 const HOSTS_PUSH = new Set(['fcm.googleapis.com', 'web.push.apple.com']);
 const SUFIXOS_PUSH = ['.push.services.mozilla.com', '.notify.windows.com'];
 
+// diagnostico: um detalhe só para o registro de falhas, quando o corpo não tem (nunca vai na resposta).
 class ErroHttp extends Error {
-  constructor(status, corpo) {
+  constructor(status, corpo, diagnostico) {
     super(corpo.erro);
     this.status = status;
     this.corpo = corpo;
+    this.diagnostico = diagnostico;
   }
 }
 
@@ -83,12 +103,13 @@ class ErroConfig extends Error {}
 const invalido = (detalhe) => new ErroHttp(400, { ok: false, erro: 'invalido', detalhe });
 const erroChave = () => new ErroHttp(403, { ok: false, erro: 'chave' });
 const erroConvite = () => new ErroHttp(403, { ok: false, erro: 'convite' });
+const semRegistro = () => new ErroHttp(404, { ok: false, erro: 'sem_registro' });
 const erroTamanho = () =>
   new ErroHttp(413, { ok: false, erro: 'tamanho', detalhe: `o corpo passa de ${LIMITE_CORPO} bytes` });
 
 export default {
-  async fetch(request, env) {
-    return atender(request, env);
+  async fetch(request, env, ctx) {
+    return atender(request, env, ctx);
   },
 
   // O cron roda a cada minuto. "Agora" é o minuto agendado, não o relógio da execução.
@@ -102,14 +123,19 @@ export default {
 const ROTAS = new Map([
   ['/v1/dispositivo', new Map([['PUT', registrar], ['DELETE', remover]])],
   ['/v1/teste', new Map([['POST', testar]])],
+  ['/v1/estado', new Map([['POST', consultarEstado]])],
+  ['/v1/recebido', new Map([['POST', confirmarRecebido]])],
   ['/v1/saude', new Map([['GET', saude]])],
 ]);
 
-async function atender(request, env) {
+async function atender(request, env, ctx) {
   const origem = request.headers.get('Origin');
   const permitida = origem !== null && origensPermitidas(env).has(origem);
   const cors = { Vary: 'Origin' };
   if (permitida) cors['Access-Control-Allow-Origin'] = origem;
+  // Método e caminho do pedido que chegou a um manipulador. Só a falha desses vai para o registro
+  // de falhas: rota desconhecida, método errado e origem recusada ficam de fora.
+  let conhecido = null;
 
   try {
     // Navegador numa origem fora da lista: recusa antes de qualquer trabalho.
@@ -128,21 +154,38 @@ async function atender(request, env) {
       });
     }
 
-    const rota = ROTAS.get(new URL(request.url).pathname);
+    const caminho = new URL(request.url).pathname;
+    const rota = ROTAS.get(caminho);
     if (!rota) throw new ErroHttp(404, { ok: false, erro: 'rota' });
     const manipulador = rota.get(request.method);
     if (!manipulador) {
       return responder(405, { ok: false, erro: 'metodo' }, { ...cors, Allow: [...rota.keys(), 'OPTIONS'].join(', ') });
     }
+    conhecido = { metodo: request.method, rota: caminho };
     return responder(200, await manipulador(request, env), cors);
   } catch (erro) {
-    if (erro instanceof ErroHttp) return responder(erro.status, erro.corpo, cors);
-    if (erro instanceof ErroConfig) {
+    let status = 500;
+    let corpo;
+    let detalhe;
+    if (erro instanceof ErroHttp) {
+      ({ status, corpo } = erro);
+      detalhe = erro.diagnostico ?? corpo.detalhe;
+    } else if (erro instanceof ErroConfig) {
       console.error('configuração VAPID:', erro.message);
-      return responder(500, { ok: false, erro: 'vapid' }, cors);
+      corpo = { ok: false, erro: 'vapid' };
+      detalhe = erro.message;
+    } else {
+      detalhe = descreverErro(erro);
+      console.error('erro interno:', detalhe);
+      corpo = { ok: false, erro: 'interno' };
     }
-    console.error('erro interno:', descreverErro(erro));
-    return responder(500, { ok: false, erro: 'interno' }, cors);
+    // O registro de falhas não atrasa a resposta (waitUntil) e nunca a muda: anotarFalha não rejeita.
+    if (conhecido && status >= 400) {
+      const gravacao = anotarFalha(env.AVISOS, { ...conhecido, status, erro: corpo.erro, detalhe });
+      if (gravacao && typeof ctx?.waitUntil === 'function') ctx.waitUntil(gravacao);
+      else if (gravacao) await gravacao;
+    }
+    return responder(status, corpo, cors);
   }
 }
 
@@ -238,16 +281,14 @@ async function remover(request, env) {
   return { ok: true };
 }
 
-// POST /v1/teste: manda agora um push sem conteúdo.
+// POST /v1/teste: manda agora um push sem conteúdo. Responde o status do serviço de push e a hora
+// do servidor em que o push saiu (em).
 async function testar(request, env) {
   const agora = Date.now();
   const dados = await lerJson(request);
   const { dispositivo, chave } = validarIdentidade(dados);
   const kv = env.AVISOS;
-  const chaveHash = await sha256Hex(chave);
-  const registro = await lerRegistro(kv, dispositivo);
-  if (!registro) throw new ErroHttp(404, { ok: false, erro: 'sem_registro' });
-  if (!igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
+  const registro = await lerAparelho(kv, dispositivo, chave);
 
   // No máximo um teste a cada 10 s por aparelho. A conta fica na memória deste isolado:
   // é de melhor esforço, e só conta o teste que chegou a mandar push.
@@ -260,13 +301,69 @@ async function testar(request, env) {
 
   const { endpoint } = registro;
   const autorizacao = await cabecalhoVapid(vapid, new URL(endpoint).origin, agora);
+  const em = Date.now();
   const status = await enviarPush(endpoint, autorizacao, calcularTtl(agora, agora));
+  await anotarRecusaPush(kv, '/v1/teste', status, endpoint);
   // 404/410: a inscrição morreu. Apaga como o DELETE.
   if (status === 404 || status === 410) {
     await apagarAparelho(kv, dispositivo);
     await tirarDoIndice(kv, dispositivo);
+  } else {
+    // s: é diagnóstico: se a gravação falhar, o push já saiu e a resposta não muda.
+    try {
+      await gravarTentativa(kv, dispositivo, em, status, 'teste');
+    } catch (erro) {
+      console.error('s: não gravado:', descreverErro(erro));
+    }
   }
-  return { ok: true, status };
+  return { ok: true, status, em };
+}
+
+// POST /v1/estado: o que o servidor sabe deste aparelho, para o diagnóstico do app. Só lê o KV.
+// Do endpoint sai só o host do serviço de push (servico); o endereço inteiro nunca volta.
+// envio é o s: e recebido é o r:; ausentes ou ilegíveis, null.
+async function consultarEstado(request, env) {
+  const agora = Date.now();
+  const dados = await lerJson(request);
+  const { dispositivo, chave } = validarIdentidade(dados);
+  const kv = env.AVISOS;
+  const registro = await lerAparelho(kv, dispositivo, chave);
+  const [envio, recebido] = await Promise.all([
+    lerObjeto(kv, chaveTentativa(dispositivo)),
+    lerObjeto(kv, chaveRecibo(dispositivo)),
+  ]);
+  return {
+    ok: true,
+    versao: VERSAO,
+    agora,
+    registrado: true,
+    criadoEm: registro.criadoEm,
+    atualizadoEm: registro.atualizadoEm,
+    total: registro.horarios.length,
+    proximo: registro.horarios.find((h) => h > agora) ?? null,
+    servico: hostDoEndpoint(registro.endpoint),
+    envio,
+    recebido,
+  };
+}
+
+// POST /v1/recebido: o service worker do aparelho confirma que um push chegou. Grava r: com a hora
+// do servidor. No máximo uma gravação a cada 3 s por aparelho, contada na memória deste isolado
+// (de melhor esforço, como a do /v1/teste); a que fica de fora responde gravado: false.
+async function confirmarRecebido(request, env) {
+  const agora = Date.now();
+  const dados = await lerJson(request);
+  const { dispositivo, chave } = validarIdentidade(dados);
+  const recibo = validarRecibo(dados, agora);
+  const kv = env.AVISOS;
+  await lerAparelho(kv, dispositivo, chave);
+
+  // O recibo de um teste grava sempre: o app espera por ele, e o /v1/teste já limita a um a cada 10 s.
+  const ultimo = recibosNaMemoria.get(dispositivo);
+  if (recibo.teste === null && ultimo !== undefined && agora - ultimo < INTERVALO_RECIBO) return { ok: true, gravado: false };
+  lembrar(recibosNaMemoria, dispositivo, agora);
+  await kv.put(chaveRecibo(dispositivo), JSON.stringify({ em: agora, ...recibo }), GRAVACAO);
+  return { ok: true, gravado: true };
 }
 
 // GET /v1/saude
@@ -398,6 +495,30 @@ function validarHorarios(horarios, agora) {
   return ordenados.filter((h, i) => i === 0 || h !== ordenados[i - 1]);
 }
 
+// O recibo do /v1/recebido: só tipos e contagens, nunca título. Qualquer campo fora do formato
+// recusa o pedido inteiro, antes de ler o KV. Volta com os tipos sem repetidos, e com teste null e
+// generico false quando faltam.
+function validarRecibo(dados, agora) {
+  const { tipos, mostrou, teste, generico, emAparelho } = dados;
+  if (!Array.isArray(tipos) || tipos.length > MAX_TIPOS) {
+    throw invalido(`tipos: precisa ser uma lista de no máximo ${MAX_TIPOS}`);
+  }
+  for (let i = 0; i < tipos.length; i++) {
+    if (!TIPOS_RECIBO.has(tipos[i])) throw invalido(`tipos[${i}]: precisa ser "aviso", "resumo" ou "teste"`);
+  }
+  if (typeof mostrou !== 'number' || !Number.isSafeInteger(mostrou) || mostrou < 0 || mostrou > MAX_MOSTROU) {
+    throw invalido(`mostrou: precisa ser um inteiro de 0 a ${MAX_MOSTROU}`);
+  }
+  if (teste != null && (typeof teste !== 'string' || !RE_TESTE.test(teste))) {
+    throw invalido('teste: precisa ser null ou "teste" seguido de até 40 caracteres [A-Za-z0-9@_-]');
+  }
+  if (generico !== undefined && typeof generico !== 'boolean') throw invalido('generico: precisa ser true ou false');
+  if (typeof emAparelho !== 'number' || !Number.isSafeInteger(emAparelho) || Math.abs(emAparelho - agora) > JANELA_RECIBO) {
+    throw invalido('emAparelho: precisa ser um inteiro em epoch ms, a até 2 dias da hora do servidor');
+  }
+  return { emAparelho, tipos: [...new Set(tipos)], mostrou, teste: teste ?? null, generico: generico ?? false };
+}
+
 // O convite só é exigido para criar um registro. Compara os resumos SHA-256, de tamanho
 // fixo, sem sair no primeiro byte diferente.
 async function conferirConvite(env, convite) {
@@ -405,7 +526,7 @@ async function conferirConvite(env, convite) {
   if (!RE_CONVITE.test(esperado)) {
     // Falha fechada: sem um CONVITE válido no servidor, ninguém se registra.
     console.error('configuração: CONVITE ausente ou fora do formato; nenhum registro novo é aceito');
-    throw new ErroHttp(500, { ok: false, erro: 'interno' });
+    throw new ErroHttp(500, { ok: false, erro: 'interno' }, 'CONVITE do servidor: ausente ou fora do formato');
   }
   const recebido = typeof convite === 'string' ? convite.trim() : '';
   const [a, b] = await Promise.all([sha256Hex(recebido), sha256Hex(esperado)]);
@@ -416,6 +537,18 @@ async function conferirConvite(env, convite) {
 
 const chaveRegistro = (dispositivo) => `d:${dispositivo}`;
 const chaveEnviado = (dispositivo) => `e:${dispositivo}`;
+const chaveTentativa = (dispositivo) => `s:${dispositivo}`;
+const chaveRecibo = (dispositivo) => `r:${dispositivo}`;
+
+// O registro de quem provou ser o dono do aparelho: sem registro, 404 "sem_registro"; com a chave
+// errada, 403 "chave".
+async function lerAparelho(kv, dispositivo, chave) {
+  const chaveHash = await sha256Hex(chave);
+  const registro = await lerRegistro(kv, dispositivo);
+  if (!registro) throw semRegistro();
+  if (!igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
+  return registro;
+}
 
 async function lerRegistro(kv, dispositivo) {
   const texto = await kv.get(chaveRegistro(dispositivo), LEITURA);
@@ -453,6 +586,24 @@ async function lerEnviado(kv, dispositivo) {
   const valor = texto === null ? NaN : Number(texto);
   return Number.isFinite(valor) ? valor : null;
 }
+
+// s: e r: são objetos JSON. Ausente, ilegível ou de outro tipo vale null.
+async function lerObjeto(kv, chave) {
+  const texto = await kv.get(chave, LEITURA);
+  if (texto === null) return null;
+  try {
+    const valor = JSON.parse(texto);
+    return eObjeto(valor) ? valor : null;
+  } catch {
+    return null;
+  }
+}
+
+// s:<dispositivo>: a última tentativa de push, { em, status, origem }. em é a hora do servidor em
+// que o push saiu, status é o do serviço de push (0 sem resposta) e origem é "teste" ou "cron".
+// Quem chama não grava no 404/410, quando o aparelho é apagado.
+const gravarTentativa = (kv, dispositivo, em, status, origem) =>
+  kv.put(chaveTentativa(dispositivo), JSON.stringify({ em, status, origem }), GRAVACAO);
 
 // O índice é uma lista de pares [dispositivo, criadoEm], com no máximo 20. A lista antiga,
 // só de dispositivos, também é aceita: cada um vale como criado em 0.
@@ -499,10 +650,12 @@ async function liberarVaga(kv, indice, agora) {
   return indice.filter(([id]) => !ausentes.has(id));
 }
 
-// Apaga d: e e:. Quem chama decide o que fazer com o índice.
+// Apaga d:, e:, s: e r:. Quem chama decide o que fazer com o índice.
 async function apagarAparelho(kv, dispositivo) {
   await kv.delete(chaveRegistro(dispositivo));
   await kv.delete(chaveEnviado(dispositivo));
+  await kv.delete(chaveTentativa(dispositivo));
+  await kv.delete(chaveRecibo(dispositivo));
   enviadosNaMemoria.delete(dispositivo);
 }
 
@@ -521,12 +674,93 @@ function mudou(anterior, novo) {
 //   (cota esgotada) ou a leitura vier atrasada, o minuto seguinte não repete o push; e o
 //   cron deixa de ler e: enquanto nada passa do que já foi avisado.
 // - testesNaMemoria: a hora do último POST /v1/teste que mandou push, por aparelho.
+// - recibosNaMemoria: a hora da última gravação de r:, por aparelho.
+// - falhasNaMemoria: o limite do registro de falhas (a última gravação, as gravações do dia) e
+//   quantas entradas ficaram de fora desde a última gravada.
 const enviadosNaMemoria = new Map();
 const testesNaMemoria = new Map();
+const recibosNaMemoria = new Map();
+// - tentativasNaMemoria: o último status de push do cron gravado em s:, e o minuto do cron (C) em
+//   que foi gravado, por aparelho.
+const tentativasNaMemoria = new Map();
+const REGRAVAR_FALHA = 10 * MINUTO;
+function gravarTentativaDoCron(dispositivo, status, minuto) {
+  const ultima = tentativasNaMemoria.get(dispositivo);
+  const aceito = status >= 200 && status <= 202;
+  if (!aceito && ultima && ultima.status === status && minuto - ultima.minuto < REGRAVAR_FALHA) return false;
+  if (tentativasNaMemoria.size >= MAX_MEMORIA && !tentativasNaMemoria.has(dispositivo)) tentativasNaMemoria.clear();
+  tentativasNaMemoria.set(dispositivo, { status, minuto });
+  return true;
+}
+const falhasNaMemoria = { ultima: -Infinity, dia: null, noDia: 0, descartadas: 0 };
 
 function lembrar(mapa, dispositivo, valor) {
   if (mapa.size >= MAX_MEMORIA && !mapa.has(dispositivo)) mapa.clear();
   mapa.set(dispositivo, Math.max(valor, mapa.get(dispositivo) ?? -Infinity));
+}
+
+// ---------------------------------------------------------------- registro de falhas
+
+// "falhas": as últimas 20 respostas de erro das rotas conhecidas, a mais nova no fim, para o dono
+// entender por que um aparelho não se registra (npx wrangler kv key get falhas). Cada entrada é
+// { em, metodo, rota, status, erro, detalhe }, e nunca tem IP, user-agent, convite, chave, endpoint
+// ou o corpo do pedido: o detalhe é um dos textos fixos do servidor, ou o nome e a mensagem do erro
+// interno, saneados e com no máximo 120 caracteres.
+// De melhor esforço e barato: cada isolado grava no máximo uma vez a cada 5 s e 50 vezes por dia
+// (UTC), para pedidos inválidos não gastarem as 1.000 gravações do dia. A entrada que fica de fora
+// é contada na memória e sai como "descartadas" na próxima gravada. Devolve a gravação, que nunca
+// rejeita, ou null.
+function anotarFalha(kv, falha) {
+  const agora = Date.now();
+  const memoria = falhasNaMemoria;
+  const dia = Math.floor(agora / DIA);
+  if (memoria.dia !== dia) {
+    memoria.dia = dia;
+    memoria.noDia = 0;
+  }
+  if (agora - memoria.ultima < INTERVALO_FALHAS || memoria.noDia >= MAX_FALHAS_DIA) {
+    memoria.descartadas++;
+    return null;
+  }
+  memoria.ultima = agora;
+  memoria.noDia++;
+  const entrada = { em: agora, ...falha, detalhe: falha.detalhe == null ? null : sanear(falha.detalhe, LIMITE_DETALHE) };
+  const descartadas = memoria.descartadas;
+  if (descartadas > 0) entrada.descartadas = descartadas;
+  memoria.descartadas = 0;
+  return gravarFalha(kv, entrada).then((gravou) => {
+    if (!gravou) memoria.descartadas += descartadas + 1; // a entrada perdida e as que ela contava
+  });
+}
+
+// O serviço de push recusou ou não respondeu (status 0 ou fora de 200 a 202): entra no registro de falhas como
+// { metodo: 'PUSH', rota: '/v1/teste' | 'cron', status, erro: 'push', detalhe: o host do serviço }, com os mesmos
+// limites de gravação. Só o host, nunca o endpoint. Nunca rejeita.
+async function anotarRecusaPush(kv, rota, status, endpoint) {
+  if (status >= 200 && status <= 202) return;
+  const gravacao = anotarFalha(kv, { metodo: 'PUSH', rota, status, erro: 'push', detalhe: 'serviço de push: ' + (hostDoEndpoint(endpoint) ?? '?') });
+  if (gravacao) await gravacao;
+}
+
+async function gravarFalha(kv, entrada) {
+  try {
+    const texto = await kv.get(CHAVE_FALHAS, LEITURA);
+    let lista = [];
+    if (texto !== null) {
+      try {
+        const valor = JSON.parse(texto);
+        if (Array.isArray(valor)) lista = valor.filter(eObjeto);
+      } catch {
+        // ilegível: recomeça a lista
+      }
+    }
+    lista.push(entrada);
+    await kv.put(CHAVE_FALHAS, JSON.stringify(lista.slice(-MAX_FALHAS)), GRAVACAO);
+    return true;
+  } catch (erro) {
+    console.error('falhas: não gravado:', descreverErro(erro));
+    return false;
+  }
 }
 
 // ---------------------------------------------------------------- cron
@@ -623,7 +857,10 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
   }
 
   const { endpoint } = registro;
-  const status = await enviarPush(endpoint, await autorizacao(endpoint), calcularTtl(maisAntigo, agora));
+  const cabecalho = await autorizacao(endpoint);
+  const em = Date.now(); // a hora do push, para o s:
+  const status = await enviarPush(endpoint, cabecalho, calcularTtl(maisAntigo, agora));
+  await anotarRecusaPush(kv, 'cron', status, endpoint);
   if (status >= 200 && status <= 202) {
     // Cobertura: o push acorda o service worker, que mostra tudo o que vence até a chegada
     // + 2 min. O que vence até C + 90 s já foi mostrado e não pede outro push.
@@ -638,6 +875,12 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
     // Desiste só dos devidos com mais de 30 min.
     const velhos = devidos.filter((h) => agora - h > DESISTENCIA);
     if (velhos.length > 0) await avancar(kv, dispositivo, Math.max(...velhos));
+  }
+  // s: por último, com o e: já resolvido: se esta gravação falhar, o erro só entra na contagem do log.
+  // Um push aceito grava sempre (um por aviso). Uma falha que se repete a cada minuto (429, 5xx,
+  // rede) só grava quando o status muda ou a cada 10 min: as retentativas não gastam o KV.
+  if (status !== 404 && status !== 410 && gravarTentativaDoCron(dispositivo, status, agora)) {
+    await gravarTentativa(kv, dispositivo, em, status, 'cron');
   }
   return status;
 }
@@ -816,7 +1059,22 @@ function deB64url(texto) {
   return bytes;
 }
 
-// Nome e mensagem do erro, curtos e sem nada que pareça identificador (sequência hex longa).
+// Nome e mensagem do erro, curtos e sem nada que pareça identificador.
 function descreverErro(erro) {
-  return `${erro?.name ?? 'Erro'}: ${String(erro?.message ?? '')}`.replace(/[0-9a-f]{16,}/gi, '…').slice(0, 160);
+  return sanear(`${erro?.name ?? 'Erro'}: ${String(erro?.message ?? '')}`, 160);
+}
+
+// Troca por "…" o que pareça identificador ou segredo e corta no limite: sequências base64url de
+// 20 caracteres ou mais (convite, token do push) e hex de 16 ou mais (chave, dispositivo). A
+// base64url vem antes, para um hex no meio de um token não deixar pedaços dele de fora.
+function sanear(texto, limite) {
+  return String(texto).replace(/[\w-]{20,}/g, '…').replace(/[0-9a-f]{16,}/gi, '…').slice(0, limite);
+}
+
+function hostDoEndpoint(endpoint) {
+  try {
+    return new URL(endpoint).hostname;
+  } catch {
+    return null;
+  }
 }

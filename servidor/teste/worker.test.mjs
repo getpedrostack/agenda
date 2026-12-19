@@ -51,11 +51,17 @@ async function novoIsolado() {
 // ---------------------------------------------------------------- simulações
 
 // KV forte (o que foi gravado já se lê), que registra cada operação com as opções.
+// As operações na chave "falhas" ficam à parte, em contagemFalhas e operacoesFalhas. O registro de
+// falhas é de melhor esforço e limitado na memória do isolado, e esse limite passa de um teste a
+// outro no isolado compartilhado: assim, contagem e operacoes medem só o trabalho do pedido em si,
+// e os testes do registro de falhas conferem a contagem própria, cada um num isolado novo.
 class KVFalso {
   constructor() {
     this.dados = new Map();
     this.contagem = { get: 0, put: 0, delete: 0, list: 0 };
     this.operacoes = [];
+    this.contagemFalhas = { get: 0, put: 0, delete: 0 };
+    this.operacoesFalhas = [];
     this.falharPut = false;
     this.falharLeitura = new Set(); // chaves cuja leitura dá erro
     this.atraso = 0;
@@ -63,8 +69,13 @@ class KVFalso {
   }
 
   async #operar(tipo, chave, opcoes, acao) {
-    this.contagem[tipo]++;
-    this.operacoes.push({ tipo, chave, opcoes });
+    if (chave === 'falhas') {
+      this.contagemFalhas[tipo]++;
+      this.operacoesFalhas.push({ tipo, chave, opcoes });
+    } else {
+      this.contagem[tipo]++;
+      this.operacoes.push({ tipo, chave, opcoes });
+    }
     this.sonda?.abrir();
     try {
       if (this.atraso) await esperar(this.atraso);
@@ -114,6 +125,11 @@ class KVFalso {
     return texto === undefined ? null : Number(texto);
   }
 
+  json(chave) {
+    const texto = this.dados.get(chave);
+    return texto === undefined ? null : JSON.parse(texto);
+  }
+
   indice() {
     const texto = this.dados.get('indice');
     return texto === undefined ? [] : JSON.parse(texto);
@@ -129,7 +145,9 @@ class KVFalso {
 
   zerar() {
     for (const tipo of Object.keys(this.contagem)) this.contagem[tipo] = 0;
+    for (const tipo of Object.keys(this.contagemFalhas)) this.contagemFalhas[tipo] = 0;
     this.operacoes = [];
+    this.operacoesFalhas = [];
   }
 }
 
@@ -138,7 +156,7 @@ class KVFalso {
 // entrada tem menos que o cacheTtl da leitura que a trouxe (padrão 60 s), mesmo que o
 // central já tenha mudado; a leitura negativa também fica em cache. A gravação vai para o
 // central e para o cache do próprio local. Sem transação: a última gravação vence. O
-// relógio é o mesmo do Date.now() do worker.
+// relógio é o mesmo do Date.now() do worker. A chave "falhas" conta à parte, como no KVFalso.
 class KVNuvem {
   constructor(relogio) {
     this.relogio = relogio;
@@ -146,6 +164,7 @@ class KVNuvem {
     this.caches = new Map();
     this.contagem = { get: 0, put: 0, delete: 0, list: 0 };
     this.porPrefixo = { get: {}, put: {}, delete: {} };
+    this.contagemFalhas = { get: 0, put: 0, delete: 0 };
   }
 
   em(local) {
@@ -158,6 +177,10 @@ class KVNuvem {
   }
 
   contar(tipo, chave) {
+    if (chave === 'falhas') {
+      this.contagemFalhas[tipo]++;
+      return;
+    }
     this.contagem[tipo]++;
     const prefixo = chave.includes(':') ? `${chave.split(':')[0]}:` : chave;
     this.porPrefixo[tipo][prefixo] = (this.porPrefixo[tipo][prefixo] ?? 0) + 1;
@@ -165,6 +188,7 @@ class KVNuvem {
 
   zerar() {
     for (const tipo of Object.keys(this.contagem)) this.contagem[tipo] = 0;
+    for (const tipo of Object.keys(this.contagemFalhas)) this.contagemFalhas[tipo] = 0;
     this.porPrefixo = { get: {}, put: {}, delete: {} };
   }
 
@@ -262,9 +286,16 @@ function novaAssinatura(host = 'fcm.googleapis.com', caminho = '/fcm/send/') {
 
 const novoAparelho = () => ({ dispositivo: hexAleatorio(16), chave: hexAleatorio(32) });
 const aparelhoCompleto = () => ({ ...novoAparelho(), assinatura: novaAssinatura() });
-const contexto = () => ({ waitUntil() {}, passThroughOnException() {} });
+const identidade = (aparelho) => ({ dispositivo: aparelho.dispositivo, chave: aparelho.chave });
 
-async function chamar(env, metodo, caminho, corpo, { origem = ORIGEM, cabecalhos = {}, instancia = worker } = {}) {
+// O waitUntil guarda as promessas, e chamar() espera todas antes de devolver, como o runtime, que
+// mantém o pedido vivo até elas terminarem: o registro de falhas termina antes das conferências.
+function contexto() {
+  const pendentes = [];
+  return { pendentes, waitUntil: (promessa) => pendentes.push(promessa), passThroughOnException() {} };
+}
+
+function montarPedido(metodo, caminho, corpo, { origem = ORIGEM, cabecalhos = {} } = {}) {
   const headers = new Headers(cabecalhos);
   if (origem !== null) headers.set('origin', origem);
   const init = { method: metodo, headers };
@@ -274,14 +305,22 @@ async function chamar(env, metodo, caminho, corpo, { origem = ORIGEM, cabecalhos
     if (corpo instanceof ReadableStream) init.duplex = 'half';
     if (!headers.has('content-type')) headers.set('content-type', 'application/json');
   }
-  const resposta = await instancia.fetch(new Request(BASE + caminho, init), env, contexto());
+  return new Request(BASE + caminho, init);
+}
+
+async function chamar(env, metodo, caminho, corpo, opcoes = {}) {
+  const ctx = contexto();
+  const resposta = await (opcoes.instancia ?? worker).fetch(montarPedido(metodo, caminho, corpo, opcoes), env, ctx);
   const texto = await resposta.text();
+  await Promise.all(ctx.pendentes);
   return { status: resposta.status, headers: resposta.headers, texto, json: texto ? JSON.parse(texto) : null };
 }
 
 const put = (env, corpo, opcoes) => chamar(env, 'PUT', '/v1/dispositivo', corpo, opcoes);
 const apagar = (env, corpo, opcoes) => chamar(env, 'DELETE', '/v1/dispositivo', corpo, opcoes);
 const pedirTeste = (env, corpo, opcoes) => chamar(env, 'POST', '/v1/teste', corpo, opcoes);
+const pedirEstado = (env, corpo, opcoes) => chamar(env, 'POST', '/v1/estado', corpo, opcoes);
+const confirmar = (env, corpo, opcoes) => chamar(env, 'POST', '/v1/recebido', corpo, opcoes);
 const rodarCron = (env, agora, instancia = worker) =>
   instancia.scheduled({ type: 'scheduled', cron: '* * * * *', scheduledTime: agora }, env, contexto());
 
@@ -1129,7 +1168,8 @@ describe('DELETE /v1/dispositivo', () => {
 });
 
 describe('POST /v1/teste', () => {
-  test('manda um push agora, com TTL de 1800 s, responde o status e não mexe em e:', async (t) => {
+  test('manda um push agora, com TTL de 1800 s, responde o status e a hora, grava s: e não mexe em e:', async (t) => {
+    fixarRelogio(t, AGORA);
     const env = novoEnv();
     const aparelho = await registrarPorPut(env);
     const pushes = capturarPushes(t, () => 201);
@@ -1138,12 +1178,18 @@ describe('POST /v1/teste', () => {
     const resposta = await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave });
 
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, status: 201 });
+    assert.deepEqual(resposta.json, { ok: true, status: 201, em: AGORA });
     assert.equal(pushes.length, 1);
     assert.equal(pushes[0].url, aparelho.assinatura.endpoint);
     assert.equal(pushes[0].cabecalhos.get('ttl'), '1800');
     assert.equal(pushes[0].corpo, undefined);
-    assert.equal(env.AVISOS.contagem.put + env.AVISOS.contagem.delete, 0);
+    assert.deepEqual(
+      env.AVISOS.ops('put').map((o) => [o.chave, o.opcoes]),
+      [[`s:${aparelho.dispositivo}`, { expirationTtl: VALIDADE }]],
+      'só o s:, nunca e:',
+    );
+    assert.deepEqual(env.AVISOS.json(`s:${aparelho.dispositivo}`), { em: AGORA, status: 201, origem: 'teste' });
+    assert.equal(env.AVISOS.contagem.delete, 0);
   });
 
   test('404 sem registro e 403 com a chave errada, sem push', async (t) => {
@@ -1162,29 +1208,37 @@ describe('POST /v1/teste', () => {
     assert.equal(pushes.length, 0);
   });
 
-  test('410 do serviço de push apaga d: e e: e tira do índice', async (t) => {
+  test('410 do serviço de push apaga d:, e:, s: e r: e tira do índice, sem gravar s:', async (t) => {
+    fixarRelogio(t, AGORA);
     const env = novoEnv();
     const aparelho = await registrarPorPut(env);
     env.AVISOS.dados.set(`e:${aparelho.dispositivo}`, String(AGORA));
+    env.AVISOS.dados.set(`s:${aparelho.dispositivo}`, JSON.stringify({ em: AGORA - MIN, status: 201, origem: 'cron' }));
+    env.AVISOS.dados.set(`r:${aparelho.dispositivo}`, JSON.stringify({ em: AGORA - MIN, emAparelho: AGORA - MIN, tipos: ['aviso'], mostrou: 1, teste: null, generico: false }));
     capturarPushes(t, () => 410);
 
     const resposta = await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave });
 
-    assert.deepEqual(resposta.json, { ok: true, status: 410 });
+    assert.deepEqual(resposta.json, { ok: true, status: 410, em: AGORA });
     assert.equal(env.AVISOS.registro(aparelho.dispositivo), null);
     assert.equal(env.AVISOS.enviado(aparelho.dispositivo), null);
+    assert.equal(env.AVISOS.json(`s:${aparelho.dispositivo}`), null);
+    assert.equal(env.AVISOS.json(`r:${aparelho.dispositivo}`), null);
+    assert.equal(env.AVISOS.ops('put', 's:').length, 0);
     assert.deepEqual(env.AVISOS.indice(), []);
   });
 
-  test('sem resposta do serviço de push: status 0 e o registro fica', async (t) => {
+  test('sem resposta do serviço de push: status 0, que vai para o s:, e o registro fica', async (t) => {
+    fixarRelogio(t, AGORA);
     const env = novoEnv();
     const aparelho = await registrarPorPut(env);
     capturarPushes(t, () => new TypeError('fetch failed'));
 
     const resposta = await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave });
 
-    assert.deepEqual(resposta.json, { ok: true, status: 0 });
+    assert.deepEqual(resposta.json, { ok: true, status: 0, em: AGORA });
     assert.notEqual(env.AVISOS.registro(aparelho.dispositivo), null);
+    assert.deepEqual(env.AVISOS.json(`s:${aparelho.dispositivo}`), { em: AGORA, status: 0, origem: 'teste' });
   });
 
   test('no máximo um teste a cada 10 s por aparelho; a chave errada não gasta a vez e outro aparelho não espera', async (t) => {
@@ -1210,12 +1264,652 @@ describe('POST /v1/teste', () => {
   });
 });
 
+// ---------------------------------------------------------------- estado, recibo, s: e r:
+
+const reciboGuardado = (em) => ({ em, emAparelho: em, tipos: ['aviso'], mostrou: 1, teste: null, generico: false });
+
+describe('POST /v1/estado', () => {
+  test('responde o registro, o último envio (s:) e o último recibo (r:), sem o endpoint, lendo só d:, s: e r:', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env, { horarios: [AGORA - HORA, AGORA + HORA, AGORA + 2 * HORA] });
+    capturarPushes(t, () => 201);
+    assert.equal((await pedirTeste(env, identidade(aparelho))).status, 200);
+    fixarRelogio(t, AGORA + 2 * SEG);
+    const recibo = { ...identidade(aparelho), tipos: ['teste'], mostrou: 1, teste: `teste@${AGORA}`, generico: false, emAparelho: AGORA + 1500 };
+    assert.deepEqual((await confirmar(env, recibo)).json, { ok: true, gravado: true });
+
+    fixarRelogio(t, AGORA + MIN);
+    env.AVISOS.zerar();
+    const resposta = await pedirEstado(env, identidade(aparelho));
+
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(resposta.json, {
+      ok: true,
+      versao: '2.2.1',
+      agora: AGORA + MIN,
+      registrado: true,
+      criadoEm: AGORA,
+      atualizadoEm: AGORA,
+      total: 3,
+      proximo: AGORA + HORA,
+      servico: 'fcm.googleapis.com',
+      envio: { em: AGORA, status: 201, origem: 'teste' },
+      recebido: { em: AGORA + 2 * SEG, emAparelho: AGORA + 1500, tipos: ['teste'], mostrou: 1, teste: `teste@${AGORA}`, generico: false },
+    });
+    const { endpoint } = aparelho.assinatura;
+    assert.ok(!resposta.texto.includes(endpoint), 'o endpoint não volta');
+    assert.ok(!resposta.texto.includes(new URL(endpoint).pathname), 'nem o token do caminho');
+    assert.deepEqual(
+      env.AVISOS.ops('get').map((o) => [o.chave.slice(0, 2), o.opcoes]).sort(),
+      [
+        ['d:', { cacheTtl: 30 }],
+        ['r:', { cacheTtl: 30 }],
+        ['s:', { cacheTtl: 30 }],
+      ],
+    );
+    assert.equal(env.AVISOS.contagem.put + env.AVISOS.contagem.delete, 0, 'só lê');
+  });
+
+  test('sem envio nem recibo: envio e recebido null; sem horário futuro, proximo null; servico é só o host', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env, { horarios: [AGORA - MIN], assinatura: novaAssinatura('web.push.apple.com', '/QK') });
+
+    const resposta = await pedirEstado(env, identidade(aparelho));
+
+    assert.equal(resposta.status, 200);
+    assert.equal(resposta.json.total, 1);
+    assert.equal(resposta.json.proximo, null);
+    assert.equal(resposta.json.servico, 'web.push.apple.com');
+    assert.equal(resposta.json.envio, null);
+    assert.equal(resposta.json.recebido, null);
+  });
+
+  test('s: ou r: ilegíveis ou de outro tipo valem null', async () => {
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    for (const [s, r] of [
+      ['{não é json', '[1,2]'],
+      ['"texto"', 'null'],
+      ['42', '{"em":'],
+    ]) {
+      env.AVISOS.dados.set(`s:${aparelho.dispositivo}`, s);
+      env.AVISOS.dados.set(`r:${aparelho.dispositivo}`, r);
+      const resposta = await pedirEstado(env, identidade(aparelho));
+      assert.equal(resposta.status, 200, `${s} ${r}`);
+      assert.equal(resposta.json.envio, null);
+      assert.equal(resposta.json.recebido, null);
+    }
+  });
+
+  test('404 sem registro, 403 com a chave errada e 400 fora do formato, sem ler s: nem r:', async () => {
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    env.AVISOS.zerar();
+
+    const semRegistro = await pedirEstado(env, novoAparelho());
+    assert.equal(semRegistro.status, 404);
+    assert.deepEqual(semRegistro.json, { ok: false, erro: 'sem_registro' });
+    const chaveErrada = await pedirEstado(env, { dispositivo: aparelho.dispositivo, chave: hexAleatorio(32) });
+    assert.equal(chaveErrada.status, 403);
+    assert.deepEqual(chaveErrada.json, { ok: false, erro: 'chave' });
+    const foraDoFormato = await pedirEstado(env, { dispositivo: aparelho.dispositivo });
+    assert.equal(foraDoFormato.status, 400);
+    assert.match(foraDoFormato.json.detalhe, /^chave:/);
+
+    assert.deepEqual(
+      env.AVISOS.ops('get').map((o) => o.chave.slice(0, 2)),
+      ['d:', 'd:'],
+      'só os registros',
+    );
+    assert.equal(env.AVISOS.contagem.put + env.AVISOS.contagem.delete, 0);
+  });
+
+  test('/v1/estado e /v1/recebido só aceitam POST: outro método volta 405 com Allow', async () => {
+    const env = novoEnv();
+    for (const caminho of ['/v1/estado', '/v1/recebido']) {
+      const resposta = await chamar(env, 'GET', caminho);
+      assert.equal(resposta.status, 405, caminho);
+      assert.deepEqual(resposta.json, { ok: false, erro: 'metodo' });
+      assert.equal(resposta.headers.get('allow'), 'POST, OPTIONS');
+    }
+  });
+});
+
+describe('POST /v1/recebido', () => {
+  const recibo = (aparelho, extras = {}) => ({
+    ...identidade(aparelho),
+    tipos: ['aviso'],
+    mostrou: 1,
+    teste: null,
+    generico: false,
+    emAparelho: Date.now(),
+    ...extras,
+  });
+
+  test('grava r: com a hora do servidor, os tipos sem repetidos e os padrões, com expiração de 45 dias; campo a mais fica de fora', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    env.AVISOS.zerar();
+
+    const corpo = { ...identidade(aparelho), tipos: ['aviso', 'resumo', 'aviso'], mostrou: 3, emAparelho: AGORA - 1234, titulo: 'Dentista' };
+    const resposta = await confirmar(env, corpo, { instancia: await novoIsolado() });
+
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(resposta.json, { ok: true, gravado: true });
+    assert.deepEqual(env.AVISOS.json(`r:${aparelho.dispositivo}`), {
+      em: AGORA,
+      emAparelho: AGORA - 1234,
+      tipos: ['aviso', 'resumo'],
+      mostrou: 3,
+      teste: null,
+      generico: false,
+    });
+    assert.deepEqual(
+      env.AVISOS.ops('put').map((o) => [o.chave, o.opcoes]),
+      [[`r:${aparelho.dispositivo}`, { expirationTtl: VALIDADE }]],
+    );
+    assert.ok(![...env.AVISOS.dados.values()].join('\n').includes('Dentista'));
+  });
+
+  test('no máximo uma gravação de r: a cada 3 s por aparelho; a chave errada não gasta a vez e outro aparelho não espera', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const a = await registrarPorPut(env);
+    const b = await registrarPorPut(env);
+    const instancia = await novoIsolado();
+    env.AVISOS.zerar();
+
+    assert.equal((await confirmar(env, { ...recibo(a), chave: hexAleatorio(32) }, { instancia })).status, 403);
+    assert.deepEqual((await confirmar(env, recibo(a), { instancia })).json, { ok: true, gravado: true });
+
+    fixarRelogio(t, AGORA + 3 * SEG - 1);
+    const repetido = await confirmar(env, recibo(a, { tipos: ['aviso'], teste: null }), { instancia });
+    assert.equal(repetido.status, 200);
+    assert.deepEqual(repetido.json, { ok: true, gravado: false });
+    assert.equal(env.AVISOS.json(`r:${a.dispositivo}`).em, AGORA, 'o r: ficou como estava');
+    // o recibo de um teste grava sempre: o app espera por ele (o /v1/teste já limita a um a cada 10 s)
+    const doTeste = await confirmar(env, recibo(a, { tipos: ['teste'], teste: 'teste@1' }), { instancia });
+    assert.deepEqual(doTeste.json, { ok: true, gravado: true });
+    assert.equal(env.AVISOS.json(`r:${a.dispositivo}`).teste, 'teste@1');
+    assert.deepEqual((await confirmar(env, recibo(b), { instancia })).json, { ok: true, gravado: true });
+
+    fixarRelogio(t, AGORA + 3 * SEG);
+    assert.deepEqual((await confirmar(env, recibo(a, { mostrou: 2 }), { instancia })).json, { ok: true, gravado: false }, 'o recibo do teste também conta para os 3 s');
+    fixarRelogio(t, AGORA + 6 * SEG);
+    assert.deepEqual((await confirmar(env, recibo(a, { mostrou: 2 }), { instancia })).json, { ok: true, gravado: true });
+    assert.deepEqual(env.AVISOS.json(`r:${a.dispositivo}`), { ...reciboGuardado(AGORA + 6 * SEG), mostrou: 2 });
+    assert.equal(env.AVISOS.ops('put', 'r:').length, 4);
+  });
+
+  test('cada campo fora do formato: 400 com o detalhe do campo, antes de ler o KV', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    const casos = [
+      [{ dispositivo: 'abc' }, /^dispositivo:/],
+      [{ chave: undefined }, /^chave:/],
+      [{ tipos: undefined }, /^tipos: precisa ser uma lista de no máximo 10$/],
+      [{ tipos: null }, /^tipos:/],
+      [{ tipos: 'aviso' }, /^tipos:/],
+      [{ tipos: { 0: 'aviso' } }, /^tipos:/],
+      [{ tipos: Array(11).fill('aviso') }, /^tipos:/],
+      [{ tipos: ['aviso', 'outro'] }, /^tipos\[1\]: precisa ser "aviso", "resumo" ou "teste"$/],
+      [{ tipos: ['Aviso'] }, /^tipos\[0\]:/],
+      [{ tipos: [1] }, /^tipos\[0\]:/],
+      [{ tipos: [null] }, /^tipos\[0\]:/],
+      [{ tipos: [['aviso']] }, /^tipos\[0\]:/],
+      [{ mostrou: undefined }, /^mostrou: precisa ser um inteiro de 0 a 50$/],
+      [{ mostrou: -1 }, /^mostrou:/],
+      [{ mostrou: 51 }, /^mostrou:/],
+      [{ mostrou: 1.5 }, /^mostrou:/],
+      [{ mostrou: '1' }, /^mostrou:/],
+      [{ mostrou: null }, /^mostrou:/],
+      [{ mostrou: true }, /^mostrou:/],
+      [{ teste: '' }, /^teste:/],
+      [{ teste: 'x' }, /^teste:/],
+      [{ teste: 'Teste@1' }, /^teste:/],
+      [{ teste: `teste${'a'.repeat(41)}` }, /^teste:/],
+      [{ teste: 'teste@1 2' }, /^teste:/],
+      [{ teste: 'teste@1\n' }, /^teste:/],
+      [{ teste: 'teste/../x' }, /^teste:/],
+      [{ teste: 42 }, /^teste:/],
+      [{ teste: ['teste'] }, /^teste:/],
+      [{ generico: null }, /^generico:/],
+      [{ generico: 'true' }, /^generico:/],
+      [{ generico: 1 }, /^generico:/],
+      [{ emAparelho: undefined }, /^emAparelho:/],
+      [{ emAparelho: null }, /^emAparelho:/],
+      [{ emAparelho: String(AGORA) }, /^emAparelho:/],
+      [{ emAparelho: AGORA + 0.5 }, /^emAparelho:/],
+      [{ emAparelho: AGORA - 2 * DIA - 1 }, /^emAparelho:/],
+      [{ emAparelho: AGORA + 2 * DIA + 1 }, /^emAparelho:/],
+    ];
+    env.AVISOS.zerar();
+    for (const [mudanca, detalhe] of casos) {
+      const resposta = await confirmar(env, recibo(aparelho, mudanca));
+      assert.equal(resposta.status, 400, JSON.stringify(mudanca));
+      assert.equal(resposta.json.erro, 'invalido');
+      assert.match(resposta.json.detalhe, detalhe, JSON.stringify(mudanca));
+    }
+    assert.equal(env.AVISOS.contagem.get + env.AVISOS.contagem.put, 0, 'recusa antes de ler o KV');
+  });
+
+  test('aceita as pontas: tipos vazio ou com 10, mostrou 0 e 50, teste de 5 a 45 caracteres, generico true e emAparelho a 2 dias exatos', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    const instancia = await novoIsolado();
+    const casos = [
+      () => [{ tipos: [], mostrou: 0 }, { tipos: [], mostrou: 0 }],
+      () => [{ tipos: Array(10).fill('resumo'), mostrou: 50 }, { tipos: ['resumo'], mostrou: 50 }],
+      () => [{ teste: 'teste' }, { teste: 'teste' }],
+      () => [{ teste: `teste${'A1@_-'.repeat(8)}` }, { teste: `teste${'A1@_-'.repeat(8)}` }],
+      () => [{ tipos: ['teste'], teste: `teste-fechado@${AGORA}` }, { tipos: ['teste'], teste: `teste-fechado@${AGORA}` }],
+      () => [{ generico: true }, { generico: true }],
+      () => [{ teste: undefined, generico: undefined }, { teste: null, generico: false }],
+      (agora) => [{ emAparelho: agora - 2 * DIA }, { emAparelho: agora - 2 * DIA }],
+      (agora) => [{ emAparelho: agora + 2 * DIA }, { emAparelho: agora + 2 * DIA }],
+    ];
+    for (const [i, caso] of casos.entries()) {
+      const agora = AGORA + i * 3 * SEG; // fora da janela de 3 s do recibo anterior
+      fixarRelogio(t, agora);
+      const [mudanca, esperado] = caso(agora);
+      const resposta = await confirmar(env, recibo(aparelho, mudanca), { instancia });
+      assert.deepEqual(resposta.json, { ok: true, gravado: true }, JSON.stringify(mudanca));
+      const guardado = env.AVISOS.json(`r:${aparelho.dispositivo}`);
+      assert.equal(guardado.em, agora);
+      for (const [campo, valor] of Object.entries(esperado)) assert.deepEqual(guardado[campo], valor, campo);
+    }
+  });
+
+  test('404 sem registro e 403 com a chave errada, sem gravar r:', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    env.AVISOS.zerar();
+
+    const semRegistro = await confirmar(env, recibo(novoAparelho()));
+    assert.equal(semRegistro.status, 404);
+    assert.deepEqual(semRegistro.json, { ok: false, erro: 'sem_registro' });
+    const chaveErrada = await confirmar(env, { ...recibo(aparelho), chave: hexAleatorio(32) });
+    assert.equal(chaveErrada.status, 403);
+    assert.deepEqual(chaveErrada.json, { ok: false, erro: 'chave' });
+    assert.equal(env.AVISOS.contagem.put, 0);
+  });
+});
+
+describe('s: (o último envio) e r: (o último recibo)', () => {
+  test('o cron grava s: com origem "cron", a hora do push e o status, aceito ou não; 404 e 410 não gravam e apagam s: e r:', async (t) => {
+    fixarRelogio(t, AGORA + 3 * SEG); // a execução sai uns segundos depois do minuto agendado
+    const env = novoEnv();
+    const casos = [];
+    for (const resposta of [201, 503, 429, new TypeError('fetch failed'), 410, 404]) {
+      const aparelho = await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+      env.AVISOS.dados.set(`r:${aparelho.dispositivo}`, JSON.stringify(reciboGuardado(AGORA - HORA)));
+      casos.push([aparelho, resposta]);
+    }
+    const respostas = new Map(casos.map(([aparelho, resposta]) => [aparelho.assinatura.endpoint, resposta]));
+    capturarPushes(t, (pedido) => respostas.get(pedido.url));
+
+    await rodarCron(env, AGORA, await novoIsolado());
+
+    for (const [aparelho, resposta] of casos) {
+      const status = resposta instanceof Error ? 0 : resposta;
+      const recibo = env.AVISOS.json(`r:${aparelho.dispositivo}`);
+      if (status === 404 || status === 410) {
+        assert.equal(env.AVISOS.json(`s:${aparelho.dispositivo}`), null, String(status));
+        assert.equal(recibo, null, `${status}: o r: sai junto com o aparelho`);
+      } else {
+        assert.deepEqual(env.AVISOS.json(`s:${aparelho.dispositivo}`), { em: AGORA + 3 * SEG, status, origem: 'cron' });
+        assert.deepEqual(recibo, reciboGuardado(AGORA - HORA), `${status}: o cron não mexe no r:`);
+      }
+    }
+    assert.equal(env.AVISOS.ops('put', 's:').length, 4);
+    for (const operacao of env.AVISOS.ops('put', 's:')) assert.deepEqual(operacao.opcoes, { expirationTtl: VALIDADE });
+    assert.equal(env.AVISOS.ops('put', 'r:').length, 0, 'só o /v1/recebido grava r:');
+  });
+
+  test('o /v1/teste grava s: com origem "teste" depois de cada push, também com 5xx; o 404 apaga s: e r: em vez de gravar', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    const instancia = await novoIsolado();
+    let status = 503;
+    capturarPushes(t, () => status);
+
+    assert.deepEqual((await pedirTeste(env, identidade(aparelho), { instancia })).json, { ok: true, status: 503, em: AGORA });
+    assert.deepEqual(env.AVISOS.json(`s:${aparelho.dispositivo}`), { em: AGORA, status: 503, origem: 'teste' });
+
+    fixarRelogio(t, AGORA + 10 * SEG);
+    env.AVISOS.dados.set(`r:${aparelho.dispositivo}`, JSON.stringify(reciboGuardado(AGORA)));
+    status = 404;
+    assert.deepEqual((await pedirTeste(env, identidade(aparelho), { instancia })).json, { ok: true, status: 404, em: AGORA + 10 * SEG });
+    assert.equal(env.AVISOS.registro(aparelho.dispositivo), null);
+    assert.equal(env.AVISOS.json(`s:${aparelho.dispositivo}`), null);
+    assert.equal(env.AVISOS.json(`r:${aparelho.dispositivo}`), null);
+    assert.equal(env.AVISOS.ops('put', 's:').length, 1);
+  });
+
+  test('a gravação de s: que falha não muda o e: do cron nem a resposta do /v1/teste', async (t) => {
+    const env = novoEnv();
+    const gravarNoKv = env.AVISOS.put.bind(env.AVISOS);
+    env.AVISOS.put = async (chave, valor, opcoes) => {
+      if (chave.startsWith('s:')) throw new Error('KV put() limit exceeded for the day.');
+      return gravarNoKv(chave, valor, opcoes);
+    };
+    const aparelho = await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA, AGORA + 5 * MIN] });
+    const pushes = capturarPushes(t);
+    const instancia = await novoIsolado();
+    const inicioLogs = logs.length;
+
+    await rodarCron(env, AGORA, instancia);
+    assert.equal(env.AVISOS.enviado(aparelho.dispositivo), AGORA, 'o e: avançou');
+    assert.match(logs.slice(inicioLogs).join('\n'), /"erros":\{"Error: KV put\(\) limit exceeded for the day\.":1\}/);
+    await rodarCron(env, AGORA + MIN, await novoIsolado());
+    assert.equal(pushes.length, 1, 'nada se repete');
+
+    fixarRelogio(t, AGORA);
+    const resposta = await pedirTeste(env, identidade(aparelho), { instancia });
+    assert.equal(resposta.status, 200);
+    assert.deepEqual(resposta.json, { ok: true, status: 201, em: AGORA });
+  });
+
+  test('DELETE apaga também s: e r:', async () => {
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    env.AVISOS.dados.set(`s:${aparelho.dispositivo}`, JSON.stringify({ em: AGORA, status: 201, origem: 'cron' }));
+    env.AVISOS.dados.set(`r:${aparelho.dispositivo}`, JSON.stringify(reciboGuardado(AGORA)));
+
+    const resposta = await apagar(env, identidade(aparelho));
+
+    assert.deepEqual(resposta.json, { ok: true });
+    assert.equal(env.AVISOS.json(`s:${aparelho.dispositivo}`), null);
+    assert.equal(env.AVISOS.json(`r:${aparelho.dispositivo}`), null);
+    assert.deepEqual(
+      env.AVISOS.ops('delete').map((o) => o.chave).sort(),
+      ['d:', 'e:', 's:', 'r:'].map((prefixo) => prefixo + aparelho.dispositivo).sort(),
+    );
+  });
+});
+
+// ---------------------------------------------------------------- registro de falhas
+
+describe('registro de falhas', () => {
+  test('o serviço de push que recusa (teste e cron) entra como PUSH, só com o host do serviço', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env, undefined, { instancia });
+    env.AVISOS.zerar();
+    capturarPushes(t, () => 410);
+    const r = await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave }, { instancia });
+    assert.deepEqual([r.status, r.json.status], [200, 410]);
+    const [entrada] = env.AVISOS.json('falhas');
+    assert.deepEqual(entrada, { em: AGORA, metodo: 'PUSH', rota: '/v1/teste', status: 410, erro: 'push', detalhe: 'serviço de push: fcm.googleapis.com' });
+    assert.ok(!env.AVISOS.dados.get('falhas').includes(new URL(aparelho.assinatura.endpoint).pathname), 'nunca o endpoint');
+    // o cron: a recusa (500) entra com rota "cron"; o push aceito não entra
+    const outro = novoEnv();
+    await semear(outro, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+    capturarPushes(t, () => 500);
+    fixarRelogio(t, AGORA + 10 * SEG);
+    await rodarCron(outro, AGORA, instancia);
+    assert.deepEqual(outro.AVISOS.json('falhas').map((e) => [e.metodo, e.rota, e.status, e.erro]), [['PUSH', 'cron', 500, 'push']]);
+    const aceito = novoEnv();
+    await semear(aceito, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+    capturarPushes(t, () => 201);
+    fixarRelogio(t, AGORA + 20 * SEG);
+    await rodarCron(aceito, AGORA, instancia);
+    assert.equal(aceito.AVISOS.dados.get('falhas'), undefined, 'o push aceito não entra');
+  });
+
+  test('PUT 403 "convite" e 400 "invalido" entram, a mais nova no fim, sem IP, user-agent, convite, chave, dispositivo nem endpoint', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = aparelhoCompleto();
+    const chute = 'chute_0123456789abcdefghij';
+    const cabecalhos = { 'cf-connecting-ip': '203.0.113.7', 'user-agent': 'Mozilla/5.0 (Linux; Android 14) Chrome/131.0' };
+
+    const semConvite = await put(env, { ...aparelho, convite: chute, horarios: [] }, { instancia, cabecalhos });
+    assert.equal(semConvite.status, 403);
+    fixarRelogio(t, AGORA + 5 * SEG);
+    const foraDaFaixa = await put(env, { ...aparelho, convite: CONVITE, horarios: [AGORA - 2 * DIA] }, { instancia, cabecalhos });
+    const detalhe = 'horarios[0]: fora da faixa de agora − 1 dia a agora + 40 dias';
+    assert.deepEqual(foraDaFaixa.json, { ok: false, erro: 'invalido', detalhe }, 'a resposta não muda');
+
+    assert.deepEqual(env.AVISOS.json('falhas'), [
+      { em: AGORA, metodo: 'PUT', rota: '/v1/dispositivo', status: 403, erro: 'convite', detalhe: null },
+      { em: AGORA + 5 * SEG, metodo: 'PUT', rota: '/v1/dispositivo', status: 400, erro: 'invalido', detalhe },
+    ]);
+    const guardado = env.AVISOS.dados.get('falhas');
+    const { endpoint, keys } = aparelho.assinatura;
+    for (const segredo of [aparelho.dispositivo, aparelho.chave, chute, CONVITE, endpoint, new URL(endpoint).pathname, keys.p256dh, '203.0.113.7', 'Mozilla', 'Android']) {
+      assert.ok(!guardado.includes(segredo), `${segredo.slice(0, 12)}… não é guardado`);
+    }
+    assert.deepEqual(
+      env.AVISOS.operacoesFalhas.map((o) => [o.tipo, o.opcoes]),
+      [
+        ['get', { cacheTtl: 30 }],
+        ['put', { expirationTtl: VALIDADE }],
+        ['get', { cacheTtl: 30 }],
+        ['put', { expirationTtl: VALIDADE }],
+      ],
+    );
+    assert.equal(env.AVISOS.contagem.put, 0, 'fora o registro de falhas, nada foi gravado');
+  });
+
+  test('detalhe saneado: base64url de 20 ou mais e hex de 16 ou mais viram "…", e o texto fica em 120 caracteres', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    // Um token com um trecho hex no meio: o hex sai junto, sem deixar as duas pontas do token.
+    const metade = `${'XyZ'.repeat(6)}X`;
+    const token = `${metade}0123456789abcdef${metade}`;
+    const lerDoKv = env.AVISOS.get.bind(env.AVISOS);
+    env.AVISOS.get = async (chave, opcoes) => {
+      if (chave.startsWith('d:')) {
+        throw new Error(`falhou em https://fcm.googleapis.com/fcm/send/${token} id=0123456789abcdef chave ${hexAleatorio(32)} ${'muito texto '.repeat(20)}`);
+      }
+      return lerDoKv(chave, opcoes);
+    };
+
+    const resposta = await pedirTeste(env, novoAparelho(), { instancia });
+
+    assert.equal(resposta.status, 500);
+    assert.deepEqual(resposta.json, { ok: false, erro: 'interno' }, 'a resposta continua sem detalhe');
+    const [entrada] = env.AVISOS.json('falhas');
+    assert.deepEqual([entrada.metodo, entrada.rota, entrada.status, entrada.erro], ['POST', '/v1/teste', 500, 'interno']);
+    assert.ok(entrada.detalhe.length <= 120, `${entrada.detalhe.length} caracteres`);
+    assert.match(entrada.detalhe, /^Error: falhou em https:\/\/fcm\.googleapis\.com\/fcm\/send\/… id=… chave … muito texto/);
+    assert.doesNotMatch(entrada.detalhe, /[\w-]{20,}|[0-9a-f]{16,}/i);
+    assert.ok(!entrada.detalhe.includes('XyZXyZ'), 'nenhum pedaço do token');
+  });
+
+  test('guarda no máximo 20 entradas, a mais nova no fim', async (t) => {
+    const instancia = await novoIsolado();
+    const env = novoEnv();
+    for (let i = 0; i < 22; i++) {
+      fixarRelogio(t, AGORA + i * 5 * SEG);
+      assert.equal((await pedirTeste(env, novoAparelho(), { instancia })).status, 404);
+    }
+    const lista = env.AVISOS.json('falhas');
+    assert.equal(lista.length, 20);
+    assert.deepEqual(
+      lista.map((e) => e.em),
+      Array.from({ length: 20 }, (_, i) => AGORA + (i + 2) * 5 * SEG),
+    );
+    assert.deepEqual(lista.at(-1), { em: AGORA + 21 * 5 * SEG, metodo: 'POST', rota: '/v1/teste', status: 404, erro: 'sem_registro', detalhe: null });
+    assert.equal(env.AVISOS.contagemFalhas.put, 22);
+  });
+
+  test('no máximo uma gravação a cada 5 s por isolado; as descartadas saem na entrada seguinte', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    const instancia = await novoIsolado();
+
+    assert.equal((await put(env, { ...aparelhoCompleto(), horarios: [] }, { instancia })).status, 403);
+    fixarRelogio(t, AGORA + SEG);
+    assert.equal((await pedirTeste(env, { ...identidade(aparelho), chave: hexAleatorio(32) }, { instancia })).status, 403);
+    fixarRelogio(t, AGORA + 5 * SEG - 1);
+    assert.equal((await confirmar(env, { ...identidade(aparelho), tipos: 'aviso' }, { instancia })).status, 400);
+    fixarRelogio(t, AGORA + 5 * SEG);
+    assert.equal((await pedirEstado(env, novoAparelho(), { instancia })).status, 404);
+    fixarRelogio(t, AGORA + 10 * SEG);
+    assert.equal((await pedirEstado(env, novoAparelho(), { instancia })).status, 404);
+
+    assert.deepEqual(
+      env.AVISOS.json('falhas').map(({ em, rota, status, erro, descartadas }) => ({ em, rota, status, erro, descartadas })),
+      [
+        { em: AGORA, rota: '/v1/dispositivo', status: 403, erro: 'convite', descartadas: undefined },
+        { em: AGORA + 5 * SEG, rota: '/v1/estado', status: 404, erro: 'sem_registro', descartadas: 2 },
+        { em: AGORA + 10 * SEG, rota: '/v1/estado', status: 404, erro: 'sem_registro', descartadas: undefined },
+      ],
+    );
+    assert.deepEqual(env.AVISOS.contagemFalhas, { get: 3, put: 3, delete: 0 });
+  });
+
+  test('no máximo 50 gravações por dia (UTC) em cada isolado; no dia seguinte, a primeira leva a conta das descartadas', async (t) => {
+    const instancia = await novoIsolado();
+    const env = novoEnv();
+    const inicio = Date.UTC(2026, 11, 8, 23, 0, 0);
+    for (let i = 0; i < 52; i++) {
+      fixarRelogio(t, inicio + i * 5 * SEG);
+      await pedirTeste(env, novoAparelho(), { instancia });
+    }
+    assert.equal(env.AVISOS.contagemFalhas.put, 50, 'as duas últimas do dia ficaram de fora');
+
+    const diaSeguinte = Date.UTC(2026, 11, 9, 0, 0, 0);
+    fixarRelogio(t, diaSeguinte);
+    await pedirTeste(env, novoAparelho(), { instancia });
+    assert.equal(env.AVISOS.contagemFalhas.put, 51);
+    const ultima = env.AVISOS.json('falhas').at(-1);
+    assert.equal(ultima.em, diaSeguinte);
+    assert.equal(ultima.descartadas, 2);
+  });
+
+  test('não entram: rota desconhecida, método errado, origem recusada, preflight e pedidos que deram certo', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env);
+    const instancia = await novoIsolado();
+    const preflight = { 'access-control-request-method': 'POST', 'access-control-request-headers': 'content-type' };
+    const pedidos = [
+      ['GET', '/v1/outra', undefined, {}, 404],
+      ['POST', '/wp-login.php', {}, {}, 404],
+      ['GET', '/', undefined, { origem: null }, 404],
+      ['GET', '/v1/estado', undefined, {}, 405],
+      ['DELETE', '/v1/recebido', {}, {}, 405],
+      ['PUT', '/v1/dispositivo', { ...aparelhoCompleto(), horarios: [] }, { origem: 'https://evil.example.com' }, 403],
+      ['POST', '/v1/estado', identidade(aparelho), { origem: 'null' }, 403],
+      ['OPTIONS', '/v1/recebido', undefined, { cabecalhos: preflight }, 204],
+      ['GET', '/v1/saude', undefined, {}, 200],
+      ['POST', '/v1/estado', identidade(aparelho), {}, 200],
+    ];
+    for (const [i, [metodo, caminho, corpo, opcoes, status]] of pedidos.entries()) {
+      fixarRelogio(t, AGORA + i * 10 * SEG);
+      const resposta = await chamar(env, metodo, caminho, corpo, { ...opcoes, instancia });
+      assert.equal(resposta.status, status, `${metodo} ${caminho}`);
+    }
+    assert.deepEqual(env.AVISOS.contagemFalhas, { get: 0, put: 0, delete: 0 });
+    assert.equal(env.AVISOS.dados.has('falhas'), false);
+  });
+
+  test('KV com problema no registro de falhas: a resposta é a mesma, com e sem ctx, e a entrada perdida vai para a conta das descartadas', async (t) => {
+    const quebras = [(kv) => kv.falharLeitura.add('falhas'), (kv) => (kv.falharPut = true)];
+    for (const quebrar of quebras) {
+      const instancia = await novoIsolado();
+      const env = novoEnv();
+      quebrar(env.AVISOS);
+
+      fixarRelogio(t, AGORA);
+      const comCtx = await put(env, { ...aparelhoCompleto(), horarios: [] }, { instancia });
+      assert.equal(comCtx.status, 403);
+      assert.deepEqual(comCtx.json, { ok: false, erro: 'convite' });
+      assert.equal(comCtx.headers.get('access-control-allow-origin'), ORIGEM);
+
+      // Sem ctx (o worker chamado sem o terceiro argumento), a gravação é esperada antes da resposta.
+      fixarRelogio(t, AGORA + 5 * SEG);
+      const semCtx = await instancia.fetch(montarPedido('PUT', '/v1/dispositivo', { ...aparelhoCompleto(), horarios: [] }), env);
+      assert.equal(semCtx.status, 403);
+      assert.deepEqual(await semCtx.json(), { ok: false, erro: 'convite' });
+      assert.equal(env.AVISOS.dados.has('falhas'), false);
+
+      env.AVISOS.falharLeitura.clear();
+      env.AVISOS.falharPut = false;
+      fixarRelogio(t, AGORA + 10 * SEG);
+      await put(env, { ...aparelhoCompleto(), horarios: [] }, { instancia });
+      assert.deepEqual(
+        env.AVISOS.json('falhas').map((e) => e.descartadas),
+        [2],
+        'as duas entradas que não foram gravadas',
+      );
+    }
+  });
+
+  test('500 "vapid" e "interno" entram com o detalhe da configuração, e a resposta continua igual', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv({ VAPID_PRIVADA: '{"kty":"EC","crv":"P-256","d":"SEGREDO-QUE-NAO-PODE-VAZAR"' });
+    const aparelho = await semear(env, { horarios: [AGORA + HORA] });
+
+    const vapid = await pedirTeste(env, identidade(aparelho), { instancia });
+    assert.equal(vapid.status, 500);
+    assert.deepEqual(vapid.json, { ok: false, erro: 'vapid' });
+    fixarRelogio(t, AGORA + 5 * SEG);
+    const semConvite = await put({ ...env, CONVITE: undefined }, { ...aparelhoCompleto(), convite: CONVITE, horarios: [] }, { instancia });
+    assert.equal(semConvite.status, 500);
+    assert.deepEqual(semConvite.json, { ok: false, erro: 'interno' });
+
+    assert.deepEqual(env.AVISOS.json('falhas'), [
+      { em: AGORA, metodo: 'POST', rota: '/v1/teste', status: 500, erro: 'vapid', detalhe: 'VAPID_PRIVADA não é JSON' },
+      { em: AGORA + 5 * SEG, metodo: 'PUT', rota: '/v1/dispositivo', status: 500, erro: 'interno', detalhe: 'CONVITE do servidor: ausente ou fora do formato' },
+    ]);
+    assert.doesNotMatch(env.AVISOS.dados.get('falhas'), /SEGREDO/);
+  });
+
+  test('a gravação vai pelo waitUntil: a resposta sai antes dela, e o pedido que deu certo não chama o waitUntil', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    let liberar;
+    const trava = new Promise((resolver) => {
+      liberar = resolver;
+    });
+    t.after(() => liberar());
+    const lerDoKv = env.AVISOS.get.bind(env.AVISOS);
+    env.AVISOS.get = async (chave, opcoes) => {
+      if (chave === 'falhas') await trava;
+      return lerDoKv(chave, opcoes);
+    };
+    const promessas = [];
+    const ctx = { waitUntil: (promessa) => promessas.push(promessa), passThroughOnException() {} };
+
+    const pedido = instancia.fetch(montarPedido('PUT', '/v1/dispositivo', { ...aparelhoCompleto(), horarios: [] }), env, ctx);
+    const resposta = await Promise.race([pedido, esperar(500).then(() => null)]);
+    assert.ok(resposta, 'a resposta não esperou a gravação');
+    assert.equal(resposta.status, 403);
+    assert.equal(promessas.length, 1);
+    assert.equal(env.AVISOS.dados.has('falhas'), false, 'a resposta saiu antes da gravação');
+    liberar();
+    await promessas[0];
+    assert.equal(env.AVISOS.json('falhas').length, 1);
+
+    const saude = await instancia.fetch(montarPedido('GET', '/v1/saude'), env, ctx);
+    assert.equal(saude.status, 200);
+    assert.equal(promessas.length, 1);
+  });
+});
+
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.1.0 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.2.1 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.1.0', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.2.1', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });
@@ -1391,7 +2085,7 @@ describe('cron', () => {
     assert.equal(pushes.length, 2, 'num isolado novo, só o KV vale');
   });
 
-  test('o cron só grava e: (com expiração de 45 dias), nunca d:, e lê tudo com cacheTtl de 30 s', async (t) => {
+  test('o cron só grava e: e s: (com expiração de 45 dias), nunca d:, e lê tudo com cacheTtl de 30 s', async (t) => {
     const env = novoEnv();
     await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
     await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA - MIN, AGORA + MIN] });
@@ -1405,9 +2099,11 @@ describe('cron', () => {
     await rodarCron(env, AGORA, await novoIsolado());
 
     const gravacoes = env.AVISOS.ops('put');
-    assert.equal(gravacoes.length, 3);
+    assert.equal(env.AVISOS.ops('put', 'e:').length, 3);
+    assert.equal(env.AVISOS.ops('put', 's:').length, 3, 's: dos dois aceitos e do 503; o 410 não grava');
+    assert.equal(gravacoes.length, 6);
     for (const operacao of gravacoes) {
-      assert.match(operacao.chave, /^e:/);
+      assert.match(operacao.chave, /^[es]:/);
       assert.deepEqual(operacao.opcoes, { expirationTtl: VALIDADE });
     }
     const leituras = env.AVISOS.ops('get');
@@ -1415,7 +2111,7 @@ describe('cron', () => {
     for (const operacao of leituras) assert.deepEqual(operacao.opcoes, { cacheTtl: 30 }, operacao.chave);
     assert.deepEqual(
       env.AVISOS.ops('delete').map((o) => o.chave).sort(),
-      [`d:${removido.dispositivo}`, `e:${removido.dispositivo}`].sort(),
+      ['d:', 'e:', 's:', 'r:'].map((prefixo) => prefixo + removido.dispositivo).sort(),
     );
   });
 
@@ -1487,11 +2183,15 @@ describe('cron', () => {
     assert.equal(pushes.length, 0);
   });
 
-  test('410 e 404 apagam d: e e:; o aparelho sai do índice na execução seguinte, numa gravação só', async (t) => {
+  test('410 e 404 apagam d:, e:, s: e r:; o aparelho sai do índice na execução seguinte, numa gravação só', async (t) => {
     const env = novoEnv();
     const fica = await semear(env, { enviadoAte: AGORA, horarios: [AGORA + HORA] });
     const sumiu410 = await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
     const sumiu404 = await semear(env, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+    for (const sumiu of [sumiu410, sumiu404]) {
+      env.AVISOS.dados.set(`s:${sumiu.dispositivo}`, JSON.stringify({ em: AGORA - HORA, status: 201, origem: 'cron' }));
+      env.AVISOS.dados.set(`r:${sumiu.dispositivo}`, JSON.stringify({ em: AGORA - HORA, emAparelho: AGORA - HORA, tipos: ['aviso'], mostrou: 1, teste: null, generico: false }));
+    }
     capturarPushes(t, (pedido) => (pedido.url === sumiu410.assinatura.endpoint ? 410 : 404));
     env.AVISOS.zerar();
 
@@ -1500,8 +2200,10 @@ describe('cron', () => {
     for (const sumiu of [sumiu410, sumiu404]) {
       assert.equal(env.AVISOS.registro(sumiu.dispositivo), null);
       assert.equal(env.AVISOS.enviado(sumiu.dispositivo), null);
+      assert.equal(env.AVISOS.json(`s:${sumiu.dispositivo}`), null);
+      assert.equal(env.AVISOS.json(`r:${sumiu.dispositivo}`), null);
     }
-    assert.equal(env.AVISOS.contagem.delete, 4);
+    assert.equal(env.AVISOS.contagem.delete, 8);
     assert.equal(env.AVISOS.contagem.put, 0, 'o índice não é regravado com a cópia lida antes do push');
     assert.equal(env.AVISOS.ids().length, 3);
 
@@ -1534,7 +2236,10 @@ describe('cron', () => {
 
     for (let minuto = 0; minuto <= 30; minuto++) await rodarCron(env, AGORA + minuto * MIN, instancia);
     assert.equal(pushes.length, 31, 'uma tentativa por minuto');
-    assert.equal(env.AVISOS.ops('put').length, 0, 'enquanto nenhum devido passa de 30 min, não grava');
+    assert.equal(env.AVISOS.ops('put', 'e:').length, 0, 'enquanto nenhum devido passa de 30 min, não grava e:');
+    // a mesma falha a cada minuto: o s: grava na 1ª e de novo a cada 10 min (0, 10, 20 e 30 min)
+    assert.equal(env.AVISOS.ops('put', 's:').length, 4, 'a falha repetida não grava o s: a cada minuto');
+    assert.equal(env.AVISOS.json(`s:${aparelho.dispositivo}`).status, 500);
 
     await rodarCron(env, AGORA + 31 * MIN, instancia); // o das 15:00 passou de 30 min; o das 15:10, não
     assert.equal(env.AVISOS.enviado(aparelho.dispositivo), AGORA);
@@ -1543,7 +2248,7 @@ describe('cron', () => {
     assert.equal(pushes.length, 42, 'o das 15:10 continuou sendo tentado até passar de 30 min');
     await rodarCron(env, AGORA + 42 * MIN, instancia);
     assert.equal(pushes.length, 42, 'depois de desistir, não insiste');
-    assert.equal(env.AVISOS.ops('put').length, 2);
+    assert.equal(env.AVISOS.ops('put', 'e:').length, 2);
 
     for (const resposta of [429, 503, new TypeError('fetch failed')]) {
       const outro = novoEnv();
@@ -1615,7 +2320,7 @@ describe('cron', () => {
     assert.equal(env.AVISOS.enviado(quieto.dispositivo), AGORA - HORA);
     assert.deepEqual(env.AVISOS.ids(), [ok.dispositivo, falha.dispositivo, quieto.dispositivo, recente]);
     assert.equal(env.AVISOS.contagem.get, 1 + 6 + 2, 'índice, um registro por aparelho e e: de quem tinha horário na janela');
-    assert.equal(env.AVISOS.contagem.put, 2, 'e: de quem recebeu e o índice');
+    assert.equal(env.AVISOS.contagem.put, 4, 'e: e s: de quem recebeu, s: de quem falhou e o índice');
   });
 
   test('leitura de d: que falha: o aparelho fica no índice e os outros seguem', async (t) => {
@@ -1660,7 +2365,9 @@ describe('cron', () => {
     assert.equal(pushes.length, 20);
     assert.ok(sonda.maximo <= 6, `máximo de ${sonda.maximo} conexões`);
     assert.ok(sonda.maximo >= 2, 'os aparelhos são processados em paralelo');
-    assert.equal(env.AVISOS.contagem.put, 20);
+    assert.equal(env.AVISOS.ops('put', 'e:').length, 20);
+    assert.equal(env.AVISOS.ops('put', 's:').length, 20);
+    assert.equal(env.AVISOS.contagem.put, 40);
   });
 
   test('usa o scheduledTime como agora, não o relógio da máquina', async (t) => {
@@ -1954,7 +2661,7 @@ describe('corridas do KV (consistência eventual)', () => {
     );
   });
 
-  test('estranho sem convite não ocupa vaga nem gasta gravação; vagas de registros expirados se liberam', async (t) => {
+  test('estranho sem convite não ocupa vaga e só gasta a gravação limitada do registro de falhas; vagas de registros expirados se liberam', async (t) => {
     const { relogio, nuvem, envEm } = montarNuvem(t);
     const instancia = await novoIsolado();
     const atacante = envEm('ATK');
@@ -1972,6 +2679,8 @@ describe('corridas do KV (consistência eventual)', () => {
     assert.equal(chute.status, 403);
     assert.equal(nuvem.contagem.put, 0);
     assert.equal(nuvem.contagem.delete, 0);
+    assert.equal(nuvem.contagemFalhas.put, 1, 'só a primeira falha foi gravada: as outras 25 caíram no limite de 5 s do isolado');
+    assert.equal(nuvem.ver('falhas')[0].descartadas, undefined);
 
     // 20 celulares registrados e abandonados: 46 dias depois, os registros expiraram.
     const gru = envEm('GRU');
@@ -2044,13 +2753,15 @@ describe('corridas do KV (consistência eventual)', () => {
       const c = await medir(n, frio);
       t.diagnostic(
         `N=${n} ${frio ? 'isolado frio' : 'isolado quente'}: leituras ${c.get} (e: ${c.porPrefixo.get['e:'] ?? 0}), ` +
-          `gravações ${c.put} (d: ${c.porPrefixo.put['d:'] ?? 0}, e: ${c.porPrefixo.put['e:'] ?? 0}), exclusões ${c.delete}, pushes ${c.pushes}`,
+          `gravações ${c.put} (d: ${c.porPrefixo.put['d:'] ?? 0}, e: ${c.porPrefixo.put['e:'] ?? 0}, s: ${c.porPrefixo.put['s:'] ?? 0}), ` +
+          `exclusões ${c.delete}, pushes ${c.pushes}`,
       );
       assert.equal(c.list, 0);
       assert.equal(c.delete, 0);
       assert.equal(c.porPrefixo.put['d:'], 30, 'd: só nas 30 mudanças');
       assert.equal(c.porPrefixo.put.indice, undefined, 'o índice não muda');
       assert.equal(c.porPrefixo.put['e:'], c.pushes, 'uma gravação de e: por push');
+      assert.equal(c.porPrefixo.put['s:'], c.pushes, 'uma gravação de s: por push');
       assert.ok(c.pushes <= 16 * n + 30 && c.pushes >= 16 * n, 'no máximo um push por horário (vizinhos de 90 s dividem)');
       assert.ok(c.get - (c.porPrefixo.get['e:'] ?? 0) <= 1440 * (1 + n) + 60, 'índice e registros: 1.440·(1+N), mais os PUTs');
       assert.ok(c.get < 100_000 && c.put < 1_000, 'dentro do plano grátis');

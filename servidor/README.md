@@ -16,27 +16,34 @@ O contrato combinado com o app (versão 2) está em `.superpowers/sdd/onda3/avis
 
 ## Privacidade
 
-O servidor recebe só o endereço de push do aparelho (`endpoint`) e os instantes (epoch ms) em que deve acordá-lo. Ele nunca recebe título, anotação, categoria ou lugar, e o push vai vazio.
+O servidor recebe só o endereço de push do aparelho (`endpoint`), os instantes (epoch ms) em que deve acordá-lo e, depois de cada push, um recibo só com tipos e contagens. Ele nunca recebe título, anotação, categoria ou lugar, e o push vai vazio.
 
 No KV `AVISOS` ficam:
 
 - `d:<dispositivo>`: `{ chaveHash, endpoint, horarios, criadoEm, atualizadoEm }`. Só o `PUT` grava.
 - `e:<dispositivo>`: até onde o aparelho já foi avisado (um número). Só o cron grava.
+- `s:<dispositivo>`: a última tentativa de push a este aparelho, `{ em, status, origem }`: a hora do servidor em que o push saiu, o status que o serviço de push respondeu (0 quando não respondeu) e quem mandou (`teste` ou `cron`). O cron e o `/v1/teste` gravam depois de cada push, menos no 404/410, quando o aparelho é apagado. Uma falha do cron que se repete a cada minuto (o mesmo status) só regrava `s:` a cada 10 min.
+- `r:<dispositivo>`: o último recebimento que o aparelho confirmou, `{ em, emAparelho, tipos, mostrou, teste, generico }`: a hora do servidor e a do aparelho, os tipos mostrados (`aviso`, `resumo`, `teste`), quantos avisos apareceram, a chave do item de teste (ou `null`) e se ficou só o aviso genérico do Chrome. Só o `/v1/recebido` grava.
 - `indice`: a lista de pares `[dispositivo, criadoEm]`, com no máximo 20.
+- `falhas`: as últimas 20 respostas de erro, sem identificador (veja "Registro de falhas").
+
+`s:` e `r:` ficam em chaves separadas de propósito: o KV não tem transação, e o cron gravando `s:` e o celular gravando `r:` um segundo depois não podem apagar o que o outro escreveu.
 
 O que não fica guardado:
 
 - a chave do aparelho: só o SHA-256 dela;
 - `p256dh` e `auth` da assinatura: são validados e descartados, porque um push sem corpo não os usa;
 - o convite: é comparado e esquecido;
-- qualquer campo a mais no corpo do pedido.
+- qualquer campo a mais no corpo do pedido;
+- em `s:` e `r:`, nada do que o aviso diz (título, anotação, categoria, lugar) e nem o endpoint;
+- em `falhas`, nada que identifique o aparelho ou a pessoa: nem IP, nem user-agent, nem dispositivo, chave, convite, endpoint ou o corpo do pedido.
 
-`d:` e `e:` expiram sozinhos 45 dias depois da última gravação. O app faz um `PUT` a cada abertura, e o `PUT` igual regrava `d:` quando a última gravação tem mais de 7 dias. Assim, um aparelho abandonado some sem ninguém apagar.
+`d:`, `e:`, `s:`, `r:` e `falhas` expiram sozinhos 45 dias depois da última gravação. O app faz um `PUT` a cada abertura, e o `PUT` igual regrava `d:` quando a última gravação tem mais de 7 dias. Assim, um aparelho abandonado some sem ninguém apagar. O `DELETE` e o 404/410 do serviço de push apagam `d:`, `e:`, `s:` e `r:` juntos.
 
 A plataforma não guarda os pedidos, nem IP nem user-agent: o `wrangler.toml` tem `[observability] enabled = false`. O `npx wrangler tail` continua mostrando o log ao vivo. O log do próprio Worker não tem identificador:
 
 - o cron escreve uma linha por execução em que algo aconteceu, só com contagens, por exemplo `{"cron":"…","status":{"201":2,"410":1},"semPush":0,"foraDoIndice":0,"erros":{}}`;
-- mensagens de erro perdem qualquer sequência hex longa.
+- mensagens de erro perdem qualquer sequência que pareça identificador ou segredo: hex de 16 caracteres ou mais e base64url de 20 ou mais viram `…`.
 
 ## Convite
 
@@ -58,8 +65,10 @@ Para entregar o convite ao celular, uma vez por aparelho:
 | --- | --- | --- |
 | `PUT /v1/dispositivo` | `{ dispositivo, chave, convite?, assinatura, horarios }` | 200 `{ ok, total, proximo }`, 400, 403, 413, 429, 500 |
 | `DELETE /v1/dispositivo` | `{ dispositivo, chave }` | 200 `{ ok }` (também se não existir), 403 |
-| `POST /v1/teste` | `{ dispositivo, chave }` | 200 `{ ok, status }`, 404, 403, 429 |
-| `GET /v1/saude` | | 200 `{ ok, versao }` |
+| `POST /v1/teste` | `{ dispositivo, chave }` | 200 `{ ok, status, em }`, 404, 403, 429 |
+| `POST /v1/estado` | `{ dispositivo, chave }` | 200 `{ ok, versao, agora, registrado, criadoEm, atualizadoEm, total, proximo, servico, envio, recebido }`, 404, 403 |
+| `POST /v1/recebido` | `{ dispositivo, chave, tipos, mostrou, teste?, generico?, emAparelho }` | 200 `{ ok, gravado }`, 400, 404, 403 |
+| `GET /v1/saude` | | 200 `{ ok, versao, config }` |
 
 Todo erro volta em JSON, sem stack, no formato `{ ok: false, erro }`:
 
@@ -70,7 +79,21 @@ Todo erro volta em JSON, sem stack, no formato `{ ok: false, erro }`:
 - `limite` (429): no `PUT`, as 20 vagas estão ocupadas (antes de responder, o servidor libera a vaga de quem perdeu o registro há mais de 10 min de criado); no `/v1/teste`, já houve um teste deste aparelho nos últimos 10 s;
 - `vapid` (500, chaves mal configuradas) e `interno` (500).
 
-`/v1/teste` responde `status` 200 a 202 quando o push foi aceito e 0 quando o serviço de push não respondeu. A resposta 404/410 do serviço de push apaga o registro.
+`/v1/teste` responde `status` 200 a 202 quando o push foi aceito e 0 quando o serviço de push não respondeu, e `em`, a hora do servidor em que o push saiu. A resposta 404/410 do serviço de push apaga o registro.
+
+`/v1/estado` só lê o KV. Responde o que o servidor sabe do aparelho: `agora` (a hora do servidor), `criadoEm` e `atualizadoEm` do registro, `total` de horários guardados, `proximo` (o primeiro depois de agora, ou `null`), `servico` (só o host do serviço de push, como `fcm.googleapis.com`; o endpoint inteiro nunca volta), `envio` (o `s:`) e `recebido` (o `r:`). Os dois últimos são `null` quando não existem ou estão ilegíveis.
+
+`/v1/recebido` é chamado pelo service worker depois de um push. Cada campo é conferido antes de ler o KV, e o que estiver fora do formato volta 400 `invalido` com o `detalhe` do campo:
+
+- `tipos`: lista de até 10, cada um `aviso`, `resumo` ou `teste`; os repetidos são guardados uma vez só;
+- `mostrou`: inteiro de 0 a 50;
+- `teste`: `null` ou ausente, ou `teste` seguido de até 40 caracteres `[A-Za-z0-9@_-]`;
+- `generico`: booleano ou ausente (vale `false`);
+- `emAparelho`: inteiro em epoch ms, a até 2 dias da hora do servidor.
+
+O `r:` guarda a hora do servidor (`em`) junto com a do aparelho. Cada isolado grava no máximo um `r:` a cada 3 s por aparelho; o recibo que fica de fora responde 200 `{ ok: true, gravado: false }`. O recibo de um teste (`teste` preenchido) grava sempre, porque o app espera por ele; o `/v1/teste` já limita a um teste a cada 10 s.
+
+As três etapas do teste de entrega no app saem daqui: o pedido chegou ao servidor (a resposta do `/v1/teste`), o serviço de push aceitou (`status` 200 a 202, na resposta ou no `envio` do estado) e o aparelho recebeu (o `recebido` do estado, que o service worker manda depois de mostrar o aviso).
 
 ## Como o cron decide
 
@@ -84,28 +107,54 @@ Todo erro volta em JSON, sem stack, no formato `{ ok: false, erro }`:
 6. Outros 4xx (menos 429): desiste na hora e avança `e:` até o maior devido.
 7. 429, 5xx, erro de rede, 3xx ou outro 2xx: tenta de novo no minuto seguinte. Desiste só dos devidos com mais de 30 min, avançando `e:` até o maior deles.
 8. Se todos os devidos fossem anteriores a C − 40 min, não mandaria push e só avançaria `e:`. Com a leitura do passo 2, isso não chega a acontecer; fica como guarda.
+9. Depois de cada push, menos no 404/410, grava `s:` com `origem: 'cron'`, a hora em que o push saiu e o status. Na retentativa com o mesmo status de falha, só a cada 10 min (memória do isolado). Essa gravação vem depois de resolvido o `e:`: se ela falhar, o `e:` não muda e o erro só entra na contagem do log.
 
 O índice só é regravado por quem acabou de lê-lo, e o cron só o regrava para tirar quem não tem mais `d:` e foi criado há mais de 10 min. A carência protege o aparelho recém-criado de uma leitura atrasada do KV, e o `PUT` grava no índice o `criadoEm` do registro atual (inclusive depois de uma reinscrição). Se uma corrida tirar um aparelho do índice, ele volta no `PUT` seguinte, que o app faz a cada abertura.
+
+## Registro de falhas
+
+A chave `falhas` guarda as últimas 20 respostas de erro das rotas conhecidas (status 400 ou mais, inclusive os 500 `vapid` e `interno`), a mais nova no fim. Serve para entender por que um aparelho não consegue se registrar sem depender do `npx wrangler tail` aberto na hora:
+
+```
+npx wrangler kv key get falhas --binding AVISOS --remote --text
+```
+
+Cada entrada é `{ em, metodo, rota, status, erro, detalhe }`, por exemplo `{"em":1765206000000,"metodo":"PUT","rota":"/v1/dispositivo","status":403,"erro":"convite","detalhe":null}`. A recusa do próprio serviço de push também entra, com `metodo: "PUSH"`, `rota` `/v1/teste` ou `cron`, o status que o serviço respondeu (0 quando não respondeu), `erro: "push"` e `detalhe` com o host do serviço (`serviço de push: fcm.googleapis.com`), nunca o endpoint. O `detalhe` é um destes:
+
+- o mesmo texto fixo da resposta, como `horarios[0]: fora da faixa de agora − 1 dia a agora + 40 dias`;
+- uma nota do servidor que não vai na resposta: hoje só `CONVITE do servidor: ausente ou fora do formato`, no 500 `interno` do `PUT`;
+- a mensagem da configuração VAPID, no 500 `vapid`, que nunca traz pedaço da chave;
+- o nome e a mensagem do erro interno, no 500 `interno`, como `Error: KV put() limit exceeded for the day.`.
+
+Antes de gravar, hex de 16 caracteres ou mais e base64url de 20 ou mais viram `…`, e o texto é cortado em 120 caracteres.
+
+Ficam de fora a rota desconhecida (404 `rota`), que os robôs encheriam, o método errado (405) e a origem fora da lista (403 `origem`), recusada antes de qualquer trabalho.
+
+O registro é de melhor esforço. A gravação vai pelo `waitUntil`: não atrasa a resposta, e uma falha do KV nela não muda a resposta. Cada isolado grava no máximo uma vez a cada 5 s e 50 vezes por dia (UTC), porque um pedido sem convite pode ser feito por qualquer um e não pode gastar as 1.000 gravações do dia. A entrada que fica de fora é contada na memória do isolado e aparece como `descartadas: n` na próxima gravada. O limite é por isolado: pedidos que caiam em muitos isolados ao mesmo tempo ainda gravam mais que isso.
+
+Para zerar a lista: `npx wrangler kv key delete falhas --binding AVISOS --remote`.
 
 ## Por que cabe no plano grátis
 
 Limites do Workers grátis: KV com 100 mil leituras, 1.000 gravações, 1.000 exclusões e 1.000 `list` por dia (zeram às 00:00 UTC); 100 mil requisições por dia; 10 ms de CPU, 50 subrequisições e 1.000 operações de KV por execução.
 
-- **Leituras:** `1.440 × (1 + N)` por dia (o `indice` e um `d:` por aparelho a cada minuto), mais as de `e:`, mais 2 por `PUT`. Com o isolado quente, `e:` custa cerca de uma leitura por push. Com um isolado novo a cada minuto (o pior caso), cada horário custa até 36 leituras de `e:`, uma por minuto enquanto fica na janela de 35 min; horários próximos dividem essas leituras.
-- **Gravações:** uma de `e:` por push aceito, uma de `d:` por `PUT` que muda algo (ou a cada 7 dias, para renovar a expiração) e raras no `indice`. Cada push custa uma gravação: somando todos os aparelhos, cabem uns 900 pushes por dia.
-- **Exclusões:** duas por aparelho que sai (`DELETE` ou 404/410).
+- **Leituras:** `1.440 × (1 + N)` por dia (o `indice` e um `d:` por aparelho a cada minuto), mais as de `e:`, mais 2 por `PUT`, 3 por `/v1/estado`, 1 por `/v1/recebido` e 1 por entrada gravada em `falhas`. Com o isolado quente, `e:` custa cerca de uma leitura por push. Com um isolado novo a cada minuto (o pior caso), cada horário custa até 36 leituras de `e:`, uma por minuto enquanto fica na janela de 35 min; horários próximos dividem essas leituras.
+- **Gravações:** uma de `e:` e uma de `s:` por push aceito; uma de `s:` por falha nova (429, 5xx, rede), e a mesma falha repetida a cada minuto só regrava a cada 10 min (até 4 enquanto o cron insiste, 30 min); uma de `r:` por recibo do aparelho; uma de `d:` por `PUT` que muda algo (ou a cada 7 dias, para renovar a expiração); uma por entrada em `falhas` (no máximo 50 por dia em cada isolado); e raras no `indice`. Cada push aceito custa duas gravações, e três quando o aparelho confirma o recebimento: somando todos os aparelhos, cabem uns 300 pushes por dia.
+- **Exclusões:** quatro por aparelho que sai (`DELETE` ou 404/410): `d:`, `e:`, `s:` e `r:`.
 - **`list()`:** nunca é usado. Só o cron, que roda 1.440 vezes por dia, já estouraria o limite de 1.000.
-- **Por execução do cron:** com 20 aparelhos, no máximo 82 operações de KV (o índice, 20 `d:`, 20 `e:` e uma gravação ou duas exclusões por aparelho) e 20 pushes, com até 6 conexões ao mesmo tempo, um parse de JSON pequeno por aparelho e uma assinatura ECDSA por serviço de push.
+- **Por execução do cron:** com 20 aparelhos, no máximo 121 operações de KV (o índice, 20 `d:`, 20 `e:` e, por aparelho, duas gravações ou quatro exclusões) e 20 pushes, com até 6 conexões ao mesmo tempo, um parse de JSON pequeno por aparelho e uma assinatura ECDSA por serviço de push.
 
 Medido no teste "custo de um dia" (15 avisos e o resumo do dia por aparelho, 30 mudanças na agenda do aparelho principal):
 
-| Aparelhos | Isolado | Leituras (de `e:`) | Gravações (`d:` + `e:`) |
+| Aparelhos | Isolado | Leituras (de `e:`) | Gravações (`d:` + `e:` + `s:`) |
 | --- | --- | --- | --- |
-| 1 | quente | 2.984 (44) | 74 (30 + 44) |
-| 3 | quente | 5.896 (76) | 106 (30 + 76) |
-| 3 | novo a cada minuto | 7.500 (1.680) | 106 (30 + 76) |
-| 20 | quente | 30.647 (347) | 377 (30 + 347) |
-| 20 | novo a cada minuto | 40.016 (9.716) | 377 (30 + 347) |
+| 1 | quente | 2.984 (44) | 118 (30 + 44 + 44) |
+| 3 | quente | 5.896 (76) | 182 (30 + 76 + 76) |
+| 3 | novo a cada minuto | 7.500 (1.680) | 182 (30 + 76 + 76) |
+| 20 | quente | 30.647 (347) | 724 (30 + 347 + 347) |
+| 20 | novo a cada minuto | 40.016 (9.716) | 724 (30 + 347 + 347) |
+
+O teste roda só o servidor e não conta o `r:`. Se o aparelho confirmar cada push, some uma gravação por push: com 3 aparelhos, 182 + 76 = 258 por dia; com 20, 724 + 347 = 1.071, acima das 1.000 do plano grátis.
 
 ## Deploy
 
@@ -128,9 +177,9 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.1.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.2.1","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
-8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`.
+8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 
 O `id` do KV e a chave pública não são segredos e podem ir para o repositório. A JWK privada e o convite não podem.
 

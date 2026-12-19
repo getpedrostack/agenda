@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v7';
+const CACHE = PREFIXO + 'v8';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -111,11 +111,15 @@ self.addEventListener('fetch', e => {
 // Toda a lógica fica em AvisosSW: funções puras e os três tratadores, que recebem o ambiente (o banco, o registro, os
 // clients, o pushManager, o fetch, o relógio) por parâmetro. Assim os testes (testes/sw.test.mjs) carregam este arquivo
 // em Node, como o núcleo é carregado, e rodam os tratadores com simulações.
-//  - push: mostra os itens do espelho com quando em [agora − 45 min, agora + 2 min] que ainda não foram mostrados (a
+//  - push: mostra os itens do espelho com quando em [agora − 45 min, agora + 90 s] que ainda não foram mostrados (a
 //    loja `mostrados`, podada para os últimos 2 dias), cada um com a sua tag (aviso-<id>, resumo-<dia>, teste). Nada a
 //    mostrar (um push repetido, ou de uma agenda antiga): reapresenta em silêncio, com a mesma tag, a notificação da
 //    Agenda mais recente que estiver aberta; sem nenhuma aberta, fica o aviso genérico do Chrome (raro, e é o que o
 //    Chrome faz quando um push com userVisibleOnly não mostra nada).
+//    Correção dos avisos (18/12): depois de mostrar, o recibo. As janelas do app abertas recebem { avisoRecebido }
+//    (o "Testar aviso" mostra a 3ª etapa na hora), o banco guarda o último (cfg/'recebido', para o diagnóstico) e o
+//    servidor recebe POST /v1/recebido (só tipos e contagens, nunca título), para o app saber, depois, que um aviso com
+//    o app fechado chegou. Nada disso atrasa nem impede a notificação.
 //  - notificationclick: fecha a notificação, foca a janela do app (se houver) e manda { abrir: id } ou { dia: iso };
 //    sem janela, abre "./?abrir=<id>" ou "./?dia=<iso>" (o app limpa a URL antes de tudo).
 //  - pushsubscriptionchange: inscreve de novo com a chave pública guardada e faz o PUT (dispositivo, chave, convite, a
@@ -124,7 +128,9 @@ const AvisosSW = (() => {
   const MIN_MS = 60000;
   const DIA_MS = 86400000;
   const ANTES_MS = 45 * MIN_MS;     // o que venceu há até 45 min ainda aparece (o push pode chegar atrasado)
-  const DEPOIS_MS = 2 * MIN_MS;     // e o que vence nos próximos 2 min já aparece (o servidor cobre até C + 90 s)
+  // e o que vence nos próximos 90 s já aparece: a mesma cobertura do servidor (C + 90 s). Com 2 min, um push mostrava o
+  // aviso que pertence ao seguinte, e o seguinte chegava sem nada novo (o Chrome punha "atualizado em segundo plano").
+  const DEPOIS_MS = 90 * 1000;
   const GUARDA_MS = 2 * DIA_MS;     // `mostrados` lembra os últimos 2 dias
   const HORIZONTE_MS = 35 * DIA_MS; // os horários do PUT: estritamente no futuro e até agora + 35 dias
   const LIMITE_HORARIOS = 500;
@@ -150,7 +156,7 @@ const AvisosSW = (() => {
     if (i.tipo === 'resumo') return typeof i.data === 'string' && RE_ISO.test(i.data);
     return true;
   }
-  // Os itens a mostrar agora: os do espelho com quando em [agora − 45 min, agora + 2 min] cuja chave não está em
+  // Os itens a mostrar agora: os do espelho com quando em [agora − 45 min, agora + 90 s] cuja chave não está em
   // `mostrados` (os registros { chave, quando, em }), sem chave repetida, em ordem de quando (e de chave).
   function aMostrar(espelho, mostrados, agora) {
     if (!ehObj(espelho) || !Array.isArray(espelho.itens)) return [];
@@ -252,7 +258,10 @@ const AvisosSW = (() => {
     if (novos.length || velhas.length) {
       try { await banco.marcar(novos, velhas); } catch (e) { console.warn('Agenda: não consegui marcar os avisos mostrados', e); }
     }
-    if (mostrou.length) return { mostrou: mostrou.map((i) => i.chave), podou: velhas };
+    if (mostrou.length) {
+      const teste = mostrou.find((i) => i.tipo === 'teste');
+      return { mostrou: mostrou.map((i) => i.chave), podou: velhas, tipos: [...new Set(mostrou.map((i) => i.tipo))], teste: teste ? teste.chave : null };
+    }
     let abertas = [];
     try { abertas = await registro.getNotifications(); } catch (e) { abertas = []; }
     const n = maisRecente(abertas);
@@ -264,6 +273,55 @@ const AvisosSW = (() => {
       } catch (e) { console.warn('Agenda: não consegui reapresentar o aviso', e); }
     }
     return { mostrou: [], podou: velhas, generico: true };
+  }
+
+  // ---- o recibo do push ----
+  // O que o aparelho diz que recebeu, a partir do que tratarPush devolveu: os tipos mostrados, quantos, a chave do teste
+  // (se um teste apareceu), se ficou o aviso genérico do Chrome (nada a mostrar) e a hora do aparelho. Nunca título.
+  const RE_TESTE = /^teste[A-Za-z0-9@_-]{0,40}$/;
+  function reciboDe(res, agora) {
+    const r = ehObj(res) ? res : {};
+    const tipos = Array.isArray(r.tipos) ? r.tipos.filter((t) => TIPOS.includes(t)) : [];
+    return {
+      tipos,
+      mostrou: Array.isArray(r.mostrou) ? Math.min(r.mostrou.length, 50) : 0,
+      teste: typeof r.teste === 'string' && RE_TESTE.test(r.teste) ? r.teste : null,
+      generico: r.generico === true,
+      emAparelho: Math.round(agora),
+    };
+  }
+  // Depois do push: avisa as janelas do app abertas ({ avisoRecebido: recibo }), guarda o recibo no banco (o último) e
+  // manda ao servidor (POST /v1/recebido, com a identidade da configuração ligada e um prazo). Cada passo por conta
+  // própria: um que falha não impede os outros. Nunca rejeita. Devolve o status do POST (0 sem resposta, null sem
+  // mandar), para os testes.
+  // amb: { recibo, banco: { lerCfg, gravarRecibo }, clients, escopo, pedir (o fetch), prazoMs }.
+  async function confirmarRecebimento(amb) {
+    const { recibo, banco, clients, escopo, pedir } = amb;
+    const prazoMs = Number.isFinite(amb.prazoMs) ? amb.prazoMs : 8000;
+    try {
+      const lista = clients && typeof clients.matchAll === 'function' ? await clients.matchAll({ type: 'window', includeUncontrolled: true }) : [];
+      for (const c of lista || []) {
+        if (c && typeof c.url === 'string' && c.url.startsWith(escopo) && typeof c.postMessage === 'function') {
+          try { c.postMessage({ avisoRecebido: recibo }); } catch (e) { /* a janela fechou no meio */ }
+        }
+      }
+    } catch (e) { /* sem janelas */ }
+    try { if (banco && typeof banco.gravarRecibo === 'function') await banco.gravarRecibo(recibo); } catch (e) { console.warn('Agenda: não consegui guardar o recibo do aviso', e); }
+    let cfg = null;
+    try { cfg = banco && typeof banco.lerCfg === 'function' ? await banco.lerCfg() : null; } catch (e) { cfg = null; }
+    if (!cfgUtil(cfg) || typeof pedir !== 'function') return null;
+    const corpo = { dispositivo: cfg.dispositivo, chave: cfg.chave, tipos: recibo.tipos, mostrou: recibo.mostrou, teste: recibo.teste, generico: recibo.generico, emAparelho: recibo.emAparelho };
+    let prazo = null;
+    try {
+      const r = await Promise.race([
+        pedir(cfg.servidor.replace(/\/+$/, '') + '/v1/recebido', {
+          method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
+          cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', keepalive: true,
+        }),
+        new Promise((resolve) => { prazo = setTimeout(resolve, prazoMs, null); }),
+      ]);
+      return r && Number.isInteger(r.status) ? r.status : 0;
+    } catch (e) { return 0; } finally { clearTimeout(prazo); }
   }
 
   // ---- notificationclick ----
@@ -330,11 +388,12 @@ const AvisosSW = (() => {
       typeof c.chave === 'string' && RE_CHAVE.test(c.chave);
   }
   // Os horários do PUT a partir do espelho (a regra de Nucleo.horariosParaEnviar): os quando dos itens que não são
-  // teste, estritamente no futuro e até agora + 35 dias, sem repetidos, em ordem.
+  // teste (o teste agendado, "com o app fechado", vai), estritamente no futuro e até agora + 35 dias, sem repetidos,
+  // em ordem.
   function horariosDoEspelho(espelho, agora) {
     const s = new Set();
     for (const i of ehObj(espelho) && Array.isArray(espelho.itens) ? espelho.itens : []) {
-      if (ehObj(i) && i.tipo !== 'teste' && Number.isSafeInteger(i.quando) && i.quando > agora && i.quando <= agora + HORIZONTE_MS) s.add(i.quando);
+      if (ehObj(i) && (i.tipo !== 'teste' || i.agendado === true) && Number.isSafeInteger(i.quando) && i.quando > agora && i.quando <= agora + HORIZONTE_MS) s.add(i.quando);
     }
     return [...s].sort((a, b) => a - b).slice(0, LIMITE_HORARIOS);
   }
@@ -352,15 +411,20 @@ const AvisosSW = (() => {
     c.horarios = horarios.slice();
     return c;
   }
-  // A assinatura nova: a que o navegador já fez (newSubscription, se não é a velha); senão, a atual sai e uma nova é
-  // feita com a chave pública guardada (inscrever de novo).
+  // A assinatura nova: a que o navegador já fez (newSubscription, se não é a velha); senão, a atual, se não é a velha
+  // (o navegador pode já ter trocado: cancelá-la derrubaria uma assinatura boa); a velha sai e uma nova é feita com a
+  // chave pública guardada (inscrever de novo).
   async function novaAssinatura(cfg, pushManager, evento) {
     const nova = evento && evento.newSubscription;
     const velha = evento && evento.oldSubscription;
     if (nova && typeof nova.toJSON === 'function' && (!velha || nova.endpoint !== velha.endpoint)) return nova;
     let atual = null;
     try { atual = await pushManager.getSubscription(); } catch (e) { atual = null; }
-    if (atual) { try { await atual.unsubscribe(); } catch (e) { /* segue: o subscribe faz outra */ } }
+    if (atual && velha && atual.endpoint === velha.endpoint) {
+      try { await atual.unsubscribe(); } catch (e) { /* segue: o subscribe faz outra */ }
+      atual = null;
+    }
+    if (atual && typeof atual.toJSON === 'function') return atual;
     return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deB64url(cfg.chavePublica) });
   }
   // amb: { banco: { lerCfg, lerEspelho }, pushManager, pedir (o fetch), evento, relogio (Date.now), dormir(ms) }.
@@ -378,11 +442,22 @@ const AvisosSW = (() => {
     const assinatura = assinaturaDe(sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null);
     if (!assinatura) return { feito: false, motivo: 'assinatura' };
     const status = [];
+    let assinaturaVez = assinatura;
     for (let vez = 0; vez < 2; vez++) {
-      if (vez) await dormir(SEGUNDO_PUT_MS);
+      if (vez) {
+        await dormir(SEGUNDO_PUT_MS);
+        // o segundo PUT lê de novo a configuração e a assinatura: desligados nesse meio-tempo, ou sem assinatura, nada
+        try { cfg = await banco.lerCfg(); } catch (e) { cfg = null; }
+        if (!cfgUtil(cfg)) break;
+        let atual = null;
+        try { atual = await pushManager.getSubscription(); } catch (e) { atual = null; }
+        const a = assinaturaDe(atual && typeof atual.toJSON === 'function' ? atual.toJSON() : null);
+        if (!a) break;
+        assinaturaVez = a;
+      }
       let espelho = null;
       try { espelho = await banco.lerEspelho(); } catch (e) { espelho = null; }
-      const corpo = corpoPut(cfg, assinatura, horariosDoEspelho(espelho, relogio()));
+      const corpo = corpoPut(cfg, assinaturaVez, horariosDoEspelho(espelho, relogio()));
       try {
         const r = await pedir(cfg.servidor.replace(/\/+$/, '') + '/v1/dispositivo', {
           method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo),
@@ -397,6 +472,7 @@ const AvisosSW = (() => {
   return Object.freeze({
     ANTES_MS, DEPOIS_MS, GUARDA_MS, SEGUNDO_PUT_MS, ICONE, BADGE,
     itemValido, aMostrar, tagDe, dadosDe, relativo, corpoNaHora, notificacaoDe, paraPodar, maisRecente, reapresentacao, tratarPush,
+    reciboDe, confirmarRecebimento,
     alvoDoClique, urlDoAlvo, janelaDoApp, tratarClique,
     deB64url, cfgUtil, horariosDoEspelho, assinaturaDe, corpoPut, tratarTrocaDeAssinatura,
   });
@@ -447,15 +523,39 @@ const BancoSW = (() => {
       for (const k of velhas) s.delete(k);
       for (const m of novos) s.put(m, m.chave);
     }),
+    // o último recibo, na loja cfg com a chave 'recebido' (o app lê cfg/'atual'; a versão do banco não muda)
+    gravarRecibo: (recibo) => transacao(['cfg'], 'readwrite', (tx) => { tx.objectStore('cfg').put(recibo, 'recebido'); }),
   });
 })();
 
-// Os pushes um de cada vez: dois que chegam juntos (um repetido) não leem `mostrados` antes de o outro marcar.
+// Os pushes um de cada vez: dois que chegam juntos (um repetido) não leem `mostrados` antes de o outro marcar. O recibo
+// vai depois de mostrar e fora da fila (o seguinte não espera a rede); o waitUntil cobre os dois e devolve o que
+// tratarPush fez.
 let filaPush = Promise.resolve();
 self.addEventListener('push', e => {
   const vez = filaPush.then(() => AvisosSW.tratarPush({ banco: BancoSW, registro: self.registration, agora: Date.now() }));
   filaPush = vez.catch(() => {});
-  e.waitUntil(vez);
+  e.waitUntil(vez.then(async (res) => {
+    try {
+      await AvisosSW.confirmarRecebimento({
+        recibo: AvisosSW.reciboDe(res, Date.now()), banco: BancoSW, clients: self.clients, escopo: self.registration.scope,
+        pedir: typeof fetch === 'function' ? (url, init) => fetch(url, init) : null,
+      });
+    } catch (err) { /* o recibo nunca derruba o push */ }
+    return res;
+  }));
+});
+
+// A versão deste service worker, para o diagnóstico dos avisos no app ({ pergunta: 'versao' } → { versao }), pela porta
+// do MessageChannel (ou de volta a quem perguntou).
+self.addEventListener('message', e => {
+  const d = e && e.data;
+  if (!d || typeof d !== 'object' || d.pergunta !== 'versao') return;
+  const resposta = { versao: CACHE };
+  try {
+    if (e.ports && e.ports[0]) e.ports[0].postMessage(resposta);
+    else if (e.source && typeof e.source.postMessage === 'function') e.source.postMessage(resposta);
+  } catch (err) { /* quem perguntou já foi */ }
 });
 
 self.addEventListener('notificationclick', e => {
