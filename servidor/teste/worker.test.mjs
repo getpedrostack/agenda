@@ -650,9 +650,11 @@ describe('PUT /v1/dispositivo', () => {
       [
         [`d:${aparelho.dispositivo}`, { expirationTtl: VALIDADE }],
         ['indice', undefined],
+        [`a:${aparelho.dispositivo}`, undefined],
       ],
-      'o PUT grava d: (com expiração) e o índice, e nunca e:',
+      'o PUT grava d: (com expiração), o índice e a marca de liberado (sem prazo), e nunca e:',
     );
+    assert.equal(env.AVISOS.dados.get(`a:${aparelho.dispositivo}`), await sha256Hex(aparelho.chave), 'a marca é só o hash da chave');
     const tudo = [...env.AVISOS.dados.values()].join('\n');
     for (const segredo of [aparelho.chave, 'Dentista', assinatura.keys.p256dh, assinatura.keys.auth, CONVITE]) {
       assert.ok(!tudo.includes(segredo), `${segredo.slice(0, 12)}… não é guardado`);
@@ -682,7 +684,7 @@ describe('PUT /v1/dispositivo', () => {
       assert.deepEqual(resposta.json, { ok: false, erro: 'convite' });
     }
     assert.equal(env.AVISOS.contagem.put, 0);
-    assert.equal(env.AVISOS.contagem.get, casos.length, 'só a leitura do registro, que não existe');
+    assert.equal(env.AVISOS.contagem.get, 3 * casos.length, 'só três leituras por recusa: o registro, a marca e a liberação, que não existem');
 
     const comEspacos = await put(env, { ...novoAparelho(), convite: ` ${CONVITE}\n`, assinatura: novaAssinatura(), horarios: [] });
     assert.equal(comEspacos.status, 200, 'espaço em volta do código colado não atrapalha');
@@ -1101,7 +1103,7 @@ describe('PUT /v1/dispositivo', () => {
     assert.equal(cheio.status, 429);
     assert.deepEqual(cheio.json, { ok: false, erro: 'limite' });
     assert.equal(env.AVISOS.contagem.put, 0);
-    assert.equal(env.AVISOS.contagem.get, 2, 'ninguém passou da carência: nem lê os registros dos outros');
+    assert.equal(env.AVISOS.contagem.get, 3, 'o registro, a marca e o índice; ninguém passou da carência: nem lê os registros dos outros');
 
     const [primeiro, segundo, terceiro] = aparelhos;
     const atualiza = await put(env, { dispositivo: primeiro.dispositivo, chave: primeiro.chave, horarios: [] });
@@ -1116,12 +1118,122 @@ describe('PUT /v1/dispositivo', () => {
     env.AVISOS.zerar();
     const agoraCabe = await put(env, vigesimoPrimeiro);
     assert.equal(agoraCabe.status, 200);
-    assert.equal(env.AVISOS.contagem.get, 2 + 20, 'o próprio registro, o índice e um registro por aparelho do índice');
-    assert.equal(env.AVISOS.contagem.put, 2);
+    assert.equal(env.AVISOS.contagem.get, 3 + 20, 'o próprio registro, a marca, o índice e um registro por aparelho do índice');
+    assert.equal(env.AVISOS.contagem.put, 3, 'o registro, o índice e a marca');
     const ids = env.AVISOS.ids();
     assert.equal(ids.length, 19);
     assert.ok(ids.includes(vigesimoPrimeiro.dispositivo));
     assert.ok(!ids.includes(segundo.dispositivo) && !ids.includes(terceiro.dispositivo));
+  });
+});
+
+// ---------------------------------------------------------------- liberação sem convite
+
+// O dono abre uma entrada curta (a chave "liberacao"), o aparelho dele se registra sem digitar código, e a
+// marca a: o deixa liberado dali em diante. O servidor continua fechado para quem chega fora disso.
+describe('liberação sem convite', () => {
+  const abrir = (env, ate, usos) => env.AVISOS.dados.set('liberacao', JSON.stringify({ ate, usos }));
+  const semConvite = (horarios = []) => ({ ...novoAparelho(), assinatura: novaAssinatura(), horarios });
+
+  test('com uma liberação aberta, o aparelho entra sem convite, fica marcado e a liberação se gasta; o seguinte é recusado', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    abrir(env, AGORA + HORA, 1);
+    const celular = semConvite([AGORA + 2 * HORA]);
+    const r = await put(env, celular);
+    assert.equal(r.status, 200);
+    assert.deepEqual(r.json, { ok: true, total: 1, proximo: AGORA + 2 * HORA });
+    assert.ok(env.AVISOS.registro(celular.dispositivo));
+    assert.equal(env.AVISOS.dados.get(`a:${celular.dispositivo}`), await sha256Hex(celular.chave));
+    assert.equal(env.AVISOS.dados.has('liberacao'), false, 'o último uso apaga a liberação');
+    const estranho = await put(env, semConvite());
+    assert.equal(estranho.status, 403);
+    assert.deepEqual(estranho.json, { ok: false, erro: 'convite' });
+  });
+
+  test('dois usos: o primeiro sobra um; o convite certo e o aparelho já marcado não gastam', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    abrir(env, AGORA + HORA, 2);
+    const a = semConvite();
+    assert.equal((await put(env, a)).status, 200);
+    assert.deepEqual(env.AVISOS.json('liberacao'), { ate: AGORA + HORA, usos: 1 });
+    assert.equal((await put(env, { ...semConvite(), convite: CONVITE })).status, 200);
+    assert.equal((await put(env, { ...a, horarios: [AGORA + HORA] })).status, 200);
+    assert.deepEqual(env.AVISOS.json('liberacao'), { ate: AGORA + HORA, usos: 1 });
+    assert.equal((await put(env, { ...semConvite(), convite: 'um_codigo_velho_0123456789' })).status, 200, 'um código velho guardado não atrapalha');
+    assert.equal(env.AVISOS.dados.has('liberacao'), false);
+  });
+
+  test('o aparelho marcado volta sem convite depois de desligar, expirar ou a inscrição de push morrer; com outra chave, não', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    abrir(env, AGORA + HORA, 1);
+    const celular = semConvite([AGORA + HORA]);
+    const { dispositivo, chave } = celular;
+    assert.equal((await put(env, celular)).status, 200);
+    assert.equal((await chamar(env, 'DELETE', '/v1/dispositivo', { dispositivo, chave })).status, 200);
+    assert.equal(env.AVISOS.registro(dispositivo), null);
+    assert.ok(env.AVISOS.dados.has(`a:${dispositivo}`), 'desligar não tira a marca');
+    const intruso = await put(env, { ...celular, chave: hexAleatorio(32) });
+    assert.equal(intruso.status, 403);
+    assert.equal(intruso.json.erro, 'convite');
+    assert.equal((await put(env, { ...celular, assinatura: novaAssinatura() })).status, 200);
+    // a inscrição morre no teste (410): o registro sai, a marca fica, e o app se registra de novo
+    capturarPushes(t, () => 410);
+    fixarRelogio(t, AGORA + 20 * SEG);
+    assert.equal((await pedirTeste(env, { dispositivo, chave }, { instancia: await novoIsolado() })).json.status, 410);
+    assert.equal(env.AVISOS.registro(dispositivo), null);
+    assert.equal((await put(env, { ...celular, assinatura: novaAssinatura() })).status, 200);
+  });
+
+  test('liberação vencida, longa demais, sem usos ou malformada não vale', async (t) => {
+    fixarRelogio(t, AGORA);
+    for (const valor of [
+      JSON.stringify({ ate: AGORA, usos: 1 }),
+      JSON.stringify({ ate: AGORA + 7 * DIA + 1, usos: 1 }),
+      JSON.stringify({ ate: AGORA + HORA, usos: 0 }),
+      JSON.stringify({ ate: AGORA + HORA, usos: 6 }),
+      JSON.stringify({ ate: AGORA + HORA }),
+      JSON.stringify({ ate: String(AGORA + HORA), usos: 1 }),
+      '[]',
+      'true',
+      '{',
+    ]) {
+      const env = novoEnv();
+      env.AVISOS.dados.set('liberacao', valor);
+      const r = await put(env, semConvite());
+      assert.equal(r.status, 403, valor);
+      assert.equal(env.AVISOS.ids().length, 0);
+    }
+    const noLimite = novoEnv();
+    abrir(noLimite, AGORA + 7 * DIA, 5);
+    assert.equal((await put(noLimite, semConvite())).status, 200);
+  });
+
+  test('um pedido que não vira registro não gasta a liberação (sem assinatura; servidor cheio)', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    abrir(env, AGORA + HORA, 1);
+    const semAssinatura = semConvite();
+    delete semAssinatura.assinatura;
+    assert.equal((await put(env, semAssinatura)).status, 400);
+    const cheio = novoEnv();
+    for (let i = 0; i < 20; i++) await registrarPorPut(cheio);
+    abrir(cheio, AGORA + HORA, 1);
+    assert.equal((await put(cheio, semConvite())).status, 429);
+    for (const e of [env, cheio]) assert.deepEqual(e.AVISOS.json('liberacao'), { ate: AGORA + HORA, usos: 1 });
+    assert.equal([...env.AVISOS.dados.keys()].some((k) => k.startsWith('a:')), false, 'nem marca o aparelho');
+  });
+
+  test('se gastar a liberação falhar, o aparelho entra assim mesmo e o erro só vai para o log', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    abrir(env, AGORA + HORA, 1);
+    env.AVISOS.delete = async () => { throw new Error('KV delete() limit exceeded for the day.'); };
+    const inicio = logs.length;
+    assert.equal((await put(env, semConvite())).status, 200);
+    assert.match(logs.slice(inicio).join('\n'), /liberação não gasta/);
   });
 });
 
@@ -1286,7 +1398,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.2.1',
+      versao: '2.3.0',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -1905,11 +2017,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.2.1 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.3.0 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.2.1', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.3.0', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });
@@ -2691,8 +2803,8 @@ describe('corridas do KV (consistência eventual)', () => {
     const resposta = await putEm(instancia, gru, celular, [T0 + 46 * DIA + HORA]);
     assert.equal(resposta.status, 200);
     assert.deepEqual(nuvem.ids(), [celular.dispositivo]);
-    assert.equal(nuvem.contagem.get, 22);
-    assert.equal(nuvem.contagem.put, 2);
+    assert.equal(nuvem.contagem.get, 23);
+    assert.equal(nuvem.contagem.put, 3);
   });
 
   test('custo de um dia (15 avisos e o resumo por aparelho, 30 mudanças no principal) cabe no plano grátis', async (t) => {

@@ -25,6 +25,8 @@ No KV `AVISOS` ficam:
 - `s:<dispositivo>`: a última tentativa de push a este aparelho, `{ em, status, origem }`: a hora do servidor em que o push saiu, o status que o serviço de push respondeu (0 quando não respondeu) e quem mandou (`teste` ou `cron`). O cron e o `/v1/teste` gravam depois de cada push, menos no 404/410, quando o aparelho é apagado. Uma falha do cron que se repete a cada minuto (o mesmo status) só regrava `s:` a cada 10 min.
 - `r:<dispositivo>`: o último recebimento que o aparelho confirmou, `{ em, emAparelho, tipos, mostrou, teste, generico }`: a hora do servidor e a do aparelho, os tipos mostrados (`aviso`, `resumo`, `teste`), quantos avisos apareceram, a chave do item de teste (ou `null`) e se ficou só o aviso genérico do Chrome. Só o `/v1/recebido` grava.
 - `indice`: a lista de pares `[dispositivo, criadoEm]`, com no máximo 20.
+- `a:<dispositivo>`: o aparelho já liberado, só o SHA-256 da chave dele, sem prazo. Desligar os avisos não apaga a marca: ele volta sem convite.
+- `liberacao`: `{ ate, usos }`, uma entrada curta que o dono abre para um aparelho dele se registrar sem digitar código (veja "Liberar um aparelho").
 - `falhas`: as últimas 20 respostas de erro, sem identificador (veja "Registro de falhas").
 
 `s:` e `r:` ficam em chaves separadas de propósito: o KV não tem transação, e o cron gravando `s:` e o celular gravando `r:` um segundo depois não podem apagar o que o outro escreveu.
@@ -58,6 +60,17 @@ Para entregar o convite ao celular, uma vez por aparelho:
 
 - abra no celular o link `https://getpedrostack.github.io/agenda/#convite=<valor>`, mandado a você mesmo (WhatsApp, e-mail). O que vem depois do `#` não chega ao GitHub Pages, e o app limpa o endereço antes de qualquer coisa; ou
 - cole o código no campo "Código de convite" de Ajustes › Avisos.
+
+## Liberar um aparelho
+
+O app não pede código a ninguém: a pessoa liga os avisos e toca em Permitir. Para o aparelho novo entrar, o dono abre uma liberação curta, dentro de `servidor/`:
+
+```
+node liberar-aparelho.mjs 24 1 > liberacao.tmp
+npx wrangler kv key put liberacao --path liberacao.tmp --binding AVISOS --remote
+```
+
+O primeiro aparelho que chegar gasta o uso, ganha a marca `a:` e a liberação some. O servidor não aceita liberação com mais de 7 dias ou 5 usos. Para fechar antes: `npx wrangler kv key delete liberacao --binding AVISOS --remote`.
 
 ## Endpoints
 
@@ -177,7 +190,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.2.1","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.3.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 

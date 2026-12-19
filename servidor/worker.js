@@ -9,6 +9,8 @@
 //                  até onde o aparelho já foi avisado e só o cron grava; "s:<dispositivo>" é a
 //                  última tentativa de push (o cron e o /v1/teste gravam); "r:<dispositivo>" é o
 //                  último recebimento que o aparelho confirmou (só o /v1/recebido grava);
+//                  "a:<dispositivo>" marca o aparelho já liberado (o SHA-256 da chave dele, sem prazo);
+//                  "liberacao" é uma entrada sem convite que o dono abre por pouco tempo;
 //                  "indice" lista os aparelhos como pares [dispositivo, criadoEm]; "falhas" guarda
 //                  as últimas 20 respostas de erro, sem identificador.
 //   VAPID_PRIVADA  secret com a JWK privada P-256 em JSON.
@@ -17,7 +19,7 @@
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '2.2.1';
+const VERSAO = '2.3.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -34,6 +36,10 @@ const JANELA_PASSADO = DIA; // horários aceitos de agora − 1 dia...
 const JANELA_FUTURO = 40 * DIA; // ...até agora + 40 dias, com as duas pontas
 const MAX_ENDPOINT = 2048;
 const INTERVALO_TESTE = 10 * SEGUNDO; // /v1/teste: no máximo um a cada 10 s por aparelho
+
+// Liberação sem convite (a chave "liberacao" do KV, gravada pelo dono com liberar-aparelho.mjs)
+const MAX_LIBERACAO = 7 * DIA; // uma liberação mais longa que isso não vale: nunca fica aberta por engano
+const MAX_USOS_LIBERACAO = 5;
 
 // Recibo (/v1/recebido)
 const INTERVALO_RECIBO = 3 * SEGUNDO; // no máximo uma gravação de r: a cada 3 s por aparelho
@@ -71,6 +77,7 @@ const MAX_MEMORIA = 1000; // entradas em cada mapa de memória do isolado
 
 const CHAVE_INDICE = 'indice';
 const CHAVE_FALHAS = 'falhas';
+const CHAVE_LIBERACAO = 'liberacao';
 const METODOS_CORS = 'GET, PUT, POST, DELETE, OPTIONS';
 
 const RE_DISPOSITIVO = /^[a-f0-9]{32}$/;
@@ -227,11 +234,12 @@ async function registrar(request, env) {
 
   const chaveHash = await sha256Hex(chave);
   const anterior = await lerRegistro(kv, dispositivo);
+  let entrou = null; // por onde um aparelho sem registro entrou: 'marca', 'convite' ou 'liberacao'
   if (anterior) {
     // Registro que já existe: o convite é ignorado.
     if (!igualTempoConstante(anterior.chaveHash, chaveHash)) throw erroChave();
   } else {
-    await conferirConvite(env, dados.convite);
+    entrou = await conferirEntrada(env, kv, dispositivo, chaveHash, dados.convite, agora);
     if (!endpoint) throw invalido('assinatura: obrigatória para registrar um aparelho novo');
   }
 
@@ -262,6 +270,9 @@ async function registrar(request, env) {
   if (!entrada || entrada[1] !== registro.criadoEm) {
     await gravarIndice(kv, [...indice.filter(([id]) => id !== dispositivo), [dispositivo, registro.criadoEm]]);
   }
+  // A marca vem antes de gastar a liberação: se a conta da liberação falhar, o aparelho já está dentro.
+  if (entrou === 'convite' || entrou === 'liberacao') await kv.put(chaveLiberado(dispositivo), chaveHash);
+  if (entrou === 'liberacao') await gastarLiberacao(kv, agora);
 
   return { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
 }
@@ -519,6 +530,43 @@ function validarRecibo(dados, agora) {
   return { emAparelho, tipos: [...new Set(tipos)], mostrou, teste: teste ?? null, generico: generico ?? false };
 }
 
+// Quem entra sem ter registro: o aparelho já liberado antes (a marca a:, com a mesma chave: o registro
+// expirou, foi apagado ao desligar os avisos ou a inscrição de push morreu); quem traz o convite; ou
+// quem chega com uma liberação aberta pelo dono. Fora disso, a recusa é a do convite.
+async function conferirEntrada(env, kv, dispositivo, chaveHash, convite, agora) {
+  const marca = await kv.get(chaveLiberado(dispositivo), LEITURA);
+  if (marca !== null && igualTempoConstante(marca, chaveHash)) return 'marca';
+  try {
+    await conferirConvite(env, convite);
+    return 'convite';
+  } catch (erro) {
+    if (await lerLiberacao(kv, agora)) return 'liberacao';
+    throw erro;
+  }
+}
+
+// A liberação aberta: { ate (epoch ms), usos }. O dono a grava por pouco tempo, para um aparelho dele
+// entrar sem digitar código. Vencida, gasta, malformada ou longa demais (mais de 7 dias ou 5 usos) não vale.
+async function lerLiberacao(kv, agora) {
+  const valor = await lerObjeto(kv, CHAVE_LIBERACAO);
+  if (!valor || !Number.isSafeInteger(valor.ate) || !Number.isSafeInteger(valor.usos)) return null;
+  if (valor.ate <= agora || valor.ate > agora + MAX_LIBERACAO) return null;
+  if (valor.usos < 1 || valor.usos > MAX_USOS_LIBERACAO) return null;
+  return { ate: valor.ate, usos: valor.usos };
+}
+
+// Gasta um uso; no último, a liberação some. O aparelho já entrou: uma falha aqui só vai para o log, e
+// a liberação continua valendo até vencer.
+async function gastarLiberacao(kv, agora) {
+  try {
+    const aberta = await lerLiberacao(kv, agora);
+    if (!aberta || aberta.usos <= 1) await kv.delete(CHAVE_LIBERACAO);
+    else await kv.put(CHAVE_LIBERACAO, JSON.stringify({ ...aberta, usos: aberta.usos - 1 }));
+  } catch (erro) {
+    console.error('liberação não gasta:', descreverErro(erro));
+  }
+}
+
 // O convite só é exigido para criar um registro. Compara os resumos SHA-256, de tamanho
 // fixo, sem sair no primeiro byte diferente.
 async function conferirConvite(env, convite) {
@@ -539,6 +587,7 @@ const chaveRegistro = (dispositivo) => `d:${dispositivo}`;
 const chaveEnviado = (dispositivo) => `e:${dispositivo}`;
 const chaveTentativa = (dispositivo) => `s:${dispositivo}`;
 const chaveRecibo = (dispositivo) => `r:${dispositivo}`;
+const chaveLiberado = (dispositivo) => `a:${dispositivo}`;
 
 // O registro de quem provou ser o dono do aparelho: sem registro, 404 "sem_registro"; com a chave
 // errada, 403 "chave".
@@ -650,7 +699,8 @@ async function liberarVaga(kv, indice, agora) {
   return indice.filter(([id]) => !ausentes.has(id));
 }
 
-// Apaga d:, e:, s: e r:. Quem chama decide o que fazer com o índice.
+// Apaga d:, e:, s: e r:. Quem chama decide o que fazer com o índice. A marca a: fica: o aparelho liberado
+// volta a se registrar sem convite (desligar e ligar os avisos, inscrição de push refeita).
 async function apagarAparelho(kv, dispositivo) {
   await kv.delete(chaveRegistro(dispositivo));
   await kv.delete(chaveEnviado(dispositivo));

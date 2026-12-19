@@ -35,6 +35,19 @@ test('donoDoPush: o dono do serviço de push pelo host, nunca o endpoint', () =>
   for (const h of ['', null, undefined, 'exemplo.com', 'push.services.mozilla.com.evil']) assert.equal(N.donoDoPush(h), '');
 });
 
+test('quemAceitou: "pelo Google", "pela Apple"…, e um nome geral quando não se sabe', () => {
+  assert.equal(N.quemAceitou('fcm.googleapis.com'), 'pelo Google');
+  assert.equal(N.quemAceitou('web.push.apple.com'), 'pela Apple');
+  assert.equal(N.quemAceitou('updates.push.services.mozilla.com'), 'pela Mozilla');
+  assert.equal(N.quemAceitou('wns2-bl2p.notify.windows.com'), 'pela Microsoft');
+  for (const h of ['', null, 'exemplo.com']) assert.equal(N.quemAceitou(h), 'pelo serviço de notificações');
+});
+
+test('etapasTeste: renovando a inscrição (o serviço de push não a reconheceu), a 1ª etapa diz o que está fazendo', () => {
+  const e = N.etapasTeste({ tipo: 'agora', chave: 'teste@1', quando: AGORA, servico: 'fcm.googleapis.com', pedido: null, envio: null, recebido: null, refazendo: true });
+  assert.deepEqual(plano(e.map((x) => [x.estado, x.texto])), [['esperando', 'Renovando a inscrição deste aparelho…'], ['pendente', 'Aceito pelo Google'], ['pendente', 'Chega neste aparelho']]);
+});
+
 test('quandoComSegundos e textoRecusaPush', () => {
   assert.equal(N.quandoComSegundos(AGORA, AGORA), 'hoje 21:03:05');
   assert.equal(N.quandoComSegundos(MS(2026, 12, 17, 8, 0, 1), AGORA), 'ontem 08:00:01');
@@ -56,18 +69,18 @@ const textos = (t) => plano(N.etapasTeste(t).map((e) => e.texto));
 test('etapasTeste (agora): andando, aceito, recebido; o app nunca diz "chegou" sem o recibo', () => {
   const t = { tipo: 'agora', chave: 'teste@' + AGORA, quando: AGORA, servico: 'fcm.googleapis.com', pedido: null, envio: null, recebido: null, expirou: false };
   assert.deepEqual(estados(t), ['esperando', 'pendente', 'pendente']);
-  assert.deepEqual(textos(t), ['Enviando o pedido ao servidor…', 'Aceito pelo serviço de push', 'Recebido neste aparelho']);
+  assert.deepEqual(textos(t), ['Enviando o aviso de teste…', 'Aceito pelo Google', 'Chega neste aparelho']);
   t.pedido = { ok: true, em: AGORA };
   assert.deepEqual(estados(t), ['ok', 'esperando', 'pendente']);
-  assert.equal(textos(t)[0], 'Pedido enviado ao servidor · 21:03:05');
+  assert.equal(textos(t)[0], 'Aviso enviado · 21:03:05');
   t.envio = { status: 201, em: AGORA + 400, servico: 'fcm.googleapis.com' };
   assert.deepEqual(estados(t), ['ok', 'ok', 'esperando']);
-  assert.equal(textos(t)[1], 'Aceito pelo serviço de push do Google · 21:03:05');
-  assert.equal(textos(t)[2], 'Esperando o aparelho confirmar…');
+  assert.equal(textos(t)[1], 'Aceito pelo Google · 21:03:05');
+  assert.equal(textos(t)[2], 'Esperando chegar…');
   assert.equal(N.resumoTeste(N.etapasTeste(t), 'agora'), 'Testando…', 'aceito ainda não é chegou');
   t.recebido = { em: AGORA + 1200, mostrou: 1 };
   assert.deepEqual(estados(t), ['ok', 'ok', 'ok']);
-  assert.equal(textos(t)[2], 'Recebido e mostrado neste aparelho · 21:03:06');
+  assert.equal(textos(t)[2], 'Chegou neste aparelho · 21:03:06');
   assert.equal(N.resumoTeste(N.etapasTeste(t), 'agora'), 'Funcionou: o aviso chegou e apareceu neste aparelho.');
 });
 
@@ -88,9 +101,9 @@ test('etapasTeste (agora): cada falha na sua etapa, com a frase de onde parou', 
   // 3. aceito, mas sem recibo no prazo; ou um recibo sem nada mostrado
   t = Object.assign({}, base, { pedido: { ok: true, em: AGORA }, envio: { status: 201, em: AGORA, servico: 'web.push.apple.com' }, expirou: true });
   assert.deepEqual(estados(t), ['ok', 'ok', 'falha']);
-  assert.equal(textos(t)[1], 'Aceito pelo serviço de push da Apple · 21:03:05');
-  assert.equal(textos(t)[2], 'O aparelho não confirmou o recebimento');
-  assert.equal(N.resumoTeste(N.etapasTeste(t), 'agora'), 'O serviço de push aceitou, mas este aparelho não confirmou. Veja o diagnóstico abaixo.');
+  assert.equal(textos(t)[1], 'Aceito pela Apple · 21:03:05');
+  assert.equal(textos(t)[2], 'Este aparelho não confirmou a chegada');
+  assert.equal(N.resumoTeste(N.etapasTeste(t), 'agora'), 'O aviso saiu, mas este aparelho não confirmou a chegada. Veja o diagnóstico abaixo.');
   t = Object.assign({}, base, { pedido: { ok: true, em: AGORA }, envio: { status: 201, em: AGORA, servico: '' }, recebido: { em: AGORA + 1000, mostrou: 0 } });
   assert.deepEqual(estados(t), ['ok', 'ok', 'falha']);
   assert.equal(textos(t)[2], 'Chegou, mas não havia o que mostrar · 21:03:06');
@@ -99,23 +112,23 @@ test('etapasTeste (agora): cada falha na sua etapa, com a frase de onde parou', 
 test('etapasTeste (fechado): agendado, o servidor manda na hora, o recibo prova o aceite; sem nada em 10 min, falha', () => {
   const q = MS(2026, 12, 18, 21, 4, 10);
   const t = { tipo: 'fechado', chave: 'teste-fechado@' + q, quando: q, servico: 'fcm.googleapis.com', pedido: null, envio: null, recebido: null, expirou: false };
-  assert.deepEqual(textos(t), ['Agendando no servidor…', 'Aceito pelo serviço de push', 'Recebido neste aparelho']);
+  assert.deepEqual(textos(t), ['Agendando…', 'Aceito pelo Google', 'Chega neste aparelho']);
   t.pedido = { ok: true, em: AGORA };
   assert.deepEqual(estados(t), ['ok', 'esperando', 'pendente']);
-  assert.deepEqual(textos(t).slice(0, 2), ['Agendado no servidor para 21:04:10', 'O servidor manda o push por volta das 21:04']);
+  assert.deepEqual(textos(t).slice(0, 2), ['Agendado para 21:04:10', 'Sai por volta das 21:04']);
   assert.equal(N.resumoTeste(N.etapasTeste(t), 'fechado'), 'Pode fechar o app agora. O aviso chega em cerca de 1 minuto.');
   // o recibo chegou antes do estado do servidor: a 2ª etapa fica certa pelo recibo
   const comRecibo = Object.assign({}, t, { recebido: { em: q - 8000, mostrou: 1 } });
   assert.deepEqual(estados(comRecibo), ['ok', 'ok', 'ok']);
-  assert.equal(textos(comRecibo)[1], 'Aceito pelo serviço de push do Google');
+  assert.equal(textos(comRecibo)[1], 'Aceito pelo Google');
   assert.equal(N.resumoTeste(N.etapasTeste(comRecibo), 'fechado'), 'Funcionou com o app fechado: o aviso chegou e apareceu.');
   // com o estado: o envio com a hora
   const completo = Object.assign({}, comRecibo, { envio: { status: 201, em: q - 9000, servico: 'fcm.googleapis.com' } });
-  assert.equal(textos(completo)[1], 'Aceito pelo serviço de push do Google · 21:04:01');
+  assert.equal(textos(completo)[1], 'Aceito pelo Google · 21:04:01');
   // nada em 10 min
   const expirou = Object.assign({}, t, { expirou: true });
   assert.deepEqual(estados(expirou), ['ok', 'falha', 'pendente']);
-  assert.equal(textos(expirou)[1], 'O servidor não chegou a mandar o push');
+  assert.equal(textos(expirou)[1], 'O aviso não chegou a sair');
   // o PUT do agendado falhou
   const semAgendar = Object.assign({}, t, { pedido: { ok: false, erro: 'convite', status: 403, em: AGORA } });
   assert.equal(textos(semAgendar)[0], 'Não deu para agendar. ' + N.textoErroAvisos('convite'));
@@ -140,7 +153,7 @@ const tudoCerto = () => ({
   navegador: 'Chrome 131 · Android 14', so: 'android', instalado: true,
   suporte: { sw: true, push: true, notif: true, seguro: true },
   versaoApp: 'v8', versaoSw: 'v8', swAtivo: true, permissao: 'granted', ativo: true,
-  inscricao: { host: 'fcm.googleapis.com', chaveCerta: true }, convite: true,
+  inscricao: { host: 'fcm.googleapis.com', chaveCerta: true },
   servidor: { ok: true, versao: '2.2.0', ms: 182.4 },
   registro: { ok: true, total: 12, proximo: MS(2026, 12, 19, 7, 30), envio: { em: AGORA - 10 * MIN, status: 201, origem: 'cron' }, recebido: { em: AGORA - 10 * MIN + 1500, emAparelho: AGORA - 10 * MIN + 1200, tipos: ['aviso'], mostrou: 1, teste: null, generico: false } },
   reciboLocal: null, sinc: { okEm: AGORA - MIN, erro: null },
@@ -149,7 +162,7 @@ const porId = (lista) => Object.fromEntries(lista.map((c) => [c.id, c]));
 
 test('checagensAvisos: tudo certo, na ordem do caminho da entrega', () => {
   const c = N.checagensAvisos(tudoCerto(), AGORA);
-  assert.deepEqual(plano(c.map((x) => x.id)), ['navegador', 'app', 'permissao', 'inscricao', 'convite', 'servidor', 'registro', 'envio', 'recebido']);
+  assert.deepEqual(plano(c.map((x) => x.id)), ['navegador', 'app', 'permissao', 'inscricao', 'liberacao', 'servidor', 'registro', 'envio', 'recebido']);
   assert.ok(c.every((x) => x.estado === 'ok'), JSON.stringify(c.filter((x) => x.estado !== 'ok')));
   const m = porId(c);
   assert.equal(m.navegador.texto, 'Chrome 131 · Android 14');
@@ -171,16 +184,20 @@ test('checagensAvisos: cada problema na sua linha, com o que fazer', () => {
   // o erro do pushManager aparece
   d = Object.assign(tudoCerto(), { inscricao: { erro: 'AbortError: Registration failed - push service error' } });
   assert.equal(porId(N.checagensAvisos(d, AGORA)).inscricao.texto, 'AbortError: Registration failed - push service error');
-  // sem convite e sem registro (o caso do celular que nunca se registrou)
-  d = Object.assign(tudoCerto(), { convite: false, registro: { ok: false, erro: 'sem_registro', status: 404 } });
+  // o servidor ainda não liberou este aparelho: uma linha só diz o que falta, sem falar em código
+  d = Object.assign(tudoCerto(), { registro: { ok: false, erro: 'sem_registro', status: 404 }, sinc: { erro: 'convite', status: 403 } });
   m = porId(N.checagensAvisos(d, AGORA));
-  assert.equal(m.convite.estado, 'falha');
-  assert.match(m.convite.dica, /QR code/);
-  assert.equal(m.registro.texto, 'Não registrado');
-  assert.ok(!('envio' in m) && !('recebido' in m), 'sem registro, nada de envio nem recebido');
-  // sem convite, mas registrado: tudo bem
-  d = Object.assign(tudoCerto(), { convite: false });
-  assert.equal(porId(N.checagensAvisos(d, AGORA)).convite.estado, 'ok');
+  assert.deepEqual([m.liberacao.estado, m.liberacao.texto], ['falha', 'Ainda não liberado']);
+  assert.ok(!('registro' in m) && !('sinc' in m) && !('envio' in m) && !('recebido' in m), 'nada repete o mesmo problema');
+  assert.ok(!/código|convite|QR/i.test(JSON.stringify(N.checagensAvisos(d, AGORA))), 'nenhuma linha fala em código, convite ou QR');
+  // desligado: nada é falha (o celular que ainda não ligou os avisos não tem nada de errado)
+  d = { navegador: 'Chrome 131 · Android 14', so: 'android', instalado: true, suporte: { sw: true, push: true, notif: true, seguro: true }, versaoApp: 'v8', versaoSw: 'v8', swAtivo: true,
+    permissao: 'default', ativo: false, inscricao: null, servidor: { ok: true, versao: '2.3.0', ms: 90 }, registro: null, reciboLocal: null, sinc: {} };
+  assert.deepEqual(plano(N.checagensAvisos(d, AGORA).filter((x) => x.estado === 'falha' || x.estado === 'alerta')), []);
+  // sem registro por outro motivo: o teste conserta
+  d = Object.assign(tudoCerto(), { registro: { ok: false, erro: 'sem_registro', status: 404 } });
+  m = porId(N.checagensAvisos(d, AGORA));
+  assert.deepEqual([m.registro.texto, m.liberacao.estado], ['Não registrado', 'info']);
   // servidor fora do ar
   d = Object.assign(tudoCerto(), { servidor: { ok: false, erro: 'rede', status: 0 }, registro: null });
   m = porId(N.checagensAvisos(d, AGORA));
@@ -242,7 +259,7 @@ test('relatorioAvisos: as linhas com as marcas e o teste; nunca convite, chave n
   assert.ok(linhas.includes('✗ Permissão de notificar: Bloqueada'));
   assert.ok(linhas.includes('✓ Navegador: Chrome 131 · Android 14'));
   assert.ok(linhas.includes('Teste agora:'));
-  assert.ok(linhas.includes('  ✗ O aparelho não confirmou o recebimento'));
+  assert.ok(linhas.includes('  ✗ Este aparelho não confirmou a chegada'));
   assert.ok(!/fcm\.googleapis\.com\/|convite=|[0-9a-f]{32}/.test(r), 'sem endpoint, convite nem identificador');
   assert.equal(N.relatorioAvisos([], null, AGORA).split('\n').length, 1);
 });
