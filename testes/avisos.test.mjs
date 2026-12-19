@@ -549,8 +549,10 @@ test('textoErroAvisos: uma mensagem humana para cada código; o convite com o te
   assert.equal(N.textoErroAvisos('toString'), 'O servidor de avisos respondeu com erro. Tento de novo na próxima vez.', 'nada herdado do Object');
 });
 
-test('textoTesteAviso: 200 a 202 "Enviado ao celular", 0 "Sem resposta do serviço de push", outro status, erros', () => {
-  for (const s of [200, 201, 202]) assert.equal(N.textoTesteAviso({ ok: true, status: 200, dados: { ok: true, status: s } }), 'Enviado ao celular');
+// Correção dos avisos (18/12): 2xx é "aceito pelo serviço de push", não "enviado ao celular" (quem diz que chegou é o
+// recibo do aparelho, a 3ª etapa do teste).
+test('textoTesteAviso: 200 a 202 "Aceito pelo serviço de push", 0 "Sem resposta do serviço de push", outro status, erros', () => {
+  for (const s of [200, 201, 202]) assert.equal(N.textoTesteAviso({ ok: true, status: 200, dados: { ok: true, status: s } }), 'Aceito pelo serviço de push');
   assert.equal(N.textoTesteAviso({ ok: true, status: 200, dados: { ok: true, status: 0 } }), 'Sem resposta do serviço de push');
   assert.equal(N.textoTesteAviso({ ok: true, status: 200, dados: { ok: true, status: 410 } }), 'O serviço de push recusou (status 410)');
   assert.equal(N.textoTesteAviso({ ok: false, status: 429, erro: 'limite' }), 'Espere alguns segundos antes de testar de novo.');

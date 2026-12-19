@@ -577,6 +577,37 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .aj-av-testar{display:block;width:100%;margin:2px 0 8px}
 .aj-av-testar[aria-disabled="true"]{cursor:default}
 .aj-av-teste{color:var(--text);line-height:1.35}
+/* Correção dos avisos (18/12): o teste em três etapas e o diagnóstico */
+.aj-av-ultimo{margin:-6px 2px 12px}
+.aj-av-testes{margin:2px 0 8px}
+.aj-av-testes .btn-sec{min-height:44px;padding:11px 8px;line-height:1.2}
+.aj-av-testes .btn-sec[aria-disabled="true"],.aj-diag-botoes .btn-sec[aria-disabled="true"]{color:var(--dim);border-color:var(--border);cursor:default}
+.aj-av-etapas{list-style:none;margin:0 0 6px;padding:0}
+.aj-av-etapas[hidden]{display:none}
+.aj-av-etapas .et{display:flex;gap:8px;align-items:baseline;font-size:13px;font-weight:600;line-height:1.35;padding:3px 2px;color:var(--text)}
+.et-marca,.dg-marca{flex:none;width:18px;text-align:center;font-style:normal;font-weight:900}
+.et.ok .et-marca,.dg.ok .dg-marca{color:var(--acao)}
+.et.falha,.et.falha .et-marca,.dg.falha .dg-marca,.dg.alerta .dg-marca{color:var(--caramelo)}
+.et.pendente,.et.esperando .et-marca,.dg.info .dg-marca{color:var(--dim)}
+.aj-av-teste[hidden]{display:none}
+.aj-av-diag{border:1.5px solid var(--border);border-radius:14px;margin:12px 0}
+.aj-av-diag>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font-size:14px;font-weight:800;cursor:pointer;list-style:none;border-radius:12px}
+.aj-av-diag>summary::-webkit-details-marker{display:none}
+.aj-av-diag>summary::after{content:"";margin-left:auto;flex:none;width:8px;height:8px;border:solid var(--dim);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s ease}
+.aj-av-diag[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
+.aj-av-diag>summary:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
+.aj-av-diag-corpo{padding:0 14px 12px}
+.aj-diag{list-style:none;margin:0 0 10px;padding:0}
+.aj-diag .dg{display:flex;gap:8px;padding:8px 0;border-top:1px solid var(--border)}
+.aj-diag .dg:first-child{border-top:0;padding-top:2px}
+.dg-txt{flex:1;min-width:0}
+.dg-tit{display:block;font-size:13px;font-weight:800;line-height:1.3}
+.dg-val{display:block;font-size:13px;font-weight:600;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+.dg.falha .dg-val,.dg.alerta .dg-val{color:var(--caramelo)}
+.dg-dica{display:block;font-size:12px;font-weight:600;line-height:1.4;color:var(--text);margin-top:3px}
+.aj-diag-botoes .btn-sec{min-height:44px;padding:11px 8px;line-height:1.2}
+.dg-em{margin:8px 0 0}
+@media (prefers-reduced-motion:reduce){.aj-av-diag>summary::after{transition:none}}
 .aj-convite{display:flex;gap:8px;align-items:stretch;margin-bottom:6px}
 .aj-convite .fld{flex:1 1 auto;min-width:0;min-height:44px;margin-bottom:0;font-family:var(--mono);font-size:13px}
 .aj-convite .btn-sec{flex:none;min-height:44px;padding:0 16px}
@@ -3811,11 +3842,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     for (const i of itens || []) if (ehObj(i) && Number.isSafeInteger(i.quando)) s.add(i.quando);
     return [...s].sort((a, b) => a - b);
   }
-  // Os horários do PUT: os dos avisos e dos resumos estritamente depois de agora e até agora + 35 dias. O teste não vai
-  // (o POST /v1/teste o manda na hora).
+  // Os horários do PUT: os dos avisos e dos resumos estritamente depois de agora e até agora + 35 dias. O teste de agora
+  // não vai (o POST /v1/teste o manda na hora); o agendado ("com o app fechado") vai, como um aviso.
   function horariosParaEnviar(itens, agoraMs) {
     const fim = agoraMs + HORIZONTE_AVISOS_DIAS * DIA_MS;
-    return horariosDe((itens || []).filter((i) => ehObj(i) && i.tipo !== 'teste' && i.quando > agoraMs && i.quando <= fim));
+    return horariosDe((itens || []).filter((i) => ehObj(i) && (i.tipo !== 'teste' || i.agendado === true) && i.quando > agoraMs && i.quando <= fim));
   }
   const mesmosHorarios = (a, b) => a.length === b.length && a.every((h, i) => h === b[i]);
   const futurosEnviados = (s, agoraMs) => (Array.isArray(s.enviados) ? s.enviados.filter((h) => h > agoraMs) : []);
@@ -3868,18 +3899,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     push: 'O Chrome não conseguiu inscrever este aparelho para receber avisos.',
     sw: 'O app ainda está terminando de instalar. Feche e abra de novo.',
     banco: 'Não deu para guardar os avisos neste aparelho.',
+    prazo: 'O celular não respondeu a tempo. Tente de novo.',
   });
   function textoErroAvisos(codigo, status) {
     if (Object.prototype.hasOwnProperty.call(MSG_AVISOS, codigo)) return MSG_AVISOS[codigo];
     return 'O servidor de avisos respondeu com erro' + (Number.isInteger(status) && status > 0 ? ' (' + status + ')' : '') + '. Tento de novo na próxima vez.';
   }
-  // O resultado do "Testar aviso" (r: { ok, status, dados, erro } do pedido): o push foi aceito (status 200 a 202),
-  // ficou sem resposta (0) ou foi recusado (outro); ou o erro do servidor.
+  // A resposta do POST /v1/teste (r: { ok, status, dados, erro } do pedido): o push foi aceito pelo serviço de push
+  // (status 200 a 202: ainda não quer dizer que chegou; quem confirma é o recibo do aparelho), ficou sem resposta (0)
+  // ou foi recusado (outro); ou o erro do servidor.
   function textoTesteAviso(r) {
     if (!ehObj(r)) return MSG_AVISOS.rede;
     if (r.ok) {
       const s = ehObj(r.dados) ? r.dados.status : undefined;
-      if (Number.isInteger(s) && s >= 200 && s <= 202) return 'Enviado ao celular';
+      if (Number.isInteger(s) && s >= 200 && s <= 202) return 'Aceito pelo serviço de push';
       if (s === 0) return 'Sem resposta do serviço de push';
       return 'O serviço de push recusou (status ' + s + ')';
     }
@@ -3909,6 +3942,185 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
   function espelhoDe(itens, agoraMs) {
     return { versao: 1, geradoEm: agoraMs, itens: (itens || []).map((i) => Object.assign({}, i)) };
+  }
+
+  // ---- Correção dos avisos (18/12/2026): o teste de entrega em três etapas e o diagnóstico ----
+  // O teste "com o app fechado": agendado para daqui a pouco, ele vai no PUT como um aviso (o servidor manda o push na
+  // hora dele) e fica no espelho, para o service worker mostrar mesmo com o app fechado.
+  function itemTesteFechado(quandoMs) {
+    return { chave: 'teste-fechado@' + quandoMs, tipo: 'teste', agendado: true, quando: quandoMs, titulo: 'Teste com o app fechado', corpo: 'Chegou com o app fechado: os avisos funcionam.', data: isoDia(new Date(quandoMs)) };
+  }
+  // De quem é o serviço de push, pelo host do endpoint: "do Google", "da Apple", "da Mozilla", "da Microsoft" ou ''. O
+  // endpoint mesmo nunca aparece na tela nem no relatório.
+  function donoDoPush(host) {
+    const h = typeof host === 'string' ? host.trim().toLowerCase() : '';
+    if (h === 'fcm.googleapis.com') return 'do Google';
+    if (h === 'web.push.apple.com') return 'da Apple';
+    if (h.endsWith('.push.services.mozilla.com')) return 'da Mozilla';
+    if (h.endsWith('.notify.windows.com')) return 'da Microsoft';
+    return '';
+  }
+  const hhmmssDe = (ms) => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); };
+  // "hoje 14:00:02", "ontem 21:30:10", "sex 12 dez 08:00:01".
+  function quandoComSegundos(ms, agoraMs) {
+    if (!Number.isFinite(ms)) return '';
+    return diaRelativo(isoDia(new Date(ms)), isoDia(new Date(agoraMs))) + ' ' + hhmmssDe(ms);
+  }
+  const aceitoPeloPush = (s) => Number.isInteger(s) && s >= 200 && s <= 202;
+  // O que o serviço de push respondeu ao servidor, quando não aceitou.
+  function textoRecusaPush(s) {
+    if (s === 0 || !Number.isInteger(s)) return 'O serviço de push não respondeu';
+    if (s === 404 || s === 410) return 'A inscrição deste aparelho expirou no serviço de push';
+    if (s === 401 || s === 403) return 'O serviço de push recusou a chave do servidor (status ' + s + ')';
+    if (s === 429) return 'O serviço de push pediu para esperar (status 429)';
+    return 'O serviço de push recusou (status ' + s + ')';
+  }
+  // As três etapas do teste de entrega. t: { tipo: 'agora' | 'fechado', quando (a hora do agendado), pedido: { ok, em,
+  // erro, status } (o POST /v1/teste, ou o PUT do agendado), envio: { status, em, servico } (o que o servidor ouviu do
+  // serviço de push: a resposta do teste, ou o último envio do estado), recebido: { em, mostrou } (o recibo do
+  // aparelho), expirou (o prazo de espera passou) }. Cada etapa: { id, estado: 'ok' | 'falha' | 'esperando' |
+  // 'pendente', texto }. O recibo prova a 2ª etapa mesmo sem o envio à mão (o agendado, antes de o estado chegar).
+  function etapasTeste(t) {
+    const fechado = !!t && t.tipo === 'fechado';
+    const p = t && t.pedido, env = t && t.envio, rec = t && t.recebido, expirou = !!(t && t.expirou);
+    const e1 = { id: 'pedido' }, e2 = { id: 'aceito' }, e3 = { id: 'recebido' };
+    if (!p) Object.assign(e1, { estado: 'esperando', texto: fechado ? 'Agendando no servidor…' : 'Enviando o pedido ao servidor…' });
+    else if (p.ok) Object.assign(e1, { estado: 'ok', texto: fechado ? 'Agendado no servidor para ' + hhmmssDe(t.quando) : 'Pedido enviado ao servidor · ' + hhmmssDe(p.em) });
+    else Object.assign(e1, { estado: 'falha', texto: (fechado ? 'Não deu para agendar. ' : '') + textoErroAvisos(p.erro, p.status) });
+    const dono = env ? donoDoPush(env.servico) : t && rec ? donoDoPush(t.servico) : '';
+    if (!p || !p.ok) Object.assign(e2, { estado: 'pendente', texto: 'Aceito pelo serviço de push' });
+    else if (env && aceitoPeloPush(env.status)) Object.assign(e2, { estado: 'ok', texto: 'Aceito pelo serviço de push' + (dono ? ' ' + dono : '') + ' · ' + hhmmssDe(env.em) });
+    else if (env) Object.assign(e2, { estado: 'falha', texto: textoRecusaPush(env.status) });
+    else if (rec) Object.assign(e2, { estado: 'ok', texto: 'Aceito pelo serviço de push' + (dono ? ' ' + dono : '') });
+    else if (expirou) Object.assign(e2, { estado: 'falha', texto: 'O servidor não chegou a mandar o push' });
+    else Object.assign(e2, { estado: 'esperando', texto: fechado ? 'O servidor manda o push por volta das ' + hhmmDe(t.quando) : 'Esperando o serviço de push…' });
+    if (e2.estado !== 'ok') Object.assign(e3, { estado: 'pendente', texto: 'Recebido neste aparelho' });
+    else if (rec && rec.mostrou > 0) Object.assign(e3, { estado: 'ok', texto: 'Recebido e mostrado neste aparelho · ' + hhmmssDe(rec.em) });
+    else if (rec) Object.assign(e3, { estado: 'falha', texto: 'Chegou, mas não havia o que mostrar · ' + hhmmssDe(rec.em) });
+    else if (expirou) Object.assign(e3, { estado: 'falha', texto: 'O aparelho não confirmou o recebimento' });
+    else Object.assign(e3, { estado: 'esperando', texto: fechado ? 'Esperando o aviso chegar…' : 'Esperando o aparelho confirmar…' });
+    return [e1, e2, e3];
+  }
+  // A frase do resultado (a região viva): enquanto anda, o que fazer agora; no fim, que funcionou ou onde parou.
+  function resumoTeste(etapas, tipo) {
+    const lista = Array.isArray(etapas) ? etapas : [];
+    if (lista.length && lista.every((e) => e.estado === 'ok')) return tipo === 'fechado' ? 'Funcionou com o app fechado: o aviso chegou e apareceu.' : 'Funcionou: o aviso chegou e apareceu neste aparelho.';
+    const i = lista.findIndex((e) => e.estado === 'falha');
+    if (i === 2) return 'O serviço de push aceitou, mas este aparelho não confirmou. Veja o diagnóstico abaixo.';
+    if (i >= 0) return 'O teste parou na etapa ' + (i + 1) + '. Veja o diagnóstico abaixo.';
+    if (tipo === 'fechado' && lista[0] && lista[0].estado === 'ok') return 'Pode fechar o app agora. O aviso chega em cerca de 1 minuto.';
+    return 'Testando…';
+  }
+  // "Chrome 131 · Android 14 · SM-A325M" a partir do user agent; extra: { versaoSo, modelo } (o Chrome reduz o user
+  // agent a "Android 10; K", e a versão de verdade vem de navigator.userAgentData). so: 'android' | 'ios' | 'outro'.
+  function resumoNavegador(ua, extra) {
+    const u = typeof ua === 'string' ? ua : '';
+    const x = ehObj(extra) ? extra : {};
+    const achar = (re) => { const m = u.match(re); return m ? m[1] : null; };
+    let nav = null;
+    const tabela = [[/SamsungBrowser\/(\d+)/, 'Samsung Internet'], [/EdgA?\/(\d+)/, 'Edge'], [/OPR\/(\d+)/, 'Opera'], [/(?:Firefox|FxiOS)\/(\d+)/, 'Firefox'],
+      [/CriOS\/(\d+)/, 'Chrome'], [/Chrome\/(\d+)/, 'Chrome'], [/Version\/(\d+)[\d.]*(?: Mobile\/\S+)? Safari/, 'Safari']];
+    for (const [re, nome] of tabela) { const v = achar(re); if (v) { nav = nome + ' ' + v; break; } }
+    let so = '', tipo = 'outro';
+    const ios = achar(/(?:iPhone|iPad|iPod)[^)]* OS (\d+)/);
+    if (/Android/.test(u)) { tipo = 'android'; so = 'Android' + (x.versaoSo || achar(/Android (\d+)/) ? ' ' + (x.versaoSo || achar(/Android (\d+)/)) : ''); }
+    else if (ios) { tipo = 'ios'; so = 'iOS ' + ios; }
+    else if (/Windows NT/.test(u)) so = 'Windows';
+    else if (/Mac OS X/.test(u)) so = 'macOS';
+    else if (/Linux/.test(u)) so = 'Linux';
+    const partes = [nav || 'Navegador desconhecido'];
+    if (so) partes.push(so);
+    if (typeof x.modelo === 'string' && x.modelo.trim()) partes.push(x.modelo.trim().slice(0, 40));
+    return { texto: partes.join(' · '), so: tipo };
+  }
+  // O diagnóstico dos avisos: cada verificação { id, titulo, estado: 'ok' | 'falha' | 'alerta' | 'info', texto, dica }.
+  // d (o que a tela coletou): { navegador, so, instalado, suporte: { sw, push, notif, seguro }, versaoApp, versaoSw,
+  // swAtivo, permissao, ativo, inscricao: { host, chaveCerta } | { erro } | null, convite, servidor: { ok, versao, ms } |
+  // { ok: false, erro }, registro: { ok, total, proximo, envio, recebido } | { ok: false, erro, status } | null,
+  // reciboLocal: { emAparelho, mostrou } | null, sinc: { erro, status } }.
+  const DICA_PERMISSAO = 'No Android: toque e segure o ícone da Agenda › Informações do app › Notificações, e permita. Se a Agenda abre no Chrome: ⋮ › Configurações › Configurações do site › Notificações.';
+  const DICA_BATERIA = 'O Android pode estar segurando a Agenda em segundo plano: Configurações › Apps › Agenda (e Chrome) › Bateria › Sem restrições.';
+  function checagensAvisos(d, agoraMs) {
+    const out = [];
+    const add = (id, titulo, estado, texto, dica) => out.push({ id, titulo, estado, texto, dica: dica || '' });
+    const x = ehObj(d) ? d : {};
+    const s = ehObj(x.suporte) ? x.suporte : {};
+    // 1. o navegador
+    if (s.sw && s.push && s.notif && s.seguro) add('navegador', 'Navegador', 'ok', x.navegador || 'Compatível');
+    else add('navegador', 'Navegador', 'falha', (x.navegador ? x.navegador + ': ' : '') + 'sem notificações de app',
+      !s.seguro ? 'Abra a Agenda pelo endereço https://getpedrostack.github.io/agenda/.'
+        : x.so === 'ios' && !x.instalado ? 'No iPhone, os avisos só funcionam com a Agenda na tela de início: Compartilhar › Adicionar à Tela de Início, e abra por lá.'
+          : 'Use a Agenda no Chrome atualizado.');
+    // 2. o app e o service worker
+    if (!x.swAtivo) add('app', 'App', 'falha', 'Versão ' + x.versaoApp + ' · service worker parado', 'Feche a Agenda (tire dos apps recentes) e abra de novo, com internet.');
+    else if (x.versaoSw === x.versaoApp) add('app', 'App', 'ok', 'Versão ' + x.versaoApp + ' · service worker ativo');
+    else add('app', 'App', 'alerta', 'Versão ' + x.versaoApp + ' · service worker ' + (x.versaoSw ? x.versaoSw : 'de uma versão anterior'), 'O app está se atualizando. Feche a Agenda (tire dos apps recentes) e abra de novo, com internet.');
+    // 3. a permissão
+    if (x.permissao === 'granted') add('permissao', 'Permissão de notificar', 'ok', 'Permitida');
+    else if (x.permissao === 'denied') add('permissao', 'Permissão de notificar', 'falha', 'Bloqueada', x.so === 'ios' ? 'No iPhone: Ajustes › Notificações › Agenda › Permitir Notificações.' : DICA_PERMISSAO);
+    else add('permissao', 'Permissão de notificar', x.ativo ? 'falha' : 'info', 'Ainda não pedida', 'Ligue "Avisar antes dos compromissos" e toque em Permitir.');
+    // 4. a inscrição no serviço de push
+    const ins = x.inscricao;
+    if (ehObj(ins) && ins.erro) add('inscricao', 'Inscrição de push', 'falha', String(ins.erro), 'Desligue e ligue os avisos. Se continuar, o celular pode estar sem os serviços do Google ou sem internet.');
+    else if (ehObj(ins) && ins.host) {
+      if (ins.chaveCerta === false) add('inscricao', 'Inscrição de push', 'falha', 'Feita com outra chave do servidor', 'Desligue e ligue os avisos.');
+      else add('inscricao', 'Inscrição de push', 'ok', 'Serviço de push ' + (donoDoPush(ins.host) || ins.host));
+    } else if (x.ativo) add('inscricao', 'Inscrição de push', 'falha', 'Nenhuma', 'Desligue e ligue os avisos.');
+    else add('inscricao', 'Inscrição de push', 'info', 'Feita ao ligar os avisos');
+    // 5. o convite
+    const reg = ehObj(x.registro) ? x.registro : null;
+    if (x.convite) add('convite', 'Código de convite', 'ok', 'Guardado');
+    else if (reg && reg.ok) add('convite', 'Código de convite', 'ok', 'Não precisa mais: este aparelho já está registrado');
+    else add('convite', 'Código de convite', 'falha', 'Falta o código', 'Abra o link do convite (o QR code) neste celular. Se ele abrir em outro navegador, copie o link e cole em "Código de convite", aqui nos Ajustes.');
+    // 6. o servidor
+    const srv = ehObj(x.servidor) ? x.servidor : null;
+    if (srv && srv.ok) add('servidor', 'Servidor de avisos', 'ok', 'No ar' + (srv.versao ? ' · versão ' + srv.versao : '') + (Number.isFinite(srv.ms) ? ' · ' + Math.round(srv.ms) + ' ms' : ''));
+    else if (srv && srv.erro === 'origem') add('servidor', 'Servidor de avisos', 'falha', 'Só atende o app publicado', 'Abra a Agenda pelo endereço https://getpedrostack.github.io/agenda/.');
+    else add('servidor', 'Servidor de avisos', 'falha', 'Sem resposta', 'Confira a internet. Bloqueador de anúncios, DNS privado ou VPN podem barrar agenda-avisos.agenda-avisos.workers.dev.');
+    // 7. este aparelho no servidor
+    if (!x.ativo && !(reg && reg.ok)) add('registro', 'Este aparelho no servidor', 'info', 'Os avisos estão desligados');
+    else if (reg && reg.ok) {
+      const n = Number.isInteger(reg.total) ? reg.total : 0;
+      add('registro', 'Este aparelho no servidor', 'ok', 'Registrado · ' + n + (n === 1 ? ' horário' : ' horários') +
+        (Number.isFinite(reg.proximo) ? ' · próximo ' + diaRelativo(isoDia(new Date(reg.proximo)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(reg.proximo) : ''));
+    } else if (reg && reg.erro === 'sem_registro') add('registro', 'Este aparelho no servidor', 'falha', 'Não registrado', 'Toque em "Testar agora": o app registra este aparelho de novo.');
+    else if (reg && reg.erro === 'chave') add('registro', 'Este aparelho no servidor', 'falha', 'O servidor não reconhece este aparelho', 'Desligue e ligue os avisos.');
+    else if (reg) add('registro', 'Este aparelho no servidor', 'falha', textoErroAvisos(reg.erro, reg.status));
+    else add('registro', 'Este aparelho no servidor', 'falha', 'Ainda não registrado', srv && srv.ok ? 'Desligue e ligue os avisos, com internet.' : '');
+    if (x.ativo && ehObj(x.sinc) && x.sinc.erro) add('sinc', 'Última sincronização', 'alerta', textoErroAvisos(x.sinc.erro, x.sinc.status));
+    // 8 e 9. o último envio do servidor e o último recebimento confirmado pelo aparelho
+    if (reg && reg.ok) {
+      const env = ehObj(reg.envio) && Number.isFinite(reg.envio.em) ? reg.envio : null;
+      if (!env) add('envio', 'Último envio do servidor', 'info', 'Nenhum ainda');
+      else if (aceitoPeloPush(env.status)) add('envio', 'Último envio do servidor', 'ok', quandoComSegundos(env.em, agoraMs) + ' · aceito pelo serviço de push' + (env.origem === 'teste' ? ' (teste)' : ''));
+      else add('envio', 'Último envio do servidor', 'falha', quandoComSegundos(env.em, agoraMs) + ' · ' + textoRecusaPush(env.status));
+      const rs = ehObj(reg.recebido) ? reg.recebido : null, rl = ehObj(x.reciboLocal) ? x.reciboLocal : null;
+      const emRs = rs ? (Number.isFinite(rs.emAparelho) ? rs.emAparelho : Number.isFinite(rs.em) ? rs.em : -Infinity) : -Infinity;
+      const emRl = rl && Number.isFinite(rl.emAparelho) ? rl.emAparelho : -Infinity;
+      const ultimo = emRs === -Infinity && emRl === -Infinity ? null : emRs >= emRl ? { em: emRs, mostrou: rs.mostrou } : { em: emRl, mostrou: rl.mostrou };
+      if (env && aceitoPeloPush(env.status) && (!ultimo || env.em > ultimo.em + 2 * 60 * 1000)) {
+        add('recebido', 'Último recebimento confirmado', 'alerta', ultimo ? quandoComSegundos(ultimo.em, agoraMs) + ' (o envio de ' + hhmmssDe(env.em) + ' não foi confirmado)' : 'Nenhum: este aparelho ainda não confirmou um aviso', DICA_BATERIA);
+      } else if (ultimo) add('recebido', 'Último recebimento confirmado', ultimo.mostrou > 0 ? 'ok' : 'alerta', quandoComSegundos(ultimo.em, agoraMs) + (ultimo.mostrou > 0 ? '' : ' · chegou sem nada para mostrar'));
+      else add('recebido', 'Último recebimento confirmado', 'info', 'Nenhum ainda');
+    }
+    return out;
+  }
+  const MARCA_ETAPA = Object.freeze({ ok: '✓', falha: '✗', alerta: '!', info: '·', esperando: '…', pendente: '○' });
+  const FALA_ETAPA = Object.freeze({ ok: 'Certo', falha: 'Falhou', alerta: 'Atenção', info: 'Informação', esperando: 'Esperando', pendente: 'A seguir' });
+  // O relatório para copiar (e colar numa conversa): data e hora, cada verificação e, se houve, o último teste. Nunca o
+  // convite, a chave, o endpoint ou um título.
+  function relatorioAvisos(checagens, teste, agoraMs) {
+    const d = new Date(agoraMs);
+    const linhas = ['Agenda · diagnóstico dos avisos · ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + hhmmssDe(agoraMs)];
+    for (const c of checagens || []) {
+      linhas.push(MARCA_ETAPA[c.estado] + ' ' + c.titulo + ': ' + c.texto);
+      if (c.dica && c.estado !== 'ok' && c.estado !== 'info') linhas.push('    ' + c.dica);
+    }
+    if (ehObj(teste)) {
+      linhas.push('Teste ' + (teste.tipo === 'fechado' ? 'com o app fechado' : 'agora') + ':');
+      for (const e of etapasTeste(teste)) linhas.push('  ' + MARCA_ETAPA[e.estado] + ' ' + e.texto);
+    }
+    return linhas.join('\n');
   }
   function paraHex(bytes) { return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''); }
   // base64url (com ou sem "=") → Uint8Array; null se não for base64url. Para a applicationServerKey (o núcleo roda sem
@@ -3949,7 +4161,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     normalizarAviso, conviteValido, conviteDoTexto, conviteDoFragmento, cfgAvisos, duracaoAviso, rotuloAntecedencia,
     textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, relativoAviso, planejarAvisos, horariosDe, horariosParaEnviar,
     precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
-    itemTeste, espelhoDe, paraHex, deB64url };
+    itemTeste, espelhoDe, paraHex, deB64url,
+    itemTesteFechado, donoDoPush, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
+    resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
 </script>
 <script id="ui">
@@ -9482,6 +9696,21 @@ const SEGUNDO_PUT_MS = 2 * 60 * 1000;  // endpoint novo: o PUT de novo uns 2 min
 const JANELA_SW_MS = 45 * 60 * 1000;   // o service worker mostra o que venceu há até 45 min
 const TESTE_NO_ESPELHO_MS = 10 * 60 * 1000;
 const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convite.';
+// Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
+// "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
+// diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
+const VERSAO_APP = 'v8';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
+const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
+const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
+const CHAVE_TESTE_FECHADO = 'agenda.avisos.teste';
+const ANTECEDENCIA_TESTE_MS = 60000;      // o teste com o app fechado: daqui a 1 min
+const VALIDADE_TESTE_MS = 10 * 60 * 1000; // e o recibo dele é esperado até 10 min depois da hora
+function comPrazo(promessa, ms, codigo) {
+  let t = 0;
+  const prazo = new Promise((_, rejeitar) => { t = setTimeout(() => rejeitar(new Error(codigo)), ms); });
+  return Promise.race([Promise.resolve(promessa), prazo]).finally(() => clearTimeout(t));
+}
 
 const BancoAvisos = (() => {
   const BANCO = 'agenda-avisos';
@@ -9524,8 +9753,9 @@ const BancoAvisos = (() => {
       } catch (e) { reject(e); }
     });
   }
-  async function operar(loja, modo, fn) {
-    return transacao(await abrir(), loja, modo, fn, false);
+  // Com prazo: um banco que não abre (ou uma transação presa) vira o erro 'banco', e nada fica esperando para sempre.
+  function operar(loja, modo, fn) {
+    return comPrazo((async () => transacao(await abrir(), loja, modo, fn, false))(), PRAZO_APARELHO_MS, 'banco');
   }
   const gravarEspelho = (e) => operar('espelho', 'readwrite', (s) => s.put(e, 'atual'));
   // O espelho gravado já: com o banco aberto, a transação começa aqui mesmo, sem nenhum await antes (na saída do app não
@@ -9544,6 +9774,8 @@ const BancoAvisos = (() => {
     gravarEspelhoJa,
     lerEspelho: () => operar('espelho', 'readonly', (s) => s.get('atual')),
     limparEspelho: () => operar('espelho', 'readwrite', (s) => s.delete('atual')),
+    // o último recibo que o service worker guardou ao mostrar um aviso (cfg/'recebido')
+    lerRecibo: () => operar('cfg', 'readonly', (s) => s.get('recebido')),
   });
 })();
 
@@ -9644,16 +9876,25 @@ function assinaturaComEstaChave(sub) {
 let refazerAssinatura = false; // o serviço de push disse que a assinatura morreu (404/410 no teste): fazer outra
 // A assinatura deste aparelho. Feita com outra chave do servidor (a chave trocou), ou morta: sai e é refeita. criar: sem
 // assinatura, faz uma (a permissão de notificar já foi dada). { sub, nova }.
+let ultimoErroPush = ''; // o último erro do pushManager, nome e mensagem (o diagnóstico mostra)
+function descreverErroPush(e) {
+  if (e && e.message === 'prazo') return 'O celular não respondeu a tempo';
+  return ((e && e.name ? e.name + ': ' : '') + String(e && e.message ? e.message : e)).slice(0, 160);
+}
 async function assinaturaPush(criar) {
   const reg = await registroDoSW();
   if (!reg || !reg.pushManager) throw new Error('push');
-  let sub = await reg.pushManager.getSubscription();
+  let sub;
+  try { sub = await comPrazo(reg.pushManager.getSubscription(), PRAZO_APARELHO_MS, 'prazo'); } catch (e) { ultimoErroPush = descreverErroPush(e); throw e; }
   if (sub && (refazerAssinatura || !assinaturaComEstaChave(sub))) {
-    try { await sub.unsubscribe(); } catch (e) { console.warn('Agenda: não consegui cancelar a assinatura antiga', e); }
+    try { await comPrazo(sub.unsubscribe(), PRAZO_APARELHO_MS, 'prazo'); } catch (e) { console.warn('Agenda: não consegui cancelar a assinatura antiga', e); }
     sub = null;
   }
   if (sub || !criar) return { sub, nova: false };
-  sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_DO_SERVIDOR });
+  try {
+    sub = await comPrazo(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: CHAVE_DO_SERVIDOR }), PRAZO_INSCRICAO_MS, 'prazo');
+  } catch (e) { ultimoErroPush = descreverErroPush(e); throw e; }
+  ultimoErroPush = '';
   refazerAssinatura = false;
   return { sub, nova: true };
 }
@@ -9678,7 +9919,8 @@ function planejarAgora(agoraMs) {
   const futuros = Nucleo.planejarAvisos(estado.tarefas, agoraMs, cfg);
   const recentes = Nucleo.planejarAvisos(estado.tarefas, agoraMs - JANELA_SW_MS, cfg).filter((i) => i.quando <= agoraMs);
   const teste = testeAviso && agoraMs - testeAviso.quando < TESTE_NO_ESPELHO_MS ? [testeAviso] : [];
-  return { futuros, espelho: recentes.concat(teste, futuros) };
+  const fechado = itensTesteFechado(agoraMs); // o teste com o app fechado: no espelho até 10 min depois, nos horários enquanto é futuro
+  return { futuros: futuros.concat(fechado.filter((i) => i.quando > agoraMs)), espelho: recentes.concat(teste, fechado, futuros) };
 }
 let timerSincAvisos = 0, timerSegundoPut = 0;
 let sincAvisos = null;          // a sincronização em andamento (promessa)
@@ -9688,7 +9930,6 @@ let forcarProximoPut = false;   // o próximo PUT vai mesmo sem mudança (convit
 let identidadeTrocada = false;  // o servidor não reconheceu a chave: já gerei outra identidade nesta sessão
 let avisosOcupado = null;       // 'ligando' | 'desligando' durante esses gestos
 let erroLigar = null;           // por que o último "ligar" não ligou (com os avisos desligados)
-let resultadoTeste = null;      // { texto, alerta } do último "Testar aviso"
 let testando = false;
 // Correção final da Onda 3 (a saída do app): o espelho vai já, e o debounce fica só para o PUT.
 let timerEspelho = 0;
@@ -9755,7 +9996,7 @@ async function sincronizarUmaVez() {
   const perm = permissaoAvisos();
   if (perm === 'denied') return falhaAvisos('bloqueado');
   let a;
-  try { a = await assinaturaPush(perm === 'granted'); } catch (e) { return falhaAvisos(e && e.message === 'sw' ? 'sw' : 'push'); }
+  try { a = await assinaturaPush(perm === 'granted'); } catch (e) { return falhaAvisos(e && (e.message === 'sw' || e.message === 'prazo') ? e.message : 'push'); }
   if (!avisosLigados()) return;
   if (!a.sub) { assinaturaVista = null; return falhaAvisos(perm === 'granted' ? 'push' : 'semPermissao'); }
   if (a.nova) gravarCfgAvisos(Object.assign({}, cfgAv, { chavePublica: CONF_AVISOS.chavePublica }));
@@ -9775,7 +10016,7 @@ async function sincronizarUmaVez() {
 async function putHorarios(assinatura, ja) {
   const s = lerSincAvisos();
   const agoraPut = Date.now();
-  const horarios = Nucleo.horariosParaEnviar(Nucleo.planejarAvisos(estado.tarefas, agoraPut, cfgDoPlano()), agoraPut);
+  const horarios = Nucleo.horariosParaEnviar(Nucleo.planejarAvisos(estado.tarefas, agoraPut, cfgDoPlano()).concat(itensTesteFechado(agoraPut)), agoraPut);
   const forcar = forcarProximoPut;
   if (!Nucleo.precisaPut(s, { horarios, endpoint: assinatura.endpoint, agoraMs: agoraPut, abertura: ja ? false : putNaAbertura, forcar })) {
     gravarSincAvisos(Object.assign({}, s, { sincEm: Date.now() }));
@@ -9865,7 +10106,7 @@ async function ligarAvisos() {
   if (!cfgAv.convite) { pedirConvite(); return; }
   avisosOcupado = 'ligando';
   erroLigar = null;
-  resultadoTeste = null;
+  testeEntrega = null;
   let pedido;
   try { pedido = Promise.resolve(Notification.requestPermission()); } catch (e) { pedido = Promise.resolve(permissaoAvisos()); } // ainda no gesto
   redesenharSecaoAvisos(); // "Ligando…"
@@ -9874,7 +10115,7 @@ async function ligarAvisos() {
   let a;
   try { a = await assinaturaPush(true); } catch (e) {
     avisosOcupado = null;
-    erroLigar = e && e.message === 'sw' ? 'sw' : navigator.onLine === false ? 'semRede' : 'push'; // a assinatura precisa de internet
+    erroLigar = e && (e.message === 'sw' || e.message === 'prazo') ? e.message : navigator.onLine === false ? 'semRede' : 'push'; // a assinatura precisa de internet
     redesenharSecaoAvisos();
     return;
   }
@@ -9914,44 +10155,402 @@ async function desligarAvisos() {
   try { await BancoAvisos.limparEspelho(); } catch (e) { console.warn('Agenda: não consegui limpar o espelho dos avisos', e); }
   gravarSincAvisos({});
   testeAviso = null;
-  resultadoTeste = null;
+  testeEntrega = null;
+  clearTimeout(timerTeste);
+  timerTeste = 0;
+  encerrarTesteFechado();
   avisosOcupado = null;
   redesenharSecaoAvisos();
 }
-// "Testar aviso": o item de teste no espelho, o POST /v1/teste e o resultado. Um 404/410 do serviço de push quer dizer
-// que a assinatura morreu (o servidor já apagou o registro): a próxima sincronização faz outra.
-// O resultado do teste e o estado do botão mudam no lugar (a mesma região viva, para o leitor de tela anunciar); sem
-// eles na tela, a seção é redesenhada.
+// ---- o teste de entrega (correção dos avisos, 18/12/2026) ----
+// Três etapas, cada uma provada por quem a viu: 1. o pedido chegou ao servidor (a resposta dele); 2. o serviço de push
+// aceitou (o status que o servidor ouviu: 201 do Google, por exemplo); 3. este aparelho recebeu e mostrou (o recibo
+// que o service worker manda depois de mostrar: a mensagem { avisoRecebido } com o app aberto, e o servidor, que o
+// estado devolve se a mensagem se perder). Sem o recibo, o app nunca diz que chegou.
+//  - "Testar agora": o item de teste no espelho, o PUT (se precisa) e o POST /v1/teste. O servidor sem este aparelho
+//    (sem_registro): o app registra de novo (PUT forçado) e tenta mais uma vez. Espera o recibo até 30 s.
+//  - "Com o app fechado": o item agendado para daqui a 1 min, no espelho e no PUT (como um aviso); o servidor manda o
+//    push na hora dele, com o app fechado. Pendente no localStorage até o recibo ou 10 min depois da hora; ao voltar ao
+//    app, o resultado vem do estado (POST /v1/estado) e num aviso na tela.
+// As etapas e a frase do resultado mudam no lugar (a mesma região viva); sem elas na tela, a seção é redesenhada.
+let testeEntrega = null;              // o teste em andamento ou o último: { tipo, chave, quando, servico, pedido, envio, recebido, expirou, avisar }
+let testeFechado = lerTesteFechado(); // { chave, quando, criadoEm }: o teste com o app fechado ainda sem recibo
+let timerTeste = 0;
+function lerTesteFechado() {
+  const o = lerJsonArmazenado(CHAVE_TESTE_FECHADO);
+  return o && typeof o === 'object' && Number.isSafeInteger(o.quando) && o.chave === Nucleo.itemTesteFechado(o.quando).chave ? o : null;
+}
+function itensTesteFechado(agoraMs) {
+  return testeFechado && agoraMs - testeFechado.quando < VALIDADE_TESTE_MS ? [Nucleo.itemTesteFechado(testeFechado.quando)] : [];
+}
+function encerrarTesteFechado() {
+  testeFechado = null;
+  try { localStorage.removeItem(CHAVE_TESTE_FECHADO); } catch (e) { /* tudo bem: a validade de 10 min o tira do plano */ }
+}
+function hostDoEndpoint(endpoint) { try { return new URL(endpoint).hostname; } catch (e) { return ''; } }
+function servicoVisto() { return assinaturaVista ? hostDoEndpoint(assinaturaVista.endpoint) : ''; }
+function pedirTeste() {
+  if (!cfgAv.dispositivo || !cfgAv.chave) return Promise.resolve({ ok: false, status: 0, erro: 'sem_registro' });
+  return pedirAvisos('POST', '/v1/teste', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
+}
+function pedirEstado() {
+  if (!cfgAv.dispositivo || !cfgAv.chave) return Promise.resolve({ ok: false, status: 0, erro: 'sem_registro' });
+  return pedirAvisos('POST', '/v1/estado', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
+}
+// O que o estado do servidor diz deste teste: o envio (o agendado: o último push, de perto da hora dele) e o recibo
+// (pela chave do teste).
+function aplicarEstadoAoTeste(t, dados) {
+  if (!t || !dados || typeof dados !== 'object') return;
+  const env = dados.envio;
+  if (t.tipo === 'fechado' && !t.envio && env && Number.isFinite(env.em) && env.em >= t.quando - 2 * 60 * 1000) {
+    t.envio = { status: env.status, em: env.em, servico: typeof dados.servico === 'string' ? dados.servico : t.servico };
+  }
+  if (typeof dados.servico === 'string' && dados.servico) t.servico = dados.servico;
+  const rec = dados.recebido;
+  if (!t.recebido && rec && rec.teste === t.chave) t.recebido = { em: Number.isFinite(rec.emAparelho) ? rec.emAparelho : rec.em, mostrou: rec.mostrou };
+}
+function elEtapasTeste() {
+  const ol = el('ol', 'aj-av-etapas');
+  ol.id = 'aj-av-etapas';
+  ol.setAttribute('aria-label', 'Etapas do teste');
+  preencherEtapas(ol);
+  return ol;
+}
+function preencherEtapas(ol) {
+  ol.replaceChildren();
+  ol.hidden = !testeEntrega;
+  if (!testeEntrega) return;
+  for (const e of Nucleo.etapasTeste(testeEntrega)) {
+    const li = el('li', 'et ' + e.estado);
+    const m = el('i', 'et-marca', Nucleo.MARCA_ETAPA[e.estado]);
+    m.setAttribute('aria-hidden', 'true');
+    li.append(m, el('span', 'so-leitor', Nucleo.FALA_ETAPA[e.estado] + ': '), el('span', 'et-txt', e.texto));
+    ol.append(li);
+  }
+}
 function mostrarResultadoTeste() {
+  const ol = document.getElementById('aj-av-etapas');
   const res = document.getElementById('aj-av-teste');
-  const bt = document.getElementById('aj-av-testar');
-  if (!res || !bt) { redesenharSecaoAvisos(); return; }
-  res.textContent = resultadoTeste ? resultadoTeste.texto : '';
-  res.hidden = !resultadoTeste;
-  res.classList.toggle('alerta', !!(resultadoTeste && resultadoTeste.alerta));
-  if (testando) bt.setAttribute('aria-disabled', 'true'); else bt.removeAttribute('aria-disabled');
+  if (!ol || !res) { redesenharSecaoAvisos(); return; }
+  preencherEtapas(ol);
+  const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
+  const texto = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
+  if (res.textContent !== texto) res.textContent = texto;
+  res.hidden = !texto;
+  const falhou = etapas.some((e) => e.estado === 'falha');
+  res.classList.toggle('alerta', falhou);
+  for (const id of ['aj-av-testar', 'aj-av-fechado']) {
+    const bt = document.getElementById(id);
+    if (!bt) continue;
+    if (testando) bt.setAttribute('aria-disabled', 'true'); else bt.removeAttribute('aria-disabled');
+  }
+  if (falhou && !diagAberto) abrirDiagnostico(); // onde parou: o diagnóstico abre sozinho
+}
+// O resultado final de um teste que a pessoa não está olhando (o agendado, ao voltar ao app): um aviso na tela.
+function avisarFimDoTeste(t) {
+  if (!t || !t.avisar) return;
+  const etapas = Nucleo.etapasTeste(t);
+  const ok = etapas.every((e) => e.estado === 'ok');
+  if (!ok && !etapas.some((e) => e.estado === 'falha')) return;
+  t.avisar = false;
+  if (painel === $ajustes && document.getElementById('aj-av-etapas')) return; // já está na tela
+  toastSemDerrubar(ok ? 'Teste com o app fechado: o aviso chegou às ' + Nucleo.quandoComSegundos(t.recebido.em, Date.now()).split(' ').pop() + '.'
+    : 'Teste com o app fechado: não deu certo. Veja Ajustes › Avisos.', { ms: 8000 });
 }
 async function testarAviso() {
   if (testando || !avisosLigados() || avisosOcupado) return;
   testando = true;
-  resultadoTeste = { texto: 'Testando…', alerta: false };
+  clearTimeout(timerTeste);
+  timerTeste = 0;
+  const inicio = Date.now();
+  const t = testeEntrega = { tipo: 'agora', chave: Nucleo.itemTeste(inicio).chave, quando: inicio, servico: servicoVisto(), pedido: null, envio: null, recebido: null, expirou: false, avisar: false };
   mostrarResultadoTeste();
   try {
-    testeAviso = Nucleo.itemTeste(Date.now());
+    testeAviso = Nucleo.itemTeste(inicio);
     await sincronizarJa();
-    let r;
-    if (!cfgAv.dispositivo || !cfgAv.chave) r = { ok: false, status: 0, erro: 'sem_registro' };
-    else r = await pedirAvisos('POST', '/v1/teste', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
-    const s = r.ok && r.dados ? r.dados.status : null;
-    resultadoTeste = { texto: Nucleo.textoTesteAviso(r), alerta: !(Number.isInteger(s) && s >= 200 && s <= 202) };
-    if (s === 404 || s === 410) { refazerAssinatura = true; assinaturaVista = null; agendarSincronia(); }
-    // O servidor não tem este aparelho (o registro expirou ou foi apagado): a próxima sincronização o registra de novo.
+    let r = await pedirTeste();
+    if (!r.ok && r.erro === 'sem_registro') {
+      // o servidor não tem este aparelho (o registro expirou, foi apagado ou nunca entrou): registra de novo (PUT
+      // forçado, com o convite) e tenta mais uma vez; se o registro falhar, o motivo é o dele
+      await sincronizarJa({ forcar: true });
+      const s = lerSincAvisos();
+      r = s.erro ? { ok: false, status: s.status, erro: s.erro } : await pedirTeste();
+    }
+    const agora = Date.now();
+    if (!t.servico) t.servico = servicoVisto();
+    t.pedido = r.ok ? { ok: true, em: inicio } : { ok: false, erro: r.erro, status: r.status, em: agora };
+    if (r.ok) {
+      const s = r.dados && Number.isInteger(r.dados.status) ? r.dados.status : 0;
+      t.envio = { status: s, em: agora, servico: t.servico };
+      if (s === 404 || s === 410) { refazerAssinatura = true; assinaturaVista = null; agendarSincronia(); }
+    }
     if (!r.ok && r.erro === 'sem_registro') { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: 'sem_registro', status: 404 })); agendarSincronia(); }
   } finally {
     testando = false;
     mostrarResultadoTeste();
     atualizarEstadoAvisos(); // o sem_registro (ou outro erro) na linha de estado
   }
+  if (t.envio && Nucleo.aceitoPeloPush(t.envio.status) && !t.recebido) esperarRecibo(t, inicio + ESPERA_RECIBO_MS);
+}
+// A 3ª etapa do "Testar agora": a mensagem do service worker resolve na hora (aoReciboDoAviso); de 4 em 4 s, o estado
+// do servidor confere o recibo (a mensagem pode se perder); no prazo, sem recibo, a etapa falha.
+function esperarRecibo(t, ate) {
+  clearTimeout(timerTeste);
+  const passo = async () => {
+    timerTeste = 0;
+    if (t !== testeEntrega || t.recebido) return;
+    if (Date.now() >= ate) { t.expirou = true; mostrarResultadoTeste(); return; }
+    const r = await pedirEstado();
+    if (t !== testeEntrega || t.recebido) return;
+    if (r.ok) aplicarEstadoAoTeste(t, r.dados);
+    if (t.recebido) { mostrarResultadoTeste(); return; }
+    timerTeste = setTimeout(passo, Math.min(4000, Math.max(0, ate - Date.now())));
+  };
+  timerTeste = setTimeout(passo, 4000);
+}
+async function testarFechado() {
+  if (testando || !avisosLigados() || avisosOcupado) return;
+  testando = true;
+  clearTimeout(timerTeste);
+  timerTeste = 0;
+  const quando = Math.ceil((Date.now() + ANTECEDENCIA_TESTE_MS) / 1000) * 1000;
+  const chave = Nucleo.itemTesteFechado(quando).chave;
+  testeFechado = { chave, quando, criadoEm: Date.now() };
+  gravarArmazenado(CHAVE_TESTE_FECHADO, JSON.stringify(testeFechado));
+  const t = testeEntrega = { tipo: 'fechado', chave, quando, servico: servicoVisto(), pedido: null, envio: null, recebido: null, expirou: false, avisar: false };
+  mostrarResultadoTeste();
+  try {
+    await sincronizarJa({ forcar: true }); // o espelho com o item agendado e o PUT com a hora dele
+    const s = lerSincAvisos();
+    if (!t.servico) t.servico = servicoVisto();
+    t.pedido = s.erro ? { ok: false, erro: s.erro, status: s.status, em: Date.now() } : { ok: true, em: Date.now() };
+    if (s.erro) encerrarTesteFechado();
+  } finally {
+    testando = false;
+    mostrarResultadoTeste();
+    atualizarEstadoAvisos();
+  }
+  if (t.pedido && t.pedido.ok) acompanharFechado(t, false);
+}
+// O agendado: perto da hora, e depois de 10 em 10 s, o estado do servidor (o envio e o recibo); 10 min depois da
+// hora, sem recibo, falha. `ja`: confere agora (a volta ao app).
+function acompanharFechado(t, ja) {
+  clearTimeout(timerTeste);
+  const passo = async () => {
+    timerTeste = 0;
+    if (t !== testeEntrega || t.recebido) return;
+    const agora = Date.now();
+    if (agora >= t.quando - 30000) {
+      const r = await pedirEstado();
+      if (t !== testeEntrega) return;
+      if (r.ok) aplicarEstadoAoTeste(t, r.dados);
+      if (t.recebido) { encerrarTesteFechado(); mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
+    }
+    if (Date.now() > t.quando + VALIDADE_TESTE_MS) { t.expirou = true; encerrarTesteFechado(); mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
+    mostrarResultadoTeste();
+    timerTeste = setTimeout(passo, Date.now() < t.quando - 30000 ? t.quando - 30000 - Date.now() : 10000);
+  };
+  timerTeste = setTimeout(passo, ja ? 0 : Math.max(1000, t.quando - 30000 - Date.now()));
+}
+// A volta ao app (ou a abertura) com o teste agendado pendente: o resultado é conferido já e vem num aviso na tela.
+function retomarTesteFechado() {
+  if (!testeFechado || !avisosLigados()) return;
+  let t = testeEntrega;
+  if (!t || t.chave !== testeFechado.chave) {
+    t = testeEntrega = { tipo: 'fechado', chave: testeFechado.chave, quando: testeFechado.quando, servico: servicoVisto(),
+      pedido: { ok: true, em: Number.isFinite(testeFechado.criadoEm) ? testeFechado.criadoEm : testeFechado.quando }, envio: null, recebido: null, expirou: false, avisar: true };
+  } else t.avisar = true;
+  if (t.recebido) { encerrarTesteFechado(); avisarFimDoTeste(t); return; }
+  acompanharFechado(t, true);
+}
+// O recibo do service worker (mensagem { avisoRecebido }): a 3ª etapa do teste em andamento, se é dele.
+function aoReciboDoAviso(recibo) {
+  if (!recibo || typeof recibo !== 'object') return;
+  const t = testeEntrega;
+  if (t && !t.recebido && typeof recibo.teste === 'string' && recibo.teste === t.chave) {
+    t.recebido = { em: Number.isFinite(recibo.emAparelho) ? recibo.emAparelho : Date.now(), mostrou: Number.isInteger(recibo.mostrou) ? recibo.mostrou : 0 };
+    clearTimeout(timerTeste);
+    timerTeste = 0;
+    if (t.tipo === 'fechado') {
+      encerrarTesteFechado();
+      // o envio do agendado vem do estado (o recibo já prova que foi aceito)
+      pedirEstado().then((r) => { if (r.ok && t === testeEntrega) { aplicarEstadoAoTeste(t, r.dados); mostrarResultadoTeste(); } }).catch(() => {});
+    }
+    mostrarResultadoTeste();
+  }
+  atualizarUltimoRecebido();
+}
+
+// ---- o diagnóstico ----
+// Na seção Avisos, um <details> "Diagnóstico dos avisos" (abre sozinho quando um teste falha): cada passo da entrega,
+// do navegador ao último recibo, com ✓/✗, o que está errado e o que fazer (Nucleo.checagensAvisos). "Copiar relatório"
+// copia o texto para colar numa conversa (sem convite, chave, endpoint nem título).
+let diagAberto = false;     // o <details> aberto (sobrevive aos redesenhos da seção)
+let diagChecagens = null;   // a última verificação
+let diagEm = 0;
+let diagColetando = false;
+async function versaoDoSW(reg) {
+  const sw = (navigator.serviceWorker && navigator.serviceWorker.controller) || (reg && reg.active);
+  if (!sw || typeof MessageChannel !== 'function') return null;
+  return comPrazo(new Promise((resolve) => {
+    const canal = new MessageChannel();
+    canal.port1.onmessage = (e) => resolve(e.data && typeof e.data.versao === 'string' ? e.data.versao.replace(/^agenda-shell-/, '') : null);
+    sw.postMessage({ pergunta: 'versao' }, [canal.port2]);
+  }), 3000, 'prazo').catch(() => null); // o service worker antigo não responde: versão anterior
+}
+async function dadosDoNavegador() {
+  const extra = {};
+  try {
+    const ud = navigator.userAgentData;
+    if (ud && typeof ud.getHighEntropyValues === 'function') {
+      const v = await comPrazo(ud.getHighEntropyValues(['platformVersion', 'model']), 2000, 'prazo');
+      if (/android/i.test(ud.platform || '') && v && v.platformVersion) extra.versaoSo = String(v.platformVersion).split('.')[0];
+      if (v && v.model) extra.modelo = v.model;
+    }
+  } catch (e) { /* sem os detalhes do sistema */ }
+  return Nucleo.resumoNavegador(navigator.userAgent, extra);
+}
+async function coletarDiagnostico() {
+  const nav = await dadosDoNavegador();
+  let instalado = false;
+  try { instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { instalado = false; }
+  const d = {
+    navegador: nav.texto, so: nav.so, instalado,
+    suporte: { sw: 'serviceWorker' in navigator, push: typeof PushManager !== 'undefined', notif: typeof Notification !== 'undefined', seguro: window.isSecureContext === true && /^https?:$/.test(location.protocol) },
+    versaoApp: VERSAO_APP, versaoSw: null, swAtivo: false,
+    permissao: typeof Notification !== 'undefined' ? permissaoAvisos() : 'default', ativo: !!cfgAv.ativo, inscricao: null, convite: !!cfgAv.convite,
+    servidor: null, registro: null, reciboLocal: null, sinc: lerSincAvisos(),
+  };
+  let reg = null;
+  if (d.suporte.sw) {
+    try { reg = await comPrazo(navigator.serviceWorker.getRegistration(), 5000, 'prazo'); } catch (e) { reg = null; }
+    d.swAtivo = !!(reg && reg.active);
+    if (d.swAtivo) d.versaoSw = await versaoDoSW(reg);
+  }
+  if (reg && reg.pushManager) {
+    try {
+      const sub = await comPrazo(reg.pushManager.getSubscription(), 8000, 'prazo');
+      d.inscricao = sub ? { host: hostDoEndpoint(sub.endpoint), chaveCerta: assinaturaComEstaChave(sub) } : ultimoErroPush ? { erro: ultimoErroPush } : null;
+    } catch (e) { d.inscricao = { erro: descreverErroPush(e) }; }
+  } else if (ultimoErroPush) d.inscricao = { erro: ultimoErroPush };
+  if (avisosConfigurados()) {
+    const t0 = performance.now();
+    const saude = await fetchAvisos('GET', '/v1/saude');
+    d.servidor = saude.ok ? { ok: true, versao: saude.dados && saude.dados.versao, ms: performance.now() - t0 } : { ok: false, erro: saude.erro, status: saude.status };
+    if (d.servidor.ok && cfgAv.dispositivo && cfgAv.chave) {
+      const r = await pedirEstado();
+      d.registro = r.ok ? { ok: true, total: r.dados.total, proximo: r.dados.proximo, envio: r.dados.envio, recebido: r.dados.recebido } : { ok: false, erro: r.erro, status: r.status };
+    }
+  }
+  try { d.reciboLocal = await BancoAvisos.lerRecibo(); } catch (e) { d.reciboLocal = null; }
+  return d;
+}
+function elDiagnostico() {
+  const det = el('details', 'aj-av-diag');
+  det.id = 'aj-av-diag';
+  det.open = diagAberto;
+  const sum = el('summary', '', 'Diagnóstico dos avisos');
+  sum.id = 'aj-av-diag-tit';
+  const corpo = el('div', 'aj-av-diag-corpo');
+  corpo.id = 'aj-av-diag-corpo';
+  det.append(sum, corpo);
+  preencherDiagnostico(corpo);
+  // o toggle do próprio desenho (criado aberto) não conta: só o da pessoa (ou o de abrirDiagnostico) verifica
+  let inicial = det.open;
+  det.addEventListener('toggle', () => {
+    const doDesenho = inicial !== null && det.open === inicial;
+    inicial = null;
+    if (doDesenho) return;
+    diagAberto = det.open;
+    if (det.open && !diagColetando && (!diagChecagens || Date.now() - diagEm > 15000)) rodarDiagnostico();
+  });
+  return det;
+}
+function preencherDiagnostico(corpo) {
+  corpo.replaceChildren();
+  if (!diagChecagens) { corpo.append(el('p', 'aj-bk', diagColetando ? 'Verificando…' : 'Abra para verificar cada passo da entrega.')); return; }
+  const ul = el('ul', 'aj-diag');
+  for (const c of diagChecagens) {
+    const li = el('li', 'dg ' + c.estado);
+    const m = el('i', 'dg-marca', Nucleo.MARCA_ETAPA[c.estado]);
+    m.setAttribute('aria-hidden', 'true');
+    const txt = el('div', 'dg-txt');
+    txt.append(el('span', 'so-leitor', Nucleo.FALA_ETAPA[c.estado] + ': '), el('b', 'dg-tit', c.titulo), el('span', 'dg-val', c.texto));
+    if (c.dica && c.estado !== 'ok' && c.estado !== 'info') txt.append(el('small', 'dg-dica', c.dica));
+    li.append(m, txt);
+    ul.append(li);
+  }
+  const botoes = el('div', 'aj-botoes aj-diag-botoes');
+  const deNovo = el('button', 'btn-sec', diagColetando ? 'Verificando…' : 'Verificar de novo');
+  deNovo.type = 'button';
+  deNovo.id = 'aj-diag-de-novo';
+  if (diagColetando) deNovo.setAttribute('aria-disabled', 'true');
+  deNovo.addEventListener('click', () => { if (!diagColetando) rodarDiagnostico(); });
+  const copiar = el('button', 'btn-sec', 'Copiar relatório');
+  copiar.type = 'button';
+  copiar.id = 'aj-diag-copiar';
+  copiar.addEventListener('click', copiarRelatorio);
+  botoes.append(deNovo, copiar);
+  corpo.append(ul, botoes, el('p', 'aj-bk dg-em', 'Verificado ' + Nucleo.quandoComSegundos(diagEm, Date.now()) + '.'));
+}
+function atualizarDiagnostico() {
+  const corpo = document.getElementById('aj-av-diag-corpo');
+  if (!corpo) return;
+  const foco = document.activeElement && corpo.contains(document.activeElement) ? document.activeElement.id : '';
+  preencherDiagnostico(corpo);
+  if (foco) { const alvo = document.getElementById(foco); if (alvo) alvo.focus({ preventScroll: true }); }
+}
+async function rodarDiagnostico() {
+  if (diagColetando) return;
+  diagColetando = true;
+  atualizarDiagnostico();
+  try {
+    const d = await coletarDiagnostico();
+    diagChecagens = Nucleo.checagensAvisos(d, Date.now());
+    diagEm = Date.now();
+  } catch (e) {
+    console.warn('Agenda: o diagnóstico dos avisos falhou', e);
+  } finally {
+    diagColetando = false;
+    atualizarDiagnostico();
+  }
+}
+function abrirDiagnostico() {
+  diagAberto = true;
+  const det = document.getElementById('aj-av-diag');
+  if (det && !det.open) det.open = true; // o toggle roda a verificação
+  else if (det && !diagColetando) rodarDiagnostico();
+}
+async function copiarRelatorio() {
+  const texto = Nucleo.relatorioAvisos(diagChecagens || [], testeEntrega, Date.now());
+  let ok = false;
+  try {
+    if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { await navigator.clipboard.writeText(texto); ok = true; }
+  } catch (e) { ok = false; }
+  if (!ok) {
+    const area = el('textarea');
+    area.value = texto;
+    area.setAttribute('readonly', '');
+    area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+    document.body.append(area);
+    area.select();
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    area.remove();
+  }
+  toastSemDerrubar(ok ? 'Relatório copiado. Cole na conversa.' : 'Não deu para copiar. Tire um print desta tela.', { ms: 5000 });
+}
+// "Último aviso recebido neste aparelho: hoje 14:00:02": o recibo que o service worker guardou (cfg/'recebido').
+function atualizarUltimoRecebido() {
+  const p = document.getElementById('aj-av-ultimo');
+  if (!p) return;
+  BancoAvisos.lerRecibo().then((r) => {
+    const q = document.getElementById('aj-av-ultimo');
+    if (!q) return;
+    const ok = r && typeof r === 'object' && Number.isFinite(r.emAparelho) && r.mostrou > 0;
+    const texto = ok ? 'Último aviso recebido neste aparelho: ' + Nucleo.quandoComSegundos(r.emAparelho, Date.now()) : '';
+    if (q.textContent !== texto) q.textContent = texto;
+    q.hidden = !texto;
+  }).catch(() => {});
 }
 
 // ---- o convite ----
@@ -10035,7 +10634,7 @@ function elSecaoAvisos() {
   lbl.id = 'aj-lbl-avisos';
   sec.append(lbl);
   if (!avisosConfigurados()) { sec.append(el('p', 'aj-bk', 'Avisos: ainda não configurados neste app.')); return sec; }
-  if (!avisosDisponiveis()) { sec.append(el('p', 'aj-bk', 'Avisos: indisponível aqui.')); return sec; }
+  if (!avisosDisponiveis()) { sec.append(el('p', 'aj-bk', 'Avisos: indisponível aqui.'), elDiagnostico()); return sec; }
   const ligado = cfgAv.ativo;
   const chave = elChave('aj-av-chave', 'Avisar antes dos compromissos', ligado, () => {
     if (avisosOcupado) return;
@@ -10049,6 +10648,13 @@ function elSecaoAvisos() {
   linha.hidden = !est.texto;
   chave.setAttribute('aria-describedby', linha.id);
   sec.append(chave, linha);
+  if (ligado) {
+    const ultimo = el('p', 'aj-bk aj-av-ultimo', '');
+    ultimo.id = 'aj-av-ultimo';
+    ultimo.hidden = true;
+    sec.append(ultimo);
+    atualizarUltimoRecebido();
+  }
   if (conviteVisivel()) sec.append(elConviteAvisos());
   if (ligado) {
     const lAnt = el('span', 'aj-sublbl', 'Antecedência padrão');
@@ -10076,16 +10682,29 @@ function elSecaoAvisos() {
       horas.append(outra);
       sec.append(horas);
     }
-    const testar = el('button', 'btn-sec aj-av-testar', 'Testar aviso');
+    const lTeste = el('span', 'aj-sublbl', 'Testar a entrega');
+    lTeste.id = 'aj-lbl-teste';
+    const botoes = el('div', 'aj-botoes aj-av-testes');
+    botoes.setAttribute('role', 'group');
+    botoes.setAttribute('aria-labelledby', lTeste.id);
+    const testar = el('button', 'btn-sec', 'Testar agora');
     testar.type = 'button';
     testar.id = 'aj-av-testar';
-    if (testando) testar.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
     testar.addEventListener('click', testarAviso);
-    const res = el('p', 'aj-bk aj-av-teste' + (resultadoTeste && resultadoTeste.alerta ? ' alerta' : ''), resultadoTeste ? resultadoTeste.texto : '');
+    const fechado = el('button', 'btn-sec', 'Com o app fechado');
+    fechado.type = 'button';
+    fechado.id = 'aj-av-fechado';
+    fechado.setAttribute('aria-label', 'Testar com o app fechado (o aviso chega em 1 minuto)');
+    fechado.addEventListener('click', testarFechado);
+    for (const b of [testar, fechado]) if (testando) b.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
+    botoes.append(testar, fechado);
+    const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
+    const textoRes = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
+    const res = el('p', 'aj-bk aj-av-teste' + (etapas.some((e) => e.estado === 'falha') ? ' alerta' : ''), textoRes);
     res.id = 'aj-av-teste';
     res.setAttribute('role', 'status');
-    res.hidden = !resultadoTeste;
-    sec.append(testar, res);
+    res.hidden = !textoRes;
+    sec.append(lTeste, botoes, elEtapasTeste(), res);
   }
   sec.append(el('p', 'aj-bk', 'O servidor recebe só os horários dos avisos, nunca o título nem a anotação.'));
   if (cfgAv.convite && !conviteVisivel()) {
@@ -10095,6 +10714,7 @@ function elSecaoAvisos() {
     conv.append(el('p', 'aj-bk', 'Código de convite guardado.'), trocar);
     sec.append(conv);
   }
+  sec.append(elDiagnostico()); // por último: o diagnóstico (abre sozinho quando um teste falha)
   return sec;
 }
 function elConviteAvisos() {
@@ -10225,11 +10845,14 @@ function iniciarAvisos() {
     lembrarAssinatura();
   }
   agendarSincronia();
+  if (testeFechado) retomarTesteFechado(); // o app foi fechado no teste agendado: o resultado vem agora
 }
 addEventListener('hashchange', () => { conviteNaNavegacao(); }); // o navegador sem o popstate no fragmento (ver lá)
 // A volta ao app: com mais de 6 h desde a última, com erro na última, ou com horários novos.
 function voltouAosAvisos() {
   if (!avisosLigados()) return;
+  if (testeFechado) retomarTesteFechado(); // voltou do teste com o app fechado
+  if (painel === $ajustes) atualizarUltimoRecebido();
   lembrarAssinatura(); // o service worker pode ter trocado a assinatura com o app no fundo
   const agora = Date.now();
   if (Nucleo.sincronizarAoVoltar(lerSincAvisos(), Nucleo.horariosParaEnviar(planejarAgora(agora).futuros, agora), agora)) agendarSincronia();
@@ -10794,6 +11417,7 @@ function tique() {
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
       else if (painel === $folha) desenharEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece
       else if (painel === $ajustes && lixeiraAberta && !confLixeira && $ajCorpo.dataset.dia !== hojeIso()) desenharApagados(); // "há N dias", "some em N dias"
+      if (painel === $ajustes) atualizarEstadoAvisos(); // "amanhã 07:30" vira "hoje 07:30"
       return;
     }
     virar();
@@ -10970,7 +11594,10 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   // T9: o aviso tocado com o app aberto: o service worker foca esta janela e manda { abrir: id } ou { dia: iso }. Só
   // vale a mensagem do nosso service worker (a origem é compartilhada com os outros apps).
   navigator.serviceWorker.addEventListener('message', (e) => {
-    const alvo = doNossoServiceWorker(e.source) ? alvoValido(e.data) : null;
+    if (!doNossoServiceWorker(e.source)) return;
+    // correção dos avisos: o recibo de um push mostrado (a 3ª etapa do teste, o "Último aviso recebido")
+    if (e.data && typeof e.data === 'object' && e.data.avisoRecebido) { aoReciboDoAviso(e.data.avisoRecebido); return; }
+    const alvo = alvoValido(e.data);
     if (alvo) tratarEntrada(alvo);
   });
   try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }

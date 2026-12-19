@@ -98,28 +98,28 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v7 (só sobe na T9), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v7');
+test('sw.js: CACHE agenda-shell-v8 (a correção dos avisos), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v8');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
   for (const a of ['./', './index.html', './manifest.webmanifest', './icon-any-192.png']) assert.ok(assets.includes(a), a);
-  for (const tipo of ['install', 'activate', 'fetch', 'push', 'notificationclick', 'pushsubscriptionchange']) {
+  for (const tipo of ['install', 'activate', 'fetch', 'push', 'notificationclick', 'pushsubscriptionchange', 'message']) {
     assert.equal((ouvintes[tipo] || []).length, 1, tipo);
   }
   assert.equal(S.ICONE, 'icon-any-192.png');
   assert.equal(S.BADGE, 'badge-96.png');
   assert.equal(S.ANTES_MS, 45 * MIN);
-  assert.equal(S.DEPOIS_MS, 2 * MIN);
+  assert.equal(S.DEPOIS_MS, 90 * 1000, 'a mesma cobertura do servidor (C + 90 s)');
   assert.equal(S.GUARDA_MS, 2 * DIA);
   assert.equal(S.SEGUNDO_PUT_MS, 2 * MIN);
 });
 
 // ---------- push: o que mostrar ----------
-test('aMostrar: a janela [agora − 45 min, agora + 2 min], com as duas pontas', () => {
+test('aMostrar: a janela [agora − 45 min, agora + 90 s], com as duas pontas', () => {
   const itens = [
     aviso('velho', AGORA - 45 * MIN - 1), aviso('ponta-antes', AGORA - 45 * MIN), aviso('agora', AGORA),
-    aviso('ponta-depois', AGORA + 2 * MIN), aviso('cedo', AGORA + 2 * MIN + 1), aviso('amanha', AGORA + DIA), aviso('ontem', AGORA - DIA),
+    aviso('ponta-depois', AGORA + 90 * 1000), aviso('cedo', AGORA + 90 * 1000 + 1), aviso('dois-min', AGORA + 2 * MIN), aviso('amanha', AGORA + DIA), aviso('ontem', AGORA - DIA),
   ];
   assert.deepEqual(plano(S.aMostrar(espelho(itens), [], AGORA).map((i) => i.id)), ['ponta-antes', 'agora', 'ponta-depois']);
 });
@@ -540,4 +540,141 @@ test('install: PUT, POST e DELETE direto para a rede (addRoutes), sem derrubar a
   sw.ouvintes.install[0](d.e);
   await Promise.all(d.esperas);
   assert.equal(d.esperas.length, 1, 'sem a API, só o cache');
+});
+
+// ---------- correção dos avisos (18/12/2026): o recibo, a versão, a troca de assinatura e o teste agendado ----------
+test('tratarPush: com algo mostrado, devolve os tipos e a chave do teste (o recibo os usa)', async () => {
+  const reg = registroFalso();
+  const teste = N.itemTeste(AGORA);
+  const r = plano(await S.tratarPush({ banco: bancoFalso({ esp: espelho([aviso('a', AGORA), teste]) }), registro: reg, agora: AGORA + 2000 }));
+  assert.deepEqual(r.tipos.sort(), ['aviso', 'teste']);
+  assert.equal(r.teste, teste.chave);
+  const s = plano(await S.tratarPush({ banco: bancoFalso({ esp: espelho([aviso('b', AGORA)]) }), registro: registroFalso(), agora: AGORA }));
+  assert.equal(s.teste, null);
+});
+
+test('reciboDe: só tipos conhecidos, a contagem, a chave do teste válida, o genérico e a hora do aparelho; nunca título', () => {
+  assert.deepEqual(plano(S.reciboDe({ mostrou: ['a@1', 'teste@2'], tipos: ['aviso', 'teste', 'outro'], teste: 'teste@2' }, AGORA + 0.4)),
+    { tipos: ['aviso', 'teste'], mostrou: 2, teste: 'teste@2', generico: false, emAparelho: AGORA });
+  assert.deepEqual(plano(S.reciboDe({ mostrou: [], podou: [], generico: true }, AGORA)), { tipos: [], mostrou: 0, teste: null, generico: true, emAparelho: AGORA });
+  assert.equal(S.reciboDe({ mostrou: [], teste: 'x'.repeat(60) }, AGORA).teste, null);
+  assert.equal(S.reciboDe({ mostrou: [], teste: 'teste@1<script>' }, AGORA).teste, null);
+  assert.deepEqual(plano(S.reciboDe(null, AGORA)), { tipos: [], mostrou: 0, teste: null, generico: false, emAparelho: AGORA });
+});
+
+function bancoRecibo(cfg, falhar = {}) {
+  const b = { cfg, recibos: [],
+    lerCfg: async () => { if (falhar.cfg) throw new Error('banco'); return b.cfg; },
+    gravarRecibo: async (r) => { if (falhar.gravar) throw new Error('banco'); b.recibos.push(plano(r)); } };
+  return b;
+}
+test('confirmarRecebimento: as janelas do app recebem { avisoRecebido }, o banco guarda o recibo e o servidor recebe o POST', async () => {
+  const recibo = S.reciboDe({ mostrou: ['teste@1'], tipos: ['teste'], teste: 'teste@1' }, AGORA);
+  const doApp = janela(ESCOPO + '?x'), outroApp = janela('http://localhost:8765/brew/');
+  const banco = bancoRecibo(CFG);
+  const pedir = pedirFalso([200]);
+  const st = await S.confirmarRecebimento({ recibo, banco, clients: clientsFalsos([doApp, outroApp]), escopo: ESCOPO, pedir });
+  assert.equal(st, 200);
+  assert.deepEqual(doApp.mensagens, [{ avisoRecebido: plano(recibo) }]);
+  assert.deepEqual(outroApp.mensagens, [], 'a origem é compartilhada: só as janelas do escopo');
+  assert.deepEqual(banco.recibos, [plano(recibo)]);
+  assert.equal(pedir.pedidos.length, 1);
+  const p = pedir.pedidos[0];
+  assert.equal(p.url, CFG.servidor + '/v1/recebido');
+  assert.equal(p.init.method, 'POST');
+  assert.equal(p.init.credentials, 'omit');
+  assert.equal(p.init.referrerPolicy, 'no-referrer');
+  assert.deepEqual(Object.keys(p.corpo), ['dispositivo', 'chave', 'tipos', 'mostrou', 'teste', 'generico', 'emAparelho']);
+  assert.deepEqual(p.corpo, { dispositivo: DEV, chave: CH, tipos: ['teste'], mostrou: 1, teste: 'teste@1', generico: false, emAparelho: AGORA });
+});
+
+test('confirmarRecebimento: desligados ou sem configuração, nada vai ao servidor; falhas e demora nunca rejeitam', async () => {
+  const recibo = S.reciboDe({ mostrou: ['a@1'], tipos: ['aviso'] }, AGORA);
+  for (const cfg of [null, Object.assign({}, CFG, { ativo: false }), Object.assign({}, CFG, { chave: 'curta' })]) {
+    const pedir = pedirFalso();
+    assert.equal(await S.confirmarRecebimento({ recibo, banco: bancoRecibo(cfg), clients: clientsFalsos([]), escopo: ESCOPO, pedir }), null);
+    assert.equal(pedir.pedidos.length, 0);
+  }
+  // o banco falha ao gravar e ao ler; clients sem matchAll; o servidor sem rede
+  assert.equal(await S.confirmarRecebimento({ recibo, banco: bancoRecibo(CFG, { gravar: true, cfg: true }), clients: {}, escopo: ESCOPO, pedir: pedirFalso() }), null);
+  assert.equal(await S.confirmarRecebimento({ recibo, banco: bancoRecibo(CFG), clients: clientsFalsos([]), escopo: ESCOPO, pedir: pedirFalso([0]) }), 0);
+  // o servidor que não responde: o prazo encerra
+  const lento = () => new Promise(() => {});
+  const t0 = Date.now();
+  assert.equal(await S.confirmarRecebimento({ recibo, banco: bancoRecibo(CFG), clients: clientsFalsos([]), escopo: ESCOPO, pedir: lento, prazoMs: 30 }), 0);
+  assert.ok(Date.now() - t0 < 2000);
+  // uma janela que fecha no meio (postMessage lança) não impede o resto
+  const quebrada = janela(ESCOPO);
+  quebrada.postMessage = () => { throw new Error('InvalidStateError'); };
+  const pedir = pedirFalso([200]);
+  assert.equal(await S.confirmarRecebimento({ recibo, banco: bancoRecibo(CFG), clients: clientsFalsos([quebrada]), escopo: ESCOPO, pedir }), 200);
+});
+
+test('o ouvinte de push: o recibo vai depois de mostrar e o waitUntil devolve o que tratarPush fez', async () => {
+  const reg = registroFalso();
+  const pedidos = [];
+  const doApp = janela(ESCOPO);
+  const sw = carregarSW({
+    registration: Object.assign({ scope: ESCOPO }, reg), clients: clientsFalsos([doApp]),
+    fetch: async (url, init) => { pedidos.push(url); return { status: 200 }; },
+  });
+  const esperas = [];
+  sw.ouvintes.push[0]({ data: null, waitUntil: (p) => esperas.push(p) });
+  const r = plano(await esperas[0]);
+  assert.equal(r.generico, true, 'sem IndexedDB aqui: nada a mostrar');
+  assert.deepEqual(doApp.mensagens.map((m) => Object.keys(m)), [['avisoRecebido']]);
+  assert.equal(doApp.mensagens[0].avisoRecebido.generico, true);
+  assert.deepEqual(pedidos, [], 'sem configuração no banco: nada ao servidor');
+});
+
+test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta (ou a quem perguntou); o resto é ignorado', () => {
+  const respostas = [];
+  const porta = { postMessage: (m) => respostas.push(['porta', m]) };
+  const fonte = { postMessage: (m) => respostas.push(['fonte', m]) };
+  ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [porta], source: fonte });
+  ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
+  ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
+  ouvintes.message[0]({ data: null, ports: [porta] });
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v8' }], ['fonte', { versao: 'agenda-shell-v8' }]]);
+});
+
+test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {
+  const velha = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/velha-2');
+  const boa = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/ja-trocada');
+  const pm = pushManagerFalso({ atual: boa });
+  assinaturaFalsa.saidas.length = 0;
+  const pedir = pedirFalso([200, 200]);
+  const r = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: CFG, esp: espelho([]) }), pushManager: pm, pedir, evento: { oldSubscription: velha, newSubscription: null }, relogio: () => AGORA, dormir: async () => {} }));
+  assert.equal(r.endpoint, boa.endpoint);
+  assert.equal(pm.inscricoes.length, 0, 'não inscreve de novo');
+  assert.deepEqual(assinaturaFalsa.saidas, [], 'a assinatura boa não é cancelada');
+  // sem a velha no evento e com uma atual: usa a atual
+  const pm2 = pushManagerFalso({ atual: boa });
+  const r2 = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: CFG, esp: null }), pushManager: pm2, pedir: pedirFalso([200, 200]), evento: {}, relogio: () => AGORA, dormir: async () => {} }));
+  assert.equal(r2.endpoint, boa.endpoint);
+  assert.equal(pm2.inscricoes.length, 0);
+});
+
+test('tratarTrocaDeAssinatura: o segundo PUT relê a configuração e a assinatura; desligados no meio, não manda', async () => {
+  const banco = bancoFalso({ cfg: CFG, esp: espelho([aviso('d1', AGORA + 30 * MIN)]) });
+  const pm = pushManagerFalso();
+  const pedir = pedirFalso([200, 200]);
+  const r = plano(await S.tratarTrocaDeAssinatura({ banco, pushManager: pm, pedir, evento: null, relogio: () => AGORA,
+    dormir: async () => { banco.cfg = Object.assign({}, CFG, { ativo: false }); } }));
+  assert.deepEqual(r.status, [200]);
+  assert.equal(pedir.pedidos.length, 1);
+  // a assinatura trocou de novo no meio: o segundo PUT leva a atual
+  const banco2 = bancoFalso({ cfg: CFG, esp: espelho([]) });
+  const pm2 = pushManagerFalso();
+  const pedir2 = pedirFalso([200, 200]);
+  await S.tratarTrocaDeAssinatura({ banco: banco2, pushManager: pm2, pedir: pedir2, evento: null, relogio: () => AGORA,
+    dormir: async () => { pm2.atual = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/outra-no-meio'); } });
+  assert.equal(pedir2.pedidos[1].corpo.assinatura.endpoint, 'https://fcm.googleapis.com/fcm/send/outra-no-meio');
+});
+
+test('horariosDoEspelho: o teste agendado ("com o app fechado") vai, como em Nucleo.horariosParaEnviar', () => {
+  const q = AGORA + 60 * 1000;
+  const itens = [N.itemTeste(AGORA), N.itemTesteFechado(q), aviso('a', AGORA + 30 * MIN)];
+  assert.deepEqual(plano(S.horariosDoEspelho(espelho(itens), AGORA)), [q, AGORA + 30 * MIN]);
+  assert.deepEqual(plano(S.horariosDoEspelho(espelho(itens), AGORA)), plano(N.horariosParaEnviar(itens, AGORA)));
 });
