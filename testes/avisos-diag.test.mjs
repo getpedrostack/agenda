@@ -41,7 +41,7 @@ test('quandoComSegundos e textoRecusaPush', () => {
   assert.equal(N.quandoComSegundos(NaN, AGORA), '');
   assert.equal(N.textoRecusaPush(0), 'O serviço de push não respondeu');
   assert.equal(N.textoRecusaPush(undefined), 'O serviço de push não respondeu');
-  assert.equal(N.textoRecusaPush(410), 'A inscrição deste aparelho expirou no serviço de push');
+  assert.equal(N.textoRecusaPush(410), 'O serviço de push não reconheceu a inscrição deste aparelho. O app já fez outra: teste de novo daqui a alguns segundos');
   assert.equal(N.textoRecusaPush(403), 'O serviço de push recusou a chave do servidor (status 403)');
   assert.equal(N.textoRecusaPush(429), 'O serviço de push pediu para esperar (status 429)');
   assert.equal(N.textoRecusaPush(500), 'O serviço de push recusou (status 500)');

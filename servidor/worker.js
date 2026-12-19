@@ -17,7 +17,7 @@
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '2.2.0';
+const VERSAO = '2.2.1';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -303,6 +303,7 @@ async function testar(request, env) {
   const autorizacao = await cabecalhoVapid(vapid, new URL(endpoint).origin, agora);
   const em = Date.now();
   const status = await enviarPush(endpoint, autorizacao, calcularTtl(agora, agora));
+  await anotarRecusaPush(kv, '/v1/teste', status, endpoint);
   // 404/410: a inscrição morreu. Apaga como o DELETE.
   if (status === 404 || status === 410) {
     await apagarAparelho(kv, dispositivo);
@@ -732,6 +733,15 @@ function anotarFalha(kv, falha) {
   });
 }
 
+// O serviço de push recusou ou não respondeu (status 0 ou fora de 200 a 202): entra no registro de falhas como
+// { metodo: 'PUSH', rota: '/v1/teste' | 'cron', status, erro: 'push', detalhe: o host do serviço }, com os mesmos
+// limites de gravação. Só o host, nunca o endpoint. Nunca rejeita.
+async function anotarRecusaPush(kv, rota, status, endpoint) {
+  if (status >= 200 && status <= 202) return;
+  const gravacao = anotarFalha(kv, { metodo: 'PUSH', rota, status, erro: 'push', detalhe: 'serviço de push: ' + (hostDoEndpoint(endpoint) ?? '?') });
+  if (gravacao) await gravacao;
+}
+
 async function gravarFalha(kv, entrada) {
   try {
     const texto = await kv.get(CHAVE_FALHAS, LEITURA);
@@ -850,6 +860,7 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
   const cabecalho = await autorizacao(endpoint);
   const em = Date.now(); // a hora do push, para o s:
   const status = await enviarPush(endpoint, cabecalho, calcularTtl(maisAntigo, agora));
+  await anotarRecusaPush(kv, 'cron', status, endpoint);
   if (status >= 200 && status <= 202) {
     // Cobertura: o push acorda o service worker, que mostra tudo o que vence até a chegada
     // + 2 min. O que vence até C + 90 s já foi mostrado e não pede outro push.

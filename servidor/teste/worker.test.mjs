@@ -1286,7 +1286,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.2.0',
+      versao: '2.2.1',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -1638,6 +1638,33 @@ describe('s: (o último envio) e r: (o último recibo)', () => {
 // ---------------------------------------------------------------- registro de falhas
 
 describe('registro de falhas', () => {
+  test('o serviço de push que recusa (teste e cron) entra como PUSH, só com o host do serviço', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv();
+    const aparelho = await registrarPorPut(env, undefined, { instancia });
+    env.AVISOS.zerar();
+    capturarPushes(t, () => 410);
+    const r = await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave }, { instancia });
+    assert.deepEqual([r.status, r.json.status], [200, 410]);
+    const [entrada] = env.AVISOS.json('falhas');
+    assert.deepEqual(entrada, { em: AGORA, metodo: 'PUSH', rota: '/v1/teste', status: 410, erro: 'push', detalhe: 'serviço de push: fcm.googleapis.com' });
+    assert.ok(!env.AVISOS.dados.get('falhas').includes(new URL(aparelho.assinatura.endpoint).pathname), 'nunca o endpoint');
+    // o cron: a recusa (500) entra com rota "cron"; o push aceito não entra
+    const outro = novoEnv();
+    await semear(outro, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+    capturarPushes(t, () => 500);
+    fixarRelogio(t, AGORA + 10 * SEG);
+    await rodarCron(outro, AGORA, instancia);
+    assert.deepEqual(outro.AVISOS.json('falhas').map((e) => [e.metodo, e.rota, e.status, e.erro]), [['PUSH', 'cron', 500, 'push']]);
+    const aceito = novoEnv();
+    await semear(aceito, { enviadoAte: AGORA - HORA, horarios: [AGORA] });
+    capturarPushes(t, () => 201);
+    fixarRelogio(t, AGORA + 20 * SEG);
+    await rodarCron(aceito, AGORA, instancia);
+    assert.equal(aceito.AVISOS.dados.get('falhas'), undefined, 'o push aceito não entra');
+  });
+
   test('PUT 403 "convite" e 400 "invalido" entram, a mais nova no fim, sem IP, user-agent, convite, chave, dispositivo nem endpoint', async (t) => {
     const instancia = await novoIsolado();
     fixarRelogio(t, AGORA);
@@ -1878,11 +1905,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.2.0 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.2.1 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.2.0', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.2.1', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });

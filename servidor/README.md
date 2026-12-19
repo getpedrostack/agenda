@@ -119,7 +119,7 @@ A chave `falhas` guarda as últimas 20 respostas de erro das rotas conhecidas (s
 npx wrangler kv key get falhas --binding AVISOS --remote --text
 ```
 
-Cada entrada é `{ em, metodo, rota, status, erro, detalhe }`, por exemplo `{"em":1765206000000,"metodo":"PUT","rota":"/v1/dispositivo","status":403,"erro":"convite","detalhe":null}`. O `detalhe` é um destes:
+Cada entrada é `{ em, metodo, rota, status, erro, detalhe }`, por exemplo `{"em":1765206000000,"metodo":"PUT","rota":"/v1/dispositivo","status":403,"erro":"convite","detalhe":null}`. A recusa do próprio serviço de push também entra, com `metodo: "PUSH"`, `rota` `/v1/teste` ou `cron`, o status que o serviço respondeu (0 quando não respondeu), `erro: "push"` e `detalhe` com o host do serviço (`serviço de push: fcm.googleapis.com`), nunca o endpoint. O `detalhe` é um destes:
 
 - o mesmo texto fixo da resposta, como `horarios[0]: fora da faixa de agora − 1 dia a agora + 40 dias`;
 - uma nota do servidor que não vai na resposta: hoje só `CONVITE do servidor: ausente ou fora do formato`, no 500 `interno` do `PUT`;
@@ -177,7 +177,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.2.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.2.1","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 

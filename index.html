@@ -3970,7 +3970,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // O que o serviço de push respondeu ao servidor, quando não aceitou.
   function textoRecusaPush(s) {
     if (s === 0 || !Number.isInteger(s)) return 'O serviço de push não respondeu';
-    if (s === 404 || s === 410) return 'A inscrição deste aparelho expirou no serviço de push';
+    if (s === 404 || s === 410) return 'O serviço de push não reconheceu a inscrição deste aparelho. O app já fez outra: teste de novo daqui a alguns segundos';
     if (s === 401 || s === 403) return 'O serviço de push recusou a chave do servidor (status ' + s + ')';
     if (s === 429) return 'O serviço de push pediu para esperar (status 429)';
     return 'O serviço de push recusou (status ' + s + ')';
