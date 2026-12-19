@@ -227,12 +227,12 @@ test('textoAvisoFolha e textoAvisoFicha', () => {
 
 // ---------- configuração e convite ----------
 test('cfgAvisos: o padrão (desligado, 30 min, resumo às 07:30) e o que é inválido vira o padrão', () => {
-  assert.deepEqual(plano(N.cfgAvisos(null)), { ativo: false, antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, convite: null, dispositivo: null, chave: null, chavePublica: null });
+  assert.deepEqual(plano(N.cfgAvisos(null)), { ativo: false, antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, vespera: { ativo: true, hora: '20:00' }, convite: null, dispositivo: null, chave: null, chavePublica: null });
   const dev = 'a'.repeat(32), ch = 'b'.repeat(64), cv = 'Convite_de-teste_0123456789';
   const c = N.cfgAvisos({ ativo: true, antecedencia: 1440, resumo: { ativo: false, hora: '06:45' }, convite: cv, dispositivo: dev, chave: ch, chavePublica: 'BCkf-_9' });
-  assert.deepEqual(plano(c), { ativo: true, antecedencia: 1440, resumo: { ativo: false, hora: '06:45' }, convite: cv, dispositivo: dev, chave: ch, chavePublica: 'BCkf-_9' });
+  assert.deepEqual(plano(c), { ativo: true, antecedencia: 1440, resumo: { ativo: false, hora: '06:45' }, vespera: { ativo: true, hora: '20:00' }, convite: cv, dispositivo: dev, chave: ch, chavePublica: 'BCkf-_9' });
   const ruim = N.cfgAvisos({ ativo: 'sim', antecedencia: 45, resumo: { ativo: 1, hora: '7:30' }, convite: 'curto', dispositivo: 'A'.repeat(32), chave: ch, chavePublica: 'x y' });
-  assert.deepEqual(plano(ruim), { ativo: false, antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, convite: null, dispositivo: null, chave: null, chavePublica: null });
+  assert.deepEqual(plano(ruim), { ativo: false, antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, vespera: { ativo: true, hora: '20:00' }, convite: null, dispositivo: null, chave: null, chavePublica: null });
   // dispositivo e chave valem juntos
   assert.equal(N.cfgAvisos({ dispositivo: dev, chave: 'curta' }).dispositivo, null);
   assert.equal(N.cfgAvisos({ dispositivo: dev }).chave, null);

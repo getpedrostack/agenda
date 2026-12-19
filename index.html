@@ -132,6 +132,7 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .tabs i{width:20px;height:14px;border:2px solid currentColor;border-radius:4px;display:block}
 .tabs .t-linha i{border-width:0;border-top:2px solid;border-bottom:2px solid;height:12px;border-radius:0}
 .tabs .t-semana i{background:linear-gradient(90deg,transparent 30%,currentColor 30% 38%,transparent 38% 62%,currentColor 62% 70%,transparent 70%)}
+.tabs .t-listas svg{width:22px;height:16px;margin:-1px 0;display:block}
 .tabs .t-mes i{background:radial-gradient(currentColor 1.2px,transparent 1.6px) 0 0/5px 5px}
 /* o FAB fica à esquerda da coluna dos círculos de concluir (12 px do corpo + 46 px do círculo + 6 px): parado, nunca cobre um */
 .fab{position:fixed;right:calc(64px + env(safe-area-inset-right));bottom:calc(var(--abas) + 14px + env(safe-area-inset-bottom));width:56px;height:56px;border-radius:18px;background:var(--acao);color:var(--tinta);font-size:30px;font-weight:500;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 24px var(--sombra);z-index:5;transition:transform .15s ease,visibility 0s}
@@ -674,6 +675,67 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .fi-onde svg{width:16px;height:16px;flex:none;color:var(--acao)}
 .fi-onde-txt{flex:1;min-width:0;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}
 .fi-onde .bt-mapa{flex:none;display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 14px;text-decoration:none}
+/* Listas de coisas (19/12): a aba Listas e a lista na ficha usam o mesmo miolo (.li-dentro) */
+.lista{background:var(--surface);border:1px solid var(--border);border-radius:16px;margin-top:12px;overflow:clip}
+.li-cab{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:68px;padding:12px 14px 13px;text-align:left}
+.li-cab:active,button.li-item:active,.li-prontos:active{background:var(--surface-2)}
+.li-cab:focus-visible,button.li-item:focus-visible,.li-prontos:focus-visible{outline:2px solid var(--acao);outline-offset:-3px;border-radius:14px}
+.li-cab-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.li-nome{font-size:16px;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.li-pv{font-size:13px;font-weight:500;line-height:1.3;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li-and{flex:none;font-size:13px;font-weight:600;color:var(--dim);font-variant-numeric:tabular-nums}
+.li-and.pronta,.li-selo.pronta{color:var(--acao)}
+.li-cab .dia-seta{margin:-4px 2px 0 0}
+.li-cab[aria-expanded="true"] .dia-seta{margin-top:4px;transform:rotate(-135deg)}
+.li-barra{position:absolute;left:0;right:0;bottom:0;height:3px;background:linear-gradient(var(--acao),var(--acao)) 0/var(--p,0%) 100% no-repeat,var(--surface-2)}
+.li-dentro{--m:14px;padding:12px 0 6px}
+.li-add{display:flex;gap:8px;padding:0 var(--m) 8px;position:sticky;top:0;z-index:1;background:var(--surface)}
+.li-add .fld{flex:1;min-width:0;min-height:48px;margin:0;font-size:16px;font-weight:500}
+.li-mais{flex:none;width:48px;min-height:48px;border-radius:12px;background:var(--acao);color:var(--tinta);font-size:26px;font-weight:500;line-height:1}
+.li-dentro.editando .li-add{display:none}
+.li-nova{margin-top:12px}
+.fab[hidden],.teclado-lista .tabs,.teclado-lista .fi-acoes{display:none}
+.li-nome-campo:not(:empty){padding:0 var(--m) 8px}
+.li-nome-campo .fld{margin:0;min-height:48px;font-size:16px;font-weight:600}
+.li-sug{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0 var(--m);margin-bottom:6px}
+.li-sug::-webkit-scrollbar{display:none}
+.li-sug .chip{flex:none;color:var(--text)}
+.li-grupo{font-size:12px;font-weight:700;line-height:1.3;color:var(--dim);padding:12px var(--m) 2px}
+.li-item{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:6px var(--m);text-align:left;font-size:16px;font-weight:500;line-height:1.3;touch-action:manipulation}
+.li-txt{min-width:0;overflow-wrap:anywhere}
+.li-ck{flex:none;position:relative;width:24px;height:24px;border-radius:50%;border:1.75px solid var(--cinza)}
+.li-item[aria-checked="true"]{color:var(--esm-text)}
+.li-item[aria-checked="true"] .li-txt{text-decoration:line-through;text-decoration-color:var(--esm-dim)}
+.li-item[aria-checked="true"] .li-ck{background:var(--esm-acao);border-color:var(--esm-acao)}
+.li-item[aria-checked="true"] .li-ck::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+div.li-item{padding:3px 4px 3px var(--m);gap:0}
+div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;font-size:16px;font-weight:500}
+.li-x{flex:none;width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--dim)}
+.li-x svg{width:18px;height:18px}
+.li-prontos{display:flex;align-items:center;width:100%;min-height:44px;padding:0 var(--m);font-size:13px;font-weight:700;color:var(--dim);border-top:1px solid var(--border);margin-top:6px}
+.li-prontos .dia-seta{margin:-4px 2px 0 auto}
+.li-prontos[aria-expanded="true"] .dia-seta{margin-top:4px;transform:rotate(-135deg)}
+.li-tudo{padding:10px var(--m);font-size:15px;font-weight:600;color:var(--acao)}
+.li-acoes{padding:10px var(--m) 0;margin-bottom:6px}
+.li-acoes:empty{display:none}
+.li-vazio{text-align:center;padding:48px 20px 18px;color:var(--dim);font-size:14px;line-height:1.45}
+.li-vazio b{display:block;font-size:17px;font-weight:700;color:var(--text);margin-bottom:6px}
+.li-prontas{justify-content:center;margin-top:16px}
+.li-selo{flex:none;display:inline-flex;align-items:center;align-self:center;gap:4px;margin-left:8px;font-weight:600;font-variant-numeric:tabular-nums}
+.li-selo:first-child{margin-left:0}
+.li-selo svg{width:14px;height:14px}
+#fi-lista-sec{margin:0 -16px 14px}
+#fi-lista-sec .lbl,#fi-lista-sec .li-por{margin-left:16px;margin-right:16px}
+#fi-lista-sec .li-dentro{--m:16px;padding-top:0}
+#fi-lista-sec .li-add{top:-2px}
+.li-por{margin-bottom:0}
+.li-por .chip{display:inline-flex;align-items:center;gap:8px;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.li-por svg{width:16px;height:16px;color:var(--acao);flex:none}
+.li-ficha-lbl{display:flex;justify-content:space-between;gap:10px}
+.li-ficha-nome{min-width:0;overflow-wrap:anywhere}
+.li-ficha-and{flex:none;letter-spacing:0;text-transform:none;font-size:13px;font-weight:600}
+.f-conflito{font-size:13px;font-weight:600;line-height:1.35;color:var(--caramelo);margin:-2px 2px 12px;overflow-wrap:anywhere}
+.f-conflito[hidden]{display:none}
 .fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
 /* links de mapa da anotação, tocáveis (o resto é texto) */
 .fi-nota a{color:var(--acao);text-decoration:underline;text-underline-offset:2px}
@@ -927,6 +989,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <button type="button" class="t-linha" data-aba="linha"><i></i>Linha</button>
     <button type="button" class="t-semana" data-aba="semana"><i></i>Semana</button>
     <button type="button" class="t-mes" data-aba="mes"><i></i>Mês</button>
+    <button type="button" class="t-listas" data-aba="listas"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4L3 5.5 6 2M1.5 12L3 13.5 6 10M10.5 4H20.5M10.5 12H20.5"/></svg>Listas</button>
   </nav>
   <button type="button" class="fab" id="bt-novo" aria-label="Novo compromisso">+</button>
 </div>
@@ -968,6 +1031,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         <button type="button" class="chip" id="f-sem-hora">sem hora</button>
         <span class="outra" id="f-outra-hora"><button type="button" class="chip" id="f-outra-hora-bt" aria-label="Escolher outra hora">Outra…</button><input type="time" id="f-hora" tabindex="-1" aria-hidden="true"></span>
       </div>
+      <p class="f-conflito" id="f-conflito" role="status" hidden></p>
       <div class="lbl" id="lbl-cat">Categoria</div>
       <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
       <div class="rep" id="f-rep">
@@ -1044,6 +1108,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     <p class="fi-repete fi-aviso" id="fi-aviso" hidden><span></span></p>
     <p class="fi-cat" id="fi-cat"><i aria-hidden="true"></i><span></span></p>
     <div class="fi-onde" id="fi-onde" hidden><span class="fi-onde-txt"><span class="so-leitor">Onde: </span><span id="fi-onde-txt"></span></span><a class="btn-sec bt-mapa" id="fi-mapa">Abrir no mapa</a></div>
+    <div id="fi-lista-sec"></div>
     <div id="fi-nota-sec" hidden><div class="lbl" id="fi-lbl-nota">Anotação</div><p class="fi-nota" id="fi-nota"></p></div>
     <div id="fi-fotos-sec" hidden><div class="lbl" id="fi-lbl-fotos">Fotos</div><div class="fotos" id="fi-fotos" role="group" aria-labelledby="fi-lbl-fotos"></div></div>
   </div>
@@ -2111,11 +2176,12 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     };
   }
 
-  function exportar(estado, agora, fotos = {}) {
+  function exportar(estado, agora, fotos = {}, listas = null) {
     // v3 = o formato da v2 + ocorrências de série (campo opcional `serie`) e os campos opcionais da Onda 3 (`estado`,
     // `apagadoEm`, `onde`, `aviso`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela. A configuração dos
     // avisos (agenda.avisos) é deste aparelho e não vai no backup.
     const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
+    if (listas && (listas.listas.length || Object.keys(listas.historico).length)) dados.listas = listas; // o app antigo ignora o campo
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
 
@@ -2172,7 +2238,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       }
       fotos = Object.assign({}, obj.fotos);
     }
-    return { ok: true, tarefas: copia(tarefas), cats: Array.isArray(cats) ? copia(cats) : copia(CATS_PADRAO), fotos, seriesDescartadas: descartadas.size };
+    return { ok: true, tarefas: copia(tarefas), cats: Array.isArray(cats) ? copia(cats) : copia(CATS_PADRAO), fotos, seriesDescartadas: descartadas.size, listas: ehObj(obj.listas) && Array.isArray(obj.listas.listas) ? lerListas(obj.listas).dados : null };
   }
   // Aviso da importação sobre as séries com defeito ('' quando não houve nenhuma).
   function textoSeriesDescartadas(n) {
@@ -4644,6 +4710,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   const LIMITE_AVISOS = 500; // o máximo de horários que o servidor aceita
   const HORAS_RESUMO = Object.freeze(['07:00', '07:30', '08:00']);
   const RESUMO_PADRAO = Object.freeze({ ativo: true, hora: '07:30' });
+  // A véspera (19/12/2026): à noite, o que vem amanhã e o que ficou de hoje, como um secretário faria.
+  const HORAS_VESPERA = Object.freeze(['19:00', '20:00', '21:00']);
+  const VESPERA_PADRAO = Object.freeze({ ativo: true, hora: '20:00' });
   const LIMITE_CORPO_RESUMO = 120;
   const MIN_MS = 60000;
   const RE_HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/;
@@ -4676,6 +4745,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function cfgAvisos(o) {
     const c = ehObj(o) ? o : {};
     const r = ehObj(c.resumo) ? c.resumo : {};
+    const v = ehObj(c.vespera) ? c.vespera : {};
     const identidade = typeof c.dispositivo === 'string' && RE_DISPOSITIVO.test(c.dispositivo) &&
       typeof c.chave === 'string' && RE_CHAVE_AVISOS.test(c.chave);
     return {
@@ -4684,6 +4754,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       resumo: {
         ativo: typeof r.ativo === 'boolean' ? r.ativo : RESUMO_PADRAO.ativo,
         hora: typeof r.hora === 'string' && RE_HHMM.test(r.hora) ? r.hora : RESUMO_PADRAO.hora,
+      },
+      vespera: {
+        ativo: typeof v.ativo === 'boolean' ? v.ativo : VESPERA_PADRAO.ativo,
+        hora: typeof v.hora === 'string' && RE_HHMM.test(v.hora) ? v.hora : VESPERA_PADRAO.hora,
       },
       convite: conviteValido(c.convite) ? c.convite : null,
       dispositivo: identidade ? c.dispositivo : null,
@@ -4772,6 +4846,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   // cfg.resumo = { ativo, hora }: em cada dia do horizonte com algum compromisso em aberto (com ou sem hora, também os
   // sem aviso), às `hora`, se depois de agora: { chave: resumo@quando, tipo: 'resumo', quando, titulo: "Hoje: N
   // compromissos", corpo: "08:00 Torra · 19:00 Ensaio · DAS" (até ~120 caracteres), data }.
+  // cfg.vespera = { ativo, hora }: na noite de cada dia, o que vem no dia seguinte ("Amanhã: 3 compromissos") e quantos de
+  // hoje continuam em aberto; sem nada amanhã, só o que ficou de hoje. É do tipo 'resumo', com o dia a que o toque leva: o
+  // resumo da manhã seguinte toma o lugar dele na bandeja. cfg.listas: as listas (o aviso diz quantos itens faltam).
   // cfg.cats: as categorias (o nome no corpo; sem categoria, fica de fora). Sai em ordem de quando (e de chave), sem
   // chaves repetidas, com os LIMITE_AVISOS mais próximos.
   function planejarAvisos(tarefas, agoraMs, cfg) {
@@ -4794,9 +4871,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       const quando = inicio - (avisoValido(t.aviso) ? t.aviso : padrao) * MIN_MS;
       if (!(quando > agoraMs && quando <= fim)) continue;
       const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
-      const corpo = [t.hora, nome, normalizarOnde(t.onde), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
+      const corpo = [t.hora, nome, normalizarOnde(t.onde), textoListaNoAviso(listaDoCompromisso(c.listas, t)), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
       itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data, inicio });
     }
+    const corpoDoDia = (lista) => {
+      const corpo = lista.slice().sort(ordemResumo).map((t) => (t.hora ? t.hora + ' ' : '') + numaLinha(t.titulo)).join(' · ');
+      return corpo.length > LIMITE_CORPO_RESUMO ? cortarTexto(corpo, LIMITE_CORPO_RESUMO - 1).trimEnd() + '…' : corpo;
+    };
     const r = ehObj(c.resumo) ? c.resumo : null;
     if (r && r.ativo === true && minutosDe(r.hora) !== null) {
       for (let d = hoje; d <= ultimo; d = somaDias(d, 1)) {
@@ -4804,9 +4885,20 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
         const lista = doDia.get(d);
         if (!lista || !(quando > agoraMs && quando <= fim)) continue;
         const n = lista.length;
-        let corpo = lista.slice().sort(ordemResumo).map((t) => (t.hora ? t.hora + ' ' : '') + numaLinha(t.titulo)).join(' · ');
-        if (corpo.length > LIMITE_CORPO_RESUMO) corpo = cortarTexto(corpo, LIMITE_CORPO_RESUMO - 1).trimEnd() + '…';
+        const corpo = corpoDoDia(lista);
         itens.push({ chave: 'resumo@' + quando, tipo: 'resumo', quando, titulo: 'Hoje: ' + n + (n === 1 ? ' compromisso' : ' compromissos'), corpo, data: d });
+      }
+    }
+    const v = ehObj(c.vespera) ? c.vespera : null;
+    if (v && v.ativo === true && minutosDe(v.hora) !== null) {
+      for (let d = hoje; d < ultimo; d = somaDias(d, 1)) {
+        const quando = instanteLocal(d, v.hora), amanha = somaDias(d, 1);
+        const vem = doDia.get(amanha) || [], ficou = (doDia.get(d) || []).filter((t) => !t.hora || t.hora < v.hora);
+        if (!(quando > agoraMs && quando <= fim) || (!vem.length && !ficou.length)) continue;
+        const n = vem.length, f = ficou.length;
+        const deHoje = f ? (f === 1 ? 'De hoje ficou 1 em aberto' : 'De hoje ficaram ' + f + ' em aberto') : '';
+        itens.push({ chave: 'vespera@' + quando, tipo: 'resumo', quando, titulo: n ? 'Amanhã: ' + n + (n === 1 ? ' compromisso' : ' compromissos') : deHoje,
+          corpo: n ? corpoDoDia(vem) + (deHoje ? '. ' + deHoje : '') : corpoDoDia(ficou), data: n ? amanha : d });
       }
     }
     itens.sort(porQuando);
@@ -4860,7 +4952,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     for (const i of itens || []) if (ehObj(i) && i.tipo !== 'teste' && i.quando > agoraMs && (!p || i.quando < p.quando)) p = i;
     if (!p) return 'Nenhum aviso nos próximos ' + HORIZONTE_AVISOS_DIAS + ' dias';
     const dia = diaRelativo(isoDia(new Date(p.quando)), isoDia(new Date(agoraMs)));
-    return 'Próximo aviso: ' + dia + ' ' + hhmmDe(p.quando) + ' · ' + (p.tipo === 'resumo' ? 'Resumo do dia' : p.titulo);
+    return 'Próximo aviso: ' + dia + ' ' + hhmmDe(p.quando) + ' · ' + (p.tipo !== 'resumo' ? p.titulo : String(p.chave).startsWith('vespera@') ? 'Resumo da noite' : 'Resumo do dia');
   }
   // Uma mensagem humana para cada erro (códigos do servidor e os do aparelho). Sem código conhecido: o status HTTP.
   const MSG_AVISOS = Object.freeze({
@@ -5128,6 +5220,281 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     return out;
   }
 
+  // ---- Listas de coisas (19/12/2026, pedido do usuário: "ir no mercado, fazer uma feira") ----
+  // Uma lista: { id, nome, itens: [{ id, texto, feito }], vinculos, criadaEm, mudadaEm }. Ela vive sozinha (na aba
+  // Listas) e pode morar num compromisso: o vínculo fica na lista, 't:<id>' (avulso) ou 's:<id da série>' (todas as
+  // ocorrências usam a mesma lista, a da feira de toda semana). Apagar o compromisso nunca apaga a lista. O conjunto
+  // fica em agenda.listas, separado dos compromissos: { versao: 1, listas, historico }, e historico lembra o que a
+  // pessoa costuma pôr ({ chave: { texto, n, em: [tipos de lista] } }), para sugerir.
+  const LIMITE_LISTAS = 200, LIMITE_ITENS = 400, LIMITE_ITEM = 120, LIMITE_NOME_LISTA = 60, LIMITE_HISTORICO = 400;
+  const LISTAS_PRONTAS = Object.freeze(['Feira', 'Mercado', 'Farmácia', 'Mala de viagem']);
+  const novoIdLista = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const textoItem = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_ITEM).trim() : '');
+  const nomeDaLista = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_NOME_LISTA).trim() : '');
+  function listasVazias() { return { versao: 1, listas: [], historico: {} }; }
+  // Lê o que está guardado (texto) ou veio num backup (objeto). O que estiver estragado sai sozinho, sem levar o resto.
+  // corrompido: havia um texto e ele não é um conjunto de listas (quem chama o guarda antes de gravar por cima).
+  function lerListas(entrada) {
+    if (entrada === null || entrada === undefined || entrada === '') return { dados: listasVazias(), corrompido: false };
+    let o = entrada;
+    if (typeof entrada === 'string') { try { o = JSON.parse(entrada); } catch (e) { o = null; } }
+    if (!ehObj(o) || !Array.isArray(o.listas)) return { dados: listasVazias(), corrompido: true };
+    const ids = new Set(), listas = [];
+    for (const l of o.listas) {
+      if (!ehObj(l) || typeof l.id !== 'string' || !l.id || ids.has(l.id) || listas.length >= LIMITE_LISTAS) continue;
+      ids.add(l.id);
+      const vistos = new Set(), itens = [];
+      for (const i of Array.isArray(l.itens) ? l.itens : []) {
+        const texto = ehObj(i) ? textoItem(i.texto) : '';
+        if (!texto || typeof i.id !== 'string' || !i.id || vistos.has(i.id) || itens.length >= LIMITE_ITENS) continue;
+        vistos.add(i.id);
+        itens.push({ id: i.id, texto, feito: i.feito === true });
+      }
+      const vinculos = [...new Set((Array.isArray(l.vinculos) ? l.vinculos : []).filter((v) => typeof v === 'string' && /^[ts]:./.test(v)))];
+      const em = Number.isFinite(l.criadaEm) ? l.criadaEm : 0;
+      listas.push({ id: l.id, nome: nomeDaLista(l.nome), itens, vinculos, criadaEm: em, mudadaEm: Number.isFinite(l.mudadaEm) ? l.mudadaEm : em });
+    }
+    const historico = {};
+    for (const [k, v] of Object.entries(ehObj(o.historico) ? o.historico : {}).slice(0, LIMITE_HISTORICO)) {
+      const texto = ehObj(v) ? textoItem(v.texto) : '';
+      if (texto && Number.isInteger(v.n) && v.n > 0) historico[k] = { texto, n: v.n, em: (Array.isArray(v.em) ? v.em : []).filter((x) => typeof x === 'string' && x).slice(0, 8) };
+    }
+    return { dados: { versao: 1, listas, historico }, corrompido: false };
+  }
+  function novaLista(nome, agoraMs, vinculo = null) {
+    return { id: novoIdLista(), nome: nomeDaLista(nome), itens: [], vinculos: vinculo ? [vinculo] : [], criadaEm: agoraMs, mudadaEm: agoraMs };
+  }
+  // A palavra no singular, sem acento e em minúsculas ("Limões" → "limao"): para comparar e achar o corredor.
+  function singular(p) {
+    if (p.length <= 3) return p;
+    if (p.endsWith('oes') || p.endsWith('aes')) return p.slice(0, -3) + 'ao';
+    if (p.endsWith('ais')) return p.slice(0, -3) + 'al';
+    if (p.endsWith('eis')) return p.slice(0, -3) + 'el';
+    if (p.endsWith('ns')) return p.slice(0, -2) + 'm';
+    if (/[rz]es$/.test(p)) return p.slice(0, -2);
+    return p.endsWith('s') && !p.endsWith('ss') ? p.slice(0, -1) : p;
+  }
+  const palavrasDe = (s) => chaveTitulo(s).split(/[^a-z0-9]+/).filter(Boolean).map(singular);
+  // O item sem a quantidade: "2 kg de arroz", "Arroz x2" e "arroz" são o mesmo item.
+  const MEDIDAS = new Set(['kg', 'quilo', 'g', 'grama', 'l', 'litro', 'ml', 'un', 'unidade', 'cx', 'caixa', 'pct', 'pacote', 'lata', 'duzia', 'maco', 'garrafa', 'saco', 'x', 'bandeja', 'pote', 'meia', 'meio']);
+  const NUMEROS = new Set('um uma dois duas tres quatro cinco seis sete oito nove dez doze meio meia'.split(' ').map(singular));
+  function chaveItem(texto) {
+    const p = palavrasDe(texto).filter((w) => !/^\d+(x|kg|g|l|ml|un)?$/.test(w) && !/^x\d+$/.test(w));
+    let i = 0;
+    while (i < p.length - 1 && (MEDIDAS.has(p[i]) || NUMEROS.has(p[i]) || (p[i] === 'de' && i > 0))) i++;
+    const resto = p.slice(i).filter((w, k, a) => !(MEDIDAS.has(w) && k === a.length - 1 && a.length > 1));
+    return resto.join(' ') || chaveTitulo(texto);
+  }
+  // Vários itens de uma vez, digitados, ditados ou colados: "arroz, 1,5 kg de feijão e café", uma mensagem com um item por
+  // linha, com "-", "•", "1." ou caixinhas na frente, e "Feira: arroz, feijão" (o nome antes dos dois-pontos sai).
+  function separarItens(texto) {
+    if (typeof texto !== 'string') return [];
+    const linhas = texto.split(/[\n\r;]+/);
+    const out = [];
+    for (let l of linhas) {
+      l = l.replace(/^\s*(?:[-–—*•▪◦☐☑✓✔□]|\[[ xX]?\]|\d{1,2}[.)](?=\s))\s*/u, '').trim();
+      const semNome = /^[^:,]{1,40}:\s*(.+)$/.exec(l);
+      if (semNome && /,|\se\s/.test(semNome[1]) && !/^\d/.test(semNome[1])) l = semNome[1];
+      else if (linhas.length > 1 && /^[^:,]{1,40}:$/.test(l)) continue; // a linha do título
+      const partes = l.replace(/(\d),(?=\d)/g, '$1\u0001').split(',').map((x) => x.replace(/\u0001/g, ',')); // a vírgula de "1,5" não separa
+      if (partes.length > 1) {
+        const ultimo = partes.pop();
+        const m = /^(.+?)\s+e\s+(.+)$/i.exec(ultimo.trim());
+        if (m) partes.push(m[1], m[2]); else partes.push(ultimo.replace(/^\s*e\s+/i, ''));
+      }
+      for (const p of partes) {
+        const t = textoItem(p.replace(/[.,]+$/, ''));
+        if (t) out.push(...(itensDitados(t) || [t]));
+      }
+    }
+    return out;
+  }
+  // Põe itens na lista (no lugar) e no histórico. Um que já está em aberto não repete; um que já estava pronto volta.
+  // Devolve { novos, voltaram, repetidos } (textos).
+  function porItens(dados, lista, textos, agoraMs) {
+    const r = { novos: [], voltaram: [], repetidos: [] };
+    for (const bruto of textos) {
+      const texto = textoItem(bruto), k = chaveItem(texto);
+      if (!texto) continue;
+      const ja = lista.itens.find((i) => chaveItem(i.texto) === k);
+      if (ja && !ja.feito) { r.repetidos.push(ja.texto); continue; }
+      if (ja) { ja.feito = false; ja.texto = texto; r.voltaram.push(texto); lista.itens.splice(lista.itens.indexOf(ja), 1); lista.itens.push(ja); }
+      else if (lista.itens.length < LIMITE_ITENS) { lista.itens.push({ id: novoIdLista(), texto: texto[0].toLocaleUpperCase('pt-BR') + texto.slice(1), feito: false }); r.novos.push(texto); }
+      const h = dados.historico[k], tipos = [tipoDaLista(lista.nome).id, corredorDe(texto) ? 'compras' : ''].filter(Boolean);
+      if (h) { h.n += 1; h.em = [...new Set(tipos.concat(h.em))].slice(0, 8); }
+      else {
+        const chaves = Object.keys(dados.historico);
+        if (chaves.length >= LIMITE_HISTORICO) delete dados.historico[chaves.reduce((a, b) => (dados.historico[b].n < dados.historico[a].n ? b : a))];
+        dados.historico[k] = { texto: texto[0].toLocaleUpperCase('pt-BR') + texto.slice(1), n: 1, em: tipos };
+      }
+    }
+    if (r.novos.length || r.voltaram.length) lista.mudadaEm = agoraMs;
+    return r;
+  }
+  // ---- os corredores do mercado ----
+  // As palavras de cada corredor, na ordem em que se costuma andar. Vale a expressão mais comprida que aparece no item
+  // ("leite condensado" é mercearia, "leite" é laticínio).
+  const CORREDORES = [
+    ['Hortifruti', 'abacate abacaxi abobora abobrinha acelga acerola agriao alface alho aipim ameixa banana batata batata doce berinjela beterraba brocolis caja caju caqui cara cebola cebolinha cenoura chuchu coentro couve couve flor espinafre fruta gengibre goiaba hortela inhame jaca jerimum kiwi laranja legume limao maca macaxeira mamao mandioca manga manjericao maracuja maxixe melancia melao milho verde morango pepino pera pessego pimenta pimenta de cheiro pimentao pinha quiabo rabanete repolho rucula salsa salsinha siriguela tangerina tomate umbu uva vagem verdura'],
+    ['Carnes e peixes', 'acem alcatra asa de frango atum fresco bacon bisteca calabresa camarao carne carne de sol carne moida charque contrafile costela coxa coxinha da asa cupim file file de peixe figado frango fraldinha hamburguer linguica maminha musculo patinho peito de frango peixe picanha porco sobrecoxa tilapia salmao sururu caranguejo toscana'],
+    ['Frios e laticínios', 'coalhada cream cheese creme de ricota danone iogurte leite leite fermentado manteiga margarina mortadela mussarela muçarela nata ovo peito de peru presunto queijo queijo coalho queijo ralado requeijao ricota salame salsicha'],
+    ['Padaria', 'baguete biscoito de queijo bolo broa pao pao de forma pao de queijo rosca sonho torrada'],
+    ['Mercearia', 'acucar adocante amendoim arroz atum aveia azeite azeitona balinha barra de cereal batata palha biscoito bolacha bombom cafe caldo canela castanha cereal cha chocolate coco ralado colorau cominho creme de leite cuscuz doce de leite ervilha extrato de tomate farinha farinha de mandioca farinha de trigo farofa feijao fermento flocao fuba geleia gelatina goiabada goma granola ketchup lasanha leite condensado leite de coco leite em po lentilha macarrao maionese massa mel milho milho de pipoca molho molho de tomate molho shoyu mostarda nescau oleo oregano pipoca polvilho racao rapadura sal sardinha tapioca tempero vinagre paçoca pacoca'],
+    ['Bebidas', 'agua agua com gas agua de coco cachaca cerveja energetico guarana refrigerante suco vinho vodka whisky coca coca cola gelo'],
+    ['Congelados', 'acai congelado empanado nugget pizza polpa polpa de fruta sorvete'],
+    ['Limpeza', 'agua sanitaria alcool alvejante amaciante balde bombril desinfetante detergente esponja esponja de aco fosforo guardanapo inseticida la de aco limpador lustra moveis luva multiuso pano de chao papel aluminio papel filme papel toalha pilha rodo sabao sabao em po sabao em barra saco de lixo vassoura vela'],
+    ['Higiene', 'absorvente algodao aparelho de barbear condicionador cotonete creme dental desodorante enxaguante escova de dente fio dental fralda hidratante lamina lenco umedecido papel higienico pasta de dente pasta dental perfume protetor solar sabonete shampoo xampu'],
+  ].map(([nome, texto]) => [nome, texto]);
+  // As expressões de mais de uma palavra, para o dicionário acima poder ser escrito como texto corrido.
+  const COMPOSTAS = ['batata doce', 'couve flor', 'milho verde', 'pimenta de cheiro', 'asa de frango', 'atum fresco', 'carne de sol', 'carne moida', 'coxinha da asa', 'file de peixe', 'peito de frango', 'cream cheese', 'creme de ricota', 'leite fermentado', 'peito de peru', 'queijo coalho', 'queijo ralado', 'biscoito de queijo', 'pao de forma', 'pao de queijo', 'barra de cereal', 'batata palha', 'coco ralado', 'creme de leite', 'doce de leite', 'extrato de tomate', 'farinha de mandioca', 'farinha de trigo', 'leite condensado', 'leite de coco', 'leite em po', 'milho de pipoca', 'molho de tomate', 'molho shoyu', 'agua com gas', 'agua de coco', 'coca cola', 'polpa de fruta', 'agua sanitaria', 'esponja de aco', 'la de aco', 'lustra moveis', 'pano de chao', 'papel aluminio', 'papel filme', 'papel toalha', 'sabao em po', 'sabao em barra', 'saco de lixo', 'aparelho de barbear', 'creme dental', 'escova de dente', 'fio dental', 'lenco umedecido', 'papel higienico', 'pasta de dente', 'pasta dental', 'protetor solar'];
+  const DICIONARIO = (() => {
+    const mapa = new Map(); // a expressão, no singular → o corredor
+    const guarda = (expressao, nome) => { const k = palavrasDe(expressao).join(' '); if (!mapa.has(k)) mapa.set(k, nome); };
+    for (const [nome, texto] of CORREDORES) {
+      let resto = ' ' + texto + ' ';
+      for (const c of COMPOSTAS) if (resto.includes(' ' + c + ' ')) { guarda(c, nome); resto = resto.replace(' ' + c + ' ', ' '); }
+      for (const p of resto.trim().split(/\s+/)) guarda(p, nome);
+    }
+    return mapa;
+  })();
+  // Ditado pelo microfone do teclado, que não põe vírgulas: "arroz feijão macarrão e 2 litros de leite". Separa quando cada
+  // pedaço começa por um item conhecido (três ou mais; com um "e" no meio, dois). A palavra que não se conhece fica com o
+  // item de antes ("feijão carioca"); uma ligação ("frango com queijo") diz que é uma coisa só. null: não é um ditado.
+  const LIGACOES = new Set(['com', 'sem', 'de', 'do', 'da', 'para', 'pra', 'pro', 'ou', 'no', 'na', 'em', 'ao']);
+  function itensDitados(texto) {
+    const ps = texto.split(/\s+/), k = ps.map((x) => palavrasDe(x).join(' ')), out = [];
+    let comE = false;
+    for (let i = 0; i < ps.length;) {
+      if (k[i] === 'e' && out.length && i < ps.length - 1) { comE = true; i++; continue; }
+      let j = i; // a quantidade: "2", "dois", "2kg", "meio quilo de"
+      if (/^\d/.test(k[j]) || NUMEROS.has(k[j])) { j++; if (MEDIDAS.has(k[j])) { j++; if (k[j] === 'de') j++; } }
+      let n = 0;
+      for (let m = Math.min(4, ps.length - j); m > 0 && !n; m--) if (DICIONARIO.has(k.slice(j, j + m).join(' '))) n = m;
+      if (n) { out.push(ps.slice(i, j + n).join(' ')); i = j + n; continue; }
+      if (!out.length || j > i || LIGACOES.has(k[i])) return null;
+      out[out.length - 1] += ' ' + ps[i++];
+    }
+    return out.length >= (comE ? 2 : 3) ? out : null;
+  }
+  function corredorDe(texto) {
+    const p = palavrasDe(texto);
+    for (let n = Math.min(4, p.length); n > 0; n--) for (let i = 0; i + n <= p.length; i++) {
+      const c = DICIONARIO.get(p.slice(i, i + n).join(' '));
+      if (c) return c;
+    }
+    return null;
+  }
+  // Os itens em aberto em grupos, um por corredor: só quando a lista é de mercado (pelo nome, ou porque a maioria dos itens
+  // tem corredor). Numa lista comum, um grupo só, sem nome, na ordem em que foram postos.
+  const RE_MERCADO = /\b(feira|mercado|supermercado|compra|mercadinho|hortifruti|atacado|atacarejo)\b/;
+  function ehDeCompras(nome) { return RE_MERCADO.test(palavrasDe(nome).join(' ').replace(/\b(segunda|terca|quarta|quinta|sexta) feira\b/g, '')); }
+  // O compromisso que costuma pedir uma lista: as compras, a farmácia, a viagem, o churrasco.
+  function pedeLista(titulo) { return ehDeCompras(titulo) || /\b(comprar|farmacia|mala|viagem|viajar|churrasco)\b/.test(palavrasDe(titulo).join(' ')); }
+  function gruposDaLista(lista) {
+    const abertos = lista.itens.filter((i) => !i.feito);
+    const com = abertos.map((i) => [i, corredorDe(i.texto)]);
+    const n = com.filter(([, c]) => c).length;
+    if (!(abertos.length >= 4 && n >= 3 && (ehDeCompras(lista.nome) || n / abertos.length >= 0.7))) return [{ nome: '', itens: abertos }];
+    const grupos = CORREDORES.map(([nome]) => ({ nome, itens: com.filter(([, c]) => c === nome).map(([i]) => i) }));
+    grupos.push({ nome: 'Outros', itens: com.filter(([, c]) => !c).map(([i]) => i) });
+    return grupos.filter((g) => g.itens.length);
+  }
+  function contaLista(l) { const feitos = l.itens.filter((i) => i.feito).length; return { total: l.itens.length, feitos, faltam: l.itens.length - feitos }; }
+  // "Vazia", "12 itens", "Faltam 9 de 12", "Falta 1 de 12", "Tudo pronto".
+  function textoDoAndamento(l) {
+    const c = contaLista(l);
+    if (!c.total) return 'Vazia';
+    if (!c.faltam) return 'Tudo pronto';
+    if (!c.feitos) return c.total + (c.total === 1 ? ' item' : ' itens');
+    return (c.faltam === 1 ? 'Falta 1' : 'Faltam ' + c.faltam) + ' de ' + c.total;
+  }
+  // O tipo de uma lista, pelo nome: as de compras se ajudam ("Feira" e "Mercado"), as outras só lembram o que já foi posto
+  // nas de mesmo nome. Cada tipo tem o seu básico, para a lista nova não começar do zero.
+  const TIPOS_DE_LISTA = [
+    ['compras', ehDeCompras, ['Arroz', 'Feijão', 'Café', 'Leite', 'Ovos', 'Pão', 'Banana', 'Tomate', 'Cebola', 'Frango']],
+    ['viagem', (n) => /\b(mala|viagem|viajar)\b/.test(n), ['Documentos', 'Carregador', 'Roupas', 'Roupa íntima', 'Escova de dente', 'Remédios', 'Chinelo', 'Toalha']],
+    ['farmacia', (n) => /\bfarmacia\b/.test(n), ['Curativo', 'Álcool', 'Protetor solar', 'Pasta de dente', 'Fio dental', 'Sabonete', 'Xampu', 'Desodorante']],
+    ['churrasco', (n) => /\bchurrasco\b/.test(n), ['Carvão', 'Carne', 'Linguiça', 'Pão de alho', 'Gelo', 'Cerveja', 'Refrigerante', 'Farofa']],
+  ];
+  function tipoDaLista(nome) {
+    const n = palavrasDe(nome).join(' '), t = TIPOS_DE_LISTA.find(([, serve]) => serve(n));
+    return t ? { id: t[0], basico: t[2] } : { id: n, basico: [] };
+  }
+  // O que sugerir: o que a pessoa costuma pôr nesse tipo de lista, do mais frequente ao menos, e depois o básico do tipo;
+  // fora o que já está nela. Com algo digitado, só o que casa com o começo de uma palavra (aí o riscado pode voltar).
+  function sugerirItens(dados, lista, digitado = '', max = 8) {
+    const q = chaveTitulo(digitado), tipo = tipoDaLista(lista.nome);
+    const fora = new Set(lista.itens.filter((i) => !i.feito || !q).map((i) => chaveItem(i.texto)));
+    const todos = Object.entries(dados.historico).filter(([, v]) => tipo.id && v.em.includes(tipo.id)).map(([k, v]) => ({ k, texto: v.texto, n: v.n })).sort((a, b) => b.n - a.n || (a.texto < b.texto ? -1 : 1));
+    const ja = new Set(todos.map((x) => x.k));
+    for (const t of tipo.basico) if (!ja.has(chaveItem(t))) todos.push({ k: chaveItem(t), texto: t, n: 0 });
+    return todos.filter((x) => !fora.has(x.k) && (!q || chaveTitulo(x.texto).split(/\s+/).some((w) => w.startsWith(q)))).slice(0, max).map((x) => x.texto);
+  }
+  // O exemplo no campo vazio: "Arroz, feijão, café…". Ensina que dá para pôr vários de uma vez.
+  function exemploDeItens(nome) {
+    const b = tipoDaLista(nome).basico;
+    return b.length ? b.slice(0, 3).map((t, i) => (i ? t.toLocaleLowerCase('pt-BR') : t)).join(', ') + '…' : 'Um item, outro item…';
+  }
+  // ---- a lista no compromisso ----
+  function vinculoDe(t) { return ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id; }
+  function listaDoCompromisso(listas, t) {
+    const v = [vinculoDe(t), 't:' + t.id];
+    return (listas || []).find((l) => l.vinculos.some((x) => v.includes(x))) || null;
+  }
+  // A lista de um compromisso que se repete (a feira de toda semana): toda riscada num dia, volta inteira para a próxima
+  // vez. A que ficou pela metade continua como está. Muda dados no lugar e devolve as que recomeçaram.
+  function recomecarListas(dados, tarefas, hoje) {
+    const out = [];
+    for (const l of dados.listas) {
+      const c = contaLista(l);
+      if (!c.total || c.faltam || !l.vinculos.some((v) => v.startsWith('s:')) || !(isoDia(new Date(l.mudadaEm)) < hoje)) continue;
+      if (!(tarefas || []).some((t) => t.data >= hoje && estadoDe(t) === 'aberto' && !naLixeira(t) && listaDoCompromisso([l], t))) continue;
+      for (const i of l.itens) i.feito = false;
+      out.push(l);
+    }
+    return out;
+  }
+  // A lista que combina com um compromisso novo pelo nome: "Feira", "Fazer a feira" e "Ir ao mercado" acham "Feira" e
+  // "Mercado". Só o nome inteiro conta.
+  function listaPeloNome(listas, titulo) {
+    const limpo = (s) => chaveTitulo(s).replace(/^(?:fazer|ir|passar|comprar|dar um pulo)\s+(?:(?:a|o|as|os|ao|no|na|pro|pra)\s+)?/, '');
+    const k = limpo(titulo);
+    return (k && (listas || []).find((l) => l.nome && limpo(l.nome) === k)) || null;
+  }
+  // "lista com 12 itens", "faltam 3 da lista": o que o aviso e o resumo dizem. '' sem nada em aberto.
+  function textoListaNoAviso(l) {
+    const c = l ? contaLista(l) : { faltam: 0 };
+    if (!c.faltam) return '';
+    return c.feitos ? (c.faltam === 1 ? 'falta 1 da lista' : 'faltam ' + c.faltam + ' da lista') : 'lista com ' + c.faltam + (c.faltam === 1 ? ' item' : ' itens');
+  }
+  // A lista em texto, para mandar pelo WhatsApp: o nome, o que falta (por corredor, se for o caso) e o que já está pronto.
+  function textoParaEnviar(l) {
+    const linhas = ['*' + (l.nome || 'Lista') + '*'];
+    const grupos = gruposDaLista(l);
+    for (const g of grupos) { if (g.nome) linhas.push('', '_' + g.nome + '_'); for (const i of g.itens) linhas.push('☐ ' + i.texto); }
+    const prontos = l.itens.filter((i) => i.feito);
+    if (prontos.length) { linhas.push(''); for (const i of prontos) linhas.push('✅ ' + i.texto); }
+    return linhas.join('\n');
+  }
+  // Juntar as listas de um backup: entram as de id novo; nada daqui muda. O histórico fica com a maior contagem.
+  function juntarListas(aqui, la) {
+    const ids = new Set(aqui.listas.map((l) => l.id));
+    const historico = Object.assign({}, aqui.historico);
+    for (const [k, v] of Object.entries(la.historico)) if (!historico[k] || historico[k].n < v.n) historico[k] = v;
+    return lerListas({ listas: copia(aqui.listas).concat(copia(la.listas.filter((l) => !ids.has(l.id)))), historico }).dados;
+  }
+  // ---- secretário: o conflito de horário ----
+  // Os compromissos em aberto do mesmo dia a menos de 1 h do que está na folha (fora ele mesmo), e a frase. '' sem nenhum.
+  function textoConflito(tarefas, { id = null, data, hora }) {
+    const m = hora ? minutosDe(hora) : null;
+    if (m === null || !data) return '';
+    const perto = (tarefas || []).filter((t) => t.id !== id && t.data === data && estadoDe(t) === 'aberto' && !naLixeira(t) && t.hora && Math.abs(minutosDe(t.hora) - m) < 60)
+      .sort((a, b) => Math.abs(minutosDe(a.hora) - m) - Math.abs(minutosDe(b.hora) - m));
+    if (!perto.length) return '';
+    const p = perto[0], mais = perto.length > 1 ? ' (e mais ' + (perto.length - 1) + ')' : '';
+    return p.hora === hora ? 'Nesse horário você já tem: ' + numaLinha(p.titulo) + mais : 'Perto disso você já tem: ' + p.hora + ' ' + numaLinha(p.titulo) + mais;
+  }
+
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira,
@@ -5154,6 +5521,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, relativoAviso, planejarAvisos, horariosDe, horariosParaEnviar,
     precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
     itemTeste, espelhoDe, paraHex, deB64url,
+    LISTAS_PRONTAS, LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista, exemploDeItens,
+    contaLista, textoDoAndamento, sugerirItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
+    HORAS_VESPERA, VESPERA_PADRAO,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -5296,7 +5666,7 @@ function receberAqui() {
 const CHAVE = 'agenda.v1';
 const CHAVE_CORROMPIDO = 'agenda.v1.corrompido';
 const CHAVE_ABA = 'agenda.aba';
-const ABAS = ['linha', 'semana', 'mes'];
+const ABAS = ['linha', 'semana', 'mes', 'listas'];
 const COR_SEM_CAT = Nucleo.COR_PADRAO; // C8: o cinza neutro de "Sem categoria"
 const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
@@ -5657,6 +6027,7 @@ const ICONES = {
   sino: [['path', { d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' }], ['path', { d: 'M10.3 21a1.94 1.94 0 0 0 3.4 0' }]], // T8: avisos
   lupa: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'M20 20l-4-4' }]], // U7 (Onda 4): a busca
   fechar: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
+  lista: [['path', { d: 'M3 7l1.5 1.5L8 5' }], ['path', { d: 'M3 17l1.5 1.5L8 15' }], ['path', { d: 'M12 7h9M12 17h9' }]],
 };
 // Cada ícone é montado uma vez e clonado depois (a Linha desenha um por cartão de série).
 const iconesProntos = {};
@@ -5740,7 +6111,8 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
   // resolvidas). Sem a linha secundária (sem categoria nem lugar, nem "atrasado"), os ícones ficam depois do título
   // (D11: nunca uma linha só de ícones). O texto falado deles fica uma vez só, logo depois do título.
   const m = marcasDe(t);
-  const naLinha = !!(cat || onde || vencida);
+  const lista = listaDe(t);
+  const naLinha = !!(cat || onde || vencida || lista);
   const ti = el('span', 'ti');
   const tt = el('span', 'tt', t.titulo);
   // a linha do título (.ttl) só existe quando algo vai depois dele: os ícones (a cópia do compacto, ou todos, sem a linha
@@ -5764,6 +6136,7 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
       mt.append(co);
     } else if (cat) mt.append(el('span', 'cl', cat.nome));
     if (vencida) mt.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
+    if (lista) mt.append(elSeloLista(lista));
     const mk = elMarcas(m, { classe: 'mk-l' });
     if (mk) mt.append(mk);
     ti.append(mt);
@@ -7365,6 +7738,7 @@ function prepararLinhaPara(t) {
 function verSalvo(id) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || painel) return;
+  if (aba === 'listas') { aba = 'linha'; gravarArmazenado(CHAVE_ABA, aba); } // um compromisso se vê na Linha
   if (aba === 'linha') {
     prepararLinhaPara(t);
     render();
@@ -7706,7 +8080,7 @@ function atualizarCabecalho() {
     document.getElementById('rotulo-mes').textContent = nomeMes(mesIso === null ? diaAtual : mesIso);
     return;
   }
-  document.getElementById('rotulo-mes').textContent = nomeMes(diaNoTopo());
+  document.getElementById('rotulo-mes').textContent = aba === 'listas' ? 'Listas' : nomeMes(diaNoTopo());
 }
 // Data da faixa de dia mais próxima do topo da rolagem (a última que já passou do topo).
 function diaNoTopo() {
@@ -7844,7 +8218,10 @@ function render() {
   $corpo.style.scrollPaddingTop = '';
   if (aba === 'linha') renderLinha();
   else if (aba === 'semana') renderSemana();
+  else if (aba === 'listas') renderListas();
   else renderMes();
+  $btNovo.setAttribute('aria-label', aba === 'listas' ? 'Nova lista' : 'Novo compromisso');
+  $btNovo.hidden = aba === 'listas' && !!listaAberta; // com uma lista aberta, o "+" que vale é o dela
   observarFim();
   atualizarCabecalho();
   atualizarASeguir(); // U13: o "a seguir" acompanha toda mudança
@@ -7856,6 +8233,521 @@ function render() {
   // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
   if (painel === $ajustes && !lixeiraAberta && !catEd) redesenharSecaoCats();
   else if (painel === $ajustes && catEd && catEd.pergunta) desenharCategoria();
+}
+
+// ---- Listas de coisas (19/12/2026) ----
+// A aba Listas (a feira, o mercado, a mala) e a lista dentro de um compromisso (na ficha) são a mesma lista, desenhada
+// pelo mesmo código (montarLista). Os dados ficam em agenda.listas, separados dos compromissos (ver o núcleo). Com a
+// lista aberta, o campo de adicionar nunca é refeito: o teclado não fecha entre um item e outro.
+const CHAVE_LISTAS = 'agenda.listas';
+const CHAVE_LISTAS_CORROMPIDO = 'agenda.listas.corrompido';
+const CHAVE_LISTAS_ANTES = 'agenda.listas.antesImportacao';
+const ARRUMAR_MS = 700; // riscado, o item só desce para os prontos depois desta pausa: a linha não foge do dedo
+let listasIlegiveis = false; // o armazenamento não pôde ser lido: nada é gravado por cima
+function lerListasDoAparelho() {
+  let texto = null;
+  listasIlegiveis = false;
+  try { texto = localStorage.getItem(CHAVE_LISTAS); } catch (e) { listasIlegiveis = true; }
+  const r = Nucleo.lerListas(texto);
+  if (r.corrompido) gravarArmazenado(CHAVE_LISTAS_CORROMPIDO, texto); // nunca some: fica guardado à parte
+  return r.dados;
+}
+let dadosListas = lerListasDoAparelho();
+let listaAberta = null;   // a lista aberta na aba (uma por vez)
+let listaEditando = null; // a que está com o nome e os itens editáveis
+let listaNovaNaFicha = null; // criada nesta abertura da ficha: se ficar sem nada, some com ela
+const prontosFechados = new Set(); // as listas com os prontos recolhidos
+function salvarListas() {
+  const ok = !listasIlegiveis && gravarArmazenado(CHAVE_LISTAS, JSON.stringify(dadosListas));
+  if (ok) avisosAcompanham(); // o aviso do compromisso diz quantos itens faltam
+  else toast(MSG_FALHA);
+  return ok;
+}
+function listaPorId(id) { return dadosListas.listas.find((l) => l.id === id) || null; }
+function listaDe(t) { return dadosListas.listas.length ? Nucleo.listaDoCompromisso(dadosListas.listas, t) : null; }
+const nomeVisivel = (l) => l.nome || 'Lista sem nome';
+const seletorLista = (id) => '[data-lista="' + CSS.escape(id) + '"]';
+// O compromisso em aberto que usa a lista: o próximo, de hoje em diante; senão, o último que ficou para trás. Sem
+// nenhum, a lista está livre para o próximo compromisso.
+function compromissoDaLista(l) {
+  if (!l.vinculos.length) return null;
+  const abertos = estado.tarefas.filter((t) => Nucleo.estadoDe(t) === 'aberto' && (l.vinculos.includes(Nucleo.vinculoDe(t)) || l.vinculos.includes('t:' + t.id)))
+    .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')));
+  return abertos.find((t) => t.data >= diaAtual) || abertos[abertos.length - 1] || null;
+}
+// A lista livre passa a ser a do compromisso. A que estava toda riscada (a feira da semana passada) recomeça.
+function usarLista(l, t) {
+  if (!Nucleo.contaLista(l).faltam) l.itens.forEach((i) => { i.feito = false; });
+  l.vinculos = [Nucleo.vinculoDe(t)];
+  l.mudadaEm = Date.now();
+  salvarListas();
+}
+// A lista do compromisso que se repete, toda riscada num dia, volta inteira para a próxima vez (na abertura e na virada).
+function recomecarListasDoDia() {
+  if (Nucleo.recomecarListas(dadosListas, estado.tarefas, hojeIso()).length) salvarListas();
+}
+// O compromisso salvo: a lista que o pediu ("Pôr na agenda"), a do original (uma cópia), ou a livre com o mesmo nome
+// ("Feira", para "Fazer a feira") passa a morar nele. antes: o da edição, para a lista acompanhar a série que se divide.
+function ligarListaAoSalvar(t, { listaId = null, copia = false, sobreFicha = null } = {}, antes = null) {
+  if (!t || listaDe(t)) return;
+  if (antes) {
+    const l = listaDe(antes);
+    if (l) { l.vinculos.push(Nucleo.vinculoDe(t)); salvarListas(); }
+    return;
+  }
+  const original = copia && sobreFicha ? estado.tarefas.find((x) => x.id === sobreFicha) : null;
+  const livres = dadosListas.listas.filter((l) => !compromissoDaLista(l));
+  const l = livres.find((x) => x.id === listaId) || (original && livres.find((x) => x === listaDe(original))) || Nucleo.listaPeloNome(livres, t.titulo);
+  if (l) usarLista(l, t);
+}
+
+// Uma lista mudou: grava, e o que está à vista dela acompanha no lugar. miolo: 'agora' redesenha os itens já; 'depois',
+// quando os toques param (riscar vários seguidos); 'nunca', com a pessoa escrevendo neles.
+let arrumar = null; // { id, timer }
+function arrumarJa() {
+  if (!arrumar) return;
+  clearTimeout(arrumar.timer);
+  const id = arrumar.id;
+  arrumar = null;
+  preencherAbertas(id);
+}
+function preencherAbertas(id) {
+  const l = listaPorId(id);
+  if (l) for (const caixa of document.querySelectorAll('.li-dentro' + seletorLista(id))) preencherLista(caixa, l);
+}
+function listaMudou(l, miolo = 'agora') {
+  l.mudadaEm = Date.now();
+  const ok = salvarListas();
+  if (miolo === 'depois') {
+    if (arrumar && arrumar.id !== l.id) arrumarJa();
+    if (arrumar) clearTimeout(arrumar.timer);
+    arrumar = { id: l.id, timer: setTimeout(arrumarJa, ARRUMAR_MS) };
+  } else if (miolo === 'agora') {
+    if (arrumar && arrumar.id === l.id) { clearTimeout(arrumar.timer); arrumar = null; }
+    preencherAbertas(l.id);
+  }
+  acompanharLista(l);
+  return ok;
+}
+// A cabeça do cartão na aba, a situação na ficha e o selo na linha do compromisso.
+function acompanharLista(l) {
+  const cab = $corpo.querySelector('.lista' + seletorLista(l.id) + ' > .li-cab');
+  if (cab) {
+    const foco = document.activeElement === cab, nova = elCabecaLista(l);
+    cab.replaceWith(nova);
+    if (foco) nova.focus({ preventScroll: true });
+  }
+  const situacao = $fiListaSec.querySelector('.li-ficha-and' + seletorLista(l.id));
+  if (situacao) situacao.textContent = Nucleo.textoDoAndamento(l);
+  for (const s of $corpo.querySelectorAll('.li-selo' + seletorLista(l.id))) s.replaceWith(elSeloLista(l));
+}
+// O selo na linha do compromisso: "3/12" (riscados/total).
+function elSeloLista(l) {
+  const c = Nucleo.contaLista(l);
+  const s = el('span', 'li-selo' + (c.total && !c.faltam ? ' pronta' : ''));
+  s.dataset.lista = l.id;
+  const n = el('span', '', c.total ? c.feitos + '/' + c.total : 'lista');
+  n.setAttribute('aria-hidden', 'true');
+  s.append(icone('lista'), n, el('span', 'so-leitor', ', lista: ' + Nucleo.textoDoAndamento(l).toLowerCase()));
+  return s;
+}
+
+// ---- o miolo da lista (o mesmo na aba e na ficha) ----
+function montarLista(l, contexto) {
+  const id = l.id, caixa = el('div', 'li-dentro');
+  caixa.dataset.lista = id;
+  caixa.dataset.contexto = contexto;
+  const form = el('form', 'li-add');
+  const campo = el('input', 'fld li-campo');
+  Object.assign(campo, { type: 'text', id: 'li-campo-' + contexto, autocomplete: 'off', enterKeyHint: 'done' });
+  campo.setAttribute('aria-label', 'Adicionar à lista ' + nomeVisivel(l) + '. Dá para pôr vários de uma vez, separados por vírgula');
+  const mais = el('button', 'li-mais', '+');
+  mais.type = 'submit';
+  mais.setAttribute('aria-label', 'Adicionar');
+  mais.addEventListener('pointerdown', (e) => e.preventDefault()); // o campo não perde o foco: o teclado fica aberto
+  form.append(campo, mais);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (adicionarItens(id, campo.value)) campo.value = '';
+    desenharSugestoesLista(caixa);
+    campo.focus();
+  });
+  campo.addEventListener('focus', () => desenharSugestoesLista(caixa));
+  campo.addEventListener('input', () => desenharSugestoesLista(caixa));
+  // uma mensagem colada com um item por linha vira vários itens (um campo de texto perderia as quebras)
+  campo.addEventListener('paste', (e) => {
+    const colado = e.clipboardData ? e.clipboardData.getData('text') : '';
+    if (!/[\n\r]/.test(colado.trim())) return;
+    e.preventDefault();
+    adicionarItens(id, colado);
+    desenharSugestoesLista(caixa);
+  });
+  const sug = el('div', 'chips li-sug');
+  sug.hidden = true;
+  sug.setAttribute('role', 'group');
+  sug.setAttribute('aria-label', 'O que você costuma pôr');
+  const fala = el('p', 'so-leitor li-fala');
+  fala.setAttribute('role', 'status');
+  caixa.append(el('div', 'li-nome-campo'), form, sug, el('div', 'li-itens'), el('div', 'chips li-acoes'), fala);
+  preencherLista(caixa, l);
+  return caixa;
+}
+function preencherLista(caixa, l) {
+  const editando = listaEditando === l.id;
+  caixa.classList.toggle('editando', editando); // editando, só o nome e os itens: o campo de adicionar sai
+  const foco = document.activeElement, idFoco = foco && caixa.contains(foco) ? foco.dataset.item || '' : '';
+  // o nome: na edição, ou na lista que ainda não tem um
+  const $nome = caixa.querySelector('.li-nome-campo');
+  const comNome = editando || (!l.nome && caixa.dataset.contexto === 'aba');
+  if (comNome && !$nome.firstChild) $nome.append(elCampoNome(l.id, l.nome));
+  else if (!comNome && $nome.firstChild && document.activeElement !== $nome.firstChild) $nome.replaceChildren();
+  const novos = [];
+  if (editando) for (const i of l.itens) novos.push(elItemEditavel(l, i));
+  else {
+    const c = Nucleo.contaLista(l), prontos = l.itens.filter((i) => i.feito);
+    if (c.total && !c.faltam) novos.push(el('p', 'li-tudo', 'Tudo pronto.'));
+    for (const g of Nucleo.gruposDaLista(l)) {
+      if (g.nome) novos.push(el('p', 'li-grupo', g.nome));
+      for (const i of g.itens) novos.push(elItemLista(l, i));
+    }
+    if (prontos.length) {
+      const aberto = !prontosFechados.has(l.id);
+      const bt = el('button', 'li-prontos', 'Prontos · ' + prontos.length);
+      bt.type = 'button';
+      bt.dataset.item = 'prontos';
+      bt.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+      const seta = el('i', 'dia-seta');
+      seta.setAttribute('aria-hidden', 'true');
+      bt.append(seta);
+      bt.addEventListener('click', () => { if (aberto) prontosFechados.add(l.id); else prontosFechados.delete(l.id); preencherLista(caixa, l); });
+      novos.push(bt);
+      if (aberto) for (const i of prontos) novos.push(elItemLista(l, i));
+    }
+  }
+  caixa.querySelector('.li-itens').replaceChildren(...novos);
+  caixa.querySelector('.li-acoes').replaceChildren(...acoesDaLista(l, caixa.dataset.contexto));
+  desenharSugestoesLista(caixa);
+  if (!idFoco) return;
+  const alvo = caixa.querySelector('[data-item="' + CSS.escape(idFoco) + '"]') || caixa.querySelector('[data-item]');
+  if (alvo) alvo.focus({ preventScroll: true });
+}
+function elCampoNome(id, nome) {
+  const n = el('input', 'fld li-campo-nome');
+  Object.assign(n, { type: 'text', value: nome, placeholder: 'Nome da lista', maxLength: Nucleo.LIMITE_NOME_LISTA, enterKeyHint: 'next', autocomplete: 'off' });
+  n.setAttribute('aria-label', 'Nome da lista');
+  n.addEventListener('input', () => {
+    const l = listaPorId(id);
+    if (!l) return;
+    l.nome = Nucleo.nomeDaLista(n.value);
+    listaMudou(l, 'nunca');
+    desenharSugestoesLista(n.closest('.li-dentro')); // "Mercado": o básico do mercado já aparece
+  });
+  n.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    n.closest('.li-dentro').querySelector('.li-campo').focus(); // o nome pronto: agora, os itens
+    preencherAbertas(id);
+  });
+  return n;
+}
+// A linha inteira risca e desfaz: no mercado, com uma mão só.
+function elItemLista(l, i) {
+  const b = el('button', 'li-item');
+  b.type = 'button';
+  b.dataset.item = i.id;
+  b.setAttribute('role', 'checkbox');
+  b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
+  const ck = el('i', 'li-ck');
+  ck.setAttribute('aria-hidden', 'true');
+  b.append(ck, el('span', 'li-txt', i.texto));
+  b.addEventListener('click', () => {
+    i.feito = !i.feito;
+    b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
+    listaMudou(l, 'depois');
+  });
+  return b;
+}
+function elItemEditavel(l, i) {
+  const linha = el('div', 'li-item');
+  const n = el('input', 'fld');
+  Object.assign(n, { type: 'text', value: i.texto, maxLength: Nucleo.LIMITE_ITEM, enterKeyHint: 'done', autocomplete: 'off' });
+  n.dataset.item = i.id;
+  n.setAttribute('aria-label', 'Item');
+  n.addEventListener('input', () => { const t = Nucleo.textoItem(n.value); if (t) { i.texto = t; listaMudou(l, 'nunca'); } });
+  n.addEventListener('blur', () => { if (!Nucleo.textoItem(n.value)) n.value = i.texto; }); // vazio não apaga: quem tira é o ×
+  n.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); n.blur(); } });
+  const x = el('button', 'li-x');
+  x.type = 'button';
+  x.setAttribute('aria-label', 'Tirar ' + i.texto);
+  x.append(icone('fechar'));
+  x.addEventListener('click', () => comDesfazerLista(l, i.texto + ' saiu da lista', () => { l.itens = l.itens.filter((y) => y !== i); listaMudou(l); }));
+  linha.append(n, x);
+  return linha;
+}
+function chipLista(texto, aoTocar, classe = '') {
+  const b = el('button', 'chip' + classe, texto);
+  b.type = 'button';
+  b.addEventListener('click', aoTocar);
+  return b;
+}
+// As ações embaixo da lista. As que tiram ou apagam só aparecem no Editar.
+function acoesDaLista(l, contexto) {
+  const c = Nucleo.contaLista(l), out = [];
+  if (listaEditando === l.id) {
+    out.push(chipLista('Pronto', () => { listaEditando = null; listaMudou(l); }, ' on'));
+    if (contexto === 'ficha') out.push(chipLista('Tirar do compromisso', () => soltarLista(l)));
+    out.push(chipLista('Apagar lista', () => apagarLista(l)));
+    return out;
+  }
+  if (c.feitos) out.push(chipLista('Recomeçar', () => comDesfazerLista(l, 'Lista recomeçada', () => { l.itens.forEach((i) => { i.feito = false; }); listaMudou(l); }), c.faltam ? '' : ' on'));
+  if (contexto === 'aba' && l.nome) {
+    const t = compromissoDaLista(l);
+    out.push(t ? chipLista('Ver compromisso', () => abrirFicha(t.id)) : chipLista('Pôr na agenda', () => listaNaAgenda(l)));
+  }
+  if (c.total) out.push(chipLista('Enviar', () => enviarLista(l)));
+  if (c.total || l.nome) out.push(chipLista('Editar', () => { listaEditando = l.id; listaMudou(l); }));
+  return out;
+}
+// O que a pessoa costuma pôr e falta nesta lista, para entrar com um toque: com o campo tocado, ou na lista vazia. Uma
+// vez à mostra, fica (sumir ao riscar um item empurraria as linhas debaixo do dedo).
+function desenharSugestoesLista(caixa) {
+  const id = caixa.dataset.lista, l = listaPorId(id), campo = caixa.querySelector('.li-campo'), $sug = caixa.querySelector('.li-sug');
+  if (!l) return;
+  campo.placeholder = Nucleo.exemploDeItens(l.nome);
+  const digitado = campo.value.split(',').pop().trim();
+  const mostra = listaEditando !== id && (digitado || !$sug.hidden || document.activeElement === campo || !l.itens.length);
+  const textos = mostra ? Nucleo.sugerirItens(dadosListas, l, digitado) : [];
+  $sug.replaceChildren(...textos.map((t) => {
+    const b = chipLista(t, () => {
+      const antes = campo.value.split(',').slice(0, -1).join(','); // o que já estava escrito antes da última vírgula vai junto
+      adicionarItens(id, antes ? antes + ', ' + t : t);
+      campo.value = '';
+      desenharSugestoesLista(caixa);
+    });
+    b.setAttribute('aria-label', 'Adicionar ' + t);
+    b.addEventListener('pointerdown', (e) => { if (document.activeElement === campo) e.preventDefault(); }); // o teclado fica como está
+    return b;
+  }));
+  $sug.hidden = !textos.length;
+}
+
+// ---- o que se faz com uma lista ----
+function adicionarItens(id, texto) {
+  const l = listaPorId(id), itens = Nucleo.separarItens(texto);
+  if (!l || !itens.length) return false;
+  const r = Nucleo.porItens(dadosListas, l, itens, Date.now());
+  const n = r.novos.length + r.voltaram.length;
+  if (n) listaMudou(l);
+  document.querySelectorAll('.li-dentro' + seletorLista(id) + ' .li-fala').forEach((p) => { p.textContent = n ? plural(n, 'item adicionado', 'itens adicionados') : ''; });
+  if (r.repetidos.length && !n) toast(r.repetidos.length === 1 ? r.repetidos[0] + ' já está na lista' : 'Esses itens já estão na lista');
+  return true;
+}
+// A mudança com Desfazer: a lista volta como estava, no lugar em que estava.
+function comDesfazerLista(l, frase, mudar) {
+  const copia = JSON.parse(JSON.stringify(l)), onde = dadosListas.listas.indexOf(l);
+  mudar();
+  toast(frase, { rotulo: 'Desfazer', ms: 8000, acao: () => {
+    const i = dadosListas.listas.findIndex((x) => x.id === copia.id);
+    if (i >= 0) dadosListas.listas[i] = copia; else dadosListas.listas.splice(Math.min(onde, dadosListas.listas.length), 0, copia);
+    salvarListas();
+    render();
+  } });
+}
+function apagarLista(l) {
+  comDesfazerLista(l, 'Lista apagada', () => {
+    dadosListas.listas = dadosListas.listas.filter((x) => x !== l);
+    if (listaAberta === l.id) listaAberta = null;
+    listaEditando = null;
+    salvarListas();
+    render();
+  });
+}
+function soltarLista(l) {
+  comDesfazerLista(l, 'A lista continua na aba Listas', () => {
+    const t = tarefaDaFicha(), v = t ? [Nucleo.vinculoDe(t), 't:' + t.id] : [];
+    l.vinculos = l.vinculos.filter((x) => !v.includes(x));
+    if (listaNovaNaFicha === l.id) listaNovaNaFicha = null;
+    listaEditando = null;
+    salvarListas();
+    render();
+  });
+}
+async function enviarLista(l) {
+  const texto = Nucleo.textoParaEnviar(l);
+  try {
+    if (typeof navigator.share === 'function') { await navigator.share({ text: texto }); return; }
+    await navigator.clipboard.writeText(texto);
+    toast('Lista copiada');
+  } catch (e) { if (!e || e.name !== 'AbortError') toast('Não deu para enviar a lista.'); }
+}
+// "Pôr na agenda": a folha nova já com o nome da lista; ao salvar, a lista mora no compromisso (ligarListaAoSalvar).
+function listaNaAgenda(l) {
+  const hoje = hojeIso(), cat = ultimaCat();
+  abrirFolha(null, {
+    id: null, base: null, copia: false, sobreFicha: null,
+    aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
+    titulo: l.nome, onde: '', nota: '', data: hoje, avulsa: hoje, hora: null, cat, feito: false,
+    horaTocada: false, catTocada: false, leitura: null, rep: null, repAberto: false, fotos: [],
+  });
+  if (folha) folha.listaId = l.id;
+}
+
+// ---- a aba Listas ----
+function elCabecaLista(l) {
+  const aberta = listaAberta === l.id, c = Nucleo.contaLista(l), t = compromissoDaLista(l);
+  const b = el('button', 'li-cab');
+  b.type = 'button';
+  b.setAttribute('aria-expanded', aberta ? 'true' : 'false');
+  const tx = el('span', 'li-cab-tx');
+  tx.append(el('span', 'li-nome', nomeVisivel(l)));
+  const dia = t ? Nucleo.diaRelativo(t.data, diaAtual) + (t.hora ? ' ' + t.hora : '') : '';
+  const faltam = aberta ? '' : l.itens.filter((i) => !i.feito).slice(0, 8).map((i) => i.texto).join(', ');
+  if (dia || faltam) tx.append(el('span', 'li-pv', [dia && dia[0].toLocaleUpperCase('pt-BR') + dia.slice(1), faltam].filter(Boolean).join(' · ')));
+  const seta = el('i', 'dia-seta'), barra = el('span', 'li-barra');
+  seta.setAttribute('aria-hidden', 'true');
+  barra.setAttribute('aria-hidden', 'true');
+  barra.style.setProperty('--p', (c.total ? Math.round(100 * c.feitos / c.total) : 0) + '%');
+  b.append(tx, el('span', 'li-and' + (c.total && !c.faltam ? ' pronta' : ''), Nucleo.textoDoAndamento(l)), seta, barra);
+  b.addEventListener('click', () => alternarLista(l.id));
+  return b;
+}
+function alternarLista(id) {
+  listaAberta = listaAberta === id ? null : id;
+  listaEditando = null;
+  render();
+  const c = $corpo.querySelector('.lista' + seletorLista(id));
+  if (!c) return;
+  c.querySelector('.li-cab').focus({ preventScroll: true });
+  if (listaAberta) c.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+}
+// Uma lista nova (o "+" da aba, ou um nome pronto), já aberta: sem nome, o cursor vai para o nome; com nome, para os itens.
+function criarListaNaAba(nome = '') {
+  const l = Nucleo.novaLista(nome, Date.now());
+  dadosListas.listas.unshift(l);
+  listaAberta = l.id;
+  listaEditando = null;
+  salvarListas();
+  $corpo.scrollTop = 0;
+  render();
+  const campo = $corpo.querySelector('.lista' + seletorLista(l.id) + (nome ? ' .li-campo' : ' .li-campo-nome'));
+  if (campo) campo.focus();
+}
+// A ordem de quem precisa delas: a aberta agora, as de um compromisso (o mais perto primeiro), as outras (a mais nova
+// primeiro) e, no fim, as prontas.
+function listasEmOrdem() {
+  const peso = (l) => {
+    if (l.id === listaAberta && !l.nome) return '0';
+    const c = Nucleo.contaLista(l), t = compromissoDaLista(l);
+    return t ? '1' + t.data + (t.hora || '99') : c.total && !c.faltam ? '3' : '2';
+  };
+  return dadosListas.listas.map((l, i) => [peso(l), i, l]).sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : a[1] - b[1])).map((x) => x[2]);
+}
+function renderListas() {
+  // a lista sem nome e sem nada, deixada para trás, não fica
+  const ficam = dadosListas.listas.filter((l) => l.nome || l.itens.length || l.id === listaAberta);
+  if (ficam.length !== dadosListas.listas.length) { dadosListas.listas = ficam; salvarListas(); }
+  if (listaAberta && !listaPorId(listaAberta)) listaAberta = null; // apagada em outra janela
+  const foco = document.activeElement;
+  const escrevendo = foco && $corpo.contains(foco) && foco.matches('.li-campo') ? foco.value : null;
+  const nos = listasEmOrdem().map((l) => {
+    const c = el('section', 'lista' + (listaAberta === l.id ? ' aberta' : ''));
+    c.dataset.lista = l.id;
+    c.setAttribute('aria-label', nomeVisivel(l));
+    c.append(elCabecaLista(l));
+    if (listaAberta === l.id) c.append(montarLista(l, 'aba'));
+    return c;
+  });
+  if (!nos.length) {
+    const v = el('div', 'li-vazio');
+    v.append(el('b', '', 'Suas listas ficam aqui'), el('p', '', 'A feira, o mercado, a mala. Uma lista também pode ficar dentro de um compromisso.'));
+    nos.push(v);
+  }
+  const prontas = Nucleo.LISTAS_PRONTAS.filter((n) => !Nucleo.listaPeloNome(dadosListas.listas, n));
+  if (prontas.length && dadosListas.listas.length < 4 && !listaAberta) {
+    const g = el('div', 'chips li-prontas');
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', 'Começar uma lista');
+    g.append(...prontas.map((n) => chipLista('+ ' + n, () => criarListaNaAba(n))));
+    nos.push(g);
+  }
+  if (listaAberta) {
+    const nova = el('button', 'gap nova-dia li-nova', '+ nova lista');
+    nova.type = 'button';
+    nova.addEventListener('click', () => criarListaNaAba());
+    nos.push(nova);
+  }
+  $corpo.replaceChildren(...nos);
+  const campo = escrevendo === null ? null : $corpo.querySelector('.li-campo');
+  if (campo) { campo.value = escrevendo; campo.focus({ preventScroll: true }); }
+}
+
+// Com o teclado aberto numa lista, sobra pouca tela: as abas e os botões da ficha saem de baixo e voltam quando ele fecha
+// (pela altura da janela, e não pelo foco: nada muda de lugar debaixo do dedo).
+let alturaSemTeclado = innerHeight;
+const emCampoDeLista = () => !!document.activeElement && document.activeElement.matches('.li-dentro input');
+function acompanharTeclado() {
+  const raiz = document.documentElement, com = raiz.classList.contains('teclado-lista');
+  if (com ? innerHeight > alturaSemTeclado - 120 : emCampoDeLista() && innerHeight < alturaSemTeclado - 120) raiz.classList.toggle('teclado-lista', !com);
+}
+addEventListener('resize', acompanharTeclado);
+document.addEventListener('focusin', () => { if (!document.documentElement.classList.contains('teclado-lista')) alturaSemTeclado = innerHeight; });
+document.addEventListener('focusout', () => setTimeout(() => { if (!emCampoDeLista()) document.documentElement.classList.remove('teclado-lista'); }, 400));
+
+// ---- a lista na ficha do compromisso ----
+const $fiListaSec = document.getElementById('fi-lista-sec');
+function desenharListaFicha(t) {
+  const l = listaDe(t);
+  if (l) {
+    const rotulo = 'Lista' + (l.nome && Nucleo.chaveTitulo(l.nome) !== Nucleo.chaveTitulo(t.titulo) ? ': ' + l.nome : '');
+    if ($fiListaSec.dataset.mostra !== l.id) {
+      $fiListaSec.dataset.mostra = l.id;
+      const and = el('span', 'li-ficha-and', '');
+      and.dataset.lista = l.id;
+      const lbl = el('div', 'lbl li-ficha-lbl');
+      lbl.append(el('span', 'li-ficha-nome'), and);
+      $fiListaSec.replaceChildren(lbl, montarLista(l, 'ficha'));
+    } else preencherLista($fiListaSec.querySelector('.li-dentro'), l);
+    $fiListaSec.querySelector('.li-ficha-nome').textContent = rotulo;
+    $fiListaSec.querySelector('.li-ficha-and').textContent = Nucleo.textoDoAndamento(l);
+    return;
+  }
+  // sem lista: criar uma, ou trazer uma que está livre na aba
+  const livres = dadosListas.listas.filter((x) => x.nome && x.itens.length && !compromissoDaLista(x)).slice(0, 3);
+  const mostra = 'sem:' + t.id + livres.map((x) => ':' + x.id + x.nome).join('');
+  if ($fiListaSec.dataset.mostra === mostra) return;
+  $fiListaSec.dataset.mostra = mostra;
+  const g = el('div', 'chips li-por');
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-label', 'Lista');
+  const nova = chipLista('', criarListaNoCompromisso);
+  nova.append(icone('lista'), el('span', '', 'Lista de coisas'));
+  g.append(nova, ...livres.map((x) => chipLista('Usar ' + x.nome, () => { const tf = tarefaDaFicha(); if (tf) { usarLista(x, tf); render(); } })));
+  $fiListaSec.replaceChildren(g);
+}
+function criarListaNoCompromisso() {
+  const t = tarefaDaFicha();
+  if (!t) return;
+  if (!listaDe(t)) {
+    const l = Nucleo.novaLista(t.titulo, Date.now(), Nucleo.vinculoDe(t));
+    dadosListas.listas.unshift(l);
+    listaNovaNaFicha = l.id;
+    salvarListas();
+    render(); // a linha do dia ganha o selo, e a ficha, a lista
+  }
+  const campo = $fiListaSec.querySelector('.li-campo');
+  if (campo) campo.focus();
+}
+// A ficha fechou: a lista criada nela e deixada sem nada não fica.
+function largarListaDaFicha() {
+  const l = listaNovaNaFicha ? listaPorId(listaNovaNaFicha) : null;
+  listaNovaNaFicha = null;
+  listaEditando = null;
+  $fiListaSec.replaceChildren();
+  delete $fiListaSec.dataset.mostra;
+  if (!l || l.itens.length) return;
+  dadosListas.listas = dadosListas.listas.filter((x) => x !== l);
+  salvarListas();
+  $corpo.querySelectorAll('.li-selo' + seletorLista(l.id)).forEach((s) => s.remove());
 }
 
 // ---- navegação ----
@@ -8062,6 +8954,7 @@ function desenharDias() {
 // passado, ou se já está ligado. Sumindo com o foco nele, o foco vai para o "Marcar como feito".
 function desenharEstadoFolha() {
   if (!folha) return;
+  desenharConflito(); // o dia mudou
   const edicao = !!folha.id;
   $feitoLinha.hidden = !edicao;
   $feito.setAttribute('aria-pressed', folha.feito ? 'true' : 'false');
@@ -8104,6 +8997,14 @@ function desenharHora() {
   $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
   $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora + (lida ? ', lido do texto' : '') : 'Escolher outra hora');
   desenharAvisoFolha(); // T8: a linha "Avisar" só existe com hora
+  desenharConflito();
+}
+// Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
+const $conflito = document.getElementById('f-conflito');
+function desenharConflito() {
+  const texto = folha ? Nucleo.textoConflito(estado.tarefas, folha) : '';
+  if ($conflito.textContent !== texto) $conflito.textContent = texto;
+  $conflito.hidden = !texto;
 }
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
@@ -9869,6 +10770,7 @@ async function gravarFolha(minha, dados, modo) {
         if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
         if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
         const depois = estado.tarefas.find((x) => x.id === minha.id);
+        ligarListaAoSalvar(depois, {}, antes); // a série que se dividiu ou nasceu leva a lista
         if (depois && depois.data !== dataAntes) abrirDiaPassado(depois); // C3: movida pela folha para um dia passado
         render();
         fecharPainel();
@@ -9884,6 +10786,7 @@ async function gravarFolha(minha, dados, modo) {
       persistido = aplicarLista(estado.tarefas.concat(serie));
       if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
       if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+      ligarListaAoSalvar(serie[0], minha);
       render();
       fecharPainel();
       avisarSerieCriada(serie);
@@ -9903,12 +10806,19 @@ async function gravarFolha(minha, dados, modo) {
     if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
     const salva = r.tarefa;
     if (r.antes && r.antes.data !== salva.data) abrirDiaPassado(salva); // C3: movido pela folha para um dia passado
+    if (!r.antes) ligarListaAoSalvar(salva, minha);
     render();
     fecharPainel();
     // Todo Salvar responde. Nada rola sozinho: o "Ver" do compromisso novo é que leva até ele.
     // A cópia do "Duplicar" salva volta para a ficha do original: o "Ver" fecha a ficha antes de mostrar a cópia (e a
     // busca, se a ficha foi aberta por ela: U7).
-    if (!r.antes) toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { rotulo: 'Ver', ms: 4000, acao: () => { fecharLeitura(); verSalvo(salva.id); } });
+    if (!r.antes) {
+      const ver = { rotulo: 'Ver', acao: () => { fecharLeitura(); verSalvo(salva.id); } };
+      // "Feira", "Ir à farmácia", "Viagem": quem vai costuma precisar de uma lista
+      const fazer = { rotulo: 'Fazer lista', acao: () => { fecharLeitura(); abrirFicha(salva.id); criarListaNoCompromisso(); } };
+      const oferece = Nucleo.pedeLista(salva.titulo) && !listaDe(salva);
+      toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso()), { ms: oferece ? 8000 : 4000, acoes: oferece ? [fazer, ver] : [ver] });
+    }
     else if (r.antes.data !== salva.data) {
       // o "não rolou" que a data nova tirou volta com o Desfazer do movido
       avisarMovido(salva.id, r.antes.data, salva.data, null, Nucleo.estadoDe(r.antes) === 'naoRolou' && Nucleo.estadoDe(salva) === 'aberto');
@@ -10170,6 +11080,7 @@ function desenharFicha() {
     $fiMapa.href = mapa.href;
     if (mapa.novaAba) { $fiMapa.target = '_blank'; $fiMapa.rel = 'noopener'; } else { $fiMapa.removeAttribute('target'); $fiMapa.removeAttribute('rel'); }
   } else $fiMapa.removeAttribute('href');
+  desenharListaFicha(t);
   const nota = typeof t.nota === 'string' ? t.nota : '';
   $fiNotaSec.hidden = !nota;
   // Texto puro (quebras de linha ficam, pre-wrap), menos os links de mapa (C9), que viram links de verdade.
@@ -10252,6 +11163,7 @@ function descartarFicha() {
   ficha = null;
   $fiFotos.replaceChildren();
   $ficha.classList.remove('feito', 'nao-rolou');
+  largarListaDaFicha();
   fecharAtalhosFicha();
 }
 
@@ -11505,7 +12417,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v9';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v10';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -11719,7 +12631,7 @@ function garantirIdentidade() {
 let testeAviso = null; // o item do último "Testar aviso": fica no espelho por 10 min, até o push chegar
 // futuros: os itens de agora em diante (os horários do PUT e o "Próximo aviso"). espelho: também os que venceram há até
 // 45 min (um aviso que acabou de vencer pode ter o push ainda a caminho) e o teste recente.
-function cfgDoPlano() { return { antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, cats: estado.cats }; }
+function cfgDoPlano() { return { antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, vespera: cfgAv.vespera, cats: estado.cats, listas: dadosListas.listas }; }
 function planejarAgora(agoraMs) {
   const cfg = cfgDoPlano();
   const futuros = Nucleo.planejarAvisos(estado.tarefas, agoraMs, cfg);
@@ -12513,6 +13425,15 @@ function elSecaoAvisos() {
       horas.append(outra);
       sec.append(horas);
     }
+    // a véspera (19/12): à noite, o que vem amanhã e o que ficou de hoje
+    sec.append(elChave('aj-av-vespera', 'Resumo da noite', cfgAv.vespera.ativo, () => mudarVespera({ ativo: !cfgAv.vespera.ativo }), 'O que vem amanhã e o que ficou de hoje'));
+    if (cfgAv.vespera.ativo) {
+      const hv = el('div', 'chips aj-av-horas');
+      hv.setAttribute('role', 'group');
+      hv.setAttribute('aria-label', 'Hora do resumo da noite');
+      for (const x of Nucleo.HORAS_VESPERA) hv.append(elChipAj('aj-av-vesp-' + x.replace(':', ''), x, x === cfgAv.vespera.hora, () => mudarVespera({ hora: x })));
+      sec.append(hv);
+    }
     if (!testeNoTopo) sec.append(elTesteAvisos());
   }
   sec.append(el('p', 'aj-bk', 'Os avisos passam por um serviço gratuito e só seu, na internet. Ele guarda os horários, nunca o título nem a anotação.'));
@@ -12593,6 +13514,11 @@ function escolherAntecedencia(m) {
   if (m === cfgAv.antecedencia) return;
   gravarCfgAvisos(Object.assign({}, cfgAv, { antecedencia: m }));
   avisosAcompanham(); // o espelho já, o PUT com o debounce
+  redesenharSecaoAvisos();
+}
+function mudarVespera(m) {
+  gravarCfgAvisos(Object.assign({}, cfgAv, { vespera: Object.assign({}, cfgAv.vespera, m) }));
+  avisosAcompanham();
   redesenharSecaoAvisos();
 }
 function alternarResumo() {
@@ -12954,7 +13880,7 @@ async function prepararBackup() {
   const instantaneo = paraGravar();
   const contagem = Nucleo.textoContagem(estado.tarefas.length, estado.lixeira.length);
   const agora = new Date();
-  return Object.assign(Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas)), { contagem });
+  return Object.assign(Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas), dadosListas), { contagem });
 }
 function marcarBackupFeito() {
   gravarArmazenado(CHAVE_BACKUP, new Date().toISOString());
@@ -13075,11 +14001,13 @@ function pedirConfirmacao(backup) {
   caixa.setAttribute('role', 'group');
   caixa.setAttribute('aria-labelledby', 'aj-conf-t');
   const t = el('p', '', Nucleo.textoContagem(vivas.length) + ' no arquivo' + (lixeira.length ? ' (+ ' + lixeira.length + ' na lixeira)' : ''));
+  const nListas = backup.listas ? backup.listas.listas.length : 0;
+  if (nListas) t.textContent += ' e ' + plural(nListas, 'lista', 'listas');
   t.id = 'aj-conf-t';
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
   // C8: juntar daria mais de 30 categorias (as daqui com as do arquivo): só "Substituir tudo"
   const semJuntar = Nucleo.catsJuntadas(estado.cats, backup.cats).length > Nucleo.LIMITE_CATS_ARQUIVO;
-  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos atuais. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
+  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos ' + (nListas ? 'e as listas atuais' : 'atuais') + '. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
     (semJuntar ? ' Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias: apague algumas antes ou use "Substituir tudo".' : ''));
   const bSub = el('button', 'bt-apagar', 'Substituir tudo');
   bSub.type = 'button';
@@ -13149,9 +14077,15 @@ async function importar(backup, juntar) {
   if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(paraGravar(anterior)))) {
     console.warn('Agenda: cópia de antes da importação não foi guardada; o Desfazer do aviso ainda vale.');
   }
+  // As listas do arquivo: juntando, entram as novas; substituindo, tomam o lugar. Um backup sem listas não mexe nas daqui.
+  const listasAntes = dadosListas;
+  const listasNovas = !backup.listas ? null : juntar ? Nucleo.juntarListas(listasAntes, backup.listas) : backup.listas;
+  if (listasNovas) gravarArmazenado(CHAVE_LISTAS_ANTES, JSON.stringify(listasAntes));
   estado = novo;
-  if (!salvar()) {
+  if (listasNovas) dadosListas = listasNovas;
+  if (!salvar() || (listasNovas && !salvarListas())) {
     estado = anterior;
+    if (listasNovas) { dadosListas = listasAntes; salvar(); }
     apagarFotosSemEsperar(gravadas);
     toast(MSG_FALHA);
     fecharConfirmacao();
@@ -13169,7 +14103,8 @@ async function importar(backup, juntar) {
     acao: () => {
       soltar();
       estado = anterior;
-      const ok = salvar();
+      if (listasNovas) dadosListas = listasAntes;
+      const ok = salvar() && (!listasNovas || salvarListas());
       render();
       if (painel === $ajustes) redesenharAjustes();
       toast(ok ? 'Importação desfeita.' : MSG_FALHA);
@@ -13231,10 +14166,11 @@ function completarEGravar() {
 function virar() {
   completarEGravar();
   limparLixeira(); // C10: o que passou dos 30 dias sai de vez
+  recomecarListasDoDia();
   agendarSincronia(); // T8: o horizonte dos avisos andou um dia (o resumo do dia novo, os 35 dias)
   const seguia = aba === 'semana' ? semanaInicio === Nucleo.inicioSemana(diaAtual)
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
-    : true;
+    : aba !== 'listas';
   render();
   if (seguia) irParaHoje(false);
 }
@@ -13281,11 +14217,11 @@ function agendarMinuto() {
 
 // ---- início ----
 document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
-document.getElementById('bt-hoje').addEventListener('click', () => irParaHoje(true));
+document.getElementById('bt-hoje').addEventListener('click', () => { if (aba === 'listas') trocarAba('linha'); else irParaHoje(true); });
 $aSeguir.addEventListener('click', irParaASeguir); // U13
 document.getElementById('bt-buscar').addEventListener('click', () => abrirBusca()); // U7 (Onda 4)
 document.getElementById('bt-ajustes').addEventListener('click', () => abrirAjustes());
-$btNovo.addEventListener('click', () => abrirFolha());
+$btNovo.addEventListener('click', () => { if (aba === 'listas') criarListaNaAba(); else abrirFolha(); });
 let cabecalhoPendente = false;
 $corpo.addEventListener('scroll', () => {
   if (aba !== 'linha' || cabecalhoPendente) return;
@@ -13307,7 +14243,7 @@ addEventListener('pointerup', soltarMais, true);
 addEventListener('pointercancel', soltarMais, true);
 $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 addEventListener('resize', () => {
-  if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else fixarGradeMes();
+  if (aba === 'linha') ajustarFim(); else if (aba === 'semana') marcarRegua(); else if (aba === 'mes') fixarGradeMes();
   encaixarASeguir(true); // U13: com outra largura, "PRÓXIMO 21:00" pode voltar (ou virar "21:00")
 });
 // U13: o Inter chega depois da primeira pintura (display=swap) e muda a largura do texto: o "a seguir" se encaixa de novo,
@@ -13331,6 +14267,7 @@ addEventListener('storage', (e) => {
   if (e.key === CHAVE_TEMA || e.key === null) { temaSemGravar = null; aplicarTema(); }
   // T8: a configuração dos avisos (ou o estado da sincronização) mudou em outra janela
   if (e.key === CHAVE_AVISOS || e.key === CHAVE_AVISOS_SINC || e.key === null) avisosDeOutraJanela(e.key);
+  if (e.key === CHAVE_LISTAS || e.key === null) { dadosListas = lerListasDoAparelho(); render(); }
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
@@ -13411,6 +14348,7 @@ async function limpezaDeFotosNoInicio() {
 
 completarEGravar();
 limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
+recomecarListasDoDia();
 render();
 irParaHoje(false);
 iniciarAvisos(); // T8: o convite do link vai para o banco; com os avisos ligados, a sincronização da abertura (com PUT)
