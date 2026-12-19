@@ -190,6 +190,8 @@ const PARES = [
   ['--tinta', '--acao', 3, 'anel do feito na célula e na régua de hoje'], ['--nr-hoje', '--acao', 3, 'anel do "não rolou" na célula e na régua de hoje'],
   // U7 (Onda 4): o realce do que a busca achou (<mark>), com o texto forte por cima, também no resultado feito
   ['--text', '--marca', 4.5, 'o realce da busca'],
+  // T10 (Onda 4): o traço AGORA foi para dentro do cartão de hoje (o texto "AGORA 18:10" e o fio)
+  ['--agora', '--surface', 4.5, 'o "AGORA 18:10" no cartão de hoje'], ['--agora', '--surface', 3, 'o fio e o ponto do AGORA'],
 ];
 
 test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interface ≥ 3:1', () => {
@@ -262,7 +264,7 @@ test('esmaecidos: cada tema esmaece de um jeito só, e o núcleo concorda com o 
 // (null: o fundo não esmaece), mínimo, onde]
 const ESMAECIDOS = [
   ['--esm-text', '--surface', '--esmaece', null, 4.5, 'título do cartão feito'],
-  ['--esm-dim', '--surface', '--esmaece', null, 4.5, 'hora, letra, categoria, lugar, prévia e marcadores do cartão feito'],
+  ['--esm-dim', '--surface', '--esmaece', null, 4.5, 'a hora, "Sem horário", a categoria, o lugar e os ícones da linha feita (e da que não rolou)'],
   ['--esm-acao', '--surface', '--esmaece', null, 3, 'círculo cheio do cartão feito'],
   ['--tinta', '--esm-acao', '--esmaece', '--surface', 3, 'o ✓ no círculo do cartão feito'],
   ['--esm-text', '--surface', '--esmaece-leve', null, 4.5, 'título do mini feito'],
@@ -309,7 +311,12 @@ test('esmaecidos: cada um usa os tokens que o contraste acima confere (o texto, 
     '.task.feito>*': ['opacity:var(--esmaece)'],
     '.task.feito': ['color:var(--esm-text)', '--dim:var(--esm-dim)'],
     '.task.feito .ck i': ['background:var(--esm-acao)', 'border-color:var(--esm-acao)'],
-    '.task.feito,.task.nao-rolou': ['border-left-color:color-mix(in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface))'],
+    // T10 (Onda 4): a borda grossa de categoria do cartão virou a barra de 3 px da linha (o ::before do botão); a do
+    // resolvido, no tom esmaecido
+    '.task.feito .abrir::before,.task.nao-rolou .abrir::before': ['background:color-mix(in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface))'],
+    '.task.nao-rolou': ['color:var(--esm-text)', '--dim:var(--esm-dim)'],
+    '.task.feito .t,.task.nao-rolou .t': ['color:var(--esm-dim)'],
+    '.task.feito .tt,.task.nao-rolou .tt': ['color:var(--esm-text)', 'text-decoration-color:var(--esm-dim)'],
     '.mini.feito .ti': ['opacity:var(--esmaece-leve)', 'color:var(--esm-text)'],
     '.col.passado .colh': ['opacity:var(--esmaece-leve)', 'background:var(--esm-caixa)', 'border-color:var(--esm-caixa-borda)'],
     '.col.passado .colh small': ['color:var(--esm-dim)'],
@@ -353,7 +360,7 @@ function chamadas(texto, nome) {
   return out;
 }
 
-test('a cor de categoria só é misturada no CSS na borda do resolvido, na força --esm-borda-cat (no Papel, o tom esmaecido inteiro)', () => {
+test('a cor de categoria só é misturada no CSS na barra do resolvido, na força --esm-borda-cat (no Papel, o tom esmaecido inteiro)', () => {
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const comCat = chamadas(css, 'color-mix').filter((a) => /var\(--c[-,)]/.test(a));
   assert.deepEqual(comCat, ['in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface)']);

@@ -64,6 +64,9 @@
   --nr-hoje:#415659;
   /* U7 (Onda 4): o realce do que a busca achou (<mark>): a ação a 35% sobre o cartão, com o texto forte por cima */
   --marca:#2a5a5f;
+  /* T10 (Onda 4): o traço AGORA, que foi para dentro do cartão de hoje: o cobre um pouco mais claro (o cobre sobre o cartão
+     dá 4,23:1; este, 4,80:1, e 5,39:1 sobre a página) */
+  --agora:#c67d54;
   --abas:62px;
   --mono:'JetBrains Mono',ui-monospace,monospace;
 }
@@ -87,6 +90,7 @@
   --esm-text:#65564b;--esm-dim:#706257;--esm-acao:#568688;--esm-caixa:#f1e7db;--esm-caixa-borda:#ddccb7;
   --nr-hoje:#aeb2b0; /* o mesmo do escuro: o cinza a 45% do caminho até a tinta, 3.47:1 com a ação */
   --marca:#aebcb6;   /* o realce da busca: a ação a 30% sobre o cartão */
+  --agora:var(--cobre); /* o traço AGORA no cartão: o cobre do Papel já passa (4,69:1 sobre o cartão) */
 }
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%}
@@ -135,14 +139,17 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .fab.oculto{transform:translateY(90px);visibility:hidden;transition:transform .15s ease,visibility 0s .15s}
 
 /* ---------- linha do tempo ---------- */
-.day{display:flex;align-items:center;gap:10px;padding:14px 4px 8px;border-bottom:1px solid var(--border);margin-bottom:8px}
+/* T10 (Onda 4): sem o fio embaixo da faixa do dia (o cartão da lista, logo abaixo, já separa) */
+.day{display:flex;align-items:center;gap:10px;padding:14px 4px 8px;margin-bottom:2px}
 .dnum{position:relative;width:30px;height:30px;display:flex;align-items:center;justify-content:center;font-family:var(--mono);font-weight:700;font-size:13px;flex-shrink:0}
 /* C12: em volta do número, um traço de caneta (o SVG de elTraco, com o caminho do dia): a caixa do desenho
    (Nucleo.TRACO_CAIXA, 40) é 5 px maior que a do número de cada lado e fica por fora dela, sem ocupar lugar (a faixa
    não muda). Hoje, na cor de ação e mais forte; os outros dias, num tom discreto. Sem animação. */
 .dnum .traco{position:absolute;left:-5px;top:-5px;width:40px;height:40px;overflow:visible;pointer-events:none;color:var(--traco)}
 .traco path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
-.dlbl{font-weight:800;font-size:15px;flex:1;min-width:0}
+/* (T10: a base é a do texto, e não 0: sem lugar, com a letra grande, o nome do dia e a contagem quebram os dois, em vez de
+   um passar por cima do outro) */
+.dlbl{font-weight:800;font-size:15px;flex:1 1 auto;min-width:0}
 .dlbl em{font-style:normal;color:var(--dim);font-weight:600;font-size:12px;margin-left:6px}
 /* P9 (Onda 4): o feriado ou a data da festa embaixo do nome do dia ("Sexta" / "Natal"), em duas linhas de 15 px, como a
    situação de hoje embaixo da contagem: a altura é a do número, e a faixa não cresce nem quebra. Um nome que ainda
@@ -156,98 +163,151 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 .day.hoje .dnum .traco{color:var(--traco-hoje)}
 .day.hoje .traco path{stroke-width:2.4}
 .day.hoje .dlbl{color:var(--acao)}
-.cnt{font-size:12px;font-weight:600;color:var(--dim);white-space:nowrap}
-/* U14 (Onda 4): em hoje, a situação ("faltam 4", "tudo feito", "nada pendente") fica embaixo da contagem, à direita, em
-   duas linhas de 15 px (a altura do número do dia: a faixa não cresce), no texto forte; numa linha só não caberia ao lado
-   de "Domingo hoje" em 360 px */
-.cnt.com-situacao{display:flex;flex-direction:column;align-items:flex-end;line-height:15px}
-.cnt-sit{color:var(--text)}
+/* U14 e T10 (Onda 4): a contagem ("3 compromissos") e, em hoje, a forma só de "4 de 7 pendentes", com o número de
+   pendentes no texto forte. Sem lugar (letra grande), ela quebra em vez de empurrar a faixa para fora da tela. */
+.cnt{font-size:12px;font-weight:600;color:var(--dim);min-width:0;text-align:right}
+.cnt b{color:var(--text);font-weight:700}
 /* "+" da faixa do dia: 44×44 sem aumentar a faixa (as margens negativas comem o padding) */
 .day .mais{width:44px;height:44px;margin:-7px -4px -7px -6px;display:flex;align-items:center;justify-content:center;color:var(--acao);font-size:26px;font-weight:500;line-height:1;flex-shrink:0;border-radius:12px}
 .day.atr .dlbl{color:var(--caramelo);line-height:30px}
-.task.atrasada .t{width:46px}
-.task.atrasada .t .dt{display:block;color:var(--caramelo);font-weight:700;white-space:nowrap}
-.task.atrasada .t .ano{display:block}
 /* "Ver todos (N)" / "Mostrar menos" na faixa dos Atrasados: 44 px de altura sem aumentar a faixa */
 .day.atr .ver{min-height:44px;margin:-7px -4px -7px 0;padding:0 8px;color:var(--acao);font-size:12px;font-weight:700;white-space:nowrap;border-radius:12px;flex-shrink:0}
-/* U5: no fim do bloco, "Trazer os N para hoje" e "Marcar os N como feitos": chips discretos lado a lado;
-   sem espaço (360 px, N grande), cada um ocupa a linha toda, um em cima do outro */
-.atr-limpar{display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 14px}
-.atr-limpar .chip{flex:1 1 auto;font-size:12px;padding:0 12px;white-space:nowrap}
-.task.atrasada .t .hr{display:block;margin-top:2px;text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
+/* U5: no fim do bloco, "Trazer os N para hoje" e "Marcar os N como feitos", lado a lado. T10 (Onda 4): dentro do cartão
+   dos Atrasados, embaixo, como os botões discretos (o contorno fino, o raio de 12 px); sem espaço (360 px, N grande),
+   cada um ocupa a linha toda, um em cima do outro */
+.atr-limpar{display:flex;flex-wrap:wrap;gap:8px;padding:10px 12px 12px}
+.bt-discreto{min-height:44px;padding:4px 10px;border:1.5px solid var(--border);border-radius:12px;font-size:13px;font-weight:700;line-height:1.2;color:var(--text)}
+/* (lado a lado, metade cada um; sem lugar para a frase inteira, ela quebra dentro do botão, que continua com 44 px) */
+.atr-limpar .bt-discreto{flex:1 1 130px;text-wrap:balance}
 .boasvindas{background:var(--surface);border:1.5px dashed var(--border);border-radius:12px;padding:14px;margin-bottom:8px;font-size:14px;line-height:1.4}
 .boasvindas .dica{font-size:12px;color:var(--dim);margin-top:6px}
-.task{position:relative;display:flex;align-items:center;background:var(--surface);border:1px solid var(--border);border-left:5px solid var(--c,var(--acao));border-radius:12px;min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease}
+/* ---------- a lista do dia (T10, Onda 4): um cartão por dia, as linhas em coluna de horário ----------
+   Os compromissos do dia ficam num cartão só (a superfície, a borda de 1 px e o raio de 16 px), com as linhas dentro,
+   separadas por um fio de 1 px que começa logo depois da barra da categoria. Cada linha é uma grade: a coluna da hora
+   (--col-hora: 3,6 vezes a letra da hora, 54 px, e cresce junto quando o texto do sistema é maior) | a barra da
+   categoria (3 px, arredondada, a altura do conteúdo) | o título e a linha secundária | o círculo de feito (alvo de
+   44 px). As barras e os títulos de todas as linhas ficam na mesma vertical, com ou sem hora. O cartão recorta o que
+   passa da borda dele (overflow: clip, que não vira uma caixa de rolagem): o fundo "Apagar" do arrastar aparece dentro
+   dele, cortado pelo raio, e os anéis de foco ficam por dentro. O cartão não é posicionado: os offsetTop das linhas
+   continuam contados do corpo (o AGORA, o "Hoje" e o bloco Atrasados que cabe medem por eles). Os tamanhos de letra da
+   lista são os tokens --t-* (a escala que a T11 leva para o resto da agenda). */
+:root{--t-hora:15px;--t-titulo:16px;--t-meta:13px;--t-rotulo:12px;--t-relativo:11.5px;--t-agora:11px}
+.tarefas{--col-hora:calc(var(--t-hora) * 3.6);--esq:14px;--vao:12px;--linha:color-mix(in srgb,var(--border) 70%,var(--surface));background:var(--surface);border:1px solid var(--border);border-radius:16px;overflow:clip;margin-bottom:6px}
+.tarefas:empty{display:none}
+.task{position:relative;display:flex;align-items:stretch;background:var(--surface);min-width:0;touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform .18s ease}
+/* o fio entre as linhas: começa depois da barra e vai até a borda; não há fio na 1ª linha, logo depois do AGORA (o
+   traço dele separa) e dentro de um grupo (os sem horário e os simultâneos) */
+.task::before{content:"";position:absolute;top:0;left:calc(var(--esq) + var(--col-hora) + var(--vao) + 3px);right:0;height:1px;background:var(--linha);pointer-events:none}
+.tarefas>.task-slot:first-child>.task::before,.agora+.task-slot>.task::before,.task.junto::before{display:none}
 .task.arrastando{transition:none}
-/* arrastar para apagar: o cartão anda dentro do slot e descobre o fundo café com "Apagar"; passou de 40%, caramelo */
-.task-slot{position:relative;margin-bottom:8px;border-radius:12px}
+/* arrastar para apagar: a linha anda dentro do slot e descobre o fundo café com "Apagar"; passou de 40%, caramelo */
+.task-slot{position:relative}
 .apagar-fundo{display:none}
 .task-slot.apagando{overflow:hidden;background:var(--cafe)}
 .task-slot.apagando .apagar-fundo{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding-right:20px;color:var(--pessego);font-size:14px;font-weight:800}
 .apagar-fundo svg{width:20px;height:20px;flex:none}
 .task-slot.passou{background:var(--caramelo)}
 .task-slot.passou .apagar-fundo{color:var(--tinta)}
-/* realce de "Ver" (aviso de salvo): só cor, nunca a largura da borda */
+/* realce de "Ver" (aviso de salvo): só cor, nunca a largura da borda. T10 (Onda 4): na linha da lista do dia, o anel fica
+   por dentro (o cartão recorta o que passa da borda dele) */
 @keyframes realce{0%,45%{background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}100%{box-shadow:0 0 0 3px transparent}}
-.task.realce,.mini.realce{animation:realce 1.2s ease-out}
+@keyframes realce-dentro{0%,45%{background:var(--surface-2);box-shadow:inset 0 0 0 2px var(--acao)}100%{box-shadow:inset 0 0 0 2px transparent}}
+.mini.realce{animation:realce 1.2s ease-out}
+.task.realce{animation:realce-dentro 1.2s ease-out}
 /* U13 (Onda 4): o toque em "AMANHÃ · LIVRE" realça a faixa de amanhã, ou a linha "livres" que tem amanhã */
 .day.realce,.vazio.realce{animation:realce 1.2s ease-out;border-radius:12px}
-.task .abrir{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:12px 0 12px 12px;text-align:left}
-.task .t{font-family:var(--mono);font-size:12px;color:var(--dim);width:40px;flex-shrink:0}
-/* C12: a letra dos sem horário numa lista do dia ("a)"), na coluna da hora, em cinza: nunca caramelo, nem num atrasado
-   do Mês. "sem horário" escrito (a legenda) existe em todo cartão com letra e só aparece no que tem .legenda (o 1º
-   inteiro da lista); a linha que só existe para a legenda some junto com ela. */
-.task .t.letra,.task.vencida .t.letra{color:var(--dim);font-weight:400}
-.task:not(.legenda) .leg,.task:not(.legenda) small.so-leg{display:none}
-.task .ti{flex:1;min-width:0;font-weight:700;font-size:14px;line-height:1.25;overflow-wrap:anywhere}
-.task .ti small{display:block;font-weight:500;font-size:12px;color:var(--dim);margin-top:2px}
-/* C9: com o "onde", a linha da categoria fica numa linha só, "Forró · Clube das Pás": o onde corta primeiro, com
-   reticências; "sem horário", "atrasado" e "não rolou" ficam sempre à vista. */
-.task .ti small.com-onde{display:flex;align-items:baseline;white-space:nowrap}
-/* cada parte é um item flex: o espaço do " · " no começo dela só fica com pre (o texto já vem numa linha só) */
-.com-onde span{white-space:pre}
+/* a linha: o toque em qualquer ponto dela, fora do círculo, abre a ficha. As três colunas (a hora, a barra e o texto)
+   ficam lado a lado num flex, com as larguras fixas da coluna da hora e da barra (a mesma conta de uma grade, mais
+   barata de desenhar: a Linha de um ano tem centenas de linhas) */
+.task .abrir{flex:1;min-width:0;display:flex;align-items:center;min-height:62px;padding:10px var(--vao) 10px var(--esq);text-align:left}
+/* a hora em destaque, na coluna da hora (a largura fixa): 15 px, peso 600, algarismos tabulares, no texto forte; embaixo
+   dela, o relativo do próximo e do que passou ("em 2 h 50", "há 2 h"), que pode usar o vão antes da barra */
+.task .t{flex:none;width:var(--col-hora);font-size:var(--t-hora);font-weight:600;line-height:1.2;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap}
+.task .t .rel{display:block;margin-top:3px;font-size:var(--t-relativo);font-weight:600;letter-spacing:0}
+/* "Sem horário", no 1º sem horário do dia: menor, atenuado, e pode quebrar em duas linhas (nunca corta) */
+.task .t.sh{font-size:var(--t-rotulo);line-height:1.25;letter-spacing:0;color:var(--dim);white-space:normal;overflow-wrap:anywhere}
+/* a barra da categoria: 3 px, arredondada, da altura do conteúdo, com o vão de cada lado. É o ::before do botão,
+   posto entre a hora e o texto (order): um elemento a menos por linha */
+.task .abrir::before{content:"";order:1;flex:none;align-self:stretch;width:3px;margin:3px var(--vao);border-radius:3px;background:var(--c,var(--acao))}
+.task .ti{order:2;flex:1;min-width:0}
+/* o título: 16 px, peso 600, até 2 linhas, com reticências (a ficha mostra o título inteiro). A linha dele leva também o
+   que nunca some: a etiqueta "não rolou" e, na linha compacta, os ícones */
+.task .ttl{display:flex;align-items:baseline;min-width:0}
+.task .tt{min-width:0;font-size:var(--t-titulo);font-weight:600;line-height:1.3;letter-spacing:-.005em;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+.task .ttl .mk{align-self:center}
+/* a linha secundária: 13 px, peso 500, atenuada, numa linha só: "categoria · lugar", "atrasado" (no Mês) e os ícones
+   (série, anotação, fotos). C9: o lugar corta primeiro, com reticências; "atrasado" e os ícones ficam sempre à vista.
+   Cada parte é um item flex: o espaço do " · " no começo dela só fica com pre (o texto já vem numa linha só). */
+.task .mt{display:flex;align-items:baseline;margin-top:3px;font-size:var(--t-meta);font-weight:500;line-height:1.3;color:var(--dim);white-space:nowrap;overflow:hidden}
+.mt span{white-space:pre}
 /* "categoria · lugar" (.co) é a única parte que encolhe. Dentro dela a categoria não encolhe e o lugar fica com o que
    sobra, com reticências: a categoria só corta se nem ela cabe ao lado das partes fixas (um nome longo), e aí o lugar
    já sumiu. (Com as duas encolhendo juntas, a categoria perdia uma fração de pixel e já ganhava "…".) */
-.com-onde .co{display:flex;align-items:baseline;flex:0 1 auto;min-width:0}
-.com-onde .cl{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.com-onde .onde{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.com-onde .sh,.com-onde .atr{flex:none}
-.com-onde .etq-nr{flex:none;margin-left:4px}
-/* U16: a primeira linha da anotação, abaixo da linha da categoria: cinza, uma linha só, com reticências */
-.task .ti .pv{display:block;font-weight:500;font-size:12px;line-height:16px;color:var(--dim);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* compacto (hoje que já passou, e os atrasados): uma linha, 44 px; os ícones ficam depois do título e a categoria
-   vai só para o leitor de tela */
-.task.compacta .abrir{min-height:44px;padding-top:6px;padding-bottom:6px}
-.task-slot:has(>.task.compacta){margin-bottom:6px}
-.task.compacta .ti{display:flex;align-items:center}
-.task.compacta .tt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.task.compacta .ti small{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;margin:0}
-.task.compacta .ti .pv{display:none}
-.task .ck{width:46px;align-self:stretch;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.task .ck i{width:22px;height:22px;border-radius:50%;border:2px solid var(--cinza);position:relative;display:block}
-/* o cartão resolvido (feito ou não rolou): a borda de categoria é o tom esmaecido (--c-esm) na força --esm-borda-cat
-   sobre o cartão (no escuro, 45% do tom; no Papel, o tom esmaecido inteiro, ≥ 3:1) */
-.task.feito,.task.nao-rolou{border-left-color:color-mix(in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface))}
-/* o feito esmaece só o conteúdo (o fundo do cartão continua opaco e o "Apagar" de trás não aparece através dele), pela
-   opacidade (--esmaece) e pela cor: o título no --esm-text; o que é atenuado (hora, letra, categoria, lugar, prévia,
-   marcadores) no --esm-dim, que toma o lugar do --dim dentro do cartão; o círculo cheio no --esm-acao */
+.mt .co{display:flex;align-items:baseline;flex:0 1 auto;min-width:0}
+.mt .cl{flex:none;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+/* sem o lugar, a categoria é a parte que encolhe (um nome longo corta antes dos ícones e do "atrasado") */
+.mt>.cl{flex:0 1 auto;min-width:0}
+.mt .onde{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.mt .atr{flex:none;color:var(--caramelo);font-weight:700}
+.mt .mk-l{align-self:center}
+/* U16: a 3ª linha, a prévia da anotação, só no próximo (o que vem a seguir); nas outras, o ícone da anotação. A linha
+   do próximo marcada feita pelo círculo guarda a dela até o próximo redesenho (.fica): não encolhe debaixo do dedo */
+.task .pv{display:none;margin-top:3px;font-size:var(--t-meta);font-weight:500;line-height:1.3;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.task.proximo .pv,.task.fica .pv{display:block}
+/* o círculo de feito: alvo de 44 px, a altura toda da linha */
+.task .ck{flex:none;width:44px;margin-right:4px;display:flex;align-items:center;justify-content:center}
+.task .ck i{width:24px;height:24px;border-radius:50%;border:1.75px solid var(--cinza);position:relative;display:block}
+/* o toque: a linha pressionada fica no --surface-2, sem transição; o foco, um anel de 2 px na cor de ação, por dentro */
+.task:has(>.abrir:active){background:var(--surface-2)}
+.task .abrir:focus-visible,.task .ck:focus-visible{outline:2px solid var(--acao);outline-offset:-2px;border-radius:10px}
+/* o círculo marcado pelo toque cresce um pouco e volta (nenhuma animação com a redução de movimento) */
+@keyframes marcar{0%{transform:scale(.7)}60%{transform:scale(1.1)}100%{transform:scale(1)}}
+.task .ck.marcou i{animation:marcar .2s ease-out}
+/* o resolvido (feito ou não rolou): o título esmaecido e riscado (D11: só o título), peso 500; a hora esmaecida; a barra
+   no tom esmaecido da categoria (--c-esm, na força --esm-borda-cat sobre o cartão). O feito esmaece só o conteúdo (o
+   fundo da linha continua opaco e o "Apagar" de trás não aparece através dele), pela opacidade (--esmaece) e pela cor:
+   o título no --esm-text; o que é atenuado (a hora, "Sem horário", a categoria, o lugar e os ícones) no --esm-dim, que
+   toma o lugar do --dim dentro da linha; o círculo cheio no --esm-acao */
 .task.feito>*{opacity:var(--esmaece)}
 .task.feito{color:var(--esm-text);--dim:var(--esm-dim)}
-/* D11 (Onda 4): só o título é riscado; a linha da categoria e do lugar, a prévia e os ícones, não */
-.task.feito .tt{text-decoration:line-through}
+.task.nao-rolou{color:var(--esm-text);--dim:var(--esm-dim)}
+.task.feito .tt,.task.nao-rolou .tt{font-weight:500;color:var(--esm-text);text-decoration:line-through;text-decoration-color:var(--esm-dim)}
+.task.feito .t,.task.nao-rolou .t{font-weight:500;color:var(--esm-dim)}
+.task.feito .abrir::before,.task.nao-rolou .abrir::before{background:color-mix(in srgb,var(--c-esm,var(--c,var(--acao))) var(--esm-borda-cat),var(--surface))}
 .task.feito .ck i{background:var(--esm-acao);border-color:var(--esm-acao)}
-.task.feito .ck i:after{content:"";position:absolute;left:6px;top:2px;width:5px;height:10px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
-/* C4 "não rolou": título riscado em cinza, etiqueta pequena em cinza neutro e um × fino no círculo (sem tracejado).
-   A etiqueta fica na linha da categoria; no cartão compacto (que esconde essa linha) uma cópia dela vai depois do
-   título (.etq-nr-c, decorativa: a da linha da categoria continua para o leitor de tela). */
-.task.nao-rolou .tt,.mini.nao-rolou .ti{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
+.task.feito .ck i:after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
+/* C4 "não rolou": o título riscado, a etiqueta pequena em cinza neutro (fora do texto que corta: nunca some) e um × fino
+   no círculo (sem tracejado) */
+.mini.nao-rolou .ti{color:var(--dim);text-decoration:line-through;text-decoration-color:var(--cinza)}
 .etq-nr{display:inline-block;padding:0 6px;border:1px solid var(--cinza);border-radius:999px;font-size:11px;font-weight:700;line-height:15px;color:var(--dim);white-space:nowrap;text-decoration:none;vertical-align:1px}
-.task .etq-nr-c{display:none}
-.task.compacta .etq-nr-c{display:inline-block;flex:none;margin-left:6px}
+.task .etq-nr{flex:none;margin-left:8px}
+.task.nao-rolou .ck i{border-color:var(--esm-dim)}
 .nao-rolou .ck i:before,.nao-rolou .ck i:after{content:"";position:absolute;left:50%;top:50%;width:12px;height:1.5px;margin:-.75px 0 0 -6px;border-radius:1px;background:var(--dim);transform:rotate(45deg)}
 .nao-rolou .ck i:after{transform:rotate(-45deg)}
+/* T10: os estados de hoje. O próximo (o primeiro em aberto com hora de agora em diante, e os simultâneos a ele): o fundo
+   levemente tingido da ação, a hora na cor de ação e, embaixo, "em 2 h 50" ("agora" na hora dele). O que passou em
+   aberto: a hora e o "há 2 h" no caramelo, o que pede atenção. A cor da coluna da hora vem do grupo (.prox, .atencao),
+   também quando a linha que mostra a hora está resolvida: por isso vem depois das regras do resolvido. */
+.task.proximo{background:color-mix(in srgb,var(--acao) 9%,var(--surface))}
+.task .t.prox{color:var(--acao)}
+.task .t.atencao{color:var(--caramelo)}
+/* compacta: uma linha só, 46 px: o feito e o não rolou e, em hoje, o que o AGORA já passou. A linha secundária vai só
+   para o leitor de tela, e os ícones ficam depois do título (a cópia .mk-c) */
+.task.compacta .abrir{min-height:46px;padding-top:6px;padding-bottom:6px}
+.task.compacta .tt{display:block;white-space:nowrap;text-overflow:ellipsis}
+.task.compacta .mt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);margin:0}
+.task.compacta .pv{display:none}
+.task .mk-c{display:none}
+.task.compacta .mk-c{display:inline-flex}
+/* no bloco Atrasados, a coluna da hora diz o dia ("qui 10") em cima e a hora embaixo, no caramelo; sem hora, só o dia.
+   (O ano de outro ano, numa linha só dele.) */
+.task.atrasada .t{font-size:13px;font-weight:700;line-height:1.25;letter-spacing:0;color:var(--caramelo)}
+.task.atrasada .t .dt,.task.atrasada .t .ano{display:block}
+.task.atrasada .t .hr{display:block;margin-top:1px;font-weight:600;font-variant-numeric:tabular-nums}
 .gap{width:100%;height:44px;border:1.5px dashed var(--border);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--dim);font-size:12px;font-weight:600;margin-bottom:6px}
+/* T10 (Onda 4): o "+ compromisso no sábado" (em hoje e no dia vazio), um botão discreto: o contorno fino, sem o tracejado,
+   e a cor de ação do "+" */
+.gap.nova-dia{border-style:solid;color:var(--acao);font-size:13px;font-weight:700}
 .vazio{font-size:12px;color:var(--dim);text-align:center;padding:6px 0 2px;letter-spacing:.5px}
 /* U15 (Onda 4): o divisor de mês, "DEZEMBRO", em versalete como os outros rótulos do app (12 px, 1.5 px entre as
    letras), no texto forte, com um fio até a borda; acima, o respiro de um mês para o outro (a faixa do dia que vem
@@ -274,8 +334,39 @@ button:focus-visible{outline:2px solid var(--acao);outline-offset:2px}
    estimada até lá. A contenção recorta a pintura na borda da seção, que por isso vai até a borda do corpo
    (o cartão arrastado para apagar e o contorno de foco não são cortados). */
 section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120px);margin:0 -12px;padding:0 12px}
-.agora{display:flex;align-items:center;gap:6px;margin:-2px 0 8px;color:var(--cobre);font-size:11px;font-weight:800;font-family:var(--mono)}
-.agora:after{content:"";flex:1;height:2px;background:var(--cobre);border-radius:2px}
+/* T10 (Onda 4): o traço AGORA, dentro do cartão de hoje, entre as linhas: "AGORA" e a hora na coluna da hora (em duas
+   linhas, como o dia e a hora dos atrasados), e o fio da vertical das barras (o ponto) até a borda do cartão. Anda com o
+   relógio (atualizarAgora). A cor é a do cobre do AGORA, um pouco mais clara no escuro (--agora): o cobre sobre o cartão
+   daria 4,23:1. */
+.agora{position:relative;display:flex;align-items:center;min-height:32px;padding:3px var(--vao) 3px var(--esq);color:var(--agora);pointer-events:none}
+.agora .ag{width:var(--col-hora);font-size:var(--t-agora);font-weight:800;line-height:13px;letter-spacing:.06em;text-transform:uppercase}
+.agora .ag b{display:block;font-weight:800;letter-spacing:0;font-variant-numeric:tabular-nums}
+.agora::before{content:"";position:absolute;top:50%;left:calc(var(--esq) + var(--col-hora) + var(--vao) - 2px);width:7px;height:7px;margin-top:-3.5px;border-radius:50%;background:currentColor}
+.agora::after{content:"";position:absolute;top:50%;left:calc(var(--esq) + var(--col-hora) + var(--vao) + 1.5px);right:0;height:1.5px;margin-top:-.75px;background:currentColor}
+/* T10: numa tela estreita em px de CSS (o zoom da página com o texto do sistema grande: 360 px a 150% são 240 px de CSS,
+   e a 200%, 180), a coluna da hora não cabe ao lado do título: a hora vira a 1ª linha do texto, em cima do título, numa
+   linha só ("16:00 há 2 h", "qui 10 07:00"), e o título fica com a largura toda. A barra continua à esquerda das duas.
+   No grupo, a hora vazia não ocupa lugar (o leitor de tela continua ouvindo a dela). O AGORA fica numa linha só, depois
+   do ponto, e o fio segue até a borda. Com a tela normal e a letra grande, a coluna fica e cresce (--col-hora). */
+@media (max-width:299px){
+  .tarefas{--esq:10px;--vao:8px}
+  .task .abrir{display:grid;grid-template-columns:3px minmax(0,1fr);grid-template-areas:"barra hora" "barra texto";column-gap:var(--vao);row-gap:1px}
+  .task .abrir::before{grid-area:barra;margin:3px 0}
+  .task .t{grid-area:hora;width:auto;white-space:normal}
+  .task .ti{grid-area:texto}
+  .task.junto .t{display:contents}
+  .task .t .rel{display:inline;margin:0 0 0 6px}
+  .task.atrasada .t .dt,.task.atrasada .t .ano,.task.atrasada .t .hr{display:inline}
+  .task::before{left:calc(var(--esq) + 3px + var(--vao))}
+  .agora{min-height:24px;padding-left:calc(var(--esq) + 3px + var(--vao))}
+  .agora .ag{width:auto;white-space:nowrap}
+  .agora .ag b{display:inline}
+  .agora::before{left:calc(var(--esq) - 2px)}
+  .agora::after{position:static;flex:1;margin:0 0 0 8px}
+  /* a faixa do dia: a contagem desce para a linha de baixo, embaixo do nome, em vez de passar por cima dele */
+  .day{flex-wrap:wrap;column-gap:8px}
+  .day>.cnt{order:3;flex:1 0 100%;padding-left:38px;text-align:left}
+}
 
 /* ---------- semana ---------- */
 .wkbar{position:sticky;top:0;z-index:2;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 10px;font-size:12px;color:var(--dim);font-weight:600}
@@ -313,12 +404,8 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mk{flex:none;font-size:12px;font-weight:600;color:var(--dim);margin-left:6px;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;vertical-align:middle}
 .mk .mk-i{display:inline-flex;align-items:center;gap:2px}
 .mk svg{width:14px;height:14px;flex:none}
-/* D11 (Onda 4): no cartão, a anotação e as fotos ficam no fim da linha da categoria (.mk-l); o cartão compacto, que
-   esconde essa linha, mostra a cópia delas depois do título (.mk-c). Na linha com o lugar, os ícones não encolhem: o
-   lugar corta antes. */
-.task .mk-c{display:none}
-.task.compacta .mk-c{display:inline-flex}
-.com-onde .mk-l{align-self:center}
+/* D11 e T10 (Onda 4): na linha da lista do dia, os ícones ficam no fim da linha secundária (.mk-l) e a linha compacta,
+   que esconde essa linha, mostra a cópia deles depois do título (.mk-c): as regras ficam com as da lista do dia. */
 .mini .lin{display:flex;align-items:baseline;margin-top:2px;min-width:0}
 .mini .lin .ti{flex:1;min-width:0;margin-top:0;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:ellipsis;white-space:normal}
 .mini .lin .mk{margin-left:4px;font-size:12px;align-self:center}
@@ -392,10 +479,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .mlist h4 .fer.facultativo,.mlist h4 .fer.festa{color:var(--dim)}
 /* dia com atrasado: traço cobre embaixo (forma diferente dos pontos, que têm cor de categoria) */
 .cell.atr::after{content:"";position:absolute;left:30%;right:30%;bottom:4px;height:3px;border-radius:2px;background:var(--cobre)}
-/* atrasado na lista do dia do Mês: hora sublinhada em cobre e a palavra "atrasado" */
-.task.vencida .t{color:var(--caramelo);font-weight:700}
-.task.vencida .t:not(.sem-hora){text-decoration:underline 2px var(--cobre);text-underline-offset:3px}
-.task .ti small .atr{color:var(--caramelo);font-weight:700}
+/* atrasado na lista do dia do Mês: a coluna da hora no caramelo (como no bloco Atrasados) e a palavra "atrasado" na
+   linha secundária (.mt .atr) */
+.task.vencida .t{color:var(--caramelo)}
 /* A12: a grade fica parada logo abaixo da barra e a lista do dia rola por baixo dela (o JS liga quando sobra altura
    para a lista). O fundo vai até a borda do corpo para os cartões não aparecerem nas laterais. */
 .grid.fixa{position:sticky;z-index:2;background:var(--bg);margin:0 calc(-12px - env(safe-area-inset-right)) 0 calc(-12px - env(safe-area-inset-left));padding:0 calc(12px + env(safe-area-inset-right)) 6px calc(12px + env(safe-area-inset-left))}
@@ -781,7 +867,9 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){.veu,.folha,.busca::after,.toast,.task,.fab,.visor-palco img,.fantasma,.ch-trilho:after{transition:none!important}
-  .task.realce,.mini.realce,.day.realce,.vazio.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}}
+  .task.realce,.mini.realce,.day.realce,.vazio.realce{animation:none;background:var(--surface-2);box-shadow:0 0 0 3px var(--acao)}
+  .task.realce{box-shadow:inset 0 0 0 2px var(--acao)}
+  .task .ck.marcou i{animation:none}}
 </style>
 </head>
 <body>
@@ -1191,7 +1279,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       falado: cabeca + ', ' + quantos + ': ' + itens.map((i) => i.titulo + FALA_ESTADO[i.estado]).join('; '),
     };
   }
-  // ---- C12: o traço de mão no número do dia e as letras dos sem horário ----
+  // ---- C12: o traço de mão no número do dia ----
   // O número do dia da Linha fica dentro de um traço de caneta: uma elipse levemente irregular que não fecha certinho e
   // passa um pouco do começo no fim (a ponta sobrepõe o início e escapa para dentro ou para fora). O traço é estável por
   // dia: o sorteio tem como semente a data ISO, então o mesmo dia tem sempre o mesmo caminho e dias diferentes, caminhos
@@ -1263,35 +1351,79 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
     return d;
   }
-  // a), b), c)… : a letra da posição i entre os sem horário (0 → 'a', 25 → 'z'; depois 'aa', 'ab'…, como as colunas de
-  // uma planilha).
-  function letraDe(i) {
-    let s = '';
-    for (let k = Math.max(0, Math.floor(i)); ; k = Math.floor(k / 26) - 1) {
-      s = String.fromCharCode(97 + (k % 26)) + s;
-      if (k < 26) return s;
+  // ---- T10 (Onda 4): a lista do dia sem letras ----
+  // As letras "a)", "b)", "c)" dos sem horário (C12, Onda 3) saíram: o usuário as achou amadoras. A coluna da hora de
+  // cada linha diz a hora; o 1º sem horário do dia diz "Sem horário", e os seguintes formam um grupo com ele (a coluna
+  // vazia e sem o fio entre eles), como os simultâneos.
+  const ROTULO_SEM_HORA = 'Sem horário';
+  // O relativo de uma hora de hoje (`hora`) em relação a agora (`hhmm`), as duas "HH:MM": { texto, falado }.
+  //  - a mesma hora: "agora";
+  //  - o que falta, até o minuto: "em 45 min", "em 2 h", "em 2 h 50" (os minutos com dois algarismos: "em 1 h 05");
+  //  - o que passou: os minutos até 1 hora ("há 10 min") e, depois, só as horas inteiras ("há 2 h", às 18:10 para um
+  //    compromisso das 16:00), como no protótipo: o que passou pede atenção, não precisão;
+  //  - o falado, por extenso, para o leitor de tela: "em 2 horas e 50 minutos", "há 2 horas", "há 1 minuto".
+  // null com uma das horas inválida. A conta é dentro do dia: o estado só existe em hoje (linhasDoDia), e na virada da
+  // meia-noite o dia que acabou deixa de ser hoje.
+  function relativoDaHora(hora, hhmm) {
+    const h = minutosDe(hora), a = minutosDe(hhmm);
+    if (h === null || a === null) return null;
+    const d = h - a;
+    if (d === 0) return { texto: 'agora', falado: 'agora' };
+    const n = Math.abs(d), hs = Math.floor(n / 60), ms = n % 60;
+    const min = (x) => x + (x === 1 ? ' minuto' : ' minutos');
+    const horas = (x) => x + (x === 1 ? ' hora' : ' horas');
+    if (d > 0) {
+      if (!hs) return { texto: 'em ' + ms + ' min', falado: 'em ' + min(ms) };
+      return { texto: 'em ' + hs + ' h' + (ms ? ' ' + p2(ms) : ''), falado: 'em ' + horas(hs) + (ms ? ' e ' + min(ms) : '') };
     }
+    return hs ? { texto: 'há ' + hs + ' h', falado: 'há ' + horas(hs) } : { texto: 'há ' + ms + ' min', falado: 'há ' + min(ms) };
   }
-  // As letras dos compromissos sem horário de uma lista do dia (a lista como a tela a desenha, em qualquer ordem: vale a
-  // do dia, ordenarDia, em que os sem horário vêm primeiro, por ordem de criação). O estado não conta: feito e não rolou
-  // continuam com a letra deles. Devolve { letras, legenda }: `letras` é um Map id → 'a', 'b'…, só dos sem horário;
-  // `legenda` é o id do cartão que mostra "sem horário" escrito: o primeiro com letra que está inteiro (fora de
-  // `compactas`, os cartões de hoje encolhidos, que escondem a linha da categoria) ou, se todos estão encolhidos, o
-  // primeiro; null sem nenhum sem horário.
-  function letrasDoDia(tarefas, compactas = null) {
-    const letras = new Map();
-    let i = 0, primeiro = null, legenda = null;
-    for (const t of ordenarDia(tarefas)) {
-      if (t.hora) continue;
-      letras.set(t.id, letraDe(i++));
-      if (primeiro === null) primeiro = t.id;
-      if (legenda === null && !(compactas && compactas.has(t.id))) legenda = t.id;
+  // A coluna da hora e o estado de relance de cada linha de uma lista do dia (a do dia na Linha e a do dia escolhido no
+  // Mês), na ordem do dia (ordenarDia). `tarefas` é a lista que a tela desenha, de um dia só (`iso`): na Linha, sem os
+  // atrasados, que ficam no bloco deles. `hojeIso` e `hhmm` são o dia e a hora de agora. Para cada linha:
+  //  - id;
+  //  - rotulo: o que a coluna da hora mostra: a hora ("07:00"); "Sem horário" no 1º sem horário; vazio nos seguintes sem
+  //    horário e nos simultâneos (a mesma hora) depois do 1º, que formam um grupo com a linha de cima;
+  //  - junto: a linha continua o grupo da de cima (a coluna vazia, sem o fio entre as duas);
+  //  - fala: o que o leitor de tela ouve da coluna, em todas as linhas, também nas do grupo: a hora, ou "sem horário";
+  //  - estado: só em hoje (iso === hojeIso) e em aberto (nem feito nem "não rolou"), com hora: 'proximo' é a menor hora
+  //    de agora em diante (a hora igual à de agora ainda é a do próximo, "agora", como no "a seguir" do topo) e vale para
+  //    todas as linhas em aberto dessa hora (os simultâneos a ele); 'passou' é a hora antes de agora; null nos outros
+  //    (sem hora, depois do próximo, feito, não rolou, outro dia);
+  //  - marca: o estado que pinta a coluna da hora, só na linha que mostra a hora: o das linhas em aberto do grupo dela
+  //    (que é o mesmo em todas, porque só depende da hora), mesmo quando a própria linha do rótulo está resolvida;
+  //  - relativo: o que vai embaixo da hora, na linha com marca: "em 2 h 50", "agora" ou "há 2 h" (relativoDaHora);
+  //  - falaRelativo: o relativo por extenso, em toda linha com estado ("em 2 horas e 50 minutos").
+  function linhasDoDia(tarefas, iso, hojeIso, hhmm) {
+    const lista = ordenarDia((tarefas || []).filter(ehObj));
+    const agora = iso === hojeIso ? minutosDe(hhmm) : null;
+    const aberta = (t) => estadoDe(t) === 'aberto';
+    let proxima = null; // a hora (em minutos) do próximo
+    if (agora !== null) {
+      for (const t of lista) {
+        const m = minutosDe(t.hora);
+        if (m !== null && m >= agora && aberta(t) && (proxima === null || m < proxima)) proxima = m;
+      }
     }
-    return { letras, legenda: legenda === null ? primeiro : legenda };
-  }
-  // O que o leitor de tela ouve no lugar da letra: "sem horário, item a".
-  function falaSemHora(letra) {
-    return 'sem horário, item ' + letra;
+    const out = [];
+    let grupo = null, rotulada = null; // a chave do grupo de cima ('' é o dos sem horário) e a linha que mostra a hora dele
+    for (const t of lista) {
+      const chave = t.hora ? String(t.hora) : '';
+      const junto = grupo !== null && chave === grupo;
+      const m = minutosDe(t.hora);
+      let estado = null;
+      if (agora !== null && m !== null && aberta(t)) estado = m < agora ? 'passou' : m === proxima ? 'proximo' : null;
+      const l = { id: t.id, rotulo: junto ? '' : chave || ROTULO_SEM_HORA, junto, fala: chave || 'sem horário', estado, marca: null, relativo: null, falaRelativo: null };
+      if (!junto) rotulada = l;
+      if (estado) {
+        const r = relativoDaHora(t.hora, hhmm);
+        l.falaRelativo = r.falado;
+        if (!rotulada.marca) { rotulada.marca = estado; rotulada.relativo = r.texto; }
+      }
+      grupo = chave;
+      out.push(l);
+    }
+    return out;
   }
   // ---- Ficha de leitura ----
   const DIAS_EXT = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
@@ -3198,16 +3330,19 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   function textoSalvo(iso, hora, hojeIso) {
     return 'Salvo para ' + diaRelativo(iso, hojeIso) + (hora ? ' · ' + hora : '');
   }
-  // Onde fica o traço AGORA na lista do dia (em ordenarDia): depois dos sem hora e dos que têm hora até agora.
+  // Onde fica o traço AGORA na lista do dia (em ordenarDia): depois dos sem hora e dos que têm hora antes de agora. T10
+  // (Onda 4): o compromisso da hora de agora fica logo abaixo do AGORA, como o próximo ("agora"), e passa para cima dele
+  // no minuto seguinte; antes, ele passava no minuto da própria hora, encolhido, sem o estado de próximo.
   function indiceAgora(doDia, hhmm) {
     let i = 0;
-    while (i < doDia.length && (!doDia[i].hora || doDia[i].hora <= hhmm)) i++;
+    while (i < doDia.length && (!doDia[i].hora || doDia[i].hora < hhmm)) i++;
     return i;
   }
-  // Cartões de hoje que encolhem para uma linha: feitos ou "não rolou" (resolvidos), ou com hora que já chegou (os que
-  // ficam acima do AGORA). Sem hora e em aberto continua cheio: ainda vale para o dia.
+  // Linhas de hoje que encolhem para uma só: feitos ou "não rolou" (resolvidos), ou com hora que já passou (as que ficam
+  // acima do AGORA). Sem hora e em aberto continua cheia: ainda vale para o dia. A da hora de agora também (T10: é o
+  // próximo, "agora").
   function compactasHoje(tarefas, hojeIso, hhmm) {
-    return tarefas.filter((t) => t.data === hojeIso && (estadoDe(t) !== 'aberto' || (typeof t.hora === 'string' && t.hora !== '' && t.hora <= hhmm))).map((t) => t.id);
+    return tarefas.filter((t) => t.data === hojeIso && (estadoDe(t) !== 'aberto' || (typeof t.hora === 'string' && t.hora !== '' && t.hora < hhmm))).map((t) => t.id);
   }
   // Aviso de uma troca de estado (ficha, círculo): "Marcado como feito", "Marcado como não feito", "Marcado como não
   // rolou"; o não rolou desfeito diz para onde o compromisso voltou: "De volta aos atrasados" (dia passado) ou "De
@@ -3273,12 +3408,13 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     }
   }
   // U14: o texto da faixa de um dia na Linha, dos compromissos de `tarefas` que são de `iso` (fora da lixeira):
-  // { etiqueta, contagem, situacao, texto }.
+  // { etiqueta, contagem, destaque }.
   //  - etiqueta: "hoje" ou "amanhã", ao lado do nome do dia (nos outros dias, null);
-  //  - contagem: "1 compromisso", "N compromissos" ou '' sem nenhum (a faixa não mostra nada), como sempre foi;
-  //  - situacao, só em hoje e com compromissos: "faltam N" (os em aberto, com e sem hora; um só, "falta 1"), "tudo
-  //    feito" (todos feitos) ou "nada pendente" (nenhum em aberto e algum "não rolou"); nos outros dias, null;
-  //  - texto: as duas juntas, "7 compromissos · faltam 4".
+  //  - contagem: nos outros dias, "1 compromisso", "N compromissos" ou '' sem nenhum (a faixa não mostra nada), como
+  //    sempre foi; em hoje (T10, Onda 4: a contagem e a situação da T1, "7 compromissos" e "faltam 4", numa forma só),
+  //    "4 de 7 pendentes" (os em aberto, com e sem hora, de todos; um só, "1 de 7 pendente"), "tudo feito" (todos
+  //    feitos) ou "nada pendente" (nenhum em aberto e algum "não rolou");
+  //  - destaque: o número do começo da contagem que a faixa põe no texto forte ("4"), só nos pendentes de hoje; null.
   // O feriado do dia (P9) não entra na contagem: a faixa o pede a feriadoDe.
   // Os dias passados (o diário, C3) ficam como eram: só a contagem. Quem chama passa a lista que a faixa conta (a Linha
   // tira os atrasados das faixas dos dias deles).
@@ -3286,14 +3422,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const doDia = (tarefas || []).filter((t) => ehObj(t) && t.data === iso && !naLixeira(t));
     const n = doDia.length;
     const etiqueta = iso === hojeIso ? 'hoje' : iso === somaDias(hojeIso, 1) ? 'amanhã' : null;
-    const contagem = n === 0 ? '' : n === 1 ? '1 compromisso' : n + ' compromissos';
-    let situacao = null;
-    if (iso === hojeIso && n) {
-      const abertos = doDia.filter((t) => estadoDe(t) === 'aberto').length;
-      if (abertos) situacao = abertos === 1 ? 'falta 1' : 'faltam ' + abertos;
-      else situacao = doDia.every((t) => estadoDe(t) === 'feito') ? 'tudo feito' : 'nada pendente';
-    }
-    return { etiqueta, contagem, situacao, texto: situacao ? contagem + ' · ' + situacao : contagem };
+    if (!n) return { etiqueta, contagem: '', destaque: null };
+    if (iso !== hojeIso) return { etiqueta, contagem: n === 1 ? '1 compromisso' : n + ' compromissos', destaque: null };
+    const abertos = doDia.filter((t) => estadoDe(t) === 'aberto').length;
+    if (!abertos) return { etiqueta, contagem: doDia.every((t) => estadoDe(t) === 'feito') ? 'tudo feito' : 'nada pendente', destaque: null };
+    return { etiqueta, contagem: abertos + ' de ' + n + (abertos === 1 ? ' pendente' : ' pendentes'), destaque: String(abertos) };
   }
   // P3: o botão que abre o bloco Atrasados fechado, quando ele esconde algum: "Ver os 5" (um só: "Ver"), com o nome
   // falado por extenso ("Ver os 5 atrasados").
@@ -4966,7 +5099,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     normalizarBusca, palavrasDaBusca, MIN_BUSCA, buscaComTexto, normalizadoComMapa, TRECHO_BUSCA, trechoDaBusca, marcasDaBusca,
     LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, vistaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
     LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado,
-    TRACO_CAIXA, pontosTraco, tracoDia, letraDe, letrasDoDia, falaSemHora,
+    TRACO_CAIXA, pontosTraco, tracoDia, ROTULO_SEM_HORA, relativoDaHora, linhasDoDia,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida,
@@ -5523,21 +5656,24 @@ function marcadoresTarefa(t) {
   const mk = elMarcas(m);
   return mk ? [mk, el('span', 'so-leitor', m.falado)] : [];
 }
-// Barra de tarefa (usada na Linha e no Mês): texto abre a ficha de leitura, círculo marca feito.
-// atrasada: no bloco "Atrasados", a coluna da hora mostra antes a data curta ("ter 17"; o ano, se houver, numa linha só dele).
-// compacta: uma linha só (hoje que já passou e os atrasados; ver compactas).
-// letra (C12): sem horário numa lista do dia (Linha e Mês), a letra dele ('a', 'b'…, de Nucleo.letrasDoDia) vai na
-// coluna da hora; legenda: é ele que mostra "sem horário" escrito (o 1º inteiro da lista).
-// Devolve o slot (.task-slot), que guarda atrás do cartão o fundo "Apagar" do arrastar; o data-id fica no .task.
-function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda = false } = {}) {
+// Uma linha de uma lista do dia (a Linha, o bloco Atrasados e a lista do dia no Mês): o toque abre a ficha de leitura; o
+// círculo marca feito. T10 (Onda 4): uma grade, a coluna da hora | a barra da categoria | o título e a linha secundária
+// | o círculo, dentro do cartão do dia (.tarefas).
+// linha: o que Nucleo.linhasDoDia diz dela (a coluna da hora, se continua o grupo de cima, o estado de relance de hoje).
+// atrasada: no bloco "Atrasados", a coluna da hora mostra o dia ("qui 10"; o ano, se houver, numa linha só dele) e a hora.
+// compacta: uma linha só (o feito e o não rolou; em hoje, também o que o AGORA já passou: ver compactas).
+// Devolve o slot (.task-slot), que guarda atrás da linha o fundo "Apagar" do arrastar; o data-id fica no .task.
+function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) {
   const cat = catDe(t);
   const est = Nucleo.estadoDe(t);
-  // Atrasado fora do bloco (lista do dia do Mês): hora sublinhada em cobre e "atrasado" escrito.
+  // Atrasado fora do bloco (lista do dia do Mês): a hora no caramelo e "atrasado" escrito.
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
-  const comLetra = !atrasada && !t.hora && letra ? letra : null;
-  const barra = el('div', 'task' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '') + (comLetra ? ' letrada' : '') + (comLetra && legenda ? ' legenda' : ''));
-  barra.dataset.id = t.id;
-  pintarCat(barra, cat);
+  const naoRolou = est === 'naoRolou';
+  let cls = 'task' + (est === 'feito' ? ' feito' : naoRolou ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '');
+  if (linha) cls += (linha.junto ? ' junto' : '') + (linha.estado ? ' ' + linha.estado : '');
+  const cartao = el('div', cls);
+  cartao.dataset.id = t.id;
+  pintarCat(cartao, cat);
 
   const abrir = el('button', 'abrir');
   abrir.type = 'button';
@@ -5545,70 +5681,54 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
     const col = el('span', 't');
     const dc = Nucleo.dataCurta(t.data, diaAtual);
     const comAno = dc.match(/^(.*) (\d{4})$/);
-    const dt = el('span', 'dt', comAno ? comAno[1] + ' ' : dc);
-    if (comAno) dt.append(el('span', 'ano', comAno[2]));
+    const dt = el('span', 'dt', comAno ? comAno[1] + ' ' : dc + (t.hora ? ' ' : ''));
     col.append(dt);
+    if (comAno) col.append(el('span', 'ano', comAno[2] + (t.hora ? ' ' : '')));
     if (t.hora) col.append(el('span', 'hr', t.hora));
     abrir.append(col);
-  } else if (comLetra) {
-    // C12: "a)" em cinza na coluna da hora; o leitor de tela ouve "sem horário, item a" (a letra desenhada fica de fora)
-    const col = el('span', 't sem-hora letra', comLetra + ')');
-    col.setAttribute('aria-hidden', 'true');
-    abrir.append(col, el('span', 'so-leitor', Nucleo.falaSemHora(comLetra) + ', '));
   } else {
-    abrir.append(el('span', 't' + (t.hora ? '' : ' sem-hora'), t.hora || '—'));
+    abrir.append(elHora(linha || { rotulo: t.hora || Nucleo.ROTULO_SEM_HORA, fala: t.hora || 'sem horário', marca: null, relativo: null, falaRelativo: null }));
   }
-  const naoRolou = est === 'naoRolou';
-  // C9: o lugar entra na linha da categoria ("Forró · Clube das Pás"); com ele, a linha não quebra e o lugar corta
-  // primeiro (.com-onde), antes da categoria, de "sem horário", "atrasado" e "não rolou".
+  // C9: o lugar entra na linha secundária ("Forró · Clube das Pás"); ela fica numa linha só e o lugar corta primeiro.
   const onde = typeof t.onde === 'string' ? t.onde : '';
-  const antes = !!(cat || onde);
-  // D11 (Onda 4): a série fica depois do título; a anotação e as fotos vão para o fim da linha da categoria (num título
-  // longo, elas ficavam numa linha só delas: o cartão do baile tinha 4 linhas em 360 px). O cartão compacto esconde
-  // essa linha, e por isso leva uma cópia delas depois do título (.mk-c, que só aparece nele): só os cartões que são ou
-  // podem ficar compactos a têm (o bloco Atrasados e os de hoje, que encolhem no lugar quando o AGORA passa). Sem essa
-  // linha (sem categoria nem lugar, nem "atrasado" ou "não rolou"), elas continuam depois do título: uma linha só para
-  // os ícones seria o mesmo problema. O texto falado fica uma vez só, logo depois do título, como antes.
+  // T10: os ícones (a série, a anotação e as fotos) vão para o fim da linha secundária. A linha compacta esconde essa
+  // linha, e por isso leva uma cópia deles depois do título (.mk-c, que só aparece nela): só as linhas que são ou podem
+  // ficar compactas a têm (as do bloco Atrasados, as de hoje, que encolhem no lugar quando o AGORA passa, e as
+  // resolvidas). Sem a linha secundária (sem categoria nem lugar, nem "atrasado"), os ícones ficam depois do título
+  // (D11: nunca uma linha só de ícones). O texto falado deles fica uma vez só, logo depois do título.
   const m = marcasDe(t);
-  const naLinha = antes || vencida || naoRolou;
-  const mkLinha = naLinha ? elMarcas(m, { rep: false, classe: 'mk-l' }) : null;
-  const copia = naLinha && (compacta || atrasada || t.data === diaAtual) ? elMarcas(m, { rep: false, classe: 'mk-c' }) : null;
+  const naLinha = !!(cat || onde || vencida);
   const ti = el('span', 'ti');
-  ti.append(el('span', 'tt', t.titulo));
-  for (const mk of [elMarcas(m, { anexos: !naLinha }), copia]) if (mk) ti.append(mk);
+  const tt = el('span', 'tt', t.titulo);
+  // a linha do título (.ttl) só existe quando algo vai depois dele: os ícones (a cópia do compacto, ou todos, sem a linha
+  // secundária) e a etiqueta "não rolou" (a lista de um ano tem centenas de linhas: cada elemento a menos conta)
+  const podeEncolher = compacta || atrasada || t.data === diaAtual || est !== 'aberto';
+  const mkTitulo = naLinha ? (podeEncolher ? elMarcas(m, { classe: 'mk-c' }) : null) : elMarcas(m);
+  if (mkTitulo || naoRolou) {
+    const ttl = el('span', 'ttl');
+    ttl.append(tt);
+    if (mkTitulo) ttl.append(mkTitulo);
+    if (naoRolou) ttl.append(el('span', 'etq-nr', 'não rolou'));
+    ti.append(ttl);
+  } else ti.append(tt);
   if (m.falado) ti.append(el('span', 'so-leitor', m.falado));
-  // C12: com letra, "sem horário" escrito é a legenda (.leg, decorativa: a fala já diz), depois da categoria e do lugar.
-  // Todo cartão com letra a tem, e o CSS só a mostra no que tem .legenda (a legenda muda de cartão no lugar quando um
-  // de hoje encolhe; ver aplicarCompactas). Sem categoria e lugar, ela abre a linha e leva o separador do que vem
-  // depois ("sem horário · atrasado"); sozinha, a linha é só dela (.so-leg) e some junto. Sem letra (bloco Atrasados),
-  // "· sem horário" continua depois da categoria, como antes.
-  let leg = null;
-  if (comLetra) {
-    leg = el('span', 'sh leg', antes ? ' · sem horário' : 'sem horário' + (vencida ? ' · ' : naoRolou ? ' ' : ''));
-    leg.setAttribute('aria-hidden', 'true');
-  }
-  if (naLinha || leg) {
-    const sm = el('small', onde ? 'com-onde' : naLinha ? '' : 'so-leg', !onde && cat ? cat.nome + (t.hora || comLetra ? '' : ' · sem horário') : undefined);
+  if (naLinha) {
+    const mt = el('span', 'mt');
     if (onde) {
       const co = el('span', 'co'); // "categoria · lugar": encolhe, e dentro dele só o lugar corta
       if (cat) co.append(el('span', 'cl', cat.nome));
       co.append(el('span', 'onde', (cat ? ' · ' : '') + onde));
-      sm.append(co);
-      if (cat && !t.hora && !comLetra) sm.append(el('span', 'sh', ' · sem horário'));
-    }
-    if (leg) sm.append(leg);
-    if (vencida) sm.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
-    if (naoRolou) sm.append(cat || onde ? ' ' : '', el('span', 'etq-nr', 'não rolou'));
-    if (mkLinha) sm.append(mkLinha);
-    ti.append(sm);
+      mt.append(co);
+    } else if (cat) mt.append(el('span', 'cl', cat.nome));
+    if (vencida) mt.append(el('span', 'atr', (cat || onde ? ' · ' : '') + 'atrasado'));
+    const mk = elMarcas(m, { classe: 'mk-l' });
+    if (mk) mt.append(mk);
+    ti.append(mt);
   }
-  // U16: a primeira linha da anotação, abaixo da linha da categoria (o cartão compacto não a mostra).
-  const pv = Nucleo.previaNota(t.nota);
-  if (pv) ti.append(el('span', 'pv', pv));
-  if (naoRolou) { // a cópia do cartão compacto (ver .etq-nr-c)
-    const c = el('span', 'etq-nr etq-nr-c', 'não rolou');
-    c.setAttribute('aria-hidden', 'true');
-    ti.append(c);
+  // U16: a primeira linha da anotação, que o CSS só mostra no próximo (só as linhas de hoje podem ser o próximo).
+  if (t.data === diaAtual && !atrasada) {
+    const pv = Nucleo.previaNota(t.nota);
+    if (pv) ti.append(el('span', 'pv', pv));
   }
   abrir.append(ti);
   abrir.addEventListener('click', () => abrirFicha(t.id));
@@ -5619,13 +5739,40 @@ function elTarefa(t, { atrasada = false, compacta = false, letra = null, legenda
   ck.append(el('i'));
   ck.addEventListener('click', () => alternarFeito(t.id, atrasada));
 
-  barra.append(abrir, ck);
+  cartao.append(abrir, ck);
   const slot = el('div', 'task-slot');
-  slot.append(barra); // o fundo "Apagar" entra no primeiro toque (ligarArrasteApagar)
-  arrastarParaApagar(barra, slot, t.id);
+  slot.append(cartao); // o fundo "Apagar" entra no primeiro toque (ligarArrasteApagar)
+  arrastarParaApagar(cartao, slot, t.id);
   return slot;
 }
-
+// T10: a coluna da hora de uma linha (de Nucleo.linhasDoDia): a hora, ou "Sem horário" no 1º sem horário do dia, ou
+// vazia no resto do grupo; e, embaixo da hora, o relativo do próximo ou do que passou, na cor do estado do grupo. O
+// leitor de tela ouve a hora (ou "sem horário") em todas as linhas, também nas do grupo, e o relativo por extenso, em
+// toda linha com estado ("21:00, em 2 horas e 50 minutos"): o relativo desenhado ("em 2 h 50") fica de fora.
+function elHora(l) {
+  const cls = 't' + (l.rotulo === Nucleo.ROTULO_SEM_HORA ? ' sh' : '') + (l.marca === 'proximo' ? ' prox' : l.marca === 'passou' ? ' atencao' : '');
+  const fala = l.falaRelativo ? l.fala + ', ' + l.falaRelativo : l.fala;
+  let c;
+  if (l.rotulo && !l.relativo && !l.falaRelativo) c = el('span', cls, l.rotulo); // o comum: o texto da coluna é o falado
+  else {
+    // o desenhado fica de fora do nome; o falado vai inteiro num só (sem pausas perdidas no meio)
+    c = el('span', cls);
+    if (l.rotulo) {
+      const v = el('span', '', l.rotulo);
+      v.setAttribute('aria-hidden', 'true');
+      c.append(v);
+    }
+    if (l.relativo) {
+      const r = el('small', 'rel', l.relativo);
+      r.setAttribute('aria-hidden', 'true');
+      c.append(r);
+    }
+    c.append(el('span', 'so-leitor', fala));
+  }
+  c.chave = chaveHora(l);
+  return c;
+}
+function chaveHora(l) { return l.rotulo + '|' + l.marca + '|' + l.relativo + '|' + l.falaRelativo + '|' + l.fala; }
 // Círculo de concluir (Linha, Atrasados, Semana, lista do Mês). Na Linha, num compromisso de hoje em diante, só o
 // cartão muda (classe e aria): nada é redesenhado, a rolagem e o foco ficam no lugar e o cartão não encolhe debaixo
 // do dedo. Nos outros casos (passado que vira atrasado ou sai do bloco, Semana, Mês) redesenha e devolve o foco ao
@@ -5639,13 +5786,15 @@ function alternarFeito(id, doBloco = false) {
   if (!t) return;
   if (Nucleo.estadoDe(t) === 'naoRolou') { mudarEstadoComAviso(id, 'aberto', () => focarCirculo(id)); return; }
   Nucleo.aplicarEstado(t, t.feito ? 'aberto' : 'feito');
+  naoEncolher.add(id); // T10: a linha marcada pelo círculo não encolhe até o próximo ponto em que hoje é refeito
   const ok = salvar();
   if (!(aba === 'linha' && t.data >= diaAtual && marcarFeitoNoLugar(t))) {
     render();
     focarCirculo(id);
   } else {
-    atualizarFaixaHoje(); // U14: "faltam 4" vira "faltam 3" sem redesenhar
-    atualizarASeguir();   // U13: o feito sai do "a seguir"
+    atualizarFaixaHoje();   // U14 e T10: "4 de 7 pendentes" vira "3 de 7 pendentes" sem redesenhar
+    atualizarEstadosHoje(); // T10: o próximo anda, no lugar (o feito deixa de ser o próximo)
+    atualizarASeguir();     // U13: o feito sai do "a seguir"
   }
   if (!doBloco || !t.feito) { avisarFalha(ok); return; }
   toast(ok ? 'Marcado como feito' : MSG_FALHA, {
@@ -5673,14 +5822,22 @@ function marcarCirculo(ck, est) {
   ck.setAttribute('aria-pressed', est === 'feito' ? 'true' : 'false');
   ck.setAttribute('aria-label', est === 'feito' ? 'Desmarcar como feito' : 'Marcar como feito');
 }
-// Atualiza no lugar o cartão já desenhado (feito ↔ em aberto); false se ele não está na tela ou se o cartão era de
-// um "não rolou" (a etiqueta muda o desenho: aí é redesenhado).
+// Atualiza no lugar a linha já desenhada (feito ↔ em aberto); false se ela não está na tela ou se era de um "não rolou"
+// (a etiqueta muda o desenho: aí é redesenhada). T10: o círculo marcado faz a animação curta (.marcou; nenhuma com a
+// redução de movimento), e o próximo marcado guarda a prévia da anotação (.fica): a linha não encolhe debaixo do dedo.
 function marcarFeitoNoLugar(t) {
   const cartoes = $corpo.querySelectorAll('.task[data-id="' + CSS.escape(t.id) + '"]');
   if (Nucleo.estadoDe(t) === 'naoRolou' || [...cartoes].some((c) => c.classList.contains('nao-rolou'))) return false;
   cartoes.forEach((c) => {
     c.classList.toggle('feito', !!t.feito);
-    marcarCirculo(c.querySelector('.ck'), Nucleo.estadoDe(t));
+    const ck = c.querySelector('.ck');
+    marcarCirculo(ck, Nucleo.estadoDe(t));
+    if (!t.feito) return;
+    if (c.classList.contains('proximo')) c.classList.add('fica');
+    ck.classList.remove('marcou');
+    void ck.offsetWidth; // recomeça a animação, se ela ainda estava lá
+    ck.classList.add('marcou');
+    setTimeout(() => ck.classList.remove('marcou'), 400);
   });
   return cartoes.length > 0;
 }
@@ -6036,18 +6193,17 @@ function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
   faixa.append(mais);
   return faixa;
 }
-// U14: a contagem da faixa ("7 compromissos") e, em hoje, a situação logo embaixo ("faltam 4"), alinhadas à direita: em
-// 360 px, "Domingo hoje" e "7 compromissos · faltam 4" numa linha só não cabem (o nome do dia ficaria por baixo do
-// número), e as duas linhas de 15 px têm a altura do número do dia (a faixa não cresce). O leitor de tela as lê em
-// sequência, "7 compromissos", "faltam 4".
+// U14 e T10 (Onda 4): a contagem da faixa ("3 compromissos") e, em hoje, a forma só "4 de 7 pendentes" (a contagem e
+// o "faltam 4" da T1, juntos), com o número de pendentes no texto forte; sem nenhum pendente, "tudo feito" ou "nada
+// pendente". O leitor de tela ouve o texto como está escrito.
 function elContagem(fx) {
-  const c = el('span', 'cnt' + (fx.situacao ? ' com-situacao' : ''));
-  if (!fx.situacao) { c.textContent = fx.contagem; return c; }
-  c.append(el('span', 'cnt-n', fx.contagem), el('span', 'cnt-sit', fx.situacao));
+  const c = el('span', 'cnt');
+  if (fx.destaque) c.append(el('b', '', fx.destaque), fx.contagem.slice(fx.destaque.length));
+  else c.textContent = fx.contagem;
   return c;
 }
-// U14: a contagem e a situação de hoje mudam no lugar quando o círculo marca feito sem redesenhar (marcarFeitoNoLugar):
-// "faltam 4" vira "faltam 3", e o último feito, "tudo feito".
+// U14: a contagem de hoje muda no lugar quando o círculo marca feito sem redesenhar (marcarFeitoNoLugar): "4 de 7
+// pendentes" vira "3 de 7 pendentes", e o último feito, "tudo feito".
 function atualizarFaixaHoje() {
   const faixa = aba === 'linha' ? $corpo.querySelector('section.dia[data-data="' + diaAtual + '"] > .day') : null;
   if (!faixa) return;
@@ -6058,8 +6214,9 @@ function atualizarFaixaHoje() {
   if (velha) velha.replaceWith(nova); else faixa.querySelector('.mais').before(nova);
 }
 
+// "+ compromisso no sábado": em hoje e no dia vazio (T10: um botão discreto, sem o tracejado).
 function elNovaNoDia(iso) {
-  const bt = el('button', 'gap', '+ compromisso ' + noDia(iso));
+  const bt = el('button', 'gap nova-dia', '+ compromisso ' + noDia(iso));
   bt.type = 'button';
   bt.addEventListener('click', () => abrirFolha({ data: iso }));
   return bt;
@@ -6074,11 +6231,17 @@ function elBoasVindas() {
   return caixa;
 }
 
-// Alturas médias (px) para estimar uma seção ainda não desenhada: faixa do dia, cartão e "+ compromisso"; U16: a linha
-// da prévia da anotação que um cartão ganha.
-const ALT_FAIXA_PX = 61, ALT_CARTAO_PX = 71, ALT_GAP_PX = 50, ALT_PREVIA_PX = 18;
-const temPrevia = (t) => typeof t.nota === 'string' && /\S/.test(t.nota);
-// A caixa tracejada "+ compromisso" fica só em hoje e em dia vazio; os outros dias usam o "+" da faixa.
+// Alturas médias (px) para estimar uma seção ainda não desenhada: a faixa do dia, o cartão da lista (a borda e o respiro
+// embaixo), a linha inteira (62 com o título numa linha, 82 em duas) e a compacta (T10), e o "+ compromisso" do dia vazio.
+const ALT_FAIXA_PX = 54, ALT_CARTAO_PX = 8, ALT_LINHA_PX = 64, ALT_COMPACTA_PX = 46, ALT_GAP_PX = 50;
+// T10 (Onda 4): a linha encolhe (compacta) quando está resolvida (o feito e o não rolou) e, em hoje, também quando o
+// AGORA já passou por ela (o conjunto compactas, U11). A marcada pelo círculo não encolhe debaixo do dedo: ela fica como
+// estava até o próximo ponto em que hoje é refeito (naoEncolher; ver recalcularCompactas).
+const naoEncolher = new Set();
+function compactaNaLista(t) {
+  return t.data === diaAtual ? compactas.has(t.id) : Nucleo.estadoDe(t) !== 'aberto' && !naoEncolher.has(t.id);
+}
+// O "+ compromisso" fica só em hoje e em dia vazio; os outros dias usam o "+" da faixa.
 // C3: o dia passado com compromissos resolvidos nasce recolhido numa linha (elDiaRecolhido); aberto, é desenhado como
 // os outros dias, com a faixa que o recolhe.
 function elDia(item, hoje) {
@@ -6086,22 +6249,25 @@ function elDia(item, hoje) {
   if (passado && !diasAbertos.has(item.data)) return elDiaRecolhido(item);
   const sec = el('section', 'dia');
   sec.dataset.data = item.data;
+  const ehHoje = item.data === hoje;
+  const comp = item.tarefas.map(compactaNaLista);
   // Fora de hoje, a seção só é desenhada perto da tela (content-visibility); até lá ocupa uma altura estimada.
-  if (item.data !== hoje) {
+  if (!ehHoje) {
     sec.classList.add('cv');
-    const comPrevia = item.tarefas.filter(temPrevia).length;
-    sec.style.setProperty('--alt', (ALT_FAIXA_PX + item.tarefas.length * ALT_CARTAO_PX + comPrevia * ALT_PREVIA_PX + (item.tarefas.length ? 0 : ALT_GAP_PX)) + 'px');
+    let alt = ALT_FAIXA_PX + (item.tarefas.length ? ALT_CARTAO_PX : ALT_GAP_PX);
+    for (const c of comp) alt += c ? ALT_COMPACTA_PX : ALT_LINHA_PX;
+    sec.style.setProperty('--alt', alt + 'px');
   }
-  sec.append(elFaixaDia(item.data, item.tarefas, item.data === hoje, passado ? Nucleo.resumoDia(item.data, item.tarefas, Nucleo.feriadoDe(item.data)) : null));
-  if (item.data === hoje && !estado.tarefas.length) sec.append(elBoasVindas());
+  sec.append(elFaixaDia(item.data, item.tarefas, ehHoje, passado ? Nucleo.resumoDia(item.data, item.tarefas, Nucleo.feriadoDe(item.data)) : null));
+  if (ehHoje && !estado.tarefas.length) sec.append(elBoasVindas());
   const lista = el('div', 'tarefas');
   if (passado) lista.id = idListaDia(item.data);
-  // C12: a), b), c) nos sem horário da lista; a legenda "sem horário" vai no 1º deles que está inteiro
-  const encolhidos = item.data === hoje ? compactas : null;
-  const { letras, legenda } = Nucleo.letrasDoDia(item.tarefas, encolhidos);
-  item.tarefas.forEach((t) => lista.append(elTarefa(t, { compacta: !!encolhidos && encolhidos.has(t.id), letra: letras.get(t.id) || null, legenda: t.id === legenda })));
+  // T10: a coluna da hora de cada linha e, em hoje, o estado de relance (Nucleo.linhasDoDia, na ordem do dia, a mesma
+  // de item.tarefas)
+  const linhas = Nucleo.linhasDoDia(item.tarefas, item.data, hoje, ehHoje ? horaAgora() : null);
+  item.tarefas.forEach((t, i) => lista.append(elTarefa(t, { compacta: comp[i], linha: linhas[i] })));
   sec.append(lista);
-  if (item.data === hoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
+  if (ehHoje || !item.tarefas.length) sec.append(elNovaNoDia(item.data));
   return sec;
 }
 
@@ -6358,7 +6524,8 @@ function elAtrasados(atrasados) {
   const fechado = visiveisFechado();
   const sobra = atrasados.length > fechado;
   const visiveis = sobra && !atrasadosAbertos ? (fechado > 0 ? atrasados.slice(-fechado) : []) : atrasados;
-  visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true }))); // só mais baixos (U11)
+  // só mais baixas (U11): compactas, como o que passou em aberto hoje (T10: a coluna da hora no caramelo, o dia e a hora)
+  visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true })));
   if (sobra) {
     const tx = Nucleo.textoVerAtrasados(atrasados.length);
     const ver = el('button', 'ver', atrasadosAbertos ? 'Mostrar menos' : tx.texto);
@@ -6369,8 +6536,9 @@ function elAtrasados(atrasados) {
     ver.addEventListener('click', alternarAtrasados);
     faixa.append(ver);
   }
+  // T10: os botões ficam dentro do cartão, embaixo das linhas
+  if (atrasados.length >= 2) lista.append(elLimparAtrasados(atrasados.length, Nucleo.idsATrazer(estado.tarefas, diaAtual).size));
   sec.append(faixa, lista);
-  if (atrasados.length >= 2) sec.append(elLimparAtrasados(atrasados.length, Nucleo.idsATrazer(estado.tarefas, diaAtual).size));
   return sec;
 }
 // U5: no fim do bloco (fechado ou com "Ver todos"), com 2 ou mais atrasados: trazer para hoje ou marcar todos como
@@ -6382,7 +6550,7 @@ function elLimparAtrasados(n, nTrazer) {
   const modos = [['hoje', Nucleo.textosLimpar(nTrazer, n).trazer], ['feitos', Nucleo.textosLimpar(n).feitos]];
   for (const [modo, rotulo] of modos) {
     if (modo === 'hoje' && !nTrazer) continue;
-    const bt = el('button', 'chip', rotulo);
+    const bt = el('button', 'bt-discreto', rotulo);
     bt.type = 'button';
     bt.dataset.modo = modo;
     bt.addEventListener('click', () => limparAtrasadosAgora(modo));
@@ -6451,14 +6619,46 @@ function alternarAtrasados() {
   if (ver) ver.focus({ preventScroll: true });
 }
 
-// Traço "AGORA HH:MM" no dia de hoje, depois das tarefas sem hora e das que já passaram.
+// Traço "AGORA HH:MM" no dia de hoje, depois das tarefas sem hora e das que já passaram (Nucleo.indiceAgora). T10
+// (Onda 4): dentro do cartão de hoje, entre as linhas ("AGORA" e a hora na coluna da hora), só quando o cartão tem
+// linhas; e o estado de relance das linhas de hoje anda junto (atualizarEstadosHoje).
 function atualizarAgora() {
-  const lista = $corpo.querySelector('section.dia[data-data="' + diaAtual + '"] .tarefas');
+  const lista = $corpo.querySelector('section.dia[data-data="' + diaAtual + '"] > .tarefas');
   if (!lista) return;
-  lista.querySelectorAll('.agora').forEach((x) => x.remove());
+  lista.querySelectorAll(':scope > .agora').forEach((x) => x.remove());
+  atualizarEstadosHoje();
+  const slots = lista.querySelectorAll(':scope > .task-slot');
+  if (!slots.length) return;
   const hhmm = horaAgora();
   const i = Nucleo.indiceAgora(Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === diaAtual)), hhmm);
-  lista.insertBefore(el('div', 'agora', 'AGORA ' + hhmm), lista.children[i] || null);
+  const ag = el('div', 'agora');
+  const rotulo = el('span', 'ag', 'AGORA ');
+  rotulo.append(el('b', '', hhmm));
+  ag.append(rotulo);
+  lista.insertBefore(ag, slots[i] || null);
+}
+// T10: a lista de hoje que está na tela: a do dia de hoje na Linha, ou a do dia escolhido no Mês quando ele é hoje.
+function listaDeHoje() {
+  if (aba === 'linha') return $corpo.querySelector('section.dia[data-data="' + diaAtual + '"] > .tarefas');
+  if (aba === 'mes' && diaSel === diaAtual) return $corpo.querySelector('section.mlist[data-data="' + diaAtual + '"] > .tarefas');
+  return null;
+}
+// T10: o estado de relance das linhas de hoje (o próximo, o que passou, o relativo embaixo da hora) anda com o relógio e
+// com o círculo, no lugar, sem redesenhar: as classes da linha e a coluna da hora, só onde ela mudou.
+function atualizarEstadosHoje() {
+  const lista = listaDeHoje();
+  if (!lista) return;
+  const linhas = Nucleo.linhasDoDia(estado.tarefas.filter((t) => t.data === diaAtual), diaAtual, diaAtual, horaAgora());
+  const porId = new Map([...lista.querySelectorAll(':scope > .task-slot > .task')].map((c) => [c.dataset.id, c]));
+  for (const l of linhas) {
+    const c = porId.get(l.id);
+    if (!c) continue;
+    c.classList.toggle('junto', l.junto);
+    c.classList.toggle('proximo', l.estado === 'proximo');
+    c.classList.toggle('passou', l.estado === 'passou');
+    const velha = c.querySelector(':scope > .abrir > .t');
+    if (velha && velha.chave !== chaveHora(l)) velha.replaceWith(elHora(l));
+  }
 }
 
 // ---- hoje compacto (U11) ----
@@ -6476,15 +6676,17 @@ function recalcularCompactas() {
   compactas = new Set(Nucleo.compactasHoje(estado.tarefas, diaAtual, hhmm));
   compactasDia = diaAtual;
   agoraIdx = indiceAgoraHoje(hhmm);
+  naoEncolher.clear(); // T10: o que o círculo marcou já pode encolher (no próximo desenho)
 }
-// Aplica o conjunto novo nos cartões de hoje já desenhados (sem redesenhar: foco e rolagem ficam). C12: a legenda "sem
-// horário" vai para o 1º com letra que ficou inteiro (um encolhido esconde a linha da categoria, onde ela fica).
+// Aplica o conjunto novo nas linhas de hoje já desenhadas, na Linha e na lista de hoje do Mês (sem redesenhar: foco e
+// rolagem ficam). T10: o próximo marcado feito larga a prévia que guardava (.fica).
 function aplicarCompactas() {
-  const sec = aba === 'linha' ? secHoje() : null;
-  if (!sec) return;
-  sec.querySelectorAll('.task[data-id]').forEach((c) => c.classList.toggle('compacta', compactas.has(c.dataset.id)));
-  const { legenda } = Nucleo.letrasDoDia(estado.tarefas.filter((t) => t.data === diaAtual), compactas);
-  sec.querySelectorAll('.task.letrada').forEach((c) => c.classList.toggle('legenda', c.dataset.id === legenda));
+  const lista = listaDeHoje();
+  if (!lista) return;
+  lista.querySelectorAll(':scope > .task-slot > .task').forEach((c) => {
+    c.classList.toggle('compacta', compactas.has(c.dataset.id));
+    c.classList.remove('fica');
+  });
 }
 
 // Onde o "Hoje" (e a abertura do app) para na Linha. Sem atrasados, na faixa de hoje. Com eles, no título do bloco.
@@ -7385,8 +7587,9 @@ function elListaDia(iso) {
   const doDia = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso));
   if (!doDia.length) sec.append(el('p', 'nada', 'Nada marcado neste dia'));
   const lista = el('div', 'tarefas');
-  const { letras, legenda } = Nucleo.letrasDoDia(doDia); // C12: as letras dos sem horário, como na Linha
-  doDia.forEach((t) => lista.append(elTarefa(t, { letra: letras.get(t.id) || null, legenda: t.id === legenda })));
+  // T10 (Onda 4): as mesmas linhas da Linha (a coluna da hora, o estado de hoje, o resolvido compacto)
+  const linhas = Nucleo.linhasDoDia(doDia, iso, diaAtual, horaAgora());
+  doDia.forEach((t, i) => lista.append(elTarefa(t, { compacta: compactaNaLista(t), linha: linhas[i] })));
   sec.append(lista, elNovaNoDia(iso));
   return sec;
 }
@@ -12977,6 +13180,7 @@ function tique() {
   }
   if (indiceAgoraHoje(horaAgora()) !== agoraIdx) { recalcularCompactas(); aplicarCompactas(); } // o AGORA andou
   if (aba === 'linha') atualizarAgora();
+  else atualizarEstadosHoje(); // T10: o próximo e o relativo da lista de hoje no Mês
   if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
 }
 // O relógio da tela: um temporizador só, no minuto cheio (U13, Onda 4). A cada minuto, o tique (o AGORA da Linha, os

@@ -159,46 +159,55 @@ test('textoASeguir: o título fica numa linha; o que o aSeguir devolve vira text
 });
 
 // ---------- faixaDoDia ----------
-test('faixaDoDia: hoje diz quantos faltam, com e sem hora ("falta 1" no singular)', () => {
+// T10 (Onda 4): em hoje, a contagem e a situação da T1 ("7 compromissos" e "faltam 4") viraram uma forma só, "4 de 7
+// pendentes", com o número de pendentes (o destaque) no texto forte.
+test('faixaDoDia: hoje diz quantos de quantos estão pendentes, com e sem hora ("1 de 2 pendente" no singular)', () => {
   const lista = [t('a', HOJE), t('b', HOJE, '07:00', { feito: true }), t('c', HOJE, '10:00', { feito: true }), t('d', HOJE, '12:30', { feito: true }),
     t('e', HOJE, '16:00'), t('f', HOJE, '21:00'), t('g', HOJE)];
-  assert.deepEqual(plano(N.faixaDoDia(HOJE, lista, HOJE)), { etiqueta: 'hoje', contagem: '7 compromissos', situacao: 'faltam 4', texto: '7 compromissos · faltam 4' });
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, lista, HOJE)), { etiqueta: 'hoje', contagem: '4 de 7 pendentes', destaque: '4' });
   const um = [t('a', HOJE, '09:00', { feito: true }), t('b', HOJE, '21:00')];
-  assert.deepEqual(plano(N.faixaDoDia(HOJE, um, HOJE)), { etiqueta: 'hoje', contagem: '2 compromissos', situacao: 'falta 1', texto: '2 compromissos · falta 1' });
-  assert.equal(N.faixaDoDia(HOJE, [t('só', HOJE)], HOJE).texto, '1 compromisso · falta 1');
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, um, HOJE)), { etiqueta: 'hoje', contagem: '1 de 2 pendente', destaque: '1' });
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, [t('só', HOJE)], HOJE)), { etiqueta: 'hoje', contagem: '1 de 1 pendente', destaque: '1' });
+  // nenhum resolvido ainda: todos pendentes
+  assert.equal(N.faixaDoDia(HOJE, [t('a', HOJE), t('b', HOJE, '08:00')], HOJE).contagem, '2 de 2 pendentes');
+  // o destaque é sempre o começo da contagem (a tela põe ele em negrito e o resto depois)
+  for (const x of [lista, um, [t('só', HOJE)]]) {
+    const fx = N.faixaDoDia(HOJE, x, HOJE);
+    assert.ok(fx.contagem.startsWith(fx.destaque + ' de '), fx.contagem);
+  }
 });
 
 test('faixaDoDia: hoje com todos feitos é "tudo feito"; sem nenhum em aberto e algum "não rolou", "nada pendente"', () => {
   const feitos = [t('a', HOJE, '07:00', { feito: true }), t('b', HOJE, null, { feito: true })];
-  assert.equal(N.faixaDoDia(HOJE, feitos, HOJE).texto, '2 compromissos · tudo feito');
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, feitos, HOJE)), { etiqueta: 'hoje', contagem: 'tudo feito', destaque: null });
   const comNr = [t('a', HOJE, '07:00', { feito: true }), t('b', HOJE, '09:00', { estado: 'naoRolou' })];
-  assert.equal(N.faixaDoDia(HOJE, comNr, HOJE).texto, '2 compromissos · nada pendente');
-  assert.equal(N.faixaDoDia(HOJE, [t('b', HOJE, '09:00', { estado: 'naoRolou' })], HOJE).texto, '1 compromisso · nada pendente');
-  // um em aberto ainda é "falta"
-  assert.equal(N.faixaDoDia(HOJE, comNr.concat(t('c', HOJE)), HOJE).situacao, 'falta 1');
+  assert.equal(N.faixaDoDia(HOJE, comNr, HOJE).contagem, 'nada pendente');
+  assert.equal(N.faixaDoDia(HOJE, [t('b', HOJE, '09:00', { estado: 'naoRolou' })], HOJE).contagem, 'nada pendente');
+  // um em aberto ainda é pendente; o não rolou conta no total
+  assert.equal(N.faixaDoDia(HOJE, comNr.concat(t('c', HOJE)), HOJE).contagem, '1 de 3 pendente');
 });
 
 test('faixaDoDia: hoje sem compromisso não diz nada; amanhã ganha a etiqueta e só a contagem', () => {
-  assert.deepEqual(plano(N.faixaDoDia(HOJE, [], HOJE)), { etiqueta: 'hoje', contagem: '', situacao: null, texto: '' });
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, [], HOJE)), { etiqueta: 'hoje', contagem: '', destaque: null });
   const am = [t('a', AMANHA, '12:00'), t('b', AMANHA, '17:00', { feito: true })];
-  assert.deepEqual(plano(N.faixaDoDia(AMANHA, am, HOJE)), { etiqueta: 'amanhã', contagem: '2 compromissos', situacao: null, texto: '2 compromissos' });
-  assert.deepEqual(plano(N.faixaDoDia(AMANHA, [], HOJE)), { etiqueta: 'amanhã', contagem: '', situacao: null, texto: '' });
+  assert.deepEqual(plano(N.faixaDoDia(AMANHA, am, HOJE)), { etiqueta: 'amanhã', contagem: '2 compromissos', destaque: null });
+  assert.deepEqual(plano(N.faixaDoDia(AMANHA, [], HOJE)), { etiqueta: 'amanhã', contagem: '', destaque: null });
 });
 
 test('faixaDoDia: os outros dias (o diário do passado, o futuro) ficam como eram: só a contagem, sem etiqueta', () => {
   const passado = [t('a', '2026-12-04', '07:00', { feito: true }), t('b', '2026-12-04', null, { estado: 'naoRolou' })];
-  assert.deepEqual(plano(N.faixaDoDia('2026-12-04', passado, HOJE)), { etiqueta: null, contagem: '2 compromissos', situacao: null, texto: '2 compromissos' });
-  assert.deepEqual(plano(N.faixaDoDia('2026-12-11', [t('a', '2026-12-11')], HOJE)), { etiqueta: null, contagem: '1 compromisso', situacao: null, texto: '1 compromisso' });
-  assert.equal(N.faixaDoDia('2026-12-19', [t('a', '2026-12-19', '21:00')], HOJE).texto, '1 compromisso');
+  assert.deepEqual(plano(N.faixaDoDia('2026-12-04', passado, HOJE)), { etiqueta: null, contagem: '2 compromissos', destaque: null });
+  assert.deepEqual(plano(N.faixaDoDia('2026-12-11', [t('a', '2026-12-11')], HOJE)), { etiqueta: null, contagem: '1 compromisso', destaque: null });
+  assert.equal(N.faixaDoDia('2026-12-19', [t('a', '2026-12-19', '21:00')], HOJE).contagem, '1 compromisso');
 });
 
 test('faixaDoDia: conta só os do dia pedido, fora da lixeira; a virada do mês acerta o "amanhã"', () => {
   const lista = [t('a', HOJE), t('b', HOJE, '09:00', { apagadoEm: 1765500000000 }), t('c', AMANHA), t('d', '2026-12-11'), null, 'x'];
-  assert.equal(N.faixaDoDia(HOJE, lista, HOJE).texto, '1 compromisso · falta 1');
+  assert.equal(N.faixaDoDia(HOJE, lista, HOJE).contagem, '1 de 1 pendente');
   assert.equal(N.faixaDoDia(AMANHA, lista, HOJE).etiqueta, 'amanhã');
   assert.equal(N.faixaDoDia('2027-01-01', [], '2026-12-31').etiqueta, 'amanhã');
   assert.equal(N.faixaDoDia('2026-12-31', [], '2027-01-01').etiqueta, null); // ontem não ganha etiqueta
-  assert.equal(N.faixaDoDia(HOJE, undefined, HOJE).texto, '');
+  assert.equal(N.faixaDoDia(HOJE, undefined, HOJE).contagem, '');
 });
 
 // ---------- P3 ----------

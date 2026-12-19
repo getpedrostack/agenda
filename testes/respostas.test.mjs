@@ -31,16 +31,20 @@ test('U6: texto do aviso do compromisso novo', () => {
   assert.equal(N.textoSalvo('2026-12-14', '15:00', HOJE), 'Salvo para seg 14 dez · 15:00');
 });
 
-test('U11: índice do AGORA — depois dos sem hora e dos que têm hora até agora', () => {
+// T10 (Onda 4): o compromisso da hora de agora fica logo abaixo do AGORA, cheio, como o próximo ("agora"), e passa
+// para cima dele, encolhido, no minuto seguinte (antes, passava no minuto da própria hora).
+test('U11: índice do AGORA — depois dos sem hora e dos que têm hora antes de agora', () => {
   const dia = N.ordenarDia([t('s', HOJE), t('a', HOJE, '07:00'), t('b', HOJE, '18:17'), t('c', HOJE, '19:00')]);
   assert.equal(N.indiceAgora(dia, '06:00'), 1);
-  assert.equal(N.indiceAgora(dia, '07:00'), 2);
-  assert.equal(N.indiceAgora(dia, '18:17'), 3);
+  assert.equal(N.indiceAgora(dia, '07:00'), 1);
+  assert.equal(N.indiceAgora(dia, '07:01'), 2);
+  assert.equal(N.indiceAgora(dia, '18:17'), 2);
+  assert.equal(N.indiceAgora(dia, '18:18'), 3);
   assert.equal(N.indiceAgora(dia, '23:59'), 4);
   assert.equal(N.indiceAgora([], '12:00'), 0);
 });
 
-test('U11: compactos de hoje — feitos e com hora já chegada; sem hora e não feito fica cheio', () => {
+test('U11: compactos de hoje — feitos e com hora que já passou; sem hora e não feito fica cheio; a da hora de agora também', () => {
   const ts = [
     t('semHora', HOJE),
     t('semHoraFeito', HOJE, null, true),
@@ -52,7 +56,9 @@ test('U11: compactos de hoje — feitos e com hora já chegada; sem hora e não 
     t('ontemFeito', '2026-12-06', '07:00', true),
     t('amanhaFeito', '2026-12-08', '07:00', true),
   ];
-  assert.deepEqual(N.compactasHoje(ts, HOJE, '18:17').sort(), ['agora', 'cedo', 'depoisFeito', 'semHoraFeito']);
+  assert.deepEqual(N.compactasHoje(ts, HOJE, '18:17').sort(), ['cedo', 'depoisFeito', 'semHoraFeito']);
+  assert.deepEqual(N.compactasHoje(ts, HOJE, '18:18').sort(), ['agora', 'cedo', 'depoisFeito', 'semHoraFeito']);
   assert.deepEqual(N.compactasHoje(ts, HOJE, '06:59').sort(), ['depoisFeito', 'semHoraFeito']);
+  assert.deepEqual(N.compactasHoje(ts, HOJE, '07:00').sort(), ['depoisFeito', 'semHoraFeito']);
   assert.deepEqual(N.compactasHoje([], HOJE, '12:00'), []);
 });
