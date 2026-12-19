@@ -734,6 +734,53 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
 .li-ficha-lbl{display:flex;justify-content:space-between;gap:10px}
 .li-ficha-nome{min-width:0;overflow-wrap:anywhere}
 .li-ficha-and{flex:none;letter-spacing:0;text-transform:none;font-size:13px;font-weight:600}
+/* O secretário (19/12): o microfone ao lado do "+" e a folha de falar ou escrever */
+.fab-fala{right:calc(132px + env(safe-area-inset-right));background:var(--surface-2);color:var(--acao);border:1.5px solid var(--border)}
+.fab-fala svg{width:24px;height:24px}
+.fab.oculto + .fab-fala{transform:translateY(90px);visibility:hidden;transition:transform .15s ease,visibility 0s .15s}
+.fab[hidden] + .fab-fala{display:none}
+.fala{min-height:min(440px,72%)}
+.fa-corpo{padding-bottom:12px}
+.fa-disse{display:block;width:100%;min-height:44px;padding:4px 0;margin-bottom:2px;text-align:left;font-size:14px;font-weight:500;line-height:1.35;color:var(--dim);overflow-wrap:anywhere}
+.fa-disse[hidden],.fa-dica[hidden]{display:none}
+.fa-frase{font-size:19px;font-weight:700;line-height:1.35;letter-spacing:-.2px;margin-bottom:8px;overflow-wrap:anywhere}
+.fa-nota{font-size:14px;font-weight:500;line-height:1.45;color:var(--dim);margin-bottom:10px;overflow-wrap:anywhere}
+.fa-ouvido{font-size:22px;font-weight:600;line-height:1.35;margin:8px 0;overflow-wrap:anywhere}
+.fa-dia{font-size:13px;font-weight:700;color:var(--dim);margin:12px 0 6px}
+.fa-linhas{border:1px solid var(--border);border-radius:14px;overflow:hidden;margin:4px 0 12px}
+.fa-linha{position:relative;display:flex;align-items:center;gap:10px;width:100%;min-height:52px;padding:8px 14px 8px 18px;text-align:left;font-size:15px;font-weight:600;line-height:1.3}
+.fa-linha + .fa-linha{border-top:1px solid var(--border)}
+.fa-linha::before{content:"";position:absolute;left:8px;top:12px;bottom:12px;width:3px;border-radius:2px;background:var(--c,var(--border))}
+.fa-linha:active{background:var(--surface-2)}
+.fa-linha:focus-visible,.fa-disse:focus-visible{outline:2px solid var(--acao);outline-offset:-3px;border-radius:12px}
+.fa-h{flex:none;min-width:52px;font-size:14px;color:var(--dim);font-variant-numeric:tabular-nums}
+.fa-t{flex:1;min-width:0;overflow-wrap:anywhere}
+.fa-linha .li-selo{font-size:13px;color:var(--dim)}
+.fa-acoes,.fa-livres{margin-top:6px}
+.fa-acoes .chip,.fa-perguntas .chip,.fa-livres .chip{color:var(--text);text-align:left;overflow-wrap:anywhere}
+.fa-acoes .chip.on{color:var(--acao)}
+.fa-ouvir{display:inline-flex;align-items:center;gap:7px}
+.fa-ouvir svg{width:16px;height:16px;flex:none;color:var(--acao)}
+.fa-perguntas{margin:10px 0 14px}
+.fa-dica{font-size:13px;font-weight:500;line-height:1.5;color:var(--dim)}
+.fa-aviso{display:block;margin-top:10px;font-size:12px}
+.fa-form{align-items:center}
+.fa-form .fld{flex:1;min-width:0;min-height:56px;margin:0;border-radius:28px;padding:0 20px;font-size:16px;font-weight:500}
+.fa-mic{position:relative;flex:none;width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:var(--acao);color:var(--tinta)}
+.fa-mic svg{width:24px;height:24px}
+.fa-mic:focus-visible{outline:2px solid var(--acao);outline-offset:3px}
+.fala.ouvindo .fa-mic{background:var(--caramelo)}
+.fala.ouvindo .fa-mic::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid var(--caramelo);animation:fa-pulso 1.4s ease-out infinite}
+@keyframes fa-pulso{0%{transform:scale(.9)}70%,100%{transform:scale(1.25);border-color:transparent}}
+@media (prefers-reduced-motion:reduce){.fala.ouvindo .fa-mic::after{animation:none}}
+@media (max-height:520px){.fala{min-height:0}}
+.f-livres{margin:-6px 0 12px}
+.f-livres .chip{color:var(--text)}
+.li-linha{display:flex;align-items:stretch}
+.li-linha .li-item{flex:1;min-width:0}
+.li-dia{flex:none;width:48px;display:flex;align-items:center;justify-content:center;color:var(--acao)}
+.li-dia svg{width:20px;height:20px}
+.li-dia:focus-visible{outline:2px solid var(--acao);outline-offset:-4px;border-radius:12px}
 .f-conflito{font-size:13px;font-weight:600;line-height:1.35;color:var(--caramelo);margin:-2px 2px 12px;overflow-wrap:anywhere}
 .f-conflito[hidden]{display:none}
 .fi-nota{white-space:pre-wrap;overflow-wrap:anywhere;font-size:15px;line-height:1.45;margin-bottom:14px;user-select:text;-webkit-user-select:text}
@@ -992,6 +1039,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     <button type="button" class="t-listas" data-aba="listas"><svg viewBox="0 0 22 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 4L3 5.5 6 2M1.5 12L3 13.5 6 10M10.5 4H20.5M10.5 12H20.5"/></svg>Listas</button>
   </nav>
   <button type="button" class="fab" id="bt-novo" aria-label="Novo compromisso">+</button>
+  <button type="button" class="fab fab-fala" id="bt-falar" aria-label="Falar com o secretário"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg></button>
 </div>
 <div class="veu" id="veu"></div>
 <!-- U7 (Onda 4): a busca. Vem antes da folha e da ficha (e fica abaixo delas): a ficha de um resultado abre por cima
@@ -1005,6 +1053,20 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   </div>
   <div class="folha-campos bu-lista" id="bu-lista" tabindex="-1"></div>
   <div class="folha-acoes bu-rodape"></div>
+</div>
+<!-- O secretário: falar ou escrever um pedido. O campo e o microfone ficam embaixo, ao alcance do polegar. -->
+<div class="folha fala" id="fala" role="dialog" aria-modal="true" aria-labelledby="fala-titulo">
+  <div class="folha-topo" id="fala-topo"><i class="alca" aria-hidden="true"></i><h2 id="fala-titulo" tabindex="-1">O que você precisa?</h2></div>
+  <div class="folha-campos fa-corpo" id="fa-corpo">
+    <button type="button" class="fa-disse" id="fa-disse" title="Corrigir" hidden></button>
+    <div id="fa-resposta" role="status"></div>
+    <div class="chips fa-perguntas" id="fa-perguntas" role="group" aria-label="Perguntas prontas"></div>
+    <p class="fa-dica" id="fa-dica"></p>
+  </div>
+  <form class="folha-acoes fa-form" id="fa-form" novalidate autocomplete="off">
+    <input class="fld" id="fa-q" type="text" enterkeyhint="send" placeholder="Fale ou escreva" aria-label="Seu pedido" maxlength="300">
+    <button type="button" class="fa-mic" id="fa-mic" aria-label="Falar"></button>
+  </form>
 </div>
 <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2></div>
@@ -1032,6 +1094,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
         <span class="outra" id="f-outra-hora"><button type="button" class="chip" id="f-outra-hora-bt" aria-label="Escolher outra hora">Outra…</button><input type="time" id="f-hora" tabindex="-1" aria-hidden="true"></span>
       </div>
       <p class="f-conflito" id="f-conflito" role="status" hidden></p>
+      <div class="chips f-livres" id="f-livres" role="group" aria-label="Horários livres perto desse" hidden></div>
       <div class="lbl" id="lbl-cat">Categoria</div>
       <div class="chips cats" id="f-cats" role="group" aria-labelledby="lbl-cat"></div>
       <div class="rep" id="f-rep">
@@ -5227,7 +5290,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   // fica em agenda.listas, separado dos compromissos: { versao: 1, listas, historico }, e historico lembra o que a
   // pessoa costuma pôr ({ chave: { texto, n, em: [tipos de lista] } }), para sugerir.
   const LIMITE_LISTAS = 200, LIMITE_ITENS = 400, LIMITE_ITEM = 120, LIMITE_NOME_LISTA = 60, LIMITE_HISTORICO = 400;
-  const LISTAS_PRONTAS = Object.freeze(['Feira', 'Mercado', 'Farmácia', 'Mala de viagem']);
+  const LISTAS_PRONTAS = Object.freeze(['A fazer', 'Feira', 'Mercado', 'Farmácia', 'Mala de viagem']);
   const novoIdLista = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const textoItem = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_ITEM).trim() : '');
   const nomeDaLista = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_NOME_LISTA).trim() : '');
@@ -5414,6 +5477,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     ['compras', ehDeCompras, ['Arroz', 'Feijão', 'Café', 'Leite', 'Ovos', 'Pão', 'Banana', 'Tomate', 'Cebola', 'Frango']],
     ['viagem', (n) => /\b(mala|viagem|viajar)\b/.test(n), ['Documentos', 'Carregador', 'Roupas', 'Roupa íntima', 'Escova de dente', 'Remédios', 'Chinelo', 'Toalha']],
     ['farmacia', (n) => /\bfarmacia\b/.test(n), ['Curativo', 'Álcool', 'Protetor solar', 'Pasta de dente', 'Fio dental', 'Sabonete', 'Xampu', 'Desodorante']],
+    ['afazer', (n) => /^(?:a fazer|fazer|tarefa|coisa (?:a|pra|para) fazer|pendencia)$/.test(n), []],
     ['churrasco', (n) => /\bchurrasco\b/.test(n), ['Carvão', 'Carne', 'Linguiça', 'Pão de alho', 'Gelo', 'Cerveja', 'Refrigerante', 'Farofa']],
   ];
   function tipoDaLista(nome) {
@@ -5433,6 +5497,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   // O exemplo no campo vazio: "Arroz, feijão, café…". Ensina que dá para pôr vários de uma vez.
   function exemploDeItens(nome) {
     const b = tipoDaLista(nome).basico;
+    if (tipoDaLista(nome).id === 'afazer') return 'Ligar pro banco, trocar a lâmpada…';
     return b.length ? b.slice(0, 3).map((t, i) => (i ? t.toLocaleLowerCase('pt-BR') : t)).join(', ') + '…' : 'Um item, outro item…';
   }
   // ---- a lista no compromisso ----
@@ -5495,6 +5560,502 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     return p.hora === hora ? 'Nesse horário você já tem: ' + numaLinha(p.titulo) + mais : 'Perto disso você já tem: ' + p.hora + ' ' + numaLinha(p.titulo) + mais;
   }
 
+  // ---- O secretário: entender um pedido falado ou escrito (19/12/2026, "que ele seja o meu secretário de agenda") ----
+  // Tudo por regras, no aparelho. entenderPedido diz o que a pessoa quer ({ tipo, … }); quem faz é a tela. O que não é um
+  // pedido conhecido é um compromisso a marcar, limpo do que não é título ("marca um", "me lembra de").
+  const NUM_FALADO = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15,
+    dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50 };
+  const N_FALADO = '(?:(?:vinte|trinta|quarenta|cinquenta)(?: e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)(?![a-z]))?|' + Object.keys(NUM_FALADO).filter((k) => NUM_FALADO[k] < 20).sort((a, b) => b.length - a.length).join('|') + '|\\d{1,2})(?![a-z0-9])';
+  const valorFalado = (s) => (/^\d+$/.test(s) ? Number(s) : s.split(' e ').reduce((n, p) => n + (NUM_FALADO[p] || 0), 0));
+  const PERIODOS = '(manha|tarde|noite|madrugada)';
+  const hhmm = (min) => p2(Math.floor(min / 60)) + ':' + p2(min % 60);
+  // A hora dita ("3" "e meia" "da tarde") em 24 h. Sem dizer o período, de 1 a 6 é à tarde: ninguém marca dentista às 3 da
+  // madrugada sem avisar.
+  function horaFalada(h, m, periodo, cedo = false) {
+    if (h > 23 || m > 59) return null;
+    if ((periodo === 'tarde' || periodo === 'noite') && h < 12) h += 12;
+    else if (periodo === 'noite' && h === 12) h = 0;
+    else if (!periodo && !cedo && h >= 1 && h <= 6) h += 12;
+    return hhmm(h * 60 + m);
+  }
+  // Os números e os prazos falados, no formato que lerFrase lê: "às três e meia da tarde" → "às 15:30", "dez horas" →
+  // "às 10:00", "dia vinte e seis" → "dia 26", "daqui a três dias" → "22/12/2026", "daqui a 40 minutos" → "hoje às 16:50".
+  // extra.ate: o fim de um intervalo ("das 14 às 16"), que a agenda não guarda à parte.
+  function normalizarFala(texto, agora, extra = {}) {
+    let t = String(texto).normalize('NFC').replace(/\s+/g, ' ').trim();
+    const cedo = /(?:^| )(?:acord|despert)/.test(dobrar(t));
+    const trocar = (fonte, fn) => {
+      const n = dobrar(t);
+      let fim = 0, out = '';
+      for (const m of n.matchAll(new RegExp('(?<![a-z0-9])' + fonte + '(?![a-z0-9])', 'g'))) {
+        const por = fn(m, n);
+        if (por === null) continue;
+        out += t.slice(fim, m.index) + por;
+        fim = m.index + m[0].length;
+      }
+      t = out + t.slice(fim);
+    };
+    const emMinutos = (min) => { const d = new Date(agora.getTime() + min * 60000), iso = isoDia(d); return (iso === isoDia(agora) ? 'hoje' : dataBr(iso)) + ' às ' + hhmm(d.getHours() * 60 + d.getMinutes()); };
+    const dataBr = (iso) => iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
+    const somaMeses = (n) => { const d = new Date(agora.getFullYear(), agora.getMonth() + n, 1); return isoDia(new Date(d.getFullYear(), d.getMonth(), Math.min(agora.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))); };
+    trocar('(?:daqui(?: a)?|dentro de|em) meia hora', () => emMinutos(30));
+    trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') (minutos?|min|horas?)(?: e (meia|' + N_FALADO + ')(?: minutos?)?)?', (m) => {
+      const n = valorFalado(m[1]), horas = m[2][0] === 'h';
+      return emMinutos(n * (horas ? 60 : 1) + (m[3] ? (m[3] === 'meia' ? 30 : valorFalado(m[3])) : 0));
+    });
+    trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') (dias?|semanas?|mes|meses)', (m) => {
+      const n = valorFalado(m[1]);
+      return dataBr(m[2][0] === 'd' ? somaDias(isoDia(agora), n) : m[2][0] === 's' ? somaDias(isoDia(agora), 7 * n) : somaMeses(n));
+    });
+    trocar('dia primeiro', () => 'dia 1');
+    trocar('dia (' + N_FALADO + ')(?! (?:horas?|minutos?))', (m) => (/^\d/.test(m[1]) ? null : 'dia ' + valorFalado(m[1])));
+    trocar('(' + N_FALADO + ') de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)', (m) => (/^\d/.test(m[1]) ? null : valorFalado(m[1]) + ' de ' + m[2]));
+    const N_HORA = '(?:' + N_FALADO + '|\\d{1,2}(?=hs?(?![a-z0-9])))', MINUTOS = '(?: e (meia|' + N_FALADO + '))?', min = (x) => (x ? (x === 'meia' ? 30 : valorFalado(x)) : 0);
+    trocar('das? (' + N_HORA + ')(?:hs?)?(?: horas?)?' + MINUTOS + ' (?:as|ate as|ate) (' + N_HORA + ')(?![:/,.]\\d)(?:hs?)?(?: horas?)?' + MINUTOS + '(?: (?:da|de) ' + PERIODOS + ')?', (m) => {
+      const fim = horaFalada(valorFalado(m[3]), min(m[4]), m[5], cedo);
+      let ini = horaFalada(valorFalado(m[1]), min(m[2]), m[5], cedo);
+      if (ini && fim && ini >= fim) ini = horaFalada(valorFalado(m[1]), min(m[2]), 'manha');
+      if (!ini || !fim || ini >= fim) return null;
+      extra.ate = fim;
+      return 'às ' + ini;
+    });
+    // "às três", "às 3 e meia da tarde", "às sete e quinze", "às 15 e 30"
+    const resto = '(?: e (meia|' + N_FALADO + ')(?: minutos?)?)?(?:,? (?:da|de|a) ' + PERIODOS + ')?';
+    const hora = (m, k) => horaFalada(valorFalado(m[k]), m[k + 1] ? (m[k + 1] === 'meia' ? 30 : valorFalado(m[k + 1])) : 0, m[k + 2], cedo);
+    trocar('(as|pelas|ate as|a partir das) (' + N_FALADO + ')(?![:/,.]\\d)(?: horas?)?' + resto, (m) => { const h = hora(m, 2); return h && (m[1] === 'as' ? 'às ' : m[1] === 'ate as' ? 'até as ' : m[1] + ' ') + h; });
+    // "dez horas", "3 da tarde": sem o "às", só com a palavra que diz que é hora
+    trocar('(?:a )?(' + N_FALADO + ') horas?' + resto, (m, n) => (/(?:^| )(?:por|durante|de|ha|cada|mais|umas?|em|daqui a|dura|duracao)$/.test(n.slice(0, m.index).trimEnd()) || /^ (?:antes|depois|por dia|de (?!manha|tarde|noite))/.test(n.slice(m.index + m[0].length)) ? null : ((h) => h && 'às ' + h)(hora(m, 1))));
+    trocar('(' + N_FALADO + ')(?: e (meia|' + N_FALADO + '))? (?:da|de) ' + PERIODOS, (m, n) => (/(?:^| )(?:as|dia|das)$/.test(n.slice(0, m.index).trimEnd()) ? null : ((h) => h && 'às ' + h)(hora(m, 1))));
+    return t;
+  }
+  // O que a pessoa fala antes e depois do pedido, sem querer dizer nada com isso.
+  const RE_FALA_ANTES = /^(?:ok|oi|ola|ei|opa|olha|entao|bem|bom|secretari[oa]|por favor|por gentileza|eu|voce (?:pode|poderia)|(?:sera que )?(?:da|daria) (?:pra|para)|poderia|pode|(?:quero|queria|preciso|gostaria de) saber|gostaria (?:de|que voce)|(?:quero|queria|preciso) que voce|tambem|(?:me )?(?:fala|fale|diz|diga|conta|conte)(?: ai)?(?: (?:pra|para) mim)?(?= (?:o que|qual|quais|quando|que|se|a minha|minha|os? meus?|meus?) ))[,!.:]* (?=\S)/;
+  const RE_FALA_DEPOIS = /[,.]? (?:por favor|por gentileza|obrigad[oa]|valeu|viu|ta bom|ta|ok|pra mim|para mim)$/;
+  function limparPedido(texto) {
+    let t = String(texto === null || texto === undefined ? '' : texto).normalize('NFC').replace(/\s+/g, ' ').trim().replace(/[\s.!?…]+$/, '');
+    for (let i = 0; i < 4; i++) {
+      const a = RE_FALA_ANTES.exec(dobrar(t));
+      if (a) t = t.slice(a[0].length);
+      const d = RE_FALA_DEPOIS.exec(dobrar(t));
+      if (d) t = t.slice(0, d.index);
+      if (!a && !d) break;
+    }
+    return t.trim();
+  }
+  // Os pedaços do original de cada grupo de um casamento feito no texto dobrado: os grupos cobrem tudo, um depois do outro.
+  function pedacos(t, m) { let i = m.index; return m.slice(1).map((g) => { const n = (g || '').length, p = t.slice(i, i + n); i += n; return p; }); }
+  const inicial = (s) => (s ? s[0].toLocaleUpperCase('pt-BR') + s.slice(1) : s);
+  // O título sem as sobras das pontas ("um dentista para" → "Dentista").
+  function aparar(s) {
+    let t = s.trim().replace(/^[,;:\-–—\s]+|[,;:\-–—\s]+$/g, '');
+    for (let i = 0; i < 5; i++) {
+      const n = dobrar(t), a = /^(?:um|uma|o|a|os|as|de|do|da|que|para|pra|e) (?=\S)/.exec(n), z = / (?:para|pra|pro|na|no|em|de|do|da|as|a|e|com|ate|que|dia|la|as?)$/.exec(n);
+      if (a) t = t.slice(a[0].length);
+      if (z) t = t.slice(0, z.index - (a ? a[0].length : 0));
+      if (!a && !z) break;
+    }
+    return t.trim();
+  }
+  function nomeDito(t, hoje) {
+    const r = lerFrase(t, hoje);
+    let fim = 0, out = '';
+    for (const x of r.trechos.slice().sort((a, b) => a.ini - b.ini)) { out += t.slice(fim, x.ini) + ' '; fim = x.fim; }
+    return { nome: aparar((out + t.slice(fim)).replace(/\s+/g, ' ')), data: r.data, hora: r.hora, trechos: r.trechos };
+  }
+  const PALAVRAS_VAZIAS = new Set('o a os as um uma de da do das dos no na nos nas em com para pra pro ao e que meu minha'.split(' '));
+  // Os compromissos que têm todas as palavras do nome dito, os de hoje em diante primeiro; de uma série, só o mais perto.
+  function acharPeloNome(tarefas, nome, { hoje, data = null, todos = false } = {}) {
+    const q = palavrasDe(nome).filter((w) => !PALAVRAS_VAZIAS.has(w));
+    if (!q.length) return [];
+    const casa = (t) => { const p = palavrasDe(t.titulo); return q.every((w) => p.some((x) => x === w || (w.length > 3 && x.startsWith(w)) || (x.length > 3 && w.startsWith(x)))); };
+    const quando = (t) => t.data + (t.hora || '99');
+    const achados = tarefas.filter((t) => !naLixeira(t) && (todos || estadoDe(t) === 'aberto') && (!data || t.data === data) && casa(t));
+    const ordem = achados.filter((t) => t.data >= hoje).sort((a, b) => (quando(a) < quando(b) ? -1 : 1)).concat(achados.filter((t) => t.data < hoje).sort((a, b) => (quando(a) > quando(b) ? -1 : 1)));
+    const series = new Set();
+    return ordem.filter((t) => { const s = ehObj(t.serie) ? t.serie.id : null; if (!s) return true; if (series.has(s)) return false; series.add(s); return true; });
+  }
+  const DIAS_FALADOS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
+  // "toda quarta às 19h", "todo dia", "de segunda a sexta", "todo dia 10", "a cada 15 dias": { rep: { tipo, dias }, data: o
+  // primeiro dia (de hoje em diante), texto: sem esse trecho }, ou null.
+  function lerRepeticao(texto, hoje) {
+    const n = dobrar(texto), D = '(?:' + DIAS_FALADOS.join('|') + ')s?(?:[- ]feiras?)?';
+    const tirar = (m) => (texto.slice(0, m.index) + ' ' + texto.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+    const acha = (fonte) => new RegExp('(?<![a-z])(?:' + fonte + ')(?![a-z])').exec(n);
+    const primeiro = (serve) => { for (let i = 0; i < 800; i++) { const d = somaDias(hoje, i); if (serve(deIso(d))) return d; } return hoje; };
+    let m;
+    if ((m = acha('(?:todo|todos os) (?:mes(?:es)?,? )?(?:no )?dias? (\\d{1,2})')) && Number(m[1]) >= 1 && Number(m[1]) <= 31) return { rep: { tipo: 'mes', dias: null }, data: primeiro((d) => d.getDate() === Number(m[1])), texto: tirar(m) };
+    if ((m = acha('(?:de )?segunda a sexta(?:[- ]feira)?|(?:todo|todos os|nos|em) dias? ute?is|dias uteis'))) return { rep: { tipo: 'diasUteis', dias: null }, data: primeiro((d) => d.getDay() > 0 && d.getDay() < 6), texto: tirar(m) };
+    const DS = '(?:domingos|segundas|tercas|quartas|quintas|sextas|sabados)(?:[- ]feiras)?';
+    if ((m = acha('(?:toda|todo|todas|todos)(?: as| os)? ' + D + '(?:(?:,| e|, e)(?: toda| todo| as| os| a| o)? ' + D + ')*') || acha('(?:as|aos|nas|nos) ' + DS + '(?:(?:,| e|, e)(?: as| aos| nas| nos)? ' + DS + ')*'))) {
+      const dias = DIAS_FALADOS.map((d, i) => [d, i]).filter(([d]) => new RegExp('(?<![a-z])' + d).test(m[0])).map(([, i]) => i);
+      return { rep: { tipo: 'semana', dias }, data: primeiro((d) => dias.includes(d.getDay())), texto: tirar(m) };
+    }
+    if ((m = acha('a cada (?:15|quinze) dias|de (?:15|quinze) em (?:15|quinze) dias|quinzenalmente|a cada (?:2|duas) semanas|semana sim,? semana nao'))) return { rep: { tipo: 'semana2', dias: null }, data: null, texto: tirar(m) };
+    if ((m = acha('todos os dias|todo dia|todo santo dia|diariamente'))) return { rep: { tipo: 'dia', dias: null }, data: hoje, texto: tirar(m) };
+    for (const [tipo, fonte] of [['semana', 'toda semana|todas as semanas|semanalmente'], ['mes', 'todo mes|todos os meses|mensalmente'], ['ano', 'todo ano|todos os anos|anualmente']]) if ((m = acha(fonte))) return { rep: { tipo, dias: null }, data: null, texto: tirar(m) };
+    return null;
+  }
+  // O período perguntado: { de, ate, rotulo, periodo }, ou null se a frase não diz nenhum.
+  function periodoDito(t, hoje) {
+    const n = dobrar(t), tem = (re) => re.test(n);
+    const p = /(?:^| )(?:de|da|pela|a|na) (manha|tarde|noite|madrugada)(?![a-z])/.exec(n);
+    const dia = (iso, rotulo) => ({ de: iso, ate: iso, rotulo, periodo: p ? p[1] : null });
+    const proximo = (alvo, base) => { let d = base; while (deIso(d).getDay() !== alvo) d = somaDias(d, 1); return d; };
+    if (tem(/\b(?:fim|final|fins) de semana\b/)) {
+      const ds = deIso(hoje).getDay(), vem = tem(/que vem|proximo|outro/);
+      const de = ds === 0 ? hoje : proximo(6, hoje), sab = ds === 0 ? proximo(6, hoje) : somaDias(de, 7);
+      return vem && (ds === 0 || ds === 6) ? { de: sab, ate: somaDias(sab, 1), rotulo: 'Próximo fim de semana', periodo: null } : { de, ate: ds === 0 ? hoje : somaDias(de, 1), rotulo: 'Fim de semana', periodo: null };
+    }
+    const r = lerFrase(t, hoje);
+    if (r.data) return dia(r.data, rotuloDoDiaDito(r.data, hoje));
+    if (tem(/\bsemana\b/)) {
+      if (!tem(/que vem|proxima|outra/)) return { de: hoje, ate: somaDias(hoje, 6), rotulo: 'Próximos 7 dias', periodo: null };
+      const seg = proximo(1, somaDias(hoje, 1));
+      return { de: seg, ate: somaDias(seg, 6), rotulo: 'Semana que vem', periodo: null };
+    }
+    if (tem(/\bmes\b/)) {
+      const d = deIso(hoje), vem = tem(/que vem|proximo|outro/) ? 1 : 0, ini = new Date(d.getFullYear(), d.getMonth() + vem, 1);
+      return { de: vem ? isoDia(ini) : hoje, ate: isoDia(new Date(ini.getFullYear(), ini.getMonth() + 1, 0)), rotulo: vem ? 'Mês que vem' : 'Este mês', periodo: null };
+    }
+    if (tem(/\b(?:meu|o|do) dia\b/) || p) return dia(hoje, 'Hoje');
+    return null;
+  }
+  function rotuloDoDiaDito(iso, hoje) {
+    if (iso === hoje) return 'Hoje';
+    if (iso === somaDias(hoje, 1)) return 'Amanhã';
+    const d = deIso(iso);
+    return inicial(d.toLocaleDateString('pt-BR', { weekday: 'long' }).replace('-feira', '')) + ', ' + d.getDate() + ' de ' + d.toLocaleDateString('pt-BR', { month: 'long' }) + (iso.slice(0, 4) === hoje.slice(0, 4) ? '' : ' de ' + iso.slice(0, 4));
+  }
+
+  const V_POR = '(?:poe|por|poem|ponha|coloca|colocar|coloque|bota|botar|bote|adiciona|adicionar|adicione|acrescenta|acrescentar|acrescente|inclui|incluir|inclua|anota|anotar|anote|joga|jogar)';
+  const V_MOVER = '(?:passa|passar|passe|muda|mudar|mude|move|mover|mova|adia|adiar|adie|remarca|remarcar|remarque|transfere|transferir|transfira|troca|trocar|joga|jogar|empurra|empurrar|antecipa|antecipar|antecipe|adianta|adiantar)';
+  const V_TIRAR = '(?:desmarca|desmarcar|desmarque|cancela|cancelar|cancele|apaga|apagar|apague|exclui|excluir|exclua|remove|remover|tira|tirar|tire)';
+  const V_FEITO = '(?:(?:eu )?ja )?(?:fiz|terminei|conclui|resolvi|paguei|entreguei|liguei|fui|mandei|enviei)';
+  // Os itens falados: além das vírgulas, o "e" separa ("o arroz e o leite"), e o artigo sai.
+  const itensFalados = (s) => separarItens(s).flatMap((x) => x.split(/ e (?!meia(?: |$))/i)).map((x) => x.trim().replace(/^(?:o|a|os|as|mais) (?=\S)/i, '')).filter(Boolean);
+  // A lista de compras que vale quando a pessoa não diz qual: a primeira (a tela as manda na ordem em que aparecem) que
+  // ainda tem o que comprar; senão, a primeira.
+  function listaDeCompras(listas) { const c = listas.filter((l) => ehDeCompras(l.nome)); return c.find((l) => contaLista(l).faltam) || c[0] || null; }
+  function listaDita(listas, nome) {
+    const n = palavrasDe(nome).filter((w) => !PALAVRAS_VAZIAS.has(w)).join(' ');
+    return listaPeloNome(listas, nome) || (n && listas.find((l) => palavrasDe(l.nome).filter((w) => !PALAVRAS_VAZIAS.has(w)).join(' ') === n)) || (n && listas.find((l) => l.nome && n.split(' ').every((w) => palavrasDe(l.nome).includes(w)))) || (n === 'compra' && listaDeCompras(listas)) || null;
+  }
+  // "põe arroz e café na feira", "lista da farmácia: dipirona", "comprar leite e ovos", "acabou o café".
+  function pedidoDeLista(texto, listas, hoje) {
+    let t = texto;
+    const corta = (re) => { const m = re.exec(dobrar(t)); if (m) t = t.slice(m[0].length); return !!m; };
+    const temQuando = (s) => { const r = lerFrase(s, hoje); return !!(r.data || r.hora); };
+    const para = (l, nome, itens) => ({ tipo: 'lista', id: l ? l.id : null, nome: l ? l.nome : inicial(nomeDaLista(nome)), itens });
+    // só a palavra do tipo ("feira", "farmácia"), e não "reunião no mercado"
+    const soTipo = (nome) => { const q = palavrasDe(nome).filter((w) => !PALAVRAS_VAZIAS.has(w)); return q.length > 0 && q.every((w) => ehDeCompras(w) || tipoDaLista(w).basico.length > 0); };
+    const verbo = corta(new RegExp('^' + V_POR + '(?: ai| tambem|(?: pra| para) (?:mim|a gente))* '));
+    corta(/^(?:pra|para) (?=comprar )/);
+    // "lista da feira: arroz, café", "na lista da feira banana e maçã", "na lista da feira coloca arroz"
+    let m = /^((?:(?:na|a|pra|para a) )?(?:minha )?lista(?: (?:de|da|do|das|dos))? )(.+)$/.exec(dobrar(t));
+    if (m) {
+      const resto = pedacos(t, m)[1], dois = /^([^:,]{1,40}): ?(.+)$/.exec(resto), ps = resto.split(' ');
+      let nome = dois ? dois[1] : null, itens = dois ? dois[2] : '';
+      for (let k = Math.min(3, ps.length - 1); k > 0 && !nome; k--) { const x = ps.slice(0, k).join(' '); if (listaPeloNome(listas, x) || soTipo(x)) { nome = x; itens = ps.slice(k).join(' '); } }
+      itens = itens.replace(new RegExp('^' + V_POR + ' ', 'i'), '').replace(/^(?:põe|pôr) /i, '');
+      if (nome && itens && !temQuando(itens)) return para(listaDita(listas, nome), nome, itensFalados(itens));
+    }
+    // "põe no mercado arroz e feijão"
+    m = verbo ? /^((?:na|no|nas|nos) )(\S+)( )(.+)$/.exec(dobrar(t)) : null;
+    if (m && soTipo(m[2]) && !temQuando(t)) { const p = pedacos(t, m); return para(listaDita(listas, p[1]), p[1], itensFalados(p[3])); }
+    if (verbo) {
+      const n = dobrar(t), fim = / (?:na|a|pra|para a)(?: minha)? lista$/.exec(n);
+      if (fim && !temQuando(t)) return para(listaDeCompras(listas) || listas[0] || null, 'Mercado', itensFalados(t.slice(0, fim.index)));
+      for (const g of [...n.matchAll(/ (?:na|no|nas|nos|pra|pro|para a|para o)(?: minha| meu)?( lista)?(?: (?:de|da|do|das|dos|para|pra))?(?= )/g)].reverse()) {
+        const nome = t.slice(g.index + g[0].length + 1), itens = t.slice(0, g.index), l = listaDita(listas, nome);
+        if (!itens.trim() || temQuando(nome) || temQuando(itens)) continue;
+        if (l || g[1] || soTipo(nome)) return para(l, nome, itensFalados(itens));
+      }
+    }
+    if (temQuando(t)) return null;
+    m = /^((?:(?:preciso|tenho que|tem que|tenho de|falta|faltou|vou|quero) )?(?:comprar|compra|compre) |(?:acabou|acabaram|faltou|falta|faltam|(?:ta|esta|estao|tao) faltando|(?:to|estou|estamos|tamo) sem) )(.+)$/.exec(dobrar(t));
+    const itens = itensFalados(m ? pedacos(t, m)[1] : t);
+    if (m && itens.filter((i) => corredorDe(i)).length * 2 >= itens.length && itens.length) return para(listaDeCompras(listas), 'Mercado', itens);
+    // só os itens: "arroz", "banana, tomate e cebola" ("café com Ana" não é um item)
+    if (!m && itens.length && itens.every((i) => DICIONARIO.has(chaveItem(i)) || (itens.length > 1 && corredorDe(i) && !/ (?:com|para|pra|no|na|em) /i.test(i)))) return para(listaDeCompras(listas), 'Mercado', itens);
+    return null;
+  }
+  // "quando é o próximo feriado", "quando é o São João": { data, nome }, ou null.
+  function feriadoDito(nome, hoje) {
+    const q = palavrasDe(nome).filter((w) => !PALAVRAS_VAZIAS.has(w) && w !== 'proximo'), ano = Number(hoje.slice(0, 4));
+    if (!q.length) return null;
+    const f = feriados(ano).concat(feriados(ano + 1)).find((x) => x.data >= hoje && (q.includes('feriado') && q.length === 1 ? x.tipo === 'feriado' : q.every((w) => palavrasDe(x.nome).includes(w))));
+    return f ? { data: f.data, nome: f.nome } : null;
+  }
+  function pedidoDePergunta(t, perguntou, tarefas, listas, hoje) {
+    const n = dobrar(t);
+    if (/^(?:qual|quando)(?: e| sera)?(?: o)?(?: meu)? proximo (?:compromisso|evento)|^(?:meu )?proximo compromisso$|^o que (?:eu )?(?:tenho|tem) agora$|^o que vem agora$|^e agora$/.test(n)) return { tipo: 'proximo' };
+    if (/\b(?:atrasad[oa]s?|(?:ficou|ficaram|deixei) (?:para|pra) tras|pendentes?|pendencias?|(?:ficou|ficaram|esta|estao) em aberto|esqueci de fazer|falta fazer)\b/.test(n) && n.split(' ').length <= 8 && !lerFrase(t, hoje).hora) return { tipo: 'atrasados' };
+    let m = /^(?:o que (?:eu )?(?:falta|preciso|tenho que|tenho para|tenho pra)(?: eu)? comprar|o que (?:falta|tem)(?: ainda)? (?:d|n)?[ao]s? (?:lista )?(?:d[aeo]s? )?(.+)|(?:(?:me )?(?:mostra|mostrar|mostre|ver|abre|abrir|abra|le|ler|leia)(?: a| minha| a minha)? )?lista(?: d[aeo]s? ([^:,]+))?)$/.exec(n);
+    if (m && !periodoDito(t, hoje) && !new RegExp('(?:^| )' + V_POR + ' ').test(n)) {
+      const nome = m[1] || m[2] ? t.slice(t.length - (m[1] || m[2]).length) : '', l = nome ? listaDita(listas, nome) : listaDeCompras(listas) || listas[0] || null;
+      if (l || m[2] || !m[1]) return { tipo: 'verLista', id: l ? l.id : null, nome: l ? l.nome : inicial(nome) };
+    }
+    const pd = periodoDito(t, hoje);
+    if (/\b(?:livres?|vagos?|disponive(?:l|is)|tempo livre|brecha)\b/.test(n) && /^(?:quando|quais?|que|estou|to|tou|tenho|tem|horarios?|hora|tempo|onde|ver|mostra)\b/.test(n)) {
+      return pd ? Object.assign({ tipo: 'agenda', livre: true }, pd) : { tipo: 'agenda', livre: true, de: hoje, ate: somaDias(hoje, 2), rotulo: 'Próximos 3 dias', periodo: null };
+    }
+    const daAgenda = pd || { de: hoje, ate: hoje, rotulo: 'Hoje', periodo: null };
+    if (/^(?:bom dia|boa tarde|boa noite)$/.test(n)) return Object.assign({ tipo: 'agenda' }, daAgenda, { de: hoje, ate: hoje, rotulo: 'Hoje', periodo: null });
+    // "quando é o dentista", "que horas é a aula", "onde fica o ensaio", "cadê a reunião"
+    m = /^((?:quando|(?:a )?que horas?|que dia|onde|qual (?:e )?(?:o |a )?(?:dia|horario|hora|endereco)|cade|acha|achar|ache|procura|procurar|procure|busca|buscar|busque|encontra|encontrar)(?: que)?(?: (?:e|vai ser|sera|eu tenho|tenho|tem|fica|foi|marquei|comeca|vai ter))?(?: (?:o|a|os|as|meu|minha|um|uma|de|do|da))* )(.+)$/.exec(n);
+    const achar = (s) => { const r = nomeDito(s, hoje); if (!r.nome) return Object.assign({ tipo: 'agenda' }, daAgenda); return { feriado: feriadoDito(r.nome, hoje), tipo: 'achar', nome: r.nome, itens: acharPeloNome(tarefas, r.nome, { hoje, data: r.data, todos: true }).map((x) => x.id) }; };
+    if (m) return achar(pedacos(t, m)[1]);
+    const aberta = /^(?:e )?(?:me (?:diz|diga|fala|fale|conta|conte|mostra|mostre|lembra|lembre) )?(?:o que|oque|quais|quantos|que (?:compromissos?|eventos?)|como (?:esta|ta|fica|vai ser)|tenho (?:alguma? |algo|alguma|compromissos?|nada)|tem (?:algum|algo|alguma|compromissos?|nada))\b/.test(n);
+    if (aberta) return Object.assign({ tipo: 'agenda' }, daAgenda);
+    // "agenda de amanhã", "minha semana", "compromissos de sexta", "e amanhã": só o dia, sem mais nada
+    let sobra = ' ' + dobrar(nomeDito(t, hoje).nome) + ' ';
+    sobra = sobra.replace(/ (?:me|mostra|mostrar|ver|abre|abrir|fala|diz|le|ler|resumo|agenda|minha|meus?|compromissos?|eventos?|tarefas?|dia|semana|mes|fim|final|de|do|da|no|na|o|a|os|as|e|para|pra|pro|esta|essa|este|esse|nesta|neste|proxim[oa]|que vem|manha|tarde|noite)(?= )/g, '').replace(/ (?:me|minha|de|do|da|o|a|e|que vem)(?= )/g, '').trim();
+    if (pd && !sobra) return Object.assign({ tipo: 'agenda' }, pd);
+    if (!sobra && /\b(?:agenda|compromissos?|dia)\b/.test(n)) return Object.assign({ tipo: 'agenda' }, daAgenda);
+    if (perguntou && (m = /^((?:tenho|tem|vou ter)(?: um| uma| o| a)* )(.+)$/.exec(n))) return achar(pedacos(t, m)[1]);
+    return null;
+  }
+  // "passa o dentista para sexta às 16h", "adia a reunião em 2 dias", "antecipa o ensaio para as 18h": só com um
+  // compromisso em aberto de mesmo nome ("passar na farmácia para pegar o remédio" é um compromisso novo).
+  function pedidoDeMover(t, tarefas, hoje, cru, agora) {
+    const acha = (s) => { const r = nomeDito(s.replace(/^(?:o |a )?(?:hor[aá]rio|hora|data|dia) d[aeo]s? /i, ''), hoje); return acharPeloNome(tarefas, r.nome, { hoje, data: r.data }); };
+    const volta = (c, muda) => ({ tipo: 'mover', itens: c.map((x) => x.id), destinos: c.map((x) => Object.assign({ data: x.data, hora: x.hora }, muda(x))) });
+    let m = new RegExp('^(' + V_MOVER + ' )(.+?)((?: em| por| mais)* )(' + N_FALADO + ')( )(dias?|semanas?|horas?|minutos?)$').exec(dobrar(cru));
+    if (m) {
+      const [, nome] = pedacos(cru, m), c = acha(nome), k = valorFalado(m[4]) * (/^(?:antecip|adiant)/.test(m[1]) ? -1 : 1);
+      if (c.length) return volta(c, (x) => {
+        if (/^[ds]/.test(m[6])) return { data: somaDias(x.data, k * (m[6][0] === 's' ? 7 : 1)) };
+        const min = (minutosDe(x.hora) === null ? agora.getHours() * 60 : minutosDe(x.hora)) + k * (m[6][0] === 'h' ? 60 : 1);
+        return { data: somaDias(x.data, Math.floor(min / 1440)), hora: hhmm(((min % 1440) + 1440) % 1440) };
+      });
+    }
+    // "bota o ensaio pra domingo": com o artigo, é um que já existe
+    m = new RegExp('^(' + V_MOVER + ' )((?:tudo|todos?(?: os)?(?: meus)? compromissos|o resto|o que (?:sobrou|ficou|falta)))((?: d[aeo]s? | (?=hoje|ontem|amanha))?)(.*?)( (?:para|pra|pro) )(.+)$').exec(dobrar(t));
+    if (m) {
+      const p = pedacos(t, m), de = p[3].trim() ? nomeDito(p[3], hoje).data : hoje, para = nomeDito(p[5], hoje);
+      const c = de && para.data && !para.nome ? ordenarDia(tarefas.filter((x) => x.data === de && estadoDe(x) === 'aberto' && !naLixeira(x))) : [];
+      if (c.length) return Object.assign(volta(c, () => ({ data: para.data })), { todos: true });
+      if (de && para.data && !para.nome) return { tipo: 'naoAchei', nome: 'nada em aberto', onde: 'nesse dia' };
+    }
+    m = new RegExp('^(' + V_MOVER + ' )(.+)$').exec(dobrar(t)) || new RegExp('^(' + V_POR + ' )((?:o|a|meu|minha) .+)$').exec(dobrar(t));
+    if (!m) return null;
+    const corpo = pedacos(t, m)[1], n = dobrar(corpo);
+    for (const g of [...n.matchAll(/ (?:para|pra|pro|ate)(?= )/g)].reverse()) {
+      const destino = corpo.slice(g.index + g[0].length + 1), c = acha(corpo.slice(0, g.index));
+      if (!c.length) continue;
+      if (/^(?:a )?(?:outra semana|semana que vem|proxima semana)$/.test(dobrar(destino))) return volta(c, (x) => ({ data: somaDias(x.data < hoje ? hoje : x.data, 7) }));
+      // "para 16 e 30", "pra 4": um número só é a hora
+      const so = new RegExp('^(?:as? )?(' + N_FALADO + ')(?: e (meia|' + N_FALADO + '))?$').exec(dobrar(destino));
+      const h = so ? horaFalada(valorFalado(so[1]), so[2] ? (so[2] === 'meia' ? 30 : valorFalado(so[2])) : 0, null) : null;
+      const r = h ? { data: null, hora: h, nome: '' } : nomeDito(destino, hoje);
+      if ((r.data || r.hora) && !r.nome) return volta(c, () => Object.assign({}, r.data ? { data: r.data } : {}, r.hora ? { hora: r.hora } : {}));
+    }
+    const c = /^(?:adi|remarc|transf)/.test(m[1]) ? acha(corpo) : [];
+    return c.length ? { tipo: 'mover', itens: c.map((x) => x.id), destinos: null } : null;
+  }
+  function entenderPedido(texto, { tarefas = [], listas = [], agora = new Date() } = {}) {
+    const hoje = isoDia(agora), cru = limparPedido(texto), perguntou = /\?\s*$/.test(String(texto));
+    if (!cru) return { tipo: 'vazio' };
+    const extra = {}, t = normalizarFala(cru, agora, extra), n = dobrar(t);
+    if (/^(?:nada|nao|deixa(?: pra la| para la)?|esquece|obrigad[oa]|valeu|tchau|so isso|e so isso|fechar|fecha)$/.test(n)) return { tipo: 'fechar' };
+    if (/^(?:desfaz|desfazer|desfaca|volta atras|volta)(?: isso)?$/.test(n)) return { tipo: 'desfazer' };
+    if (/^(?:ajuda|me ajuda|socorro|o que (?:voce|vc) (?:faz|sabe fazer|pode fazer))$/.test(n)) return { tipo: 'ajuda' };
+    let m = /^((?:cria|criar|crie|nova|novo|faz|fazer|faca|abre|abrir|abra|comeca|comecar)(?: uma| a| minha)?(?: nova)? lista(?: nova)?(?: (?:de|da|do|para|pra|pro|chamada))? ?)(.*)$/.exec(n);
+    if (m && !lerFrase(t, hoje).data) {
+      const nome = pedacos(t, m)[1], l = nome ? listaDita(listas, nome) : null;
+      return l ? { tipo: 'verLista', id: l.id, nome: l.nome } : { tipo: 'criarLista', nome: inicial(nomeDaLista(nome)) };
+    }
+    const q = pedidoDePergunta(t, perguntou, tarefas, listas, hoje);
+    if (q) return q;
+    // riscar da lista: "já comprei o arroz e o café", "risca o leite da feira"
+    m = /^((?:(?:ja )?(?:comprei|peguei|compramos|pegamos)|risca|riscar|risque|tira|tirar|remove|remover) )(.+?)((?: d[ae](?: minha)? lista)?(?: d[aeo]s? .+)?)$/.exec(n);
+    if (m) {
+      const achados = [], ditos = itensFalados(pedacos(t, m)[1]);
+      for (const i of ditos) for (const l of listas) { const x = l.itens.find((y) => !y.feito && chaveItem(y.texto) === chaveItem(i)); if (x) { achados.push({ listaId: l.id, itemId: x.id, texto: x.texto }); break; } }
+      if (achados.length) return { tipo: 'riscar', achados };
+      if (!/^(?:tira|remove)/.test(m[1])) return { tipo: 'naoAchei', nome: ditos.join(', '), onde: 'nas listas' };
+    }
+    const lista = pedidoDeLista(t, listas, hoje);
+    if (lista) return lista;
+    const mover = pedidoDeMover(t, tarefas, hoje, cru, agora);
+    if (mover) return mover;
+    m = new RegExp('^(' + V_TIRAR + ' )(.+)$').exec(n) || /^(nao (?:vou|vamos|vai|tenho|tem)(?: mais)?(?: ter)?(?: (?:no|na|ao|pro|pra|para o|para a))? )(.+)$/.exec(n);
+    if (m) {
+      const { nome, data } = nomeDito(pedacos(t, m)[1], hoje), c = acharPeloNome(tarefas, nome, { hoje, data });
+      if (c.length) return { tipo: 'desmarcar', itens: c.map((x) => x.id) };
+      if (/^desmarc/.test(m[1])) return { tipo: 'naoAchei', nome, onde: 'na agenda' };
+    }
+    m = new RegExp('^(' + V_FEITO + ' )(.+)$').exec(n) || /^((?:marca|marcar|marque|coloca|bota|poe) )(.+)( como (?:feit[oa]|pront[oa]|concluid[oa]))$/.exec(n);
+    if (m) {
+      const { nome, data } = nomeDito(pedacos(t, m)[1], hoje);
+      const c = acharPeloNome(tarefas, nome, { hoje, data }).filter((x) => x.data <= somaDias(hoje, 7)).sort((a, b) => (b.data <= hoje) - (a.data <= hoje) || (a.data <= hoje ? (a.data > b.data ? -1 : 1) : 0));
+      return c.length ? { tipo: 'feito', itens: c.map((x) => x.id) } : { tipo: 'naoAchei', nome, onde: 'na agenda' };
+    }
+    const varios = variosPedidos(t, hoje, agora);
+    return varios ? { tipo: 'varios', pedidos: varios } : pedidoDeMarcar(t, hoje, agora, { ate: extra.ate });
+  }
+  // "reunião amanhã às 10h e dentista quinta às 15h": cada pedaço com o seu dia ou a sua hora é um compromisso. Um sem
+  // nenhum dos dois ("dentista quinta, levar o exame"): é um só.
+  function variosPedidos(t, hoje, agora) {
+    const ps = t.split(/(\s*[,;]\s*(?:e\s+)?|\s+e(?:\s+depois|\s+tamb[eé]m)?\s+)/i), out = [];
+    let junto = '', data = null;
+    for (let i = 0; i < ps.length; i += 2) {
+      junto += (junto ? ps[i - 1] : '') + ps[i];
+      const r = lerFrase(junto, hoje);
+      if (!r.data && !r.hora) continue;
+      const c = pedidoDeMarcar(junto, hoje, agora, { data: r.data ? null : data });
+      if (!c.titulo || c.rep || !c.data) return null;
+      out.push(c);
+      data = c.data;
+      junto = '';
+    }
+    return out.length > 1 && !junto ? out : null;
+  }
+  // O compromisso a marcar: { tipo: 'compromisso', titulo, data, hora, rep, lembrete, duvida }. data null: a pessoa não
+  // disse para quando. Só a hora: hoje, se ela ainda vem; senão, amanhã.
+  function pedidoDeMarcar(texto, hoje, agora, { ate = null, data: herdada = null } = {}) {
+    let t = texto.replace(/ (?:na|no|em)(?: minha| meu)? (?:agenda|calendário|calendario)(?= |$)/i, ''), lembrete = false;
+    const corta = (re) => { const m = re.exec(dobrar(t)); if (m && m[0].length < t.length) { t = t.slice(m[0].length).trim(); return true; } return false; };
+    const semVerbos = () => {
+      for (let i = 0; i < 4; i++) {
+        const a = corta(/^(?:me )?(?:lembra|lembrar|lembre|avisa|avisar|avise|acorda|acordar|acorde)(?:-me| me)?(?: (?:de|que|para|pra|do|da|sobre|eu|tenho|preciso))* |^(?:lembrete|aviso)(?: (?:de|para|pra))?:? |^nao (?:me )?deix(?:a|e|ar)(?: eu| me)* esquecer(?: (?:de|do|da|que))? /);
+        if (a) lembrete = true;
+        const b = corta(/^(?:marca|marcar|marque|agenda|agendar|agende|cria|criar|crie|anota|anotar|anote|adiciona|adicionar|adicione|coloca|colocar|coloque|bota|botar|poe|por|ponha|inclui|incluir|registra|registrar)(?: ai)?(?: (?:pra|para) (?:mim|a gente))?(?: (?:um|uma|novo|nova|o|a|que))*(?: (?:compromisso|evento|tarefa|lembrete))?(?: (?:de|para|pra|com o titulo))?:? /);
+        const c = corta(/^(?:(?:eu )?(?:tenho|tem|temos|vou ter|preciso|precisamos|quero|queria)(?: (?:um|uma|que|de|o|a))* |(?:eu )?vou (?=[a-z]+(?:ar|er|ir|or)(?: |$))|(?:novo |nova )?(?:compromisso|evento|tarefa):? (?:de |para |pra )?)/);
+        if (!a && !b && !c) break;
+      }
+      const vou = /^(?:eu )?vou (?=(?:no|na|ao|a|pro|pra|para|em|la) )/.exec(dobrar(t));
+      if (vou) t = 'ir ' + t.slice(vou[0].length);
+    };
+    semVerbos();
+    const acordar = /^(?:me )?acord/.test(dobrar(texto));
+    const s = lerRepeticao(t, hoje);
+    if (s) t = s.texto;
+    const r = lerFrase(t, hoje);
+    let data = r.data || (s ? s.data || hoje : herdada);
+    if (!data && r.hora) data = r.hora > hhmm(agora.getHours() * 60 + agora.getMinutes()) ? hoje : somaDias(hoje, 1);
+    // só o dia e a hora, sem mais nada: falta o título
+    t = r.trechos.length && !nomeDito(t, hoje).nome ? '' : r.tituloLimpo;
+    const parte = r.hora ? null : / (?:de|a|à|pela) (manha|tarde|noite|madrugada)$/.exec(dobrar(t));
+    if (parte) t = t.slice(0, parte.index);
+    semVerbos(); // "amanhã eu tenho que levar o carro": com o dia fora, o verbo fica na frente
+    const c = comprasNoTitulo(aparar(t));
+    let titulo = c ? c.titulo : inicial(aparar(t));
+    if (acordar && !titulo) titulo = 'Acordar';
+    if (ate && titulo) titulo += ' (até ' + ate + ')';
+    return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(titulo, 200), data, hora: r.hora, rep: s ? s.rep : null, lembrete: lembrete && !!r.hora, duvida: !!r.duvida && !r.data }, parte ? { periodo: parte[1] } : {}, c && c.itens.length ? { itens: c.itens } : {});
+  }
+  // "comprar arroz e café na feira", "ir no mercado comprar leite e pão", "feira: banana, tomate": o lugar é o título, e o
+  // resto, a lista dele. { titulo, itens }, ou null.
+  function comprasNoTitulo(s) {
+    const n = dobrar(s), conhece = (itens) => itens.filter((i) => corredorDe(i)).length * 2 >= itens.length;
+    let m = /^((?:(?:ir|passar|dar um pulo)(?: la)? )?(?:(?:no|na|ao|a|pro|pra|em) )?)([^:,]{2,40}?)(,? (?:pra |para |e )?comprar | ?: ?|,? com )(.+)$/.exec(n);
+    if (m && pedeLista(m[2])) {
+      const p = pedacos(s, m), itens = itensFalados(p[3]);
+      if (itens.length && (!/com $/.test(m[3]) || conhece(itens))) return { titulo: inicial(p[1].trim()), itens };
+    }
+    m = /^(comprar )(.+?)( (?:la )?(?:no|na|em) )([^,]{2,30})$/.exec(n);
+    if (m && pedeLista(m[4])) { const p = pedacos(s, m); return { titulo: inicial(p[3].trim()), itens: itensFalados(p[1]) }; }
+    m = /^(comprar )(.+)$/.exec(n);
+    if (m) { const itens = itensFalados(pedacos(s, m)[1]); if (itens.length > 1 && conhece(itens)) return { titulo: 'Compras', itens }; }
+    return null;
+  }
+  // O compromisso já marcado mais parecido com o título dito: de mesmo nome, ou com metade das palavras (a primeira vale
+  // mais: "Ensaio com o trio" puxa do "Ensaio"); no empate, o mais recente. Serve para a categoria. null: nenhum parecido.
+  function parecidoCom(tarefas, titulo) {
+    const palavras = (s) => palavrasDe(s).filter((w) => !PALAVRAS_VAZIAS.has(w)), q = palavras(titulo), k = chaveTitulo(titulo);
+    let melhor = null, nota = 0.49;
+    for (const t of tarefas || []) {
+      if (naLixeira(t)) continue;
+      const p = palavras(t.titulo), n = chaveTitulo(t.titulo) === k ? 2 : q.length ? q.filter((w) => p.includes(w)).length / q.length + (p[0] === q[0] ? 0.25 : 0) : 0;
+      if (n > nota || (n === nota && melhor && t.data > melhor.data)) { melhor = t; nota = n; }
+    }
+    return melhor;
+  }
+  // O que o reconhecimento de voz devolve, num texto só. No Chrome do Android, cada pedaço traz de novo o que veio antes:
+  // aí vale o último; no computador, os pedaços se somam.
+  function textoOuvido(partes) {
+    let t = '';
+    for (const p of partes) {
+      const x = String(p || '').replace(/\s+/g, ' ').trim();
+      if (!x) continue;
+      t = !t || chaveTitulo(x).startsWith(chaveTitulo(t)) ? x : chaveTitulo(t).endsWith(chaveTitulo(x)) ? t : t + ' ' + x;
+    }
+    return t;
+  }
+
+  // ---- os horários livres ----
+  // Cada compromisso com hora ocupa 1 h (a agenda não guarda a duração). Os intervalos livres de 1 h ou mais entre `de` e
+  // `ate`, em 'HH:MM'; desde: nada antes disso (hoje, o que já passou).
+  function horariosLivres(tarefas, data, { id = null, desde = null, de = '08:00', ate = '20:00' } = {}) {
+    const ocupados = (tarefas || []).filter((t) => t.id !== id && t.data === data && t.hora && estadoDe(t) === 'aberto' && !naLixeira(t)).map((t) => minutosDe(t.hora)).sort((a, b) => a - b);
+    const out = [];
+    let i = Math.max(minutosDe(de), desde ? Math.ceil(minutosDe(desde) / 30) * 30 : 0);
+    const fim = minutosDe(ate);
+    for (const o of ocupados.concat(fim)) {
+      const f = Math.min(o, fim);
+      if (f - i >= 60) out.push([hhmm(i), hhmm(f)]);
+      i = Math.max(i, o + 60);
+      if (i >= fim) break;
+    }
+    return out;
+  }
+  // As horas livres mais perto da que dá conflito, no mesmo dia: até duas, de meia em meia hora, entre 06:00 e 22:00.
+  function horasPerto(tarefas, { id = null, data, hora, desde = null }) {
+    const m = minutosDe(hora);
+    if (m === null || !data) return [];
+    const ocupados = (tarefas || []).filter((t) => t.id !== id && t.data === data && t.hora && estadoDe(t) === 'aberto' && !naLixeira(t)).map((t) => minutosDe(t.hora));
+    const out = [];
+    for (let h = 360; h <= 1320; h += 30) if ((desde === null || h > minutosDe(desde)) && ocupados.every((o) => Math.abs(o - h) >= 60)) out.push(h);
+    // uma depois e uma antes (faltando um lado, duas do outro), a mais perto primeiro
+    const depois = out.filter((h) => h > m), antes = out.filter((h) => h < m).reverse();
+    const duas = depois.length && antes.length ? [depois[0], antes[0]] : depois.concat(antes).slice(0, 2);
+    return duas.sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || b - a).map(hhmm);
+  }
+
+  // As horas a oferecer para um compromisso sem hora: as do período dito, ou as de costume, só as livres.
+  const HORAS_DA_PARTE = { madrugada: ['05:00'], manha: ['08:00', '09:00', '10:00', '11:00'], tarde: ['14:00', '15:00', '16:00', '17:00'], noite: ['18:00', '19:00', '20:00', '21:00'] };
+  function horasParaOferecer(tarefas, { id, data, periodo, hoje, desde = null }) {
+    const base = periodo ? HORAS_DA_PARTE[periodo] : horasFrequentes(tarefas, hoje, 4);
+    return base.filter((h) => (!desde || h > desde) && !textoConflito(tarefas, { id, data, hora: h })).slice(0, 4);
+  }
+
+  // ---- o que o secretário responde ----
+  const PARTE_DO_DIA = { madrugada: ['00:00', '05:59'], manha: ['06:00', '11:59'], tarde: ['12:00', '17:59'], noite: ['18:00', '23:59'] };
+  const FALA_PARTE = { madrugada: ' de madrugada', manha: ' de manhã', tarde: ' à tarde', noite: ' à noite' };
+  const nCompromissos = (n) => n + (n === 1 ? ' compromisso' : ' compromissos');
+  const horaFala = (h) => { const [a, b] = h.split(':').map(Number); return (a === 1 || a === 0 ? 'à ' : 'às ') + a + (b ? ':' + p2(b) : a === 1 || a === 0 ? ' hora' : ' horas'); };
+  // { titulo, fala, dias: [{ data, rotulo, itens: [tarefa], livres: [[ini, fim]] }] }: o que há em aberto no período.
+  function respostaAgenda(tarefas, p, agora) {
+    const hoje = isoDia(agora), faixa = p.periodo ? PARTE_DO_DIA[p.periodo] : null, dias = [];
+    const agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
+    for (let d = p.de; d <= p.ate; d = somaDias(d, 1)) {
+      const itens = ordenarDia((tarefas || []).filter((t) => t.data === d && estadoDe(t) === 'aberto' && !naLixeira(t) && (!faixa || (t.hora && t.hora >= faixa[0] && t.hora <= faixa[1]))));
+      const livres = p.livre ? horariosLivres(tarefas, d, Object.assign({ desde: d === hoje ? agoraH : null }, faixa ? { de: faixa[0] < '06:00' ? '06:00' : faixa[0], ate: p.periodo === 'noite' ? '22:00' : p.periodo === 'manha' ? '12:00' : '18:00' } : {})) : [];
+      if (itens.length || p.livre) dias.push({ data: d, rotulo: rotuloDoDiaDito(d, hoje), itens, livres });
+    }
+    const n = dias.reduce((s, d) => s + d.itens.length, 0), um = p.de === p.ate, parte = p.periodo ? FALA_PARTE[p.periodo] : '';
+    const quando = p.rotulo + parte;
+    if (p.livre) {
+      const fala = dias.map((d) => d.rotulo + ': ' + (d.livres.length ? 'livre ' + d.livres.map(([a, b]) => 'das ' + a + ' às ' + b).join(' e ') : 'sem horário livre')).join('. ');
+      return { titulo: um ? quando + (dias[0].livres.length ? ': seus horários livres' : ': sem horário livre') : 'Seus horários livres', fala, dias };
+    }
+    if (!n) return { titulo: quando + ': nada marcado', fala: quando + ' você não tem nada marcado.', dias: [] };
+    const itemFala = (t) => (t.hora ? horaFala(t.hora) + ', ' : '') + numaLinha(t.titulo) + (t.hora ? '' : ', sem hora');
+    const fala = quando + ' você tem ' + nCompromissos(n) + '. ' + (um ? dias[0].itens.map(itemFala).join('. ') : dias.map((d) => d.rotulo + ': ' + d.itens.map(itemFala).join('; ')).join('. ')) + '.';
+    return { titulo: quando + ': ' + nCompromissos(n), fala, dias };
+  }
+  // O que o secretário diz ao abrir: o que falta hoje, o próximo e como está amanhã.
+  function recadoDeAgora(tarefas, agora) {
+    const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
+    const doDia = (d) => ordenarDia((tarefas || []).filter((t) => t.data === d && estadoDe(t) === 'aberto' && !naLixeira(t)));
+    const h = doDia(hoje).filter((t) => !t.hora || t.hora >= agoraH), a = doDia(somaDias(hoje, 1)), comHora = h.find((t) => t.hora);
+    const deHoje = !h.length ? 'Nada mais para hoje.' : h.length === 1 ? 'Hoje ainda tem ' + (h[0].hora ? h[0].hora + ' ' : '') + numaLinha(h[0].titulo) + '.'
+      : 'Hoje ainda tem ' + h.length + (comHora ? '; o próximo é ' + comHora.hora + ' ' + numaLinha(comHora.titulo) : '') + '.';
+    const primeira = a.find((t) => t.hora);
+    return deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
+  }
+
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira,
@@ -5524,6 +6085,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     LISTAS_PRONTAS, LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista, exemploDeItens,
     contaLista, textoDoAndamento, sugerirItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
+    entenderPedido, normalizarFala, lerRepeticao, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -5578,14 +6140,15 @@ function lerRecebido(href) {
 function lerAlvo(href) {
   let p;
   try { p = new URL(href).searchParams; } catch (e) { return { achou: false, alvo: null }; }
-  const achou = p.has('abrir') || p.has('dia');
-  return { achou, alvo: achou ? alvoValido({ abrir: p.get('abrir'), dia: p.get('dia') }) : null };
+  const achou = p.has('abrir') || p.has('dia') || p.has('ir');
+  return { achou, alvo: achou ? alvoValido({ abrir: p.get('abrir'), dia: p.get('dia'), ir: p.get('ir') }) : null };
 }
 // O alvo de um aviso, de onde ele vier (a URL, a mensagem do service worker, o sessionStorage): { abrir: id } (o id
 // não vazio) ou { dia: iso } (um dia que existe); null se não houver um alvo.
 function alvoValido(o) {
   if (!o || typeof o !== 'object') return null;
   if (typeof o.abrir === 'string' && o.abrir) return { abrir: o.abrir };
+  if (['falar', 'novo', 'listas'].includes(o.ir)) return { ir: o.ir }; // os atalhos do ícone do app (manifest.webmanifest)
   if (typeof o.dia === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(o.dia) && Nucleo.isoDia(Nucleo.deIso(o.dia)) === o.dia) return { dia: o.dia };
   return null;
 }
@@ -6027,6 +6590,11 @@ const ICONES = {
   sino: [['path', { d: 'M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9' }], ['path', { d: 'M10.3 21a1.94 1.94 0 0 0 3.4 0' }]], // T8: avisos
   lupa: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'M20 20l-4-4' }]], // U7 (Onda 4): a busca
   fechar: [['path', { d: 'M6 6l12 12M18 6L6 18' }]],
+  microfone: [['rect', { x: 9, y: 3, width: 6, height: 11, rx: 3 }], ['path', { d: 'M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3' }]],
+  enviar: [['path', { d: 'M12 19V5M5.5 11.5L12 5l6.5 6.5' }]],
+  parar: [['rect', { x: 6.5, y: 6.5, width: 11, height: 11, rx: 2 }]],
+  som: [['path', { d: 'M4 9.5v5h3.5l5 4v-13l-5 4z' }], ['path', { d: 'M16 9a4.5 4.5 0 0 1 0 6' }], ['path', { d: 'M18.5 6.5a8 8 0 0 1 0 11' }]],
+  calendario: [['rect', { x: 3.5, y: 5, width: 17, height: 15.5, rx: 2.5 }], ['path', { d: 'M3.5 10h17M8 3v4M16 3v4M12 13v4M10 15h4' }]],
   lista: [['path', { d: 'M3 7l1.5 1.5L8 5' }], ['path', { d: 'M3 17l1.5 1.5L8 15' }], ['path', { d: 'M12 7h9M12 17h9' }]],
 };
 // Cada ícone é montado uma vez e clonado depois (a Linha desenha um por cartão de série).
@@ -8288,7 +8856,19 @@ function recomecarListasDoDia() {
 }
 // O compromisso salvo: a lista que o pediu ("Pôr na agenda"), a do original (uma cópia), ou a livre com o mesmo nome
 // ("Feira", para "Fazer a feira") passa a morar nele. antes: o da edição, para a lista acompanhar a série que se divide.
-function ligarListaAoSalvar(t, { listaId = null, copia = false, sobreFicha = null } = {}, antes = null) {
+function ligarListaAoSalvar(t, { listaId = null, copia = false, sobreFicha = null, itens = null, itemDaLista = null } = {}, antes = null) {
+  if (t && itemDaLista) { // "Marcar dia" num item de "A fazer": ele agora mora na agenda
+    const l = listaPorId(itemDaLista.listaId);
+    if (l) { l.itens = l.itens.filter((i) => i.id !== itemDaLista.itemId); l.mudadaEm = Date.now(); salvarListas(); }
+  }
+  if (t && itens && itens.length) { // "comprar café e pão na feira amanhã": o compromisso já vem com a lista
+    if (!listaDe(t)) ligarListaAoSalvar(t);
+    let l = listaDe(t);
+    if (!l) { l = Nucleo.novaLista(t.titulo, Date.now(), Nucleo.vinculoDe(t)); dadosListas.listas.unshift(l); }
+    Nucleo.porItens(dadosListas, l, itens, Date.now());
+    salvarListas();
+    return;
+  }
   if (!t || listaDe(t)) return;
   if (antes) {
     const l = listaDe(antes);
@@ -8404,11 +8984,11 @@ function preencherLista(caixa, l) {
   const novos = [];
   if (editando) for (const i of l.itens) novos.push(elItemEditavel(l, i));
   else {
-    const c = Nucleo.contaLista(l), prontos = l.itens.filter((i) => i.feito);
+    const c = Nucleo.contaLista(l), prontos = l.itens.filter((i) => i.feito), semData = Nucleo.tipoDaLista(l.nome).id === 'afazer';
     if (c.total && !c.faltam) novos.push(el('p', 'li-tudo', 'Tudo pronto.'));
     for (const g of Nucleo.gruposDaLista(l)) {
       if (g.nome) novos.push(el('p', 'li-grupo', g.nome));
-      for (const i of g.itens) novos.push(elItemLista(l, i));
+      for (const i of g.itens) novos.push(elItemLista(l, i, semData && caixa.dataset.contexto === 'aba'));
     }
     if (prontos.length) {
       const aberto = !prontosFechados.has(l.id);
@@ -8451,7 +9031,8 @@ function elCampoNome(id, nome) {
   return n;
 }
 // A linha inteira risca e desfaz: no mercado, com uma mão só.
-function elItemLista(l, i) {
+// comDia: em "A fazer", cada item tem ao lado o botão de marcar um dia para ele.
+function elItemLista(l, i, comDia = false) {
   const b = el('button', 'li-item');
   b.type = 'button';
   b.dataset.item = i.id;
@@ -8465,7 +9046,15 @@ function elItemLista(l, i) {
     b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
     listaMudou(l, 'depois');
   });
-  return b;
+  if (!comDia) return b;
+  const linha = el('div', 'li-linha'), dia = el('button', 'li-dia');
+  dia.type = 'button';
+  dia.setAttribute('aria-label', 'Marcar um dia para ' + i.texto);
+  dia.title = 'Marcar um dia';
+  dia.append(icone('calendario'));
+  dia.addEventListener('click', () => { abrirFolhaCom({ titulo: i.texto, data: hojeIso(), hora: null }); if (folha) folha.itemDaLista = { listaId: l.id, itemId: i.id }; });
+  linha.append(b, dia);
+  return linha;
 }
 function elItemEditavel(l, i) {
   const linha = el('div', 'li-item');
@@ -8500,7 +9089,7 @@ function acoesDaLista(l, contexto) {
     return out;
   }
   if (c.feitos) out.push(chipLista('Recomeçar', () => comDesfazerLista(l, 'Lista recomeçada', () => { l.itens.forEach((i) => { i.feito = false; }); listaMudou(l); }), c.faltam ? '' : ' on'));
-  if (contexto === 'aba' && l.nome) {
+  if (contexto === 'aba' && l.nome && Nucleo.tipoDaLista(l.nome).id !== 'afazer') { // em "A fazer", cada item tem o seu calendário
     const t = compromissoDaLista(l);
     out.push(t ? chipLista('Ver compromisso', () => abrirFicha(t.id)) : chipLista('Pôr na agenda', () => listaNaAgenda(l)));
   }
@@ -8748,6 +9337,427 @@ function largarListaDaFicha() {
   dadosListas.listas = dadosListas.listas.filter((x) => x !== l);
   salvarListas();
   $corpo.querySelectorAll('.li-selo' + seletorLista(l.id)).forEach((s) => s.remove());
+}
+
+// ---- O secretário: falar ou escrever um pedido (19/12/2026) ----
+// Uma folha só, com o campo e o microfone embaixo, onde o polegar alcança. Nucleo.entenderPedido diz o que a pessoa quer;
+// aqui se faz e se responde, sempre com Desfazer (ou com a pergunta antes, no que muda ou apaga um compromisso). A voz vira
+// texto pelo navegador (no Chrome, o serviço do Google, como no microfone do teclado); sem ele, o campo escrito faz o mesmo.
+const $fala = document.getElementById('fala');
+const $falaTitulo = document.getElementById('fala-titulo');
+const $faDisse = document.getElementById('fa-disse');
+const $faResposta = document.getElementById('fa-resposta');
+const $faPerguntas = document.getElementById('fa-perguntas');
+const $faDica = document.getElementById('fa-dica');
+const $faQ = document.getElementById('fa-q');
+const $faMic = document.getElementById('fa-mic');
+const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const CHAVE_VOZ_ALTA = 'agenda.vozAlta';
+const LISTA_SEM_DATA = 'A fazer';
+let falaAberta = null; // { desfazer, porVoz, dita } com a folha aberta
+let ouvindo = null;    // { rec, texto, erro } enquanto o microfone ouve
+
+function abrirFala(ouvir = false) {
+  if (painel) return;
+  falaAberta = { desfazer: null, porVoz: false, dita: '' };
+  $faQ.value = '';
+  desenharInicioDaFala();
+  desenharMic();
+  abrirPainel($fala, {}, $falaTitulo); // sem abrir o teclado: ele vem se a pessoa tocar no campo
+  if (ouvir) comecarAOuvir();
+}
+function descartarFala() {
+  pararDeOuvir();
+  calarVoz();
+  falaAberta = null;
+  $faQ.value = '';
+  $faResposta.replaceChildren();
+}
+// Antes do primeiro pedido: como está o dia, as perguntas de um toque e o que dá para dizer.
+function desenharInicioDaFala() {
+  $falaTitulo.textContent = 'O que você precisa?';
+  $faDisse.hidden = true;
+  $faResposta.replaceChildren(el('p', 'fa-frase', Nucleo.recadoDeAgora(estado.tarefas, new Date())));
+  const n = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso())).length;
+  const perguntas = [['Hoje', 'o que tenho hoje'], ['Amanhã', 'o que tenho amanhã'], ['Próximos 7 dias', 'o que tenho esta semana'], ['Horários livres', 'quando estou livre']];
+  if (n) perguntas.unshift([n === 1 ? '1 ficou para trás' : n + ' ficaram para trás', 'o que ficou para trás']);
+  $faPerguntas.replaceChildren(...perguntas.map(([rotulo, frase]) => chipLista(rotulo, () => pedir(frase))));
+  $faPerguntas.hidden = false;
+  $faDica.hidden = false;
+  $faDica.replaceChildren(el('span', '', 'Você pode dizer: “dentista quinta às 15h”, “põe café na feira”, “passa o dentista para sexta”, “me lembra de ligar pra Maria às 18h”.'));
+  if (Reconhecedor) $faDica.append(el('span', 'fa-aviso', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda continua só no aparelho.'));
+}
+
+// ---- ouvir ----
+const FALHAS_DE_VOZ = {
+  'not-allowed': 'O microfone está bloqueado para o app. Libere nas permissões do site, ou escreva aqui embaixo.',
+  'service-not-allowed': 'O microfone está bloqueado para o app. Libere nas permissões do site, ou escreva aqui embaixo.',
+  'no-speech': 'Não ouvi nada. Toque no microfone e fale.',
+  network: 'Sem internet não consigo ouvir. Escreva aqui embaixo.',
+  'audio-capture': 'Não achei o microfone deste aparelho. Escreva aqui embaixo.',
+};
+function comecarAOuvir() {
+  if (!falaAberta) return;
+  calarVoz();
+  pararDeOuvir();
+  if (!Reconhecedor) { responder({ frase: 'Escreva o pedido aqui embaixo, ou use o microfone do teclado.' }); $faQ.focus(); return; }
+  if (navigator.onLine === false) { responder({ frase: FALHAS_DE_VOZ.network }); return; }
+  let rec;
+  try { rec = new Reconhecedor(); } catch (e) { responder({ frase: 'Este aparelho não me deixa ouvir. Escreva aqui embaixo.' }); return; }
+  const minha = ouvindo = { rec, texto: '', erro: null };
+  Object.assign(rec, { lang: 'pt-BR', interimResults: true, continuous: false, maxAlternatives: 1 });
+  rec.onresult = (e) => {
+    if (ouvindo !== minha) return;
+    minha.texto = Nucleo.textoOuvido([...e.results].map((r) => (r[0] ? r[0].transcript : '')));
+    if (!minha.texto) return;
+    // o que estava na tela (o dia, as perguntas prontas, a resposta de antes) fica à vista até a primeira palavra
+    $falaTitulo.textContent = 'Ouvindo…';
+    $faDisse.hidden = true;
+    $faPerguntas.hidden = true;
+    $faDica.hidden = true;
+    $faResposta.replaceChildren(el('p', 'fa-ouvido', minha.texto));
+  };
+  rec.onerror = (e) => { minha.erro = e.error || 'erro'; };
+  rec.onend = () => {
+    if (ouvindo !== minha) return;
+    ouvindo = null;
+    desenharMic();
+    if (minha.texto.trim()) { pedir(minha.texto, true); return; }
+    $falaTitulo.textContent = 'O que você precisa?';
+    if (minha.erro === 'aborted') return;
+    responder({ frase: FALHAS_DE_VOZ[minha.erro] || FALHAS_DE_VOZ['no-speech'] });
+  };
+  $falaTitulo.textContent = 'Pode falar…';
+  desenharMic();
+  try { rec.start(); } catch (e) { ouvindo = null; desenharMic(); desenharInicioDaFala(); }
+}
+// Para sem aproveitar o que ouviu (a folha fechou, ou a pessoa foi escrever).
+function pararDeOuvir() {
+  const o = ouvindo;
+  ouvindo = null;
+  if (o) { try { o.rec.abort(); } catch (e) { /* já tinha parado */ } }
+  desenharMic();
+}
+// O botão do campo: o microfone; com algo escrito, enviar; ouvindo, terminar.
+function desenharMic() {
+  const modo = ouvindo ? 'ouvindo' : $faQ.value.trim() ? 'enviar' : 'mic';
+  $fala.classList.toggle('ouvindo', modo === 'ouvindo');
+  if ($faMic.dataset.modo === modo) return;
+  $faMic.dataset.modo = modo;
+  $faMic.setAttribute('aria-label', modo === 'ouvindo' ? 'Terminei de falar' : modo === 'enviar' ? 'Enviar' : 'Falar');
+  $faMic.replaceChildren(icone(modo === 'enviar' ? 'enviar' : modo === 'ouvindo' ? 'parar' : 'microfone'));
+}
+function enviarEscrito() {
+  const texto = $faQ.value.trim();
+  if (!texto) return;
+  $faQ.value = '';
+  desenharMic();
+  pedir(texto);
+}
+$faMic.addEventListener('click', () => {
+  if (ouvindo) { try { ouvindo.rec.stop(); } catch (e) { pararDeOuvir(); } return; }
+  if ($faQ.value.trim()) enviarEscrito(); else comecarAOuvir();
+});
+$faMic.addEventListener('pointerdown', (e) => { if (document.activeElement === $faQ && $faQ.value.trim()) e.preventDefault(); }); // enviando, o teclado fica
+document.getElementById('fa-form').addEventListener('submit', (e) => { e.preventDefault(); enviarEscrito(); });
+$faQ.addEventListener('input', () => { if (ouvindo) pararDeOuvir(); desenharMic(); });
+$faDisse.addEventListener('click', () => { if (!falaAberta) return; $faQ.value = falaAberta.dita; desenharMic(); $faQ.focus(); }); // ouviu errado: corrige o texto
+document.addEventListener('visibilitychange', () => { if (document.hidden) { pararDeOuvir(); calarVoz(); } });
+document.getElementById('bt-falar').addEventListener('click', () => abrirFala(true));
+ligarAlca(document.getElementById('fala-topo'), $fala);
+
+// ---- dizer em voz alta: só se a pessoa tocou em "Ouvir" um dia (os compromissos não saem falados por conta própria) ----
+const PODE_DIZER = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
+const vozAlta = () => PODE_DIZER && lerArmazenado(CHAVE_VOZ_ALTA) === '1';
+function calarVoz() { if (PODE_DIZER) { try { speechSynthesis.cancel(); } catch (e) { /* sem voz */ } } }
+function dizer(texto) {
+  if (!PODE_DIZER || !texto) return;
+  calarVoz();
+  const u = new SpeechSynthesisUtterance(texto);
+  u.lang = 'pt-BR';
+  const v = speechSynthesis.getVoices().find((x) => /^pt[-_]BR/i.test(x.lang));
+  if (v) u.voice = v;
+  speechSynthesis.speak(u);
+}
+
+// ---- responder ----
+// frase: o que o secretário diz; nota: um detalhe; dias: [{ rotulo, itens, livres, data }]; acoes: [{ rotulo, acao, principal }];
+// desfazer: a função do "Desfazer"; fala: o que é dito em voz alta (senão, a frase).
+function responder({ frase, nota = '', dias = [], acoes = [], desfazer = null, fala = '' }) {
+  if (!falaAberta) return;
+  falaAberta.desfazer = desfazer;
+  $falaTitulo.textContent = 'O que você precisa?';
+  $faPerguntas.hidden = true;
+  $faDica.hidden = true;
+  const nos = [el('p', 'fa-frase', frase)];
+  if (nota) nos.push(el('p', 'fa-nota', nota));
+  for (const d of dias) {
+    if (d.rotulo) nos.push(el('p', 'fa-dia', d.rotulo));
+    if (d.itens && d.itens.length) {
+      const caixa = el('div', 'fa-linhas');
+      caixa.append(...d.itens.map((t) => elLinhaDaFala(t, d.comDia)));
+      nos.push(caixa);
+    }
+    if (d.livres) {
+      if (!d.livres.length) { nos.push(el('p', 'fa-nota', 'Sem 1 hora livre.')); continue; }
+      const g = el('div', 'chips fa-livres');
+      g.append(...d.livres.map(([a, b]) => { const c = chipLista(a + ' às ' + b, () => daFala(() => abrirFolhaCom({ titulo: '', data: d.data, hora: a }))); c.setAttribute('aria-label', 'Marcar às ' + a + ', ' + d.rotulo); return c; }));
+      nos.push(g);
+    }
+  }
+  const chips = acoes.map((a) => chipLista(a.rotulo, a.acao, a.principal ? ' on' : ''));
+  if (desfazer) chips.push(chipLista('Desfazer', desfazerDaFala));
+  if (PODE_DIZER) {
+    const dita = fala || frase, ouvir = chipLista(vozAlta() ? 'Em voz alta' : 'Ouvir', () => {
+      const liga = !vozAlta();
+      gravarArmazenado(CHAVE_VOZ_ALTA, liga ? '1' : '0');
+      ouvir.setAttribute('aria-pressed', liga ? 'true' : 'false');
+      ouvir.lastChild.textContent = liga ? 'Em voz alta' : 'Ouvir';
+      if (liga) dizer(dita); else calarVoz();
+    }, ' fa-ouvir');
+    ouvir.setAttribute('aria-pressed', vozAlta() ? 'true' : 'false');
+    ouvir.prepend(icone('som'));
+    chips.push(ouvir);
+    if (falaAberta.porVoz && vozAlta()) dizer(dita);
+  }
+  if (chips.length) { const g = el('div', 'chips fa-acoes'); g.append(...chips); nos.push(g); }
+  $faResposta.replaceChildren(...nos);
+  document.getElementById('fa-corpo').scrollTop = 0;
+}
+function elLinhaDaFala(t, comDia) {
+  const b = el('button', 'fa-linha');
+  b.type = 'button';
+  const cat = estado.cats.find((c) => c.id === t.cat);
+  if (cat) pintarCat(b, cat);
+  const l = listaDe(t), quando = [comDia ? Nucleo.dataCurta(t.data, hojeIso()) : '', t.hora || (comDia ? '' : 'sem hora')].filter(Boolean).join(' ');
+  b.append(el('span', 'fa-h', quando), el('span', 'fa-t', t.titulo));
+  if (l) b.append(elSeloLista(l));
+  b.addEventListener('click', () => daFala(() => abrirFicha(t.id)));
+  return b;
+}
+// Sai da folha do secretário para outra tela.
+function daFala(ir) { if (painel === $fala) fecharPainel(); ir(); }
+function desfazerDaFala() {
+  const f = falaAberta && falaAberta.desfazer;
+  if (!f) { responder({ frase: 'Não tenho nada para desfazer.' }); return; }
+  falaAberta.desfazer = null;
+  f();
+  responder({ frase: 'Desfeito.' });
+}
+const eLista = (nomes) => (nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]);
+const maiuscula = (s) => (s ? s[0].toLocaleUpperCase('pt-BR') + s.slice(1) : s);
+const diaFalado = (iso) => { const r = Nucleo.rotuloDoDiaDito(iso, hojeIso()); return r[0].toLocaleLowerCase('pt-BR') + r.slice(1); };
+const quandoFalado = (t) => diaFalado(t.data) + (t.hora ? ', às ' + t.hora : '');
+
+// ---- fazer o que foi pedido ----
+function pedir(texto, porVoz = false) {
+  if (!falaAberta) return;
+  pararDeOuvir();
+  calarVoz();
+  const p = Nucleo.entenderPedido(texto, { tarefas: estado.tarefas, listas: listasEmOrdem(), agora: new Date() });
+  if (p.tipo === 'vazio') return;
+  if (p.tipo === 'fechar') { fecharPainel(); return; }
+  if (p.tipo === 'desfazer') { desfazerDaFala(); return; }
+  falaAberta.porVoz = porVoz;
+  falaAberta.dita = texto;
+  $faDisse.textContent = '“' + texto.trim() + '”';
+  $faDisse.hidden = false;
+  FAZER[p.tipo](p);
+}
+const FAZER = {
+  ajuda() {
+    responder({ frase: 'Eu anoto, aviso, remarco e lembro.', dias: [], nota: 'Marcar: “ensaio toda quarta às 19h”. Perguntar: “o que tenho sexta?”, “quando é o dentista?”, “estou livre amanhã à tarde?”. Mudar: “passa a reunião para segunda às 10”, “desmarca o ensaio”, “já paguei a luz”. Listas: “põe arroz e café na feira”, “acabou o leite”.' });
+  },
+  agenda(p) {
+    const r = Nucleo.respostaAgenda(estado.tarefas, p, new Date()), um = p.de === p.ate;
+    const acoes = r.dias.length && !p.livre ? [{ rotulo: 'Abrir na agenda', acao: () => daFala(() => irAoDiaPeloAviso(p.de)) }]
+      : !p.livre ? [{ rotulo: 'Marcar algo', acao: () => daFala(() => abrirFolhaCom({ titulo: '', data: p.de, hora: null })) }] : [];
+    responder({ frase: r.titulo, fala: r.fala, dias: r.dias.map((d) => ({ rotulo: um ? '' : d.rotulo, data: d.data, itens: p.livre ? [] : d.itens, livres: p.livre ? d.livres : null })), acoes });
+  },
+  proximo() {
+    const hoje = hojeIso(), agora = horaAgora();
+    const t = estado.tarefas.filter((x) => Nucleo.estadoDe(x) === 'aberto' && x.hora && (x.data > hoje || (x.data === hoje && x.hora >= agora))).sort((a, b) => ((a.data + a.hora) < (b.data + b.hora) ? -1 : 1))[0];
+    if (!t) { responder({ frase: 'Você não tem mais nada marcado.' }); return; }
+    responder({ frase: t.titulo + ': ' + quandoFalado(t) + '.', dias: [{ itens: [t], comDia: true }] });
+  },
+  atrasados() {
+    const itens = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso())).sort((a, b) => (a.data > b.data ? -1 : a.data < b.data ? 1 : 0)), n = itens.length;
+    if (!n) { responder({ frase: 'Nada ficou para trás.' }); return; }
+    const trazer = Nucleo.idsATrazer(estado.tarefas, hojeIso()).size;
+    const limpa = (modo, frase) => () => { limparAtrasadosAgora(modo); responder({ frase }); };
+    responder({ frase: n === 1 ? 'Ficou 1 para trás.' : 'Ficaram ' + n + ' para trás.', dias: [{ itens: itens.slice(0, 8), comDia: true }], nota: n > 8 ? 'Mostro os 8 mais recentes.' : '',
+      acoes: [trazer ? { rotulo: trazer === 1 ? 'Trazer para hoje' : 'Trazer ' + trazer + ' para hoje', acao: limpa('hoje', 'Pronto, está tudo em hoje.'), principal: true } : null, { rotulo: n === 1 ? 'Já fiz' : 'Já fiz todos', acao: limpa('feitos', 'Pronto, marquei como feito.') }].filter(Boolean) });
+  },
+  achar(p) {
+    const itens = p.itens.map((id) => estado.tarefas.find((t) => t.id === id)).filter(Boolean), t = itens[0];
+    if (!t && p.feriado) {
+      const n = Math.round((Nucleo.deIso(p.feriado.data) - Nucleo.deIso(hojeIso())) / 864e5);
+      responder({ frase: p.feriado.nome + ' é ' + diaFalado(p.feriado.data) + '.', nota: n > 1 ? 'Faltam ' + n + ' dias.' : '' });
+      return;
+    }
+    if (!t) { responder({ frase: 'Não achei “' + p.nome + '” na agenda.', acoes: [{ rotulo: 'Marcar', acao: () => daFala(() => abrirFolhaCom({ titulo: maiuscula(p.nome), data: hojeIso(), hora: null })) }] }); return; }
+    const foi = t.data < hojeIso() || Nucleo.estadoDe(t) === 'feito';
+    responder({ frase: t.titulo + (foi ? ' foi ' : ': ') + quandoFalado(t) + '.', nota: t.onde ? 'Onde: ' + t.onde : '', dias: [{ itens: itens.slice(0, 6), comDia: true }] });
+  },
+  verLista(p) {
+    const l = p.id ? listaPorId(p.id) : null;
+    if (!l) { responder({ frase: p.nome ? 'Você ainda não tem a lista ' + p.nome + '.' : 'Você ainda não tem nenhuma lista.', acoes: [{ rotulo: p.nome ? 'Criar a lista ' + p.nome : 'Criar uma lista', acao: () => FAZER.criarLista({ nome: p.nome || '' }), principal: true }] }); return; }
+    const faltam = l.itens.filter((i) => !i.feito).map((i) => i.texto);
+    responder({ frase: nomeVisivel(l) + (faltam.length ? ': ' + (faltam.length === 1 ? 'falta 1 item.' : 'faltam ' + faltam.length + ' itens.') : l.itens.length ? ': tudo pronto.' : ' está vazia.'), nota: faltam.join(', '), fala: nomeVisivel(l) + ': ' + (eLista(faltam) || 'tudo pronto') + '.',
+      acoes: [{ rotulo: 'Abrir a lista', acao: () => daFala(() => abrirListaNaAba(l.id)), principal: true }] });
+  },
+  criarLista(p) { daFala(() => { trocarAba('listas'); criarListaNaAba(p.nome); }); },
+  lista(p) {
+    const antes = JSON.stringify(dadosListas);
+    let l = p.id ? listaPorId(p.id) : null;
+    if (!l) { l = Nucleo.novaLista(p.nome, Date.now()); dadosListas.listas.unshift(l); }
+    const r = Nucleo.porItens(dadosListas, l, p.itens, Date.now()), postos = r.novos.concat(r.voltaram).map(maiuscula);
+    if (!postos.length) { responder({ frase: eLista(r.repetidos) + (r.repetidos.length === 1 ? ' já está' : ' já estão') + ' na lista ' + nomeVisivel(l) + '.', acoes: [{ rotulo: 'Ver a lista', acao: () => daFala(() => abrirListaNaAba(l.id)) }] }); return; }
+    if (!salvarListas()) { dadosListas = Nucleo.lerListas(antes).dados; return; }
+    render();
+    responder({ frase: 'Pus ' + eLista(postos) + ' na lista ' + nomeVisivel(l) + '.', nota: r.repetidos.length ? eLista(r.repetidos) + ' já estava lá.' : '', acoes: [{ rotulo: 'Ver a lista', acao: () => daFala(() => abrirListaNaAba(l.id)) }], desfazer: () => voltarListas(antes) });
+  },
+  riscar(p) {
+    const antes = JSON.stringify(dadosListas);
+    for (const a of p.achados) { const l = listaPorId(a.listaId), i = l && l.itens.find((x) => x.id === a.itemId); if (i) { i.feito = true; l.mudadaEm = Date.now(); } }
+    salvarListas();
+    render();
+    responder({ frase: 'Risquei ' + eLista(p.achados.map((a) => a.texto)) + '.', desfazer: () => voltarListas(antes) });
+  },
+  naoAchei(p) { responder({ frase: p.onde === 'nesse dia' ? 'Nesse dia não há nada em aberto.' : 'Não achei “' + p.nome + '” ' + p.onde + '.' }); },
+  mover(p) {
+    const itens = p.itens.map((id, i) => ({ t: estado.tarefas.find((x) => x.id === id), d: p.destinos ? p.destinos[i] : null })).filter((x) => x.t);
+    if (p.todos) {
+      const n = itens.length, para = diaFalado(itens[0].d.data);
+      responder({ frase: 'Passar ' + (n === 1 ? 'este' : 'estes ' + n) + ' para ' + para + '?', dias: [{ itens: itens.map((x) => x.t) }], acoes: [{ rotulo: n === 1 ? 'Passar' : 'Passar os ' + n, principal: true, acao: () => remarcarEResponder(itens, 'Pronto, ' + (n === 1 ? 'passei' : 'passei os ' + n) + ' para ' + para + '.') }] });
+      return;
+    }
+    escolher(itens.map((x) => x.t), 'Qual deles?', (t) => {
+      const d = (itens.find((x) => x.t === t) || {}).d;
+      if (!d) {
+        const ir = (data) => () => remarcarEResponder([{ t, d: { data, hora: t.hora } }], 'Passei ' + t.titulo + ' para ' + diaFalado(data) + '.');
+        const hoje = hojeIso();
+        responder({ frase: 'Para quando passo ' + t.titulo + '?', acoes: [{ rotulo: 'Amanhã', acao: ir(Nucleo.somaDias(hoje, 1)) }, { rotulo: '+1 semana', acao: ir(Nucleo.somaDias(t.data < hoje ? hoje : t.data, 7)) }, { rotulo: 'Escolher…', acao: () => daFala(() => abrirFolha(t)) }] });
+        return;
+      }
+      const conflito = Nucleo.textoConflito(estado.tarefas, { id: t.id, data: d.data, hora: d.hora });
+      const novo = { titulo: t.titulo, data: d.data, hora: d.hora };
+      const faz = (hora) => () => remarcarEResponder([{ t, d: { data: d.data, hora } }], 'Passei ' + t.titulo + ' para ' + quandoFalado({ data: d.data, hora }) + '.');
+      const perto = conflito ? Nucleo.horasPerto(estado.tarefas, { id: t.id, data: d.data, hora: d.hora, desde: d.data === hojeIso() ? horaAgora() : null }) : [];
+      responder({ frase: 'Passar ' + t.titulo + ' de ' + quandoFalado(t) + ' para ' + quandoFalado(novo) + '?', nota: (conflito ? conflito + '. ' : '') + (t.serie ? 'Muda só este, não os outros da repetição.' : ''),
+        acoes: [{ rotulo: conflito ? 'Passar assim mesmo' : 'Passar', principal: !conflito, acao: faz(d.hora) }, ...perto.map((h) => ({ rotulo: 'Livre às ' + h, acao: faz(h), principal: true }))] });
+    });
+  },
+  desmarcar(p) {
+    escolher(p.itens.map((id) => estado.tarefas.find((t) => t.id === id)).filter(Boolean), 'Qual deles desmarco?', (t) => {
+      responder({ frase: 'Desmarcar ' + t.titulo + ', ' + quandoFalado(t) + '?', nota: t.serie ? 'Desmarca só este, não os outros da repetição.' : '', acoes: [{ rotulo: 'Desmarcar', principal: true, acao: () => { apagar(t.id); responder({ frase: 'Desmarquei ' + t.titulo + '.', nota: 'Fica 30 dias em Ajustes › Apagados.' }); } }] });
+    });
+  },
+  feito(p) {
+    escolher(p.itens.map((id) => estado.tarefas.find((t) => t.id === id)).filter(Boolean), 'Qual deles você fez?', (t) => {
+      const antes = retratoEstado(t);
+      Nucleo.aplicarEstado(t, 'feito');
+      if (!salvar()) { voltarEstado(t, antes); responder({ frase: MSG_FALHA }); return; }
+      render();
+      const id = t.id;
+      responder({ frase: 'Boa! ' + t.titulo + ' está feito.', desfazer: () => { const x = estado.tarefas.find((y) => y.id === id); if (x) { voltarEstado(x, antes); salvar(); render(); } } });
+    });
+  },
+  varios(p) {
+    const feitos = [];
+    for (const x of p.pedidos) { const r = marcarPedido(x); if (!r) break; feitos.push(r); }
+    if (!feitos.length) { responder({ frase: MSG_FALHA }); return; }
+    render();
+    responder({ frase: 'Marquei ' + feitos.length + ' compromissos.', dias: [{ itens: feitos.map((f) => f.t), comDia: true }], nota: feitos.map((f) => Nucleo.textoConflito(estado.tarefas, f.t)).filter(Boolean)[0] || '', desfazer: () => { feitos.forEach((f) => f.desfazer()); render(); } });
+  },
+  compromisso(p) {
+    const hoje = hojeIso();
+    if (!p.titulo || p.rep || p.duvida) { daFala(() => abrirFolhaCom(p)); return; } // falta o nome, repete, ou o dia é duvidoso: a folha, já preenchida
+    if (!p.data) {
+      const dia = (data) => () => FAZER.compromisso(Object.assign({}, p, { data }));
+      const dias = [0, 1, 2, 3].map((i) => Nucleo.somaDias(hoje, i));
+      responder({ frase: 'Para quando é “' + p.titulo + '”?', acoes: [...dias.map((d, i) => ({ rotulo: i < 2 ? ['Hoje', 'Amanhã'][i] : Nucleo.rotuloDoDiaDito(d, hoje).split(',')[0], acao: dia(d) })),
+        { rotulo: 'Outro dia…', acao: () => daFala(() => abrirFolhaCom(Object.assign({}, p, { data: hoje }))) },
+        { rotulo: 'Sem data', acao: () => { const l = Nucleo.listaPeloNome(dadosListas.listas, LISTA_SEM_DATA); FAZER.lista({ id: l ? l.id : null, nome: LISTA_SEM_DATA, itens: [p.titulo] }); } }] });
+      return;
+    }
+    const conflito = p.mesmoAssim ? '' : Nucleo.textoConflito(estado.tarefas, { data: p.data, hora: p.hora });
+    if (conflito) {
+      const perto = Nucleo.horasPerto(estado.tarefas, { data: p.data, hora: p.hora, desde: p.data === hoje ? horaAgora() : null });
+      responder({ frase: conflito + '.', nota: p.titulo + ', ' + quandoFalado(p) + '.', acoes: [...perto.map((h) => ({ rotulo: 'Marcar às ' + h, principal: true, acao: () => FAZER.compromisso(Object.assign({}, p, { hora: h })) })), { rotulo: 'Às ' + p.hora + ' mesmo', acao: () => FAZER.compromisso(Object.assign({}, p, { mesmoAssim: true })) }] });
+      return;
+    }
+    const f = marcarPedido(p);
+    if (!f) { responder({ frase: MSG_FALHA }); return; }
+    render();
+    contarMarcado(f, p);
+  },
+};
+// "Marquei Dentista para quinta, 24 de dezembro, às 15:00": o que ficou, e o que ainda dá para completar com um toque.
+function contarMarcado(f, p) {
+  const t = f.t, l = listaDe(t), aviso = avisosLigados() && t.hora ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '';
+  const horas = t.hora ? [] : Nucleo.horasParaOferecer(estado.tarefas, { id: t.id, data: t.data, periodo: p.periodo, hoje: hojeIso(), desde: t.data === hojeIso() ? horaAgora() : null });
+  const porHora = (h) => () => { const x = estado.tarefas.find((y) => y.id === t.id); if (!x) return; x.hora = h; salvar(); render(); contarMarcado({ t: x, desfazer: f.desfazer }, p); };
+  const nItens = l ? Nucleo.contaLista(l).faltam : 0;
+  responder({ frase: 'Marquei ' + t.titulo + ' para ' + quandoFalado(t) + '.', nota: [nItens ? (nItens === 1 ? '1 item na lista.' : nItens + ' itens na lista.') : '', aviso ? aviso + '.' : '', horas.length ? 'Quer pôr a hora?' : ''].filter(Boolean).join(' '),
+    acoes: [...horas.map((h) => ({ rotulo: h, acao: porHora(h) })), ...(!l && Nucleo.pedeLista(t.titulo) ? [{ rotulo: 'Fazer lista', principal: true, acao: () => daFala(() => { abrirFicha(t.id); criarListaNoCompromisso(); }) }] : []), { rotulo: 'Ajustar', acao: () => daFala(() => abrirFolha(estado.tarefas.find((x) => x.id === t.id))) }],
+    desfazer: () => { f.desfazer(); render(); } });
+}
+// Vários com o mesmo nome: pergunta qual; um só: segue.
+function escolher(tarefas, pergunta, seguir) {
+  if (!tarefas.length) { responder({ frase: 'Não achei na agenda.' }); return; }
+  if (tarefas.length === 1) { seguir(tarefas[0]); return; }
+  responder({ frase: pergunta, acoes: tarefas.slice(0, 5).map((t) => ({ rotulo: t.titulo + ' · ' + Nucleo.dataCurta(t.data, hojeIso()) + (t.hora ? ' ' + t.hora : ''), acao: () => seguir(t) })) });
+}
+// A categoria do compromisso mais parecido que já existe; sem nenhum, a última usada.
+function catDeSempre(titulo) {
+  const t = titulo ? Nucleo.parecidoCom(estado.tarefas, titulo) : null;
+  return t && estado.cats.some((c) => c.id === t.cat) ? t.cat : ultimaCat();
+}
+// Cria o compromisso sem abrir a folha.
+function marcarPedido(p) {
+  const campos = { titulo: p.titulo, data: p.data, hora: p.hora, cat: catDeSempre(p.titulo), nota: '', aviso: p.lembrete ? 0 : null, fotos: [] };
+  const r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(campos, new Date()) }, salvar);
+  if (!r.ok) return null;
+  const t = r.tarefa, listasAntes = JSON.stringify(dadosListas);
+  ligarListaAoSalvar(t, { itens: p.itens });
+  return { t, desfazer: () => {
+    const i = estado.tarefas.findIndex((x) => x.id === t.id);
+    if (i >= 0) estado.tarefas.splice(i, 1);
+    salvar();
+    if (listasAntes !== JSON.stringify(dadosListas)) voltarListas(listasAntes);
+  } };
+}
+function voltarListas(texto) { dadosListas = Nucleo.lerListas(texto).dados; salvarListas(); render(); }
+// Muda o dia e a hora de um ou mais (numa série, só deste), com Desfazer.
+function remarcarEResponder(itens, frase) {
+  const antes = itens.map(({ t }) => ({ id: t.id, data: t.data, hora: t.hora, serie: t.serie, estado: retratoEstado(t) }));
+  for (const { t, d } of itens) { t.data = d.data; t.hora = d.hora || null; if (t.serie) t.serie = Object.assign({}, t.serie, { solta: true }); }
+  const voltar = () => { for (const a of antes) { const x = estado.tarefas.find((y) => y.id === a.id); if (!x) continue; x.data = a.data; x.hora = a.hora; if (a.serie) x.serie = a.serie; voltarEstado(x, a.estado); } };
+  if (!salvar()) { voltar(); responder({ frase: MSG_FALHA }); return; }
+  render();
+  responder({ frase, desfazer: () => { voltar(); salvar(); render(); } });
+}
+// A folha de compromisso já preenchida com o que foi entendido.
+function abrirFolhaCom(p) {
+  const hoje = hojeIso(), cat = catDeSempre(p.titulo), data = p.data || hoje;
+  abrirFolha(null, {
+    id: null, base: null, copia: false, sobreFicha: null,
+    aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
+    titulo: p.titulo || '', onde: '', nota: '', data, avulsa: data, hora: p.hora || null, cat, feito: false, aviso: p.lembrete ? 0 : null,
+    horaTocada: !!p.hora, catTocada: false, leitura: null, rep: p.rep ? Object.assign(Nucleo.formularioVazio(), { tipo: p.rep.tipo, dias: p.rep.dias }) : null, repAberto: false, fotos: [],
+  });
+  if (!folha) return;
+  if (p.itens) folha.itens = p.itens;
+  if (!p.titulo) $titulo.focus();
+}
+function abrirListaNaAba(id) {
+  if (aba !== 'listas') trocarAba('listas');
+  listaAberta = id;
+  listaEditando = null;
+  render();
+  const c = $corpo.querySelector('.lista' + seletorLista(id));
+  if (c) { c.scrollIntoView({ block: 'nearest' }); c.querySelector('.li-cab').focus({ preventScroll: true }); }
 }
 
 // ---- navegação ----
@@ -9000,11 +10010,18 @@ function desenharHora() {
   desenharConflito();
 }
 // Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
-const $conflito = document.getElementById('f-conflito');
+const $conflito = document.getElementById('f-conflito'), $livres = document.getElementById('f-livres');
 function desenharConflito() {
   const texto = folha ? Nucleo.textoConflito(estado.tarefas, folha) : '';
   if ($conflito.textContent !== texto) $conflito.textContent = texto;
   $conflito.hidden = !texto;
+  const horas = texto ? Nucleo.horasPerto(estado.tarefas, { id: folha.id, data: folha.data, hora: folha.hora, desde: folha.data === hojeIso() ? horaAgora() : null }) : [];
+  $livres.replaceChildren(...horas.map((h) => chipLista('Livre às ' + h, () => {
+    escolherHora(h);
+    const b = $horas.querySelector('[aria-pressed="true"]');
+    if (b) b.focus({ preventScroll: true });
+  })));
+  $livres.hidden = !horas.length;
 }
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
@@ -10411,6 +11428,7 @@ function fecharCamada() {
   if (fechada === $folha && ficha && ficha.porBaixo) { voltarParaFicha(); mostrarGuardados(); return; }
   if (fechada === $ficha) descartarFicha();
   // U7 (Onda 4): fechar a busca limpa a consulta; a ficha aberta por ela devolve a busca, como estava
+  if (fechada === $fala) descartarFala();
   if (fechada === $busca) descartarBusca();
   else if (busca && busca.porBaixo) { voltarParaBusca(); mostrarGuardados(); return; }
   $veu.classList.remove('aberta');
@@ -12417,7 +13435,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v10';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v11';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -14373,8 +15391,15 @@ function receberNaEntrada(recebido) {
 function tratarEntrada(e) {
   const alvo = alvoValido(e);
   if (!alvo) { receberTexto(e); return; }
+  if (alvo.ir) { irPeloAtalho(alvo.ir); return; }
   if (alvo.abrir) abrirPeloAviso(alvo.abrir);
   else irAoDiaPeloAviso(alvo.dia);
+}
+function irPeloAtalho(para) {
+  fecharCamadasParaEntrada();
+  if (para === 'falar') abrirFala(true);
+  else if (para === 'novo') { if (aba === 'listas') trocarAba('linha'); abrirFolha(); }
+  else trocarAba('listas');
 }
 // App já aberto (launch_handler "focus-existing"): o texto (ou o alvo de um aviso) chega aqui, sem recarregar. A 1ª
 // chamada pode ser a do próprio carregamento, já tratado acima.
