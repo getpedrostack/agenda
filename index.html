@@ -10197,12 +10197,14 @@ function pedirEstado() {
   if (!cfgAv.dispositivo || !cfgAv.chave) return Promise.resolve({ ok: false, status: 0, erro: 'sem_registro' });
   return pedirAvisos('POST', '/v1/estado', { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave });
 }
-// O que o estado do servidor diz deste teste: o envio (o agendado: o último push, de perto da hora dele) e o recibo
-// (pela chave do teste).
+// O que o estado do servidor diz deste teste: o envio (o agendado: um push do cron feito depois de agendar; o servidor
+// lê o KV com até 30 s de cache, e um envio velho, como o do "Testar agora" de antes, não pode passar por ele) e o
+// recibo (pela chave do teste).
 function aplicarEstadoAoTeste(t, dados) {
   if (!t || !dados || typeof dados !== 'object') return;
   const env = dados.envio;
-  if (t.tipo === 'fechado' && !t.envio && env && Number.isFinite(env.em) && env.em >= t.quando - 2 * 60 * 1000) {
+  const desde = t.pedido && Number.isFinite(t.pedido.em) ? t.pedido.em : t.quando - ANTECEDENCIA_TESTE_MS;
+  if (t.tipo === 'fechado' && !t.envio && env && env.origem === 'cron' && Number.isFinite(env.em) && env.em >= desde - 5000) {
     t.envio = { status: env.status, em: env.em, servico: typeof dados.servico === 'string' ? dados.servico : t.servico };
   }
   if (typeof dados.servico === 'string' && dados.servico) t.servico = dados.servico;
