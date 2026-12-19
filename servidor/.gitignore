@@ -3,3 +3,5 @@
 # Valores locais do `wrangler dev`: chaves e convite de teste nunca vão para o repositório
 .dev.vars*
 .env*
+# A liberação aberta por liberar-aparelho.mjs (só o prazo e os usos; vai direto para o KV)
+liberacao.tmp

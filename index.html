@@ -590,6 +590,10 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
 .et.falha,.et.falha .et-marca,.dg.falha .dg-marca,.dg.alerta .dg-marca{color:var(--caramelo)}
 .et.pendente,.et.esperando .et-marca,.dg.info .dg-marca{color:var(--dim)}
 .aj-av-teste[hidden]{display:none}
+.aj-av-tenho{margin:-4px 0 12px}
+.aj-av-caixa-teste{margin-bottom:14px}
+.aj-av-caixa-teste .aj-av-teste:first-child{font-size:15px;font-weight:800;margin:2px 2px 6px}
+.aj-av-caixa-teste .aj-av-teste:first-child+.aj-av-etapas{margin-bottom:12px}
 .aj-av-diag{border:1.5px solid var(--border);border-radius:14px;margin:12px 0}
 .aj-av-diag>summary{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;font-size:14px;font-weight:800;cursor:pointer;list-style:none;border-radius:12px}
 .aj-av-diag>summary::-webkit-details-marker{display:none}
@@ -3881,22 +3885,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
   // Uma mensagem humana para cada erro (códigos do servidor e os do aparelho). Sem código conhecido: o status HTTP.
   const MSG_AVISOS = Object.freeze({
-    convite: 'Código de convite inválido. Abra de novo o link de convite ou cole o código.',
-    semConvite: 'Falta o código de convite: abra o link de convite neste celular ou cole o código abaixo.',
-    bloqueado: 'Notificações bloqueadas no Chrome: libere em Configurações › Notificações',
-    negado: 'Sem permissão para notificar. Toque de novo para pedir.',
-    semPermissao: 'O Chrome está sem permissão para notificar. Desligue e ligue os avisos para pedir de novo.',
+    convite: 'Falta liberar este aparelho. Assim que ele for liberado, os avisos começam sozinhos.',
+    bloqueado: 'As notificações da Agenda estão bloqueadas. Toque e segure o ícone dela › Informações do app › Notificações › Permitir.',
+    negado: 'Faltou permitir. Toque de novo e escolha Permitir.',
+    semPermissao: 'Falta a permissão para notificar. Desligue, ligue de novo e toque em Permitir.',
     invalido: 'O servidor recusou os dados dos avisos. Tento de novo na próxima vez.',
     chave: 'O servidor não reconheceu este aparelho. Desligue e ligue os avisos de novo.',
     origem: 'O servidor de avisos só atende o app publicado (getpedrostack.github.io).',
-    sem_registro: 'Este aparelho ainda não está registrado no servidor de avisos.',
+    sem_registro: 'Este aparelho ainda não entrou no serviço de avisos. Toque em Testar agora.',
     tamanho: 'Avisos demais para mandar ao servidor.',
     limite: 'O servidor de avisos não tem vaga para mais um aparelho.',
     vapid: 'O servidor de avisos está com as chaves mal configuradas.',
     interno: 'O servidor de avisos teve um problema. Tento de novo na próxima vez.',
-    rede: 'Sem conexão com o servidor de avisos. Tento de novo na próxima vez.',
+    rede: 'Sem conexão com o serviço de avisos. Confira a internet; tento de novo sozinho.',
     semRede: 'Sem internet agora. Ligue os avisos quando estiver conectado.',
-    push: 'O Chrome não conseguiu inscrever este aparelho para receber avisos.',
+    push: 'Não consegui preparar este aparelho para receber avisos. Confira a internet e tente de novo.',
     sw: 'O app ainda está terminando de instalar. Feche e abra de novo.',
     banco: 'Não deu para guardar os avisos neste aparelho.',
     prazo: 'O celular não respondeu a tempo. Tente de novo.',
@@ -3960,6 +3963,11 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     if (h.endsWith('.notify.windows.com')) return 'da Microsoft';
     return '';
   }
+  // "pelo Google", "pela Apple"…: quem aceitou o aviso, nas etapas do teste.
+  function quemAceitou(host) {
+    const d = donoDoPush(host);
+    return d ? 'p' + (d[1] === 'o' ? 'elo' : 'ela') + d.slice(2) : 'pelo serviço de notificações';
+  }
   const hhmmssDe = (ms) => { const d = new Date(ms); return p2(d.getHours()) + ':' + p2(d.getMinutes()) + ':' + p2(d.getSeconds()); };
   // "hoje 14:00:02", "ontem 21:30:10", "sex 12 dez 08:00:01".
   function quandoComSegundos(ms, agoraMs) {
@@ -3984,21 +3992,21 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const fechado = !!t && t.tipo === 'fechado';
     const p = t && t.pedido, env = t && t.envio, rec = t && t.recebido, expirou = !!(t && t.expirou);
     const e1 = { id: 'pedido' }, e2 = { id: 'aceito' }, e3 = { id: 'recebido' };
-    if (!p) Object.assign(e1, { estado: 'esperando', texto: fechado ? 'Agendando no servidor…' : 'Enviando o pedido ao servidor…' });
-    else if (p.ok) Object.assign(e1, { estado: 'ok', texto: fechado ? 'Agendado no servidor para ' + hhmmssDe(t.quando) : 'Pedido enviado ao servidor · ' + hhmmssDe(p.em) });
+    if (!p) Object.assign(e1, { estado: 'esperando', texto: t && t.refazendo ? 'Renovando a inscrição deste aparelho…' : fechado ? 'Agendando…' : 'Enviando o aviso de teste…' });
+    else if (p.ok) Object.assign(e1, { estado: 'ok', texto: fechado ? 'Agendado para ' + hhmmssDe(t.quando) : 'Aviso enviado · ' + hhmmssDe(p.em) });
     else Object.assign(e1, { estado: 'falha', texto: (fechado ? 'Não deu para agendar. ' : '') + textoErroAvisos(p.erro, p.status) });
-    const dono = env ? donoDoPush(env.servico) : t && rec ? donoDoPush(t.servico) : '';
-    if (!p || !p.ok) Object.assign(e2, { estado: 'pendente', texto: 'Aceito pelo serviço de push' });
-    else if (env && aceitoPeloPush(env.status)) Object.assign(e2, { estado: 'ok', texto: 'Aceito pelo serviço de push' + (dono ? ' ' + dono : '') + ' · ' + hhmmssDe(env.em) });
+    const quem = quemAceitou(env && env.servico ? env.servico : t && t.servico);
+    if (!p || !p.ok) Object.assign(e2, { estado: 'pendente', texto: 'Aceito ' + quem });
+    else if (env && aceitoPeloPush(env.status)) Object.assign(e2, { estado: 'ok', texto: 'Aceito ' + quem + ' · ' + hhmmssDe(env.em) });
     else if (env) Object.assign(e2, { estado: 'falha', texto: textoRecusaPush(env.status) });
-    else if (rec) Object.assign(e2, { estado: 'ok', texto: 'Aceito pelo serviço de push' + (dono ? ' ' + dono : '') });
-    else if (expirou) Object.assign(e2, { estado: 'falha', texto: 'O servidor não chegou a mandar o push' });
-    else Object.assign(e2, { estado: 'esperando', texto: fechado ? 'O servidor manda o push por volta das ' + hhmmDe(t.quando) : 'Esperando o serviço de push…' });
-    if (e2.estado !== 'ok') Object.assign(e3, { estado: 'pendente', texto: 'Recebido neste aparelho' });
-    else if (rec && rec.mostrou > 0) Object.assign(e3, { estado: 'ok', texto: 'Recebido e mostrado neste aparelho · ' + hhmmssDe(rec.em) });
+    else if (rec) Object.assign(e2, { estado: 'ok', texto: 'Aceito ' + quem });
+    else if (expirou) Object.assign(e2, { estado: 'falha', texto: 'O aviso não chegou a sair' });
+    else Object.assign(e2, { estado: 'esperando', texto: fechado ? 'Sai por volta das ' + hhmmDe(t.quando) : 'Esperando a resposta…' });
+    if (e2.estado !== 'ok') Object.assign(e3, { estado: 'pendente', texto: 'Chega neste aparelho' });
+    else if (rec && rec.mostrou > 0) Object.assign(e3, { estado: 'ok', texto: 'Chegou neste aparelho · ' + hhmmssDe(rec.em) });
     else if (rec) Object.assign(e3, { estado: 'falha', texto: 'Chegou, mas não havia o que mostrar · ' + hhmmssDe(rec.em) });
-    else if (expirou) Object.assign(e3, { estado: 'falha', texto: 'O aparelho não confirmou o recebimento' });
-    else Object.assign(e3, { estado: 'esperando', texto: fechado ? 'Esperando o aviso chegar…' : 'Esperando o aparelho confirmar…' });
+    else if (expirou) Object.assign(e3, { estado: 'falha', texto: 'Este aparelho não confirmou a chegada' });
+    else Object.assign(e3, { estado: 'esperando', texto: 'Esperando chegar…' });
     return [e1, e2, e3];
   }
   // A frase do resultado (a região viva): enquanto anda, o que fazer agora; no fim, que funcionou ou onde parou.
@@ -4006,7 +4014,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     const lista = Array.isArray(etapas) ? etapas : [];
     if (lista.length && lista.every((e) => e.estado === 'ok')) return tipo === 'fechado' ? 'Funcionou com o app fechado: o aviso chegou e apareceu.' : 'Funcionou: o aviso chegou e apareceu neste aparelho.';
     const i = lista.findIndex((e) => e.estado === 'falha');
-    if (i === 2) return 'O serviço de push aceitou, mas este aparelho não confirmou. Veja o diagnóstico abaixo.';
+    if (i === 2) return 'O aviso saiu, mas este aparelho não confirmou a chegada. Veja o diagnóstico abaixo.';
     if (i >= 0) return 'O teste parou na etapa ' + (i + 1) + '. Veja o diagnóstico abaixo.';
     if (tipo === 'fechado' && lista[0] && lista[0].estado === 'ok') return 'Pode fechar o app agora. O aviso chega em cerca de 1 minuto.';
     return 'Testando…';
@@ -4035,7 +4043,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
   }
   // O diagnóstico dos avisos: cada verificação { id, titulo, estado: 'ok' | 'falha' | 'alerta' | 'info', texto, dica }.
   // d (o que a tela coletou): { navegador, so, instalado, suporte: { sw, push, notif, seguro }, versaoApp, versaoSw,
-  // swAtivo, permissao, ativo, inscricao: { host, chaveCerta } | { erro } | null, convite, servidor: { ok, versao, ms } |
+  // swAtivo, permissao, ativo, inscricao: { host, chaveCerta } | { erro } | null, servidor: { ok, versao, ms } |
   // { ok: false, erro }, registro: { ok, total, proximo, envio, recebido } | { ok: false, erro, status } | null,
   // reciboLocal: { emAparelho, mostrou } | null, sinc: { erro, status } }.
   const DICA_PERMISSAO = 'No Android: toque e segure o ícone da Agenda › Informações do app › Notificações, e permita. Se a Agenda abre no Chrome: ⋮ › Configurações › Configurações do site › Notificações.';
@@ -4067,33 +4075,34 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
       else add('inscricao', 'Inscrição de push', 'ok', 'Serviço de push ' + (donoDoPush(ins.host) || ins.host));
     } else if (x.ativo) add('inscricao', 'Inscrição de push', 'falha', 'Nenhuma', 'Desligue e ligue os avisos.');
     else add('inscricao', 'Inscrição de push', 'info', 'Feita ao ligar os avisos');
-    // 5. o convite
+    // 5. a liberação deste aparelho (o servidor só aceita os aparelhos do dono)
     const reg = ehObj(x.registro) ? x.registro : null;
-    if (x.convite) add('convite', 'Código de convite', 'ok', 'Guardado');
-    else if (reg && reg.ok) add('convite', 'Código de convite', 'ok', 'Não precisa mais: este aparelho já está registrado');
-    else add('convite', 'Código de convite', 'falha', 'Falta o código', 'Abra o link do convite (o QR code) neste celular. Se ele abrir em outro navegador, copie o link e cole em "Código de convite", aqui nos Ajustes.');
+    const faltaLiberar = !!x.ativo && !(reg && reg.ok) && ehObj(x.sinc) && x.sinc.erro === 'convite';
+    if (reg && reg.ok) add('liberacao', 'Liberação deste aparelho', 'ok', 'Liberado');
+    else if (faltaLiberar) add('liberacao', 'Liberação deste aparelho', 'falha', 'Ainda não liberado', 'Peça a liberação a quem cuida dos avisos. Depois, é só abrir a Agenda: eles começam sozinhos.');
+    else add('liberacao', 'Liberação deste aparelho', 'info', x.ativo ? 'Ainda sem resposta' : 'Acontece ao ligar os avisos');
     // 6. o servidor
     const srv = ehObj(x.servidor) ? x.servidor : null;
-    if (srv && srv.ok) add('servidor', 'Servidor de avisos', 'ok', 'No ar' + (srv.versao ? ' · versão ' + srv.versao : '') + (Number.isFinite(srv.ms) ? ' · ' + Math.round(srv.ms) + ' ms' : ''));
-    else if (srv && srv.erro === 'origem') add('servidor', 'Servidor de avisos', 'falha', 'Só atende o app publicado', 'Abra a Agenda pelo endereço https://getpedrostack.github.io/agenda/.');
-    else add('servidor', 'Servidor de avisos', 'falha', 'Sem resposta', 'Confira a internet. Bloqueador de anúncios, DNS privado ou VPN podem barrar agenda-avisos.agenda-avisos.workers.dev.');
+    if (srv && srv.ok) add('servidor', 'Serviço de avisos', 'ok', 'No ar' + (srv.versao ? ' · versão ' + srv.versao : '') + (Number.isFinite(srv.ms) ? ' · ' + Math.round(srv.ms) + ' ms' : ''));
+    else if (srv && srv.erro === 'origem') add('servidor', 'Serviço de avisos', 'falha', 'Só atende o app publicado', 'Abra a Agenda pelo endereço https://getpedrostack.github.io/agenda/.');
+    else add('servidor', 'Serviço de avisos', 'falha', 'Sem resposta', 'Confira a internet. Bloqueador de anúncios, DNS privado ou VPN podem barrar agenda-avisos.agenda-avisos.workers.dev.');
     // 7. este aparelho no servidor
-    if (!x.ativo && !(reg && reg.ok)) add('registro', 'Este aparelho no servidor', 'info', 'Os avisos estão desligados');
+    if (faltaLiberar) { /* a linha da liberação já diz */ } else if (!x.ativo && !(reg && reg.ok)) add('registro', 'Este aparelho no serviço', 'info', 'Os avisos estão desligados');
     else if (reg && reg.ok) {
       const n = Number.isInteger(reg.total) ? reg.total : 0;
-      add('registro', 'Este aparelho no servidor', 'ok', 'Registrado · ' + n + (n === 1 ? ' horário' : ' horários') +
+      add('registro', 'Este aparelho no serviço', 'ok', 'Registrado · ' + n + (n === 1 ? ' horário' : ' horários') +
         (Number.isFinite(reg.proximo) ? ' · próximo ' + diaRelativo(isoDia(new Date(reg.proximo)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(reg.proximo) : ''));
-    } else if (reg && reg.erro === 'sem_registro') add('registro', 'Este aparelho no servidor', 'falha', 'Não registrado', 'Toque em "Testar agora": o app registra este aparelho de novo.');
-    else if (reg && reg.erro === 'chave') add('registro', 'Este aparelho no servidor', 'falha', 'O servidor não reconhece este aparelho', 'Desligue e ligue os avisos.');
-    else if (reg) add('registro', 'Este aparelho no servidor', 'falha', textoErroAvisos(reg.erro, reg.status));
-    else add('registro', 'Este aparelho no servidor', 'falha', 'Ainda não registrado', srv && srv.ok ? 'Desligue e ligue os avisos, com internet.' : '');
-    if (x.ativo && ehObj(x.sinc) && x.sinc.erro) add('sinc', 'Última sincronização', 'alerta', textoErroAvisos(x.sinc.erro, x.sinc.status));
+    } else if (reg && reg.erro === 'sem_registro') add('registro', 'Este aparelho no serviço', 'falha', 'Não registrado', 'Toque em "Testar agora": o app registra este aparelho de novo.');
+    else if (reg && reg.erro === 'chave') add('registro', 'Este aparelho no serviço', 'falha', 'O serviço não reconhece este aparelho', 'Desligue e ligue os avisos.');
+    else if (reg) add('registro', 'Este aparelho no serviço', 'falha', textoErroAvisos(reg.erro, reg.status));
+    else add('registro', 'Este aparelho no serviço', 'falha', 'Ainda não registrado', srv && srv.ok ? 'Desligue e ligue os avisos, com internet.' : '');
+    if (x.ativo && !faltaLiberar && ehObj(x.sinc) && x.sinc.erro) add('sinc', 'Última sincronização', 'alerta', textoErroAvisos(x.sinc.erro, x.sinc.status));
     // 8 e 9. o último envio do servidor e o último recebimento confirmado pelo aparelho
     if (reg && reg.ok) {
       const env = ehObj(reg.envio) && Number.isFinite(reg.envio.em) ? reg.envio : null;
-      if (!env) add('envio', 'Último envio do servidor', 'info', 'Nenhum ainda');
-      else if (aceitoPeloPush(env.status)) add('envio', 'Último envio do servidor', 'ok', quandoComSegundos(env.em, agoraMs) + ' · aceito pelo serviço de push' + (env.origem === 'teste' ? ' (teste)' : ''));
-      else add('envio', 'Último envio do servidor', 'falha', quandoComSegundos(env.em, agoraMs) + ' · ' + textoRecusaPush(env.status));
+      if (!env) add('envio', 'Último envio', 'info', 'Nenhum ainda');
+      else if (aceitoPeloPush(env.status)) add('envio', 'Último envio', 'ok', quandoComSegundos(env.em, agoraMs) + ' · aceito pelo serviço de push' + (env.origem === 'teste' ? ' (teste)' : ''));
+      else add('envio', 'Último envio', 'falha', quandoComSegundos(env.em, agoraMs) + ' · ' + textoRecusaPush(env.status));
       const rs = ehObj(reg.recebido) ? reg.recebido : null, rl = ehObj(x.reciboLocal) ? x.reciboLocal : null;
       const emRs = rs ? (Number.isFinite(rs.emAparelho) ? rs.emAparelho : Number.isFinite(rs.em) ? rs.em : -Infinity) : -Infinity;
       const emRl = rl && Number.isFinite(rl.emAparelho) ? rl.emAparelho : -Infinity;
@@ -4162,7 +4171,7 @@ textarea.fld{resize:none;font-weight:500;line-height:1.4;min-height:calc(4.2em +
     textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, relativoAviso, planejarAvisos, horariosDe, horariosParaEnviar,
     precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
     itemTeste, espelhoDe, paraHex, deB64url,
-    itemTesteFechado, donoDoPush, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
+    itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
 </script>
@@ -9649,6 +9658,7 @@ function baixarDadosAntigos() {
 }
 
 function abrirAjustes() {
+  testeNoTopo = testando; // o teste sobe só na visita em que os avisos foram ligados
   if (painel) return;
   desenharAjustes();
   $ajCorpo.scrollTop = 0;
@@ -10098,12 +10108,13 @@ function lembrarAssinatura() {
 }
 
 // ---- ligar, desligar e testar (num gesto do usuário) ----
-// Ligar: sem convite, pede o código antes de pedir a permissão. Depois: a permissão de notificar (no gesto), o service
-// worker pronto, a assinatura (pushManager.subscribe), a identidade, a configuração (localStorage e IndexedDB), o
-// espelho e o PUT (sincronizarJa).
+// Ligar (19/12/2026: um toque e Permitir, sem pedir código): a permissão de notificar (no gesto), o service worker
+// pronto, a assinatura (pushManager.subscribe), a identidade, a configuração (localStorage e IndexedDB) e um aviso de
+// teste, que registra o aparelho (o espelho e o PUT) e mostra na hora que funciona. O servidor só aceita os aparelhos do
+// dono: o já liberado, o que tem o código do convite ou o que chega com uma liberação aberta. Recusado ('convite'), os
+// avisos ficam ligados e o app tenta de novo a cada abertura: liberado, eles começam sozinhos.
 async function ligarAvisos() {
   if (avisosOcupado || cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis()) return;
-  if (!cfgAv.convite) { pedirConvite(); return; }
   avisosOcupado = 'ligando';
   erroLigar = null;
   testeEntrega = null;
@@ -10126,9 +10137,10 @@ async function ligarAvisos() {
   if (!novo.dispositivo || !novo.chave) Object.assign(novo, { dispositivo: hexAleatorio(16), chave: hexAleatorio(32) });
   gravarCfgAvisos(novo);
   avisosOcupado = null;
+  testeNoTopo = true;
   desenharAvisoFolha();
   redesenharSecaoAvisos();
-  await sincronizarJa({ forcar: true });
+  await testarAviso();
 }
 // Desligar: para a sincronização, cancela a assinatura, avisa o servidor (DELETE, melhor esforço) e limpa o espelho.
 async function desligarAvisos() {
@@ -10176,6 +10188,13 @@ async function desligarAvisos() {
 let testeEntrega = null;              // o teste em andamento ou o último: { tipo, chave, quando, servico, pedido, envio, recebido, expirou, avisar }
 let testeFechado = lerTesteFechado(); // { chave, quando, criadoEm }: o teste com o app fechado ainda sem recibo
 let timerTeste = 0;
+let testeNoTopo = false;              // o teste logo abaixo do interruptor (o que vai sozinho ao ligar), até fechar os Ajustes
+const ENTRE_TESTES_MS = 10500;        // o servidor aceita um teste a cada 10 s por aparelho
+// O registro que acabou de falhar é o motivo do teste (não adianta pedir o aviso); o sem_registro tem conserto próprio.
+function falhaDaSinc() {
+  const s = lerSincAvisos();
+  return s.erro && s.erro !== 'sem_registro' ? { ok: false, status: s.status || 0, erro: s.erro } : null;
+}
 function lerTesteFechado() {
   const o = lerJsonArmazenado(CHAVE_TESTE_FECHADO);
   return o && typeof o === 'object' && Number.isSafeInteger(o.quando) && o.chave === Nucleo.itemTesteFechado(o.quando).chave ? o : null;
@@ -10270,17 +10289,31 @@ async function testarAviso() {
   try {
     testeAviso = Nucleo.itemTeste(inicio);
     await sincronizarJa();
-    let r = await pedirTeste();
+    let r = falhaDaSinc() || await pedirTeste();
     if (!r.ok && r.erro === 'sem_registro') {
       // o servidor não tem este aparelho (o registro expirou, foi apagado ou nunca entrou): registra de novo (PUT
-      // forçado, com o convite) e tenta mais uma vez; se o registro falhar, o motivo é o dele
+      // forçado) e tenta mais uma vez; se o registro falhar, o motivo é o dele
       await sincronizarJa({ forcar: true });
-      const s = lerSincAvisos();
-      r = s.erro ? { ok: false, status: s.status, erro: s.erro } : await pedirTeste();
+      r = falhaDaSinc() || await pedirTeste();
+    }
+    if (r.ok && r.dados && (r.dados.status === 404 || r.dados.status === 410)) {
+      // O serviço de push não reconheceu a inscrição (já aconteceu com uma recém-criada): faz outra, registra de novo e
+      // manda mais um teste, sem a pessoa tocar em nada. Uma vez só.
+      const desde = Date.now();
+      t.refazendo = true;
+      mostrarResultadoTeste();
+      refazerAssinatura = true;
+      assinaturaVista = null;
+      await sincronizarJa({ forcar: true });
+      const falta = ENTRE_TESTES_MS - (Date.now() - desde);
+      if (falta > 0) await dormir(falta);
+      r = falhaDaSinc() || await pedirTeste();
+      t.refazendo = false;
+      t.servico = servicoVisto();
     }
     const agora = Date.now();
     if (!t.servico) t.servico = servicoVisto();
-    t.pedido = r.ok ? { ok: true, em: inicio } : { ok: false, erro: r.erro, status: r.status, em: agora };
+    t.pedido = r.ok ? { ok: true, em: agora } : { ok: false, erro: r.erro, status: r.status, em: agora };
     if (r.ok) {
       const s = r.dados && Number.isInteger(r.dados.status) ? r.dados.status : 0;
       t.envio = { status: s, em: agora, servico: t.servico };
@@ -10292,7 +10325,7 @@ async function testarAviso() {
     mostrarResultadoTeste();
     atualizarEstadoAvisos(); // o sem_registro (ou outro erro) na linha de estado
   }
-  if (t.envio && Nucleo.aceitoPeloPush(t.envio.status) && !t.recebido) esperarRecibo(t, inicio + ESPERA_RECIBO_MS);
+  if (t.envio && Nucleo.aceitoPeloPush(t.envio.status) && !t.recebido) esperarRecibo(t, Date.now() + ESPERA_RECIBO_MS);
 }
 // A 3ª etapa do "Testar agora": a mensagem do service worker resolve na hora (aoReciboDoAviso); de 4 em 4 s, o estado
 // do servidor confere o recibo (a mensagem pode se perder); no prazo, sem recibo, a etapa falha.
@@ -10420,7 +10453,7 @@ async function coletarDiagnostico() {
     navegador: nav.texto, so: nav.so, instalado,
     suporte: { sw: 'serviceWorker' in navigator, push: typeof PushManager !== 'undefined', notif: typeof Notification !== 'undefined', seguro: window.isSecureContext === true && /^https?:$/.test(location.protocol) },
     versaoApp: VERSAO_APP, versaoSw: null, swAtivo: false,
-    permissao: typeof Notification !== 'undefined' ? permissaoAvisos() : 'default', ativo: !!cfgAv.ativo, inscricao: null, convite: !!cfgAv.convite,
+    permissao: typeof Notification !== 'undefined' ? permissaoAvisos() : 'default', ativo: !!cfgAv.ativo, inscricao: null,
     servidor: null, registro: null, reciboLocal: null, sinc: lerSincAvisos(),
   };
   let reg = null;
@@ -10556,18 +10589,13 @@ function atualizarUltimoRecebido() {
 }
 
 // ---- o convite ----
-let conviteAberto = false;        // o campo "Código de convite" à vista por "Trocar código"
-let ligarDepoisDoConvite = false; // tocou em ligar sem convite: "Usar" liga em seguida
+// O código não é pedido a ninguém. Só o aparelho recusado ("Falta liberar este aparelho") mostra "Tenho um código", que
+// abre o campo; o link com o código (#convite=) continua valendo.
+let conviteAberto = false;        // o campo "Código de convite" à vista por "Tenho um código"
 let erroConvite = null;           // a mensagem do campo
 let conviteDigitado = '';         // o que está no campo (sobrevive a um redesenho)
-function conviteVisivel() { return avisosConfigurados() && avisosDisponiveis() && (!cfgAv.convite || conviteAberto || lerSincAvisos().erro === 'convite'); }
-function pedirConvite() {
-  ligarDepoisDoConvite = true;
-  erroConvite = Nucleo.textoErroAvisos('semConvite');
-  redesenharSecaoAvisos();
-  const campo = document.getElementById('aj-convite');
-  if (campo) campo.focus();
-}
+function conviteVisivel() { return avisosConfigurados() && avisosDisponiveis() && conviteAberto; }
+function faltaLiberar() { return cfgAv.ativo && lerSincAvisos().erro === 'convite'; }
 function usarConvite() {
   const campo = document.getElementById('aj-convite');
   const v = Nucleo.conviteDoTexto(campo ? campo.value : conviteDigitado);
@@ -10579,10 +10607,8 @@ function usarConvite() {
     return;
   }
   const mudou = v !== cfgAv.convite;
-  const ligar = ligarDepoisDoConvite && !cfgAv.ativo;
   gravarCfgAvisos(Object.assign({}, cfgAv, { convite: v }));
   conviteAberto = false;
-  ligarDepoisDoConvite = false;
   erroConvite = null;
   conviteDigitado = '';
   if (mudou && cfgAv.ativo) {
@@ -10590,15 +10616,15 @@ function usarConvite() {
     gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: null }));
     sincronizarJa({ forcar: true });
   }
-  if (ligar) { ligarAvisos(); return; } // no mesmo gesto: a permissão de notificar pode ser pedida
   redesenharSecaoAvisos();
   const alvo = document.getElementById('aj-convite-trocar') || document.getElementById('aj-av-chave');
   if (alvo) alvo.focus({ preventScroll: true });
 }
 
 // ---- a seção "Avisos" dos Ajustes ----
-// O interruptor "Avisar antes dos compromissos", a linha de estado, o convite (sem código, ou "Trocar código") e, com os
-// avisos ligados, a antecedência padrão, o resumo do dia e o "Testar aviso"; a nota de privacidade no fim.
+// Desligados: só o interruptor, com o que ele faz, e a nota de privacidade. Ligados: a linha de estado, a antecedência
+// padrão, o resumo do dia e o teste (que sobe para baixo do interruptor quando foi o ligar que o mandou). O diagnóstico
+// só aparece com os avisos ligados ou quando algo impediu de ligar.
 function estadoDosAvisos() {
   if (avisosOcupado === 'ligando') return { texto: 'Ligando…' };
   if (avisosOcupado === 'desligando') return { texto: 'Desligando…' };
@@ -10641,7 +10667,7 @@ function elSecaoAvisos() {
   const chave = elChave('aj-av-chave', 'Avisar antes dos compromissos', ligado, () => {
     if (avisosOcupado) return;
     if (cfgAv.ativo) desligarAvisos(); else ligarAvisos();
-  });
+  }, ligado ? '' : 'O celular toca na hora certa, mesmo com o app fechado');
   if (avisosOcupado) chave.setAttribute('aria-disabled', 'true');
   const est = estadoDosAvisos();
   const linha = el('p', 'aj-estado' + (est.alerta ? ' alerta' : ''), est.texto);
@@ -10658,6 +10684,13 @@ function elSecaoAvisos() {
     atualizarUltimoRecebido();
   }
   if (conviteVisivel()) sec.append(elConviteAvisos());
+  else if (faltaLiberar()) {
+    const tenho = elChipAj('aj-convite-trocar', 'Tenho um código', false, () => { conviteAberto = true; erroConvite = null; redesenharSecaoAvisos(); const c = document.getElementById('aj-convite'); if (c) c.focus(); });
+    tenho.removeAttribute('aria-pressed');
+    tenho.classList.add('aj-av-tenho');
+    sec.append(tenho);
+  }
+  if (ligado && testeNoTopo) sec.append(elTesteAvisos());
   if (ligado) {
     const lAnt = el('span', 'aj-sublbl', 'Antecedência padrão');
     lAnt.id = 'aj-lbl-ant';
@@ -10684,40 +10717,40 @@ function elSecaoAvisos() {
       horas.append(outra);
       sec.append(horas);
     }
-    const lTeste = el('span', 'aj-sublbl', 'Testar a entrega');
-    lTeste.id = 'aj-lbl-teste';
-    const botoes = el('div', 'aj-botoes aj-av-testes');
-    botoes.setAttribute('role', 'group');
-    botoes.setAttribute('aria-labelledby', lTeste.id);
-    const testar = el('button', 'btn-sec', 'Testar agora');
-    testar.type = 'button';
-    testar.id = 'aj-av-testar';
-    testar.addEventListener('click', testarAviso);
-    const fechado = el('button', 'btn-sec', 'Com o app fechado');
-    fechado.type = 'button';
-    fechado.id = 'aj-av-fechado';
-    fechado.setAttribute('aria-label', 'Testar com o app fechado (o aviso chega em 1 minuto)');
-    fechado.addEventListener('click', testarFechado);
-    for (const b of [testar, fechado]) if (testando) b.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
-    botoes.append(testar, fechado);
-    const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
-    const textoRes = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
-    const res = el('p', 'aj-bk aj-av-teste' + (etapas.some((e) => e.estado === 'falha') ? ' alerta' : ''), textoRes);
-    res.id = 'aj-av-teste';
-    res.setAttribute('role', 'status');
-    res.hidden = !textoRes;
-    sec.append(lTeste, botoes, elEtapasTeste(), res);
+    if (!testeNoTopo) sec.append(elTesteAvisos());
   }
-  sec.append(el('p', 'aj-bk', 'O servidor recebe só os horários dos avisos, nunca o título nem a anotação.'));
-  if (cfgAv.convite && !conviteVisivel()) {
-    const conv = el('div', 'aj-av-conv');
-    const trocar = elChipAj('aj-convite-trocar', 'Trocar código', false, () => { conviteAberto = true; erroConvite = null; redesenharSecaoAvisos(); const c = document.getElementById('aj-convite'); if (c) c.focus(); });
-    trocar.removeAttribute('aria-pressed');
-    conv.append(el('p', 'aj-bk', 'Código de convite guardado.'), trocar);
-    sec.append(conv);
-  }
-  sec.append(elDiagnostico()); // por último: o diagnóstico (abre sozinho quando um teste falha)
+  sec.append(el('p', 'aj-bk', 'Os avisos passam por um serviço gratuito e só seu, na internet. Ele guarda os horários, nunca o título nem a anotação.'));
+  if (ligado || erroLigar || permissaoAvisos() === 'denied') sec.append(elDiagnostico()); // por último; abre sozinho quando um teste falha
   return sec;
+}
+// O teste: os dois botões, as três etapas e a frase do resultado.
+function elTesteAvisos() {
+  const caixa = el('div', 'aj-av-caixa-teste');
+  const lTeste = el('span', 'aj-sublbl', 'Testar');
+  lTeste.id = 'aj-lbl-teste';
+  const botoes = el('div', 'aj-botoes aj-av-testes');
+  botoes.setAttribute('role', 'group');
+  botoes.setAttribute('aria-labelledby', lTeste.id);
+  const testar = el('button', 'btn-sec', 'Testar agora');
+  testar.type = 'button';
+  testar.id = 'aj-av-testar';
+  testar.addEventListener('click', testarAviso);
+  const fechado = el('button', 'btn-sec', 'Com o app fechado');
+  fechado.type = 'button';
+  fechado.id = 'aj-av-fechado';
+  fechado.setAttribute('aria-label', 'Testar com o app fechado (o aviso chega em 1 minuto)');
+  fechado.addEventListener('click', testarFechado);
+  for (const b of [testar, fechado]) if (testando) b.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
+  botoes.append(testar, fechado);
+  const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
+  const textoRes = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
+  const res = el('p', 'aj-bk aj-av-teste' + (etapas.some((e) => e.estado === 'falha') ? ' alerta' : ''), textoRes);
+  res.id = 'aj-av-teste';
+  res.setAttribute('role', 'status');
+  res.hidden = !textoRes;
+  // ao ligar, o resultado vem primeiro: é ele que a pessoa quer ver
+  if (testeNoTopo) caixa.append(res, elEtapasTeste(), lTeste, botoes); else caixa.append(lTeste, botoes, elEtapasTeste(), res);
+  return caixa;
 }
 function elConviteAvisos() {
   const caixa = el('div', 'aj-av-convite');
@@ -10746,7 +10779,7 @@ function elConviteAvisos() {
   dica.id = 'aj-convite-dica';
   campo.setAttribute('aria-describedby', dica.id);
   caixa.append(lbl, linha, dica);
-  if (cfgAv.convite && conviteAberto) {
+  if (conviteAberto) {
     const cancelar = elChipAj('aj-convite-cancelar', 'Cancelar', false, () => { conviteAberto = false; erroConvite = null; conviteDigitado = ''; redesenharSecaoAvisos(); const t = document.getElementById('aj-convite-trocar'); if (t) t.focus(); });
     cancelar.removeAttribute('aria-pressed');
     caixa.append(cancelar);
@@ -10805,7 +10838,8 @@ function atualizarEstadoAvisos() {
   const chave = document.getElementById('aj-av-chave');
   const campo = document.getElementById('aj-convite');
   const linha = document.getElementById('aj-av-estado');
-  const forma = !!chave && chave.getAttribute('aria-checked') === String(cfgAv.ativo) && !!campo === conviteVisivel();
+  const forma = !!chave && chave.getAttribute('aria-checked') === String(cfgAv.ativo) && !!campo === conviteVisivel() &&
+    !!document.getElementById('aj-convite-trocar') === (faltaLiberar() && !conviteVisivel());
   if (linha && (forma || (campo && document.activeElement === campo))) {
     const est = estadoDosAvisos();
     if (linha.textContent !== est.texto) linha.textContent = est.texto;
@@ -10830,7 +10864,6 @@ function avisarConvite(r) {
   BancoAvisos.gravarCfg(cfgParaBanco(cfgAv)).catch((e) => console.warn('Agenda: não consegui guardar o convite no banco', e));
   if (r.mudou && cfgAv.ativo) { gravarSincAvisos(Object.assign({}, lerSincAvisos(), { erro: null })); forcarProximoPut = true; agendarSincronia(); }
   conviteAberto = false;
-  ligarDepoisDoConvite = false;
   erroConvite = null;
   conviteDigitado = '';
   const curto = cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis() || painel === $ajustes;
