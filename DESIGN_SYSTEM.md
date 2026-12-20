@@ -53,6 +53,8 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 - O que já passou **recua pela cor** (`--texto-3`, título riscado), nunca por opacidade, para o contraste continuar garantido.
 - Texto tem no mínimo 4,5:1 com o fundo dele, e marca, 3:1, nos dois temas (`testes/tema.test.mjs`).
 - Nenhum estado depende só da cor: o feito tem ✓ e risco; o escolhido, contorno e peso; o atrasado, o lugar e a palavra.
+- No alto contraste do sistema (`forced-colors`), fundo e sombra somem: todo controle ganha contorno, e o escolhido, o "hoje" e a
+  linha de agora usam as cores de destaque do sistema. Componente novo com estado só de fundo entra nessa lista do `<style>`.
 - As cores das categorias vêm do núcleo (`Nucleo.corNoTema`, `Nucleo.corEsmaecida`), no tom de cada tema, por `--c` e `--c-esm`.
 
 ## Letra

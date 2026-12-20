@@ -107,7 +107,7 @@
   --m-esq:calc(var(--margem) + env(safe-area-inset-left));--m-dir:calc(var(--margem) + env(safe-area-inset-right));
 }
 @media (max-width:344px){:root{--margem:16px}}
-@media (prefers-contrast:more){:root{--texto-3:var(--texto-2);--linha:var(--contorno)}}
+@media (prefers-contrast:more){:root,:root[data-tema]{--texto-3:var(--texto-2);--linha:var(--contorno)}}
 @media (min-width:768px){:root{--margem:32px}}
 @media (min-width:1024px){:root{--margem:40px}}
 /* O eixo B: onde começam os textos. A conta é feita uma vez, na letra da hora, e todo o resto herda em px: com o texto
@@ -760,7 +760,20 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .realce{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}
 }
 
-@media (forced-colors:active){.task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}}
+/* Alto contraste do sistema: ele põe as cores dele e apaga fundo e sombra. As cores das categorias ficam; o que se toca ganha
+   contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
+@media (forced-colors:active){
+  .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
+  .chip,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button{border:1px solid ButtonText}
+  .chip[aria-pressed="true"],.chip.on,.rep-dias button[aria-pressed="true"],.cell.hoje .dn{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight}
+  .chip[aria-pressed="true"] .i{color:inherit}
+  .cell.sel .dn{outline:2px solid CanvasText;outline-offset:2px}
+  .tabs button[aria-current="page"]{color:Highlight}
+  .tabs button[aria-current="page"]::before,.aj-chave[aria-checked="true"] .ch-trilho{background:Highlight}
+  .ch-trilho::after{background:ButtonText}
+  .aj-chave[aria-checked="true"] .ch-trilho::after{background:HighlightText}
+  .agora .fio{background:CanvasText}
+}
 
 /* ---------- 17. as outras telas ---------- */
 /* Letra muito grande ou tela muito estreita: a hora sobe para cima do título, e o título fica com a largura toda. */
@@ -13550,7 +13563,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v15';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v16';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15582,11 +15595,15 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
   });
   try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }
   // Na primeira abertura, a letra chega antes do service worker e ele não a guarda. Pedida outra vez, já por ele, o app abre sem
-  // internet com a letra certa desde a segunda abertura.
+  // internet com a letra certa desde a segunda abertura. Numa rede lenta, ele pode assumir antes de a letra chegar: por isso a
+  // espera pela página inteira e pelo arquivo da letra.
   if (!navigator.serviceWorker.controller) {
-    navigator.serviceWorker.addEventListener('controllerchange', () => document.fonts.ready.then(() => {
+    const guardarLetra = () => document.fonts.load('1em "IBM Plex Sans"').catch(() => {}).then(() => {
       for (const r of performance.getEntriesByType('resource')) if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.name)) fetch(r.name).catch(() => {});
-    }), { once: true });
+    });
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (document.readyState === 'complete') guardarLetra(); else addEventListener('load', guardarLetra, { once: true });
+    }, { once: true });
   }
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
 }
