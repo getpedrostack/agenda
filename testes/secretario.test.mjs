@@ -196,9 +196,24 @@ test('desmarcar e feito', () => {
   for (const f of ['já paguei a conta de luz', 'paguei a luz', 'marca a conta de luz como feita']) assert.deepEqual(pede(f), { tipo: 'feito', itens: ['luz'] }, f);
 });
 
+test('ditado com a lista aberta: só os itens, sem o pedido em volta', () => {
+  const casos = { 'arroz, feijão e café': ['arroz', 'feijão', 'café'], 'arroz feijão e café': ['arroz', 'feijão', 'café'], 'põe leite e ovos': ['leite', 'ovos'], 'coloca aí banana na lista': ['banana'], 'preciso comprar sabão em pó e detergente': ['sabão em pó', 'detergente'],
+    'acabou o papel higiênico': ['papel higiênico'], 'também pão': ['pão'], 'protetor solar': ['protetor solar'], 'dois quilos de arroz': ['dois quilos de arroz'], '': [] };
+  for (const [f, esperado] of Object.entries(casos)) assert.deepEqual(plano(N.itensDoDitado(f)), esperado, f);
+});
+
+test('buscarListas: pelo nome ou pelo item, pelo começo das palavras, sem acento', () => {
+  const b = (q) => plano(N.buscarListas(LISTAS, q));
+  assert.deepEqual(b('cafe'), [{ id: 'fe', nome: 'Feira', itens: ['Café'] }]);
+  assert.deepEqual(b('mala'), [{ id: 'ma', nome: 'Mala de viagem', itens: [] }]);
+  assert.deepEqual(b('chi'), [{ id: 'ma', nome: 'Mala de viagem', itens: ['Chinelo'] }]);
+  assert.deepEqual([b(''), b('c'), b('eite'), b('xyz')], [[], [], [], []]);
+});
+
 test('conversa: vazio, obrigado, desfazer, ajuda', () => {
   assert.deepEqual([pede('').tipo, pede('  ?').tipo, pede(null).tipo], ['vazio', 'vazio', 'vazio']);
   assert.deepEqual(['obrigado', 'deixa pra lá', 'desfaz', 'o que você faz?'].map((f) => pede(f).tipo), ['fechar', 'fechar', 'desfazer', 'ajuda']);
+  for (const f of ['sim', 'pode', 'isso mesmo', 'pode sim', 'ok', 'quero']) assert.deepEqual(pede(f), { tipo: 'sim' }, f + ': responde à pergunta de antes');
 });
 
 test('parecidoCom: a categoria vem do compromisso mais parecido', () => {

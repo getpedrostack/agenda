@@ -132,6 +132,16 @@ test('sugerirItens: o que mais se compra, fora o que já está na lista; digitan
   assert.deepEqual([N.exemploDeItens('Feira'), N.exemploDeItens('Ensaio')], ['Arroz, feijão, café…', 'Um item, outro item…']);
 });
 
+test('sugerirItens em "A fazer": só o que se repete (ou o que se começa a digitar)', () => {
+  const { d, l } = com('A fazer', 'Ligar pro banco', 'Regar as plantas');
+  l.itens = [];
+  assert.deepEqual(plano(N.sugerirItens(d, l)), []);
+  N.porItens(d, l, ['Regar as plantas'], AGORA);
+  l.itens = [];
+  assert.deepEqual(plano(N.sugerirItens(d, l)), ['Regar as plantas']);
+  assert.deepEqual(plano(N.sugerirItens(d, l, 'ban')), ['Ligar pro banco']);
+});
+
 test('lerListas: o estragado sai sozinho, sem levar o resto; o que não é uma lista é corrompido', () => {
   assert.equal(N.lerListas(null).corrompido, false);
   for (const t of ['{', '[]', '{"x":1}', 'null']) assert.equal(N.lerListas(t).corrompido, true, t);

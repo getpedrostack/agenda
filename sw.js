@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v11';
+const CACHE = PREFIXO + 'v12';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -171,7 +171,9 @@ const AvisosSW = (() => {
     return out.sort(porQuando);
   }
   function tagDe(i) { return i.tipo === 'aviso' ? 'aviso-' + i.id : i.tipo === 'resumo' ? 'resumo-' + i.data : 'teste'; }
-  function dadosDe(i) { return i.tipo === 'aviso' ? { id: i.id } : i.tipo === 'resumo' ? { dia: i.data } : {}; }
+  // O resumo da noite leva também o dia que termina (`noite`): o toque abre o "Fechar o dia".
+  const ehDia = (x) => typeof x === 'string' && RE_ISO.test(x);
+  function dadosDe(i) { return i.tipo === 'aviso' ? { id: i.id } : i.tipo === 'resumo' ? Object.assign({ dia: i.data }, ehDia(i.noite) ? { noite: i.noite } : null) : {}; }
 
   // O relativo do corpo, dito na hora em que o aviso aparece: o mesmo texto de Nucleo.relativoAviso ("agora", "em 30
   // min", "em 1 h 30 min" até 6 h antes, "hoje às 20:00", "amanhã às 08:00", "sex 18 às 08:00").
@@ -325,16 +327,17 @@ const AvisosSW = (() => {
   }
 
   // ---- notificationclick ----
-  // { abrir: id } (aviso), { dia: iso } (resumo) ou null (o teste, ou dados estranhos: só abre o app).
+  // { abrir: id } (aviso), { dia: iso } (resumo; o da noite, também com `noite`) ou null (o teste, ou dados estranhos: só
+  // abre o app).
   function alvoDoClique(d) {
     if (!ehObj(d)) return null;
     if (typeof d.id === 'string' && d.id) return { abrir: d.id };
-    if (typeof d.dia === 'string' && RE_ISO.test(d.dia)) return { dia: d.dia };
+    if (ehDia(d.dia)) return Object.assign({ dia: d.dia }, ehDia(d.noite) ? { noite: d.noite } : null);
     return null;
   }
   // "./?abrir=<id>", "./?dia=<iso>" ou "./", no escopo do app.
   function urlDoAlvo(alvo, escopo) {
-    const rel = !alvo ? './' : alvo.abrir ? './?abrir=' + encodeURIComponent(alvo.abrir) : './?dia=' + alvo.dia;
+    const rel = !alvo ? './' : alvo.abrir ? './?abrir=' + encodeURIComponent(alvo.abrir) : './?dia=' + alvo.dia + (alvo.noite ? '&noite=' + alvo.noite : '');
     return new URL(rel, escopo).href;
   }
   // A janela do app entre as da origem (que é compartilhada: Brew, Triângulo… ficam de fora pelo escopo): a focada, a
