@@ -363,7 +363,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini .lin{grid-area:1/3;display:flex;align-items:center;gap:var(--e2);min-width:0}
 .mini .ti{min-width:0;font:var(--t-hora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .mini.feito .ti,.mini.nao-rolou .ti{font-weight:400;color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
-.mini.atrasada .t{color:var(--atencao)}
+.mini.atrasada .t,.mini.passou .t{color:var(--atencao)}
+.mini.proximo .t{font-weight:600;color:var(--agora)}
+.mini.proximo:has(+.mini.proximo){border-bottom-left-radius:0;border-bottom-right-radius:0}
+.mini.proximo+.mini.proximo{border-top-left-radius:0;border-top-right-radius:0}
 .mini .ck i{width:var(--i-m);height:var(--i-m)}
 /* segurar e levar para outro dia */
 .mini.levantado{opacity:.35}
@@ -6629,7 +6632,7 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
 // linha com estado ("21:00, em 2 horas e 50 minutos").
 function elHora(l) {
   const semHora = l.rotulo === Nucleo.ROTULO_SEM_HORA || (!l.rotulo && !/\d/.test(l.fala)), mostra = semHora ? '–' : l.rotulo || l.fala;
-  const cls = 't' + (semHora ? ' sh' : '') + (l.rotulo ? '' : ' repetida') + (l.marca === 'proximo' ? ' prox' : l.marca === 'passou' ? ' atencao' : '');
+  const cls = 't' + (semHora ? ' sh' : '') + (l.rotulo ? '' : ' repetida') + (l.estado === 'proximo' ? ' prox' : l.estado === 'passou' ? ' atencao' : '');
   const fala = l.falaRelativo ? l.fala + ', ' + l.falaRelativo : l.fala;
   let c;
   if (!semHora && !l.falaRelativo) c = el('span', cls, mostra); // o comum: o texto da coluna é o falado
@@ -6652,7 +6655,7 @@ function porRelativo(mt, l) {
   r.setAttribute('aria-hidden', 'true'); // a hora já o fala, por extenso
   mt.prepend(r);
 }
-function chaveHora(l) { return l.rotulo + '|' + l.marca + '|' + l.relativo + '|' + l.falaRelativo + '|' + l.fala; }
+function chaveHora(l) { return l.rotulo + '|' + l.estado + '|' + l.relativo + '|' + l.falaRelativo + '|' + l.fala; }
 // Círculo de concluir (Linha, Atrasados, Semana, lista do Mês). Na Linha, num compromisso de hoje em diante, só o
 // cartão muda (classe e aria): nada é redesenhado, a rolagem e o foco ficam no lugar e o cartão não encolhe debaixo
 // do dedo. Nos outros casos (passado que vira atrasado ou sai do bloco, Semana, Mês) redesenha e devolve o foco ao
@@ -7563,17 +7566,23 @@ function aplicarCompactas() {
   });
 }
 
-// Onde o "Hoje" (e a abertura do app) para na Linha. Sem atrasados, na faixa de hoje. Com eles, no título do bloco.
-// Antes (U11), quando o bloco, hoje, o AGORA e o próximo não cabiam juntos, o bloco era cortado numa divisa de cartão,
-// e o título era o primeiro a sair (D5). P3 (Onda 4): caberAtrasados, que roda antes, tira do bloco os cartões que não
-// cabem, e o título fica sempre no alto da tela. Hoje fica sempre à vista.
-const FOLGA_HOJE_PX = 80;
+// Onde o "Hoje" (e a abertura do app) para na agenda. Sem atrasados, na faixa de hoje; com eles, no título do bloco (P3:
+// caberAtrasados, que roda antes, tira dele os que não cabem com hoje, a hora de agora e o próximo). Num dia com tanta coisa
+// antes de agora que o próximo ainda ficaria fora da tela, para mais embaixo: o próximo fica à vista, logo acima do dock, e a
+// faixa de hoje continua presa no alto.
+const FOLGA_HOJE_PX = 80, ACIMA_DO_DOCK_PX = 12;
+let paradoEm = null; // a rolagem em que a abertura (ou o "Hoje") deixou a agenda
 function secHoje() { return $corpo.querySelector('section.dia[data-data="' + diaAtual + '"]'); }
 function posicaoHoje() {
   const hoje = secHoje();
   if (!hoje) return null;
   const atr = $corpo.querySelector('section.atrasados');
-  return atr ? atr.offsetTop : hoje.offsetTop;
+  return Math.max(atr ? atr.offsetTop : hoje.offsetTop, minimoDeHoje(hoje));
+}
+// O quanto do pé da agenda fica atrás do dock (nada, quando ele está ao lado). Pelo lugar dele, mesmo escondido pela rolagem.
+function tapadoPeloDock() {
+  const aoLado = $dock.offsetLeft + $dock.offsetWidth <= $corpo.offsetLeft;
+  return aoLado ? 0 : Math.max(0, $corpo.offsetTop + $corpo.offsetHeight - $dock.offsetTop);
 }
 // A menor rolagem que deixa na tela a faixa de hoje e um pouco do dia (FOLGA_HOJE_PX), e também o AGORA e o próximo
 // compromisso depois dele (U11).
@@ -7582,14 +7591,13 @@ function minimoDeHoje(hoje) {
   const agora = hoje.querySelector('.agora');
   const ate = agora ? agora.nextElementSibling || agora : null; // o próximo compromisso (ou o AGORA, se nada vem depois)
   const fim = Math.max(hoje.offsetTop + (faixa ? faixa.offsetHeight : 0) + FOLGA_HOJE_PX, ate ? ate.offsetTop + ate.offsetHeight : 0);
-  return fim - $corpo.clientHeight;
+  return Math.round(fim + ACIMA_DO_DOCK_PX - ($corpo.clientHeight - tapadoPeloDock()));
 }
 // P3 (Onda 4): antes de parar em hoje (a abertura, o "Hoje", a troca de aba, a virada do dia), o bloco Atrasados volta a
 // nascer fechado, com o título no alto da tela e só os cartões mais recentes que cabem com hoje, o AGORA e o próximo
 // (Nucleo.cartoesQueCabem). Os mais antigos ficam escondidos, como no "Ver os N" fechado, e "Ver os N" abre o bloco no
 // lugar. Sem lugar para nenhum, o bloco fica resumido: "Atrasados (5)", "Ver os 5" e os botões. Num dia com tanta coisa
-// antes do AGORA que nem o resumido cabe com ele, o título fica no alto assim mesmo (o "a seguir" do topo continua
-// dizendo o próximo). Só o bloco é trocado, sem redesenhar a Linha; vale até o próximo "Hoje".
+// antes do AGORA que nem o resumido cabe com ele, a agenda para mais embaixo, no próximo (posicaoHoje). Só o bloco é trocado, sem redesenhar a Linha; vale até o próximo "Hoje".
 function caberAtrasados() {
   const voltar = atrasadosCabem !== null || atrasadosAbertos;
   atrasadosCabem = null;
@@ -7610,12 +7618,11 @@ function caberAtrasados() {
     if (k <= 0 || minimoDeHoje(secHoje()) <= atr.offsetTop) break;
   }
 }
-// T10 (Onda 4): a abertura mede com a fonte reserva, porque a Plex chega logo depois; com ela, um título pode quebrar, e
-// o próximo passava da tela. Com a Linha ainda parada onde a abertura (ou o "Hoje") a deixou, a conta é refeita; se a
-// pessoa já rolou ou já abriu o bloco, nada se mexe.
+// A abertura mede com a letra de reserva, porque a Plex chega logo depois; com ela, um título pode quebrar em duas linhas. Com a
+// agenda ainda onde a abertura (ou o "Hoje") a deixou, a conta é refeita; se a pessoa já rolou ou já abriu o bloco dos
+// Atrasados, nada se mexe.
 function reencaixarHoje() {
-  const alvo = aba === 'linha' && !atrasadosAbertos && $corpo.querySelector('section.atrasados') ? posicaoHoje() : null;
-  if (alvo !== null && Math.abs($corpo.scrollTop - alvo) <= 2) irParaHoje(false);
+  if (aba === 'linha' && !atrasadosAbertos && paradoEm !== null && Math.abs($corpo.scrollTop - paradoEm) <= 2) irParaHoje(false);
 }
 // Troca no lugar o bloco Atrasados pelo de agora (com atrasadosCabem e atrasadosAbertos) e devolve o novo.
 function trocarBlocoAtrasados(velho) {
@@ -7755,6 +7762,15 @@ function elMini(t) {
   b.addEventListener('touchmove', (e) => { if (arraste && arraste.levantado && e.cancelable) e.preventDefault(); }, { passive: false });
   return b;
 }
+// Em hoje, a hora do que passou e a do próximo levam as mesmas cores da agenda. Anda com o relógio, no lugar.
+function estadosDaSemana() {
+  for (const l of Nucleo.linhasDoDia(estado.tarefas.filter((t) => t.data === diaAtual), diaAtual, diaAtual, horaAgora())) {
+    const m = $corpo.querySelector('.mini[data-id="' + CSS.escape(l.id) + '"]');
+    if (!m) continue;
+    m.classList.toggle('passou', l.estado === 'passou');
+    m.classList.toggle('proximo', l.estado === 'proximo');
+  }
+}
 // Um dia: o nome e o número (com o "+", que marca nele) e, ao lado, os compromissos.
 function elColuna(dia, hoje) {
   const col = el('section', 'col' + (dia.data === hoje ? ' hoje' : dia.data < hoje ? ' passado' : ''));
@@ -7816,6 +7832,7 @@ function renderSemana() {
   dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual)));
   const barra = elBarra(rotuloContagem(dias.reduce((n, d) => n + d.tarefas.length, 0)), 'Semana anterior', 'Próxima semana', mudarSemana);
   $corpo.replaceChildren(...[barra, elDicaAba('semana'), semanaEl].filter(Boolean));
+  estadosDaSemana();
   $corpo.scrollTop = y;
   if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste
 }
@@ -9840,6 +9857,7 @@ function irParaHoje(suave) {
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
   caberAtrasados(); // P3: o bloco Atrasados com o título no alto e os cartões que cabem
   rolarAte(posicaoHoje, suave && !reduzirMovimento());
+  if (!suave) paradoEm = $corpo.scrollTop;
   atualizarCabecalho();
 }
 function trocarAba(nova) {
@@ -13532,7 +13550,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v13';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v14';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15342,6 +15360,7 @@ function tique() {
   }
   if (indiceAgoraHoje(horaAgora()) !== agoraIdx) { recalcularCompactas(); aplicarCompactas(); } // o AGORA andou
   if (aba === 'linha') atualizarAgora();
+  else if (aba === 'semana') estadosDaSemana();
   else atualizarEstadosHoje(); // T10: o próximo e o relativo da lista de hoje no Mês
   if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
 }

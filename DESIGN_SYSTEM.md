@@ -145,7 +145,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Folha | `.folha` | Cabeça com alça, título e o × sempre no mesmo canto; corpo que rola; rodapé só quando há o que decidir |
 | Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
 | Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
-| Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas |
+| Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
 | Sem nada | `.sem-nada` | Ícone, frase e o que fazer. Nunca uma tela em branco |
@@ -176,5 +176,7 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
+- **20/12/2026, v14**: a agenda abre (e o "Hoje" para) sempre com o próximo compromisso à vista, mesmo com muita coisa antes
+  dele; a faixa de hoje fica presa no alto. A cor da hora é a do estado da própria linha, nunca a do grupo daquela hora.
 - A hora não diz mais "há 7 h" no que passou: a hora em âmbar, acima da linha de agora, já diz, e a coluna fica só com horários.
 - O app não guarda hora de término nem duração; por isso a agenda mostra ordem e distância no tempo, sem blocos proporcionais.
