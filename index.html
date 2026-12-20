@@ -107,6 +107,7 @@
   --m-esq:calc(var(--margem) + env(safe-area-inset-left));--m-dir:calc(var(--margem) + env(safe-area-inset-right));
 }
 @media (max-width:344px){:root{--margem:16px}}
+@media (prefers-contrast:more){:root{--texto-3:var(--texto-2);--linha:var(--contorno)}}
 @media (min-width:768px){:root{--margem:32px}}
 @media (min-width:1024px){:root{--margem:40px}}
 /* O eixo B: onde começam os textos. A conta é feita uma vez, na letra da hora, e todo o resto herda em px: com o texto
@@ -114,17 +115,19 @@
 @property --eixo{syntax:'<length>';inherits:true;initial-value:64px}
 .corpo,.folha{font:var(--t-hora);--eixo:max(64px,4.4ch + 24px)}
 /* A letra de reserva com a largura da Plex: a tela não salta quando a fonte chega. */
-@font-face{font-family:'Plex reserva';src:local('Roboto'),local('Arial');size-adjust:101%}
+@font-face{font-family:'Plex reserva';src:local('Roboto'),local('Arial');size-adjust:101.5%}
 
 /* ---------- 2. base ---------- */
 *,::before,::after{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 html,body{height:100%}
-body{background:var(--fundo);color:var(--texto);font:var(--t-campo);overflow:hidden;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+body{background:var(--fundo);color:var(--texto);font:var(--t-campo);overflow:hidden;font-synthesis:none;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:inherit;touch-action:manipulation}
 button:disabled,[aria-disabled="true"]{cursor:default}
 a{color:var(--acao);text-decoration:underline;text-underline-offset:2px}
 ul,ol{list-style:none}
+small{font:inherit}
+b,strong{font-weight:600}
 :focus-visible{outline:2px solid var(--acao);outline-offset:2px}
 h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .so-leitor{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
@@ -315,7 +318,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .vazio{font-weight:400}
 .atr-dia{color:var(--atencao)}
 .mes-div{padding:var(--e8) 0 var(--e2);font:var(--t-folha);letter-spacing:var(--junto)}
-.corpo>.mes-div:first-child{display:none} /* o alto da tela já diz o mês */
+.corpo>.mes-div:first-child,.anteriores+.mes-div{display:none} /* o alto da tela já diz o mês */
 .gap{display:block;width:100%;min-height:var(--toque);padding:0 var(--e3);font:var(--t-botao);color:var(--acao);text-align:center;border-radius:var(--r3)}
 .gap.nova-dia{display:flex;align-items:center;width:calc(100% + var(--e6));margin:0 calc(-1*var(--e3)) var(--e2);font:var(--t-hora);text-align:left}
 .gap.nova-dia .i{width:var(--eixo);padding-right:calc(var(--eixo) - var(--i-m))}
@@ -512,7 +515,6 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .fato{display:flex;align-items:flex-start;gap:var(--e4);padding:var(--e2) 0;font:var(--t-campo)}
 .fato>.i{margin:var(--e0);color:var(--texto-3)}
 .fato>:not(.i){min-width:0;overflow-wrap:anywhere}
-.fato-tx{flex:1}
 .fi-hora{display:block;font:var(--t-campo);font-weight:600}
 .fi-dia{color:var(--texto-2)}
 .fi-cat{align-items:center}
@@ -675,7 +677,9 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 .aj-estado+.aj-bk,.aj-bk+.aj-bk,.chips+.aj-bk{margin-top:var(--e2)}
 .aj-estado.alerta,.aj-bk.alerta,.aj-bk.nenhum{color:var(--atencao)}
 .aj-sublbl{margin:var(--e4) 0 var(--e2)}
+.aj-av-ant{margin-bottom:var(--e3)}
 .aj-av-horas,.aj-av-tenho{margin:var(--e1) 0 var(--e3)}
+.aj-av-horas>.outra{grid-column:auto}
 .aj-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:var(--e2)}
 .aj-av-testes,.aj-diag-botoes{margin-bottom:var(--e2)}
 .aj-av-etapas .et,.aj-diag .dg{display:flex;align-items:flex-start;gap:var(--e3);padding:var(--e1) 0;font:var(--t-apoio)}
@@ -752,6 +756,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   *,::before,::after{transition-duration:.01ms!important;transition-delay:0s!important;animation:none!important}
   .realce{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}
 }
+
+@media (forced-colors:active){.task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}}
 
 /* ---------- 17. as outras telas ---------- */
 /* Letra muito grande ou tela muito estreita: a hora sobe para cima do título, e o título fica com a largura toda. */
@@ -899,14 +905,14 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     <h1 class="top-titulo" id="rotulo-mes"></h1>
     <div class="top-acoes">
       <button type="button" class="bt-texto" id="bt-hoje" hidden>Hoje</button>
-      <button type="button" class="bt-ic" id="bt-buscar" aria-label="Buscar"><svg class="i" aria-hidden="true"><use href="#i-lupa"/></svg></button>
-      <button type="button" class="bt-ic" id="bt-ajustes" aria-label="Ajustes"><svg class="i" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
+      <button type="button" class="bt-ic" id="bt-buscar" aria-label="Buscar" title="Buscar"><svg class="i" aria-hidden="true"><use href="#i-lupa"/></svg></button>
+      <button type="button" class="bt-ic" id="bt-ajustes" aria-label="Ajustes" title="Ajustes"><svg class="i" aria-hidden="true"><use href="#i-ajustes"/></svg></button>
     </div>
     <button type="button" class="a-seguir aba" id="rotulo-aba">Agenda</button>
   </header>
   <main class="corpo" id="corpo"></main>
   <div class="dock" id="dock">
-    <div class="dock-campo"><button type="button" class="dock-texto" id="bt-escrever">Fale ou escreva</button><button type="button" class="dock-mic" id="bt-falar" aria-label="Falar com o secretário"><svg class="i" aria-hidden="true"><use href="#i-microfone"/></svg></button></div>
+    <div class="dock-campo"><button type="button" class="dock-texto" id="bt-escrever">Fale ou escreva</button><button type="button" class="dock-mic" id="bt-falar" aria-label="Falar com o secretário" title="Falar"><svg class="i" aria-hidden="true"><use href="#i-microfone"/></svg></button></div>
     <button type="button" class="dock-mais" id="bt-novo" aria-label="Novo compromisso"><svg class="i" aria-hidden="true"><use href="#i-mais"/></svg></button>
   </div>
   <nav class="tabs" aria-label="Visualizações">
@@ -6387,8 +6393,8 @@ function temaDaTela() { return document.documentElement.dataset.tema === 'papel'
 // C14: toda cor de categoria entra na tela por aqui: o --c do elemento recebe o tom do tema, e a cor guardada fica em
 // data-cor-cat. Trocar o tema repinta todos de uma vez (repintarCores), sem redesenhar nada (nem a Linha, nem o que
 // estiver aberto). cat null: "Sem categoria". T7 (rodada 1): o --c-esm é o tom esmaecido (Nucleo.corEsmaecida), que o
-// CSS usa quando o elemento é do que está resolvido, passou ou é de fora (a borda do feito e do não rolou, os pontos dos
-// dias passados da régua e dos dias de fora do mês); todo elemento pintado o recebe, e o cartão marcado feito no lugar
+// CSS usa quando o elemento é do que está resolvido, passou ou é de fora (a barra do feito e do não rolou, os pontos dos
+// dias de fora do mês); todo elemento pintado o recebe, e a linha marcada feita no lugar
 // já o tem.
 function pintarNoTema(e, cor, tema) {
   e.style.setProperty('--c', Nucleo.corNoTema(cor, tema));
@@ -6535,7 +6541,7 @@ function marcadoresTarefa(t) {
 function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) {
   const cat = catDe(t);
   const est = Nucleo.estadoDe(t);
-  // Atrasado fora do bloco (lista do dia do Mês): a hora no caramelo e "atrasado" escrito.
+  // Atrasado fora do bloco (lista do dia do Mês): a hora em âmbar e "atrasado" escrito.
   const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual);
   const naoRolou = est === 'naoRolou';
   let cls = 'task' + (est === 'feito' ? ' feito' : naoRolou ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '');
@@ -6910,8 +6916,8 @@ function apagar(id) {
 
 // Arrastar a barra para a esquerda além de 40% da largura apaga; menos que isso, ela volta.
 // Com touch-action: pan-y a rolagem vertical continua com o navegador; só o gesto horizontal é nosso.
-// Durante o gesto o slot (pai da barra) mostra atrás dela o fundo café com "Apagar"; passando dos 40% ele fica
-// caramelo e o celular vibra uma vez (na volta, não). O cartão não esmaece. A classe do slot só sai depois de a
+// Durante o gesto o slot (pai da barra) mostra atrás dela o fundo avermelhado com "Apagar"; passando dos 40% ele
+// acende e o celular vibra uma vez (na volta, não). O cartão não esmaece. A classe do slot só sai depois de a
 // barra voltar ao lugar (180 ms), para o fundo não sumir com ela ainda no meio do caminho.
 const LIMIAR_GESTO = 10;
 const LIMITE_APAGAR = 0.4;
@@ -7393,7 +7399,7 @@ function elAtrasados(atrasados) {
   const visiveis = sobra && !atrasadosAbertos ? (fechado > 0 ? atrasados.slice(-fechado) : []) : atrasados;
   const lista = el('div', 'tarefas' + (visiveis.length ? '' : ' resumida')); // resumido: só os botões, sem a caixa
   lista.id = 'lista-atrasados';
-  // só mais baixas (U11): compactas, como o que passou em aberto hoje (T10: a coluna da hora no caramelo, o dia e a hora)
+  // só mais baixas (U11): compactas, como o que passou em aberto hoje (T10: a coluna da hora em âmbar, o dia e a hora)
   visiveis.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: true })));
   if (sobra) {
     const tx = Nucleo.textoVerAtrasados(atrasados.length);
@@ -7444,7 +7450,7 @@ function limparAtrasadosAgora(modo) {
     acao: () => desfazerLimpezaAgora(r.desfazer, modo),
   });
 }
-// Foco em Hoje: no primeiro cartão de `ids` (se houver), senão no primeiro cartão do dia ou no "+ compromisso hoje".
+// Foco em Hoje: no primeiro cartão de `ids` (se houver), senão no primeiro cartão do dia ou no "Marcar um compromisso".
 function focarHoje(ids) {
   const sec = secHoje();
   if (!sec) return;
@@ -7604,7 +7610,7 @@ function caberAtrasados() {
     if (k <= 0 || minimoDeHoje(secHoje()) <= atr.offsetTop) break;
   }
 }
-// T10 (Onda 4): a abertura mede com a fonte reserva, porque o Inter chega logo depois; com ele, um título pode quebrar, e
+// T10 (Onda 4): a abertura mede com a fonte reserva, porque a Plex chega logo depois; com ela, um título pode quebrar, e
 // o próximo passava da tela. Com a Linha ainda parada onde a abertura (ou o "Hoje") a deixou, a conta é refeita; se a
 // pessoa já rolou ou já abriu o bloco, nada se mexe.
 function reencaixarHoje() {
@@ -8430,7 +8436,7 @@ function renderMes() {
   $corpo.scrollTop = y;
 }
 // A12: um dia cheio mostra todos os compromissos sem a grade sumir. A grade fica parada logo abaixo da barra e a
-// lista rola por baixo dela, na mesma rolagem do corpo (FAB discreto, Voltar e foco continuam iguais). Só quando
+// lista rola por baixo dela, na mesma rolagem do corpo (o dock, o Voltar e o foco continuam iguais). Só quando
 // sobra altura para a lista; tela baixa, deitada ou com letra grande: tudo rola junto, como antes.
 const LISTA_MES_MIN_PX = 200;
 let fixoMes = 0; // altura parada no topo do corpo no Mês (barra + grade fixa); 0 sem grade fixa ou fora do Mês
@@ -8485,9 +8491,9 @@ function mostrarBtHoje() {
 function diaNoTopo() {
   const topo = $corpo.scrollTop + 8;
   let iso = null;
-  for (const sec of $corpo.querySelectorAll(SEL_ANCORA)) {
-    if (iso !== null && sec.offsetTop > topo) break;
-    iso = sec.dataset.data;
+  for (const e of $corpo.querySelectorAll(SEL_ANCORA + ', .mes-div')) {
+    if (iso !== null && e.offsetTop > topo) break;
+    iso = e.dataset.data || e.dataset.mes + '-01'; // um mês pode começar com dias livres: o divisor dele já conta
   }
   return iso || diaAtual;
 }
@@ -14515,10 +14521,14 @@ function elSecaoAvisos() {
   if (ligado) {
     const lAnt = el('span', 'aj-sublbl', 'Antecedência padrão');
     lAnt.id = 'aj-lbl-ant';
-    const ant = el('div', 'chips grade-2 aj-av-ant');
+    const ant = el('div', 'chips grade aj-av-ant');
     ant.setAttribute('role', 'group');
     ant.setAttribute('aria-labelledby', lAnt.id);
-    for (const m of Nucleo.ANTECEDENCIAS) ant.append(elChipAj('aj-av-ant-' + m, Nucleo.rotuloAntecedencia(m), m === cfgAv.antecedencia, () => escolherAntecedencia(m)));
+    for (const m of Nucleo.ANTECEDENCIAS) {
+      const b = elChipAj('aj-av-ant-' + m, Nucleo.rotuloAntecedencia(m), m === cfgAv.antecedencia, () => escolherAntecedencia(m));
+      if (b.textContent.length > 8) b.classList.add('larga'); // "1 dia antes"
+      ant.append(b);
+    }
     const resumo = elChave('aj-av-resumo', 'Resumo do dia', cfgAv.resumo.ativo, alternarResumo, 'Os compromissos do dia num aviso só');
     sec.append(lAnt, ant, resumo);
     if (cfgAv.resumo.ativo) {
@@ -15026,7 +15036,7 @@ function marcarBackupFeito() {
   if (ajBackup && ajBackup.isConnected) desenharUltimoBackup();
 }
 // Resultado de Enviar/Exportar na própria seção (o aviso de rodapé cobriria o Importar).
-// Se os Ajustes já fecharam, vai para o aviso. tom 'alerta' pinta de caramelo.
+// Se os Ajustes já fecharam, vai para o aviso. tom 'alerta' pinta de âmbar.
 function resultadoBackup(texto, tom = '') {
   if (ajEnvio && ajEnvio.isConnected && painel === $ajustes) {
     ajEnvio.textContent = texto;
@@ -15389,7 +15399,7 @@ addEventListener('resize', () => {
   mostrarBtHoje();
   encaixarASeguir(true); // U13: com outra largura, "PRÓXIMO 21:00" pode voltar (ou virar "21:00")
 });
-// U13: o Inter chega depois da primeira pintura (display=swap) e muda a largura do texto: o "a seguir" se encaixa de novo,
+// U13: a fonte chega depois da primeira pintura (display=swap) e muda a largura do texto: o "a seguir" se encaixa de novo,
 // e a primeira tela também (reencaixarHoje)
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { encaixarASeguir(true); reencaixarHoje(); }).catch(() => { /* sem a fonte, fica a de reserva */ });
 document.addEventListener('visibilitychange', () => {

@@ -39,10 +39,28 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => {
   e.waitUntil(
     caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k.startsWith(PREFIXO) && k !== CACHE).map(k => caches.delete(k))))
+      .then(async keys => {
+        const velhos = keys.filter(k => k.startsWith(PREFIXO) && k !== CACHE);
+        await levarFonte(velhos).catch(() => {});
+        await Promise.all(velhos.map(k => caches.delete(k)));
+      })
       .then(() => self.clients.claim())
   );
 });
+
+// A letra do app (a IBM Plex Sans, do Google Fonts) já baixada passa para o cache novo: sem isto, a primeira abertura sem
+// internet depois de uma atualização sairia com a letra do sistema.
+async function levarFonte(velhos) {
+  const novo = await caches.open(CACHE);
+  for (const k of velhos) {
+    const velho = await caches.open(k);
+    for (const req of await velho.keys()) {
+      if (!FONTES.includes(new URL(req.url).hostname) || !/ibm\+?plex\+?sans/i.test(req.url) || await novo.match(req)) continue;
+      const r = await velho.match(req);
+      if (r) await novo.put(req, r);
+    }
+  }
+}
 
 // Busca na rede e, se `guardavel(resp)`, grava uma cópia no cache.
 // `fim` resolve quando a gravação termina (para e.waitUntil) e nunca rejeita.
