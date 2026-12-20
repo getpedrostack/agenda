@@ -122,6 +122,8 @@ de 1,75 px em todos. Nenhum "+", "×", "›" ou emoji no lugar de um ícone.
 `--rapido` 120 ms (setas, chaves), `--medio` 180 ms (linhas, dock, avisos), `--lento` 240 ms (folhas), todos com a `--curva`, que
 chega sem frear demais. O toque responde na hora: a superfície sobe um tom, sem transição. Nada espera uma animação, e com a
 redução de movimento do sistema ligada nada se mexe.
+`--espera` é a pausa que o secretário espera antes de entender (3 s; o app troca pelo valor de Ajustes › Secretário): a
+linha que enche embaixo do que foi ouvido dura isso, sem curva, porque é um relógio.
 
 Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca` (e o véu), `--z-folha`, `--z-visor`, `--z-solto`
 (o compromisso levantado), `--z-aviso`.
@@ -151,6 +153,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
 | Sem nada | `.sem-nada` | Ícone, frase e o que fazer. Nunca uma tela em branco |
+| Escuta | `.fa-escuta`, `.fa-pausa` | O que vai sendo ouvido, fora da região que o leitor de tela lê; a linha de cobre enche durante a pausa; o botão vira "Pronto" |
+| Conferência | `.fa-conf`, `.fa-btn` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar, anotação), as categorias para trocar num toque e o "Marcar" largo |
 
 ## Telas
 
@@ -178,6 +182,11 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
+- **20/12/2026, v17**: o secretário confere antes de marcar. O título sai enxuto (sem "né", "tipo assim", "deixa eu ver"; a
+  finalidade, "para conversar sobre…", vai para a anotação; "ir no dentista" é "Dentista"); a categoria sai do assunto e do que
+  a pessoa já marcou, nunca da última usada. A escuta espera a pausa escolhida em Ajustes (curta 1,5 s, média 3 s, longa 5 s),
+  reabre se o Android fechar no meio, e um "sim" a uma pergunta fecha em 1 s. Com "Em voz alta", a conferência é lida e o
+  microfone abre sozinho para a resposta, e dizer a categoria troca.
 - **20/12/2026, v14**: a agenda abre (e o "Hoje" para) sempre com o próximo compromisso à vista, mesmo com muita coisa antes
   dele; a faixa de hoje fica presa no alto. A cor da hora é a do estado da própria linha, nunca a do grupo daquela hora.
 - A hora não diz mais "há 7 h" no que passou: a hora em âmbar, acima da linha de agora, já diz, e a coluna fica só com horários.

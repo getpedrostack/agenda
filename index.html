@@ -100,6 +100,7 @@
   --med-leitura:720px;--med-folha:520px;--med-painel:440px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
+  --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
   /* camadas */
   --z-fixo:2;--z-dock:5;--z-abas:6;--z-busca:20;--z-folha:21;--z-visor:25;--z-solto:28;--z-aviso:30;
   /* a margem da tela (o eixo A: onde começam as horas) */
@@ -591,7 +592,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 
 /* ---------- 12. o secretário ---------- */
 .fala{min-height:min(440px,72%)}
-.fa-disse{display:block;width:100%;min-height:var(--toque);font:var(--t-hora);font-weight:400;color:var(--texto-2);overflow-wrap:anywhere;border-radius:var(--r3)}
+.fa-disse{display:block;width:100%;min-height:var(--toque);margin-bottom:var(--e2);font:var(--t-hora);font-weight:400;color:var(--texto-2);overflow-wrap:anywhere;border-radius:var(--r3)}
 .fa-frase,.fa-ouvido{font:var(--t-folha);letter-spacing:var(--junto);margin-bottom:var(--e3);overflow-wrap:anywhere;text-wrap:pretty}
 .fa-frase.longa{font:var(--t-secao);font-weight:500;letter-spacing:0}
 .fa-nota{margin-bottom:var(--e2);color:var(--texto-2);overflow-wrap:anywhere}
@@ -613,7 +614,23 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 .fa-aviso{display:block;margin-top:var(--e2);color:var(--texto-3)}
 .fa-form{flex-wrap:nowrap}
 .fa-form .fld{flex:1;min-width:0}
-.fa-mic{flex:none;position:relative;width:var(--botao);height:var(--botao);display:flex;align-items:center;justify-content:center;border-radius:var(--r3);background:var(--acao);color:var(--tinta)}
+.fa-mic{flex:none;position:relative;width:var(--botao);height:var(--botao);display:flex;align-items:center;justify-content:center;gap:var(--e2);border-radius:var(--r3);background:var(--acao);color:var(--tinta)}
+/* ouvindo: o botão diz "Pronto", e a linha embaixo do que foi ouvido enche durante a pausa (o tempo dos Ajustes) */
+.fa-mic[data-modo="ouvindo"]{width:auto;padding:0 var(--e4);font:var(--t-botao)}
+.fa-escuta{margin-bottom:var(--e4)}
+.fa-ouvido .fa-antes{color:var(--texto-2)}
+.fa-pausa{position:relative;display:block;height:var(--traco);margin:0 0 var(--e3);border-radius:var(--r0);background:var(--linha);overflow:hidden}
+.fa-pausa::after{content:"";position:absolute;inset:0;background:var(--agora);transform:scaleX(0);transform-origin:left}
+.fa-pausa.correndo::after{animation:pausa var(--espera) linear forwards}
+@keyframes pausa{to{transform:scaleX(1)}}
+/* a conferência antes de marcar: o que foi entendido, num fato por linha, e as categorias para trocar num toque */
+.fa-conf{margin:var(--e1) 0 var(--e2)}
+.fa-conf .fato{padding:var(--e1) 0}
+.fa-conf .fato.atencao{color:var(--atencao)}
+.fa-conf .fato.atencao>.i{color:currentColor}
+.fa-conf-cats{margin-top:var(--e3)}
+.fa-btn{width:100%;margin-top:var(--e5)}
+.fa-btn+.fa-acoes{margin-top:var(--e3)}
 
 /* ---------- 13. a busca ---------- */
 .busca{height:calc(100% - var(--e6) - env(safe-area-inset-top));z-index:var(--z-busca)}
@@ -957,6 +974,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   <div class="folha-topo" id="fala-topo"><i class="alca" aria-hidden="true"></i><h2 id="fala-titulo" tabindex="-1">O que você precisa?</h2><button type="button" class="bt-ic" data-fecha aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
   <div class="folha-campos fa-corpo" id="fa-corpo">
     <button type="button" class="fa-disse" id="fa-disse" title="Corrigir" hidden></button>
+    <div class="fa-escuta" id="fa-escuta" hidden><p class="fa-ouvido" id="fa-ouvido"></p><i class="fa-pausa" id="fa-pausa" aria-hidden="true"></i><p class="fa-nota" id="fa-escuta-dica"></p></div>
+    <p class="so-leitor" id="fa-anuncio" aria-live="polite"></p>
     <div id="fa-resposta" role="status"></div>
     <div class="chips grade-2 fa-perguntas" id="fa-perguntas" role="group" aria-label="Perguntas prontas"></div>
     <p class="fa-dica" id="fa-dica"></p>
@@ -5521,9 +5540,21 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   }
   // O que a pessoa fala antes e depois do pedido, sem querer dizer nada com isso.
   const RE_FALA_ANTES = /^(?:ok|oi|ola|ei|opa|olha|entao|bem|bom|secretari[oa]|por favor|por gentileza|eu|voce (?:pode|poderia)|(?:sera que )?(?:da|daria) (?:pra|para)|poderia|pode|(?:quero|queria|preciso|gostaria de) saber|gostaria (?:de|que voce)|(?:quero|queria|preciso) que voce|tambem|(?:me )?(?:fala|fale|diz|diga|conta|conte)(?: ai)?(?: (?:pra|para) mim)?(?= (?:o que|qual|quais|quando|que|se|a minha|minha|os? meus?|meus?) ))[,!.:]* (?=\S)/;
-  const RE_FALA_DEPOIS = /[,.]? (?:por favor|por gentileza|obrigad[oa]|valeu|viu|ta bom|ta|ok|pra mim|para mim)$/;
+  const RE_FALA_DEPOIS = /[,.]? (?:por favor|por gentileza|obrigad[oa]|valeu|viu|ta bom|ta|ok|pra mim|para mim|ne|beleza|certo|entendeu|sabe)$/;
+  // As muletas da fala, que não dizem nada: "né", "tipo assim", "deixa eu ver", "hum". Saem de qualquer lugar da frase. O "né"
+  // só em minúscula: "Seu Né" pode ser gente.
+  const RE_NE = /(^|[\s,;])n[eé](?=$|[\s,;.!?])/g;
+  const RE_MULETAS = /(^|[\s,;])(?:tipo assim|deixa eu (?:ver|pensar|lembrar)|deixa ver|como (?:[eé] )?que (?:fala|chama|se diz)|hum+|hm+|ahn+|h[aã]+|[eé]h+|uhum|sabe\?)(?=$|[\s,;.!?])/gi;
+  const RE_MULETAS_ANTES = /^(?:[óô]|oh|ah|aí|ai|é|e aí|e ai|né|ne|tipo(?: assim)?|assim|escuta|olha só|veja|vamos ver|bom|bem)(?:[,!.:]+\s*|\s+)(?=\S)/i;
+  function semMuletas(texto) {
+    let t = ' ' + texto + ' ';
+    t = t.replace(RE_NE, '$1').replace(RE_MULETAS, '$1').replace(/,\s*tipo\s*,/gi, ',');
+    t = t.replace(/\s+([,;.!?])/g, '$1').replace(/([,;])(?:\s*[,;])+/g, '$1').replace(/\s+/g, ' ').trim().replace(/^[,;]\s*|[,;]$/g, '');
+    for (let i = 0; i < 4; i++) { const m = RE_MULETAS_ANTES.exec(t); if (!m) break; t = t.slice(m[0].length); }
+    return t.trim();
+  }
   function limparPedido(texto) {
-    let t = String(texto === null || texto === undefined ? '' : texto).normalize('NFC').replace(/\s+/g, ' ').trim().replace(/[\s.!?…]+$/, '');
+    let t = semMuletas(String(texto === null || texto === undefined ? '' : texto).normalize('NFC').replace(/\s+/g, ' ').trim()).replace(/[\s.!?…,;]+$/, '');
     for (let i = 0; i < 4; i++) {
       const a = RE_FALA_ANTES.exec(dobrar(t));
       if (a) t = t.slice(a[0].length);
@@ -5834,7 +5865,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
         if (a) lembrete = true;
         const b = corta(/^(?:marca|marcar|marque|agenda|agendar|agende|cria|criar|crie|anota|anotar|anote|adiciona|adicionar|adicione|coloca|colocar|coloque|bota|botar|poe|por|ponha|inclui|incluir|registra|registrar)(?: ai)?(?: (?:pra|para) (?:mim|a gente))?(?: (?:um|uma|novo|nova|o|a|que))*(?: (?:compromisso|evento|tarefa|lembrete))?(?: (?:de|para|pra|com o titulo))?:? /);
         const c = corta(/^(?:(?:eu )?(?:tenho|tem|temos|vou ter|preciso|precisamos|quero|queria)(?: (?:um|uma|que|de|o|a))* |(?:eu )?vou (?=[a-z]+(?:ar|er|ir|or)(?: |$))|(?:novo |nova )?(?:compromisso|evento|tarefa):? (?:de |para |pra )?)/);
-        if (!a && !b && !c) break;
+        const d = corta(/^(?:que )?(?:e|vai ser|sera)(?: (?:o|a|um|uma))? (?=\S)/); // "...um compromisso que é a reunião da cooperativa"
+        if (!a && !b && !c && !d) break;
       }
       const vou = /^(?:eu )?vou (?=(?:no|na|ao|a|pro|pra|para|em|la) )/.exec(dobrar(t));
       if (vou) t = 'ir ' + t.slice(vou[0].length);
@@ -5848,14 +5880,38 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     if (!data && r.hora) data = r.hora > hhmm(agora.getHours() * 60 + agora.getMinutes()) ? hoje : somaDias(hoje, 1);
     // só o dia e a hora, sem mais nada: falta o título
     t = r.trechos.length && !nomeDito(t, hoje).nome ? '' : r.tituloLimpo;
-    const parte = r.hora ? null : / (?:de|a|à|pela) (manha|tarde|noite|madrugada)$/.exec(dobrar(t));
+    let nota = '';
+    if (!comprasNoTitulo(aparar(t))) { const f = separarFinalidade(aparar(t)); if (f.nota) { t = f.titulo; nota = f.nota; } } // antes do "de manhã", que fica no fim do que sobra
+    const cedo = r.hora ? null : /,? (?:bem |logo )?(?:cedo|cedinho)$/.exec(dobrar(t));
+    if (cedo) t = t.slice(0, cedo.index);
+    const parte = r.hora ? null : /,? (?:de|a|à|pela) (manha|tarde|noite|madrugada)$/.exec(dobrar(t));
     if (parte) t = t.slice(0, parte.index);
     semVerbos(); // "amanhã eu tenho que levar o carro": com o dia fora, o verbo fica na frente
     const c = comprasNoTitulo(aparar(t));
-    let titulo = c ? c.titulo : inicial(aparar(t));
+    let titulo = c ? c.titulo : inicial(semIr(aparar(t)));
     if (acordar && !titulo) titulo = 'Acordar';
     if (ate && titulo) titulo += ' (até ' + ate + ')';
-    return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(titulo, 200), data, hora: r.hora, rep: s ? s.rep : null, lembrete: lembrete && !!r.hora, duvida: !!r.duvida && !r.data }, parte ? { periodo: parte[1] } : {}, c && c.itens.length ? { itens: c.itens } : {});
+    return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(titulo, 200), data, hora: r.hora, rep: s ? s.rep : null, lembrete: lembrete && !!r.hora, duvida: !!r.duvida && !r.data }, parte ? { periodo: parte[1] } : cedo ? { periodo: 'manha' } : {}, nota ? { nota: cortarTexto(nota, LIMITE_NOTA) } : {}, c && c.itens.length ? { itens: c.itens } : {});
+  }
+  // "reunião com o João para a gente conversar sobre o blend": o título fica com o que é, e a finalidade vai para a anotação.
+  // Só quando o título ainda diz algo sem ela (2 palavras ou mais) e ela é um verbo com complemento: "sair para jantar" e
+  // "levar o carro para lavar" ficam inteiros. O "porque" também separa.
+  const NAO_VERBOS = new Set('lazer jantar lugar bar mar altar colher mulher prazer ar par lar acucar celular militar familiar escolar particular popular'.split(' '));
+  function separarFinalidade(titulo) {
+    const n = dobrar(titulo), conta = (s) => s.trim().split(/\s+/).filter(Boolean).length;
+    for (const m of n.matchAll(/,? (?:para|pra)(?: (?:a gente|eu|nos|me|te|se|lhe))? ([a-z]+(?:ar|er|ir|or))(?= )/g)) {
+      if (NAO_VERBOS.has(m[1])) continue;
+      const antes = titulo.slice(0, m.index), depois = titulo.slice(m.index + m[0].length - m[1].length);
+      if (conta(antes) >= 2 && conta(depois) >= 2) return { titulo: antes.trim(), nota: inicial(depois.trim()) };
+    }
+    const m = /,? (?:porque|pois|que e pra|que e para) (?=\S)/.exec(n);
+    if (m && conta(titulo.slice(0, m.index)) >= 2 && conta(titulo.slice(m.index + m[0].length)) >= 2) return { titulo: titulo.slice(0, m.index).trim(), nota: inicial(titulo.slice(m.index + m[0].length).trim()) };
+    return { titulo, nota: '' };
+  }
+  // "ir no dentista" é "Dentista"; "ir ao banco", "Banco": na agenda, o lugar diz o compromisso.
+  function semIr(s) {
+    const m = /^ir (?:no|na|nos|nas|ao|aos|a|à|pro|pra|para o|para a|em) (?=\S)/.exec(dobrar(s));
+    return m ? aparar(s.slice(m[0].length)) : s;
   }
   // "comprar arroz e café na feira", "ir no mercado comprar leite e pão", "feira: banana, tomate": o lugar é o título, e o
   // resto, a lista dele. { titulo, itens }, ou null.
@@ -5883,6 +5939,69 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       if (n > nota || (n === nota && melhor && t.data > melhor.data)) { melhor = t; nota = n; }
     }
     return melhor;
+  }
+  // ---- o assunto: a categoria de um compromisso novo ----
+  // Cada grupo vale para a categoria cujo nome casa com `nome` (as categorias são da pessoa, com os nomes dela). Palavra forte
+  // vale 3; fraca, 1; um "*" no fim casa com o começo da palavra; com espaço, é a expressão inteira. O que a pessoa já marcou
+  // ensina mais: as palavras de cada categoria e o compromisso de sempre. Sem pista nenhuma, a categoria pessoal, ou a primeira.
+  const ASSUNTOS = [
+    { nome: /torr|cafe|barist|roast/, fortes: 'torr* blend* lote cupping degust* barist* cafeteria moagem moer espresso expresso coado cooperativa produtor* fornecedor* embalage* rotulo* estoque saca sacas', fracas: 'cafe cafes cafezinho grao graos cliente* entreg* pedido* venda* orcamento* emporio armazem fazenda sitio amostra*' },
+    { nome: /forr|music|danc|band|trio|show|baile|sanfon/, fortes: 'forr* baile* ensai* trio sanfon* zabumb* triangulo xote baiao xaxado quadrilha* repertorio palco banda* passar o som sao joao arrasta pe pe de serra', fracas: 'show tocar toque musica* danca dancar festival som junin* apresentac* cantar' },
+    { nome: /saud|medic|corpo|academ|trein|esport|clinic/, fortes: 'medic* dentist* consulta* exame* sangue jejum hospital clinica cardiolog* dermatolog* oftalmolog* ortoped* ginecolog* urolog* pediatra psicolog* psiquiatra terapia terapeuta fisioterap* fisio nutricionista academia treino treinar musculacao caminhada pilates yoga ioga natacao remedio* vacina* cirurgia laboratorio ultrassom ressonancia tomografia mamografia glicemia acupuntura', fracas: 'farmacia retorno pressao massagem corrida correr vista dente' },
+    { nome: /pesso|casa|famil|particular|lar/, fortes: 'boleto* aluguel condominio aniversario* familia oficina mecanico cartorio imposto* passaporte cabelo cabeleireir* barbeiro manicure veterinario racao faxina', fracas: 'pagar conta banco pix mercado supermercado feira compra* mae pai filho filha esposa marido namorad* amig* carro revisao lavar casa almoco jantar viage* viajar passagem escola igreja missa culto cachorro gato documento* cafe da manha' },
+    { nome: /trabalh|empres|escrit|servic|negoc|emprego/, fortes: 'relatorio* projeto* proposta* contrato* planilha* chefe equipe expediente', fracas: 'reuniao cliente* email prazo* entreg* apresentac* escritorio' },
+    { nome: /estud|facul|escol|curso|aula/, fortes: 'prova* estudar estudo* faculdade seminario* trabalho de casa licao', fracas: 'aula* curso* escola' },
+  ].map((g) => ({ nome: g.nome, termos: [...g.fortes.split(' ').map((w) => [w, 3]), ...g.fracas.split(' ').map((w) => [w, 1])] }));
+  // As expressões de várias palavras ("passar o som", "café da manhã") ficam juntas na lista: recompõe.
+  for (const g of ASSUNTOS) {
+    const junto = [], ps = g.termos;
+    const FRASES = ['passar o som', 'sao joao', 'arrasta pe', 'pe de serra', 'trabalho de casa', 'cafe da manha'];
+    for (let i = 0; i < ps.length; i++) {
+      const f = FRASES.find((x) => x.split(' ').every((w, k) => ps[i + k] && ps[i + k][0] === w));
+      if (f) { junto.push([f, ps[i][1]]); i += f.split(' ').length - 1; } else junto.push(ps[i]);
+    }
+    g.termos = junto;
+  }
+  function assuntoDe(titulo, nota, { cats = [], tarefas = [] } = {}) {
+    if (!cats.length) return { cat: null, certeza: 'baixa' };
+    const pessoal = cats.find((c) => /pesso/.test(dobrar(String(c.nome || c.id)))) || cats[0];
+    const texto = ' ' + dobrar(String(titulo || '') + ' ' + String(nota || '')).replace(/[^a-z0-9]+/g, ' ') + ' ';
+    const palavras = palavrasDe(String(titulo || '') + ' ' + String(nota || '')), daNota = new Set(palavrasDe(String(nota || '')).filter((w) => !palavrasDe(String(titulo || '')).includes(w)));
+    const nota0 = new Map(cats.map((c) => [c.id, 0]));
+    // o dicionário: "café da manhã" não é café de torra
+    const sem = texto.replace(/ cafe da manha /g, ' cafedamanha ');
+    for (const c of cats) {
+      const g = ASSUNTOS.find((x) => x.nome.test(dobrar(String(c.nome || '') + ' ' + String(c.id || ''))));
+      if (!g) continue;
+      let n = 0;
+      for (const [termo, peso] of g.termos) {
+        if (termo.includes(' ')) { if ((termo === 'cafe da manha' ? texto : sem).includes(' ' + termo + ' ')) n += peso; continue; }
+        const base = termo.replace(/\*$/, ''), prefixo = termo.endsWith('*');
+        for (const w of sem.trim().split(' ')) {
+          if (!(prefixo ? w.startsWith(base) && w.length >= base.length : w === base || w === base + 's' || w === base + 'es')) continue;
+          n += peso * (daNota.has(singular(w)) ? 0.5 : 1);
+          break;
+        }
+      }
+      nota0.set(c.id, nota0.get(c.id) + n);
+    }
+    // o que a pessoa já marcou: cada palavra conta para as categorias onde ela já apareceu; o compromisso de sempre, mais
+    const uteis = palavras.filter((w) => !PALAVRAS_VAZIAS.has(w) && w.length > 1), porPalavra = new Map();
+    for (const t of tarefas || []) {
+      if (!ehObj(t) || naLixeira(t) || !nota0.has(t.cat)) continue;
+      for (const w of new Set(palavrasDe(t.titulo))) {
+        if (!uteis.includes(w)) continue;
+        const m = porPalavra.get(w) || new Map();
+        m.set(t.cat, (m.get(t.cat) || 0) + 1);
+        porPalavra.set(w, m);
+      }
+    }
+    for (const m of porPalavra.values()) { const total = [...m.values()].reduce((a, b) => a + b, 0); for (const [cat, k] of m) nota0.set(cat, nota0.get(cat) + 2 * k / total); }
+    const igual = parecidoCom((tarefas || []).filter((t) => ehObj(t) && nota0.has(t.cat)), titulo);
+    if (igual) nota0.set(igual.cat, nota0.get(igual.cat) + 4);
+    const ordem = [...nota0].sort((a, b) => b[1] - a[1]), [melhor, n1] = ordem[0], n2 = ordem[1] ? ordem[1][1] : 0;
+    if (n1 < 1) return { cat: pessoal.id, certeza: 'baixa' };
+    return { cat: melhor, certeza: n1 >= 3 && n1 - n2 >= 2 ? 'alta' : 'media' };
   }
   // O que o reconhecimento de voz devolve, num texto só. No Chrome do Android, cada pedaço traz de novo o que veio antes:
   // aí vale o último; no computador, os pedaços se somam.
@@ -5980,7 +6099,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     return deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
   }
 
-  globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+  globalThis.Nucleo = { assuntoDe, semMuletas, separarFinalidade, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
     mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
@@ -9370,6 +9489,18 @@ const $faDica = document.getElementById('fa-dica');
 const $faQ = document.getElementById('fa-q');
 const $faMic = document.getElementById('fa-mic');
 const Reconhecedor = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+const $faEscuta = document.getElementById('fa-escuta');
+const $faOuvido = document.getElementById('fa-ouvido');
+const $faPausa = document.getElementById('fa-pausa');
+const $faEscutaDica = document.getElementById('fa-escuta-dica');
+const $faAnuncio = document.getElementById('fa-anuncio');
+// Quanto silêncio o secretário espera antes de entender (Ajustes › Secretário). O Chrome, sozinho, para em menos de 1 s.
+const CHAVE_ESPERA_FALA = 'agenda.esperaFala';
+const ESPERAS_FALA = [['curta', 'Curta', 1500], ['media', 'Média', 3000], ['longa', 'Longa', 5000]];
+const esperaDaFala = () => (ESPERAS_FALA.find((e) => e[0] === lerArmazenado(CHAVE_ESPERA_FALA)) || ESPERAS_FALA[1])[2];
+const segundosDaEspera = () => { const s = esperaDaFala() / 1000; return String(s).replace('.', ',') + (s === 1 ? ' segundo' : ' segundos'); };
+// Só para o leitor de tela: o estado da escuta (o que vai sendo ouvido não é lido, para não atropelar a pessoa).
+function anunciar(texto) { $faAnuncio.textContent = ''; setTimeout(() => { $faAnuncio.textContent = texto; }, 60); }
 const CHAVE_VOZ_ALTA = 'agenda.vozAlta';
 const LISTA_SEM_DATA = 'A fazer';
 const HORA_DE_FECHAR = '18:00'; // dessa hora em diante, o secretário oferece o "Fechar o dia"
@@ -9417,23 +9548,63 @@ const FALHAS_DE_VOZ = {
   network: 'Sem internet não consigo ouvir. Dá para escrever.',
   'audio-capture': 'Não achei o microfone deste aparelho. Dá para escrever.',
 };
-// Ouve uma frase (o secretário e o ditado das listas). aoTexto(texto): o que já foi entendido; aoFim(texto, erro): acabou.
-// Lança se o aparelho não deixa. terminar() aproveita o que ouviu; cancelar() joga fora, sem chamar o aoFim.
-function ouvirFrase(aoTexto, aoFim) {
-  const rec = new Reconhecedor();
-  let texto = '', erro = null, vivo = true;
-  Object.assign(rec, { lang: 'pt-BR', interimResults: true, continuous: false, maxAlternatives: 1 });
-  rec.onresult = (e) => {
-    if (!vivo) return;
-    texto = Nucleo.textoOuvido([...e.results].map((r) => (r[0] ? r[0].transcript : '')));
-    if (texto) aoTexto(texto);
+// Ouve até a pessoa terminar (o secretário e o ditado das listas). O reconhecimento fica aberto e só fecha depois de uma
+// pausa do tamanho escolhido em Ajustes, ou no "Pronto". No Android, o Chrome às vezes fecha sozinho numa pausa curta: aí
+// ele é aberto de novo e o que vier se junta ao que já foi dito. aoTexto(texto, pausa): o que já foi entendido, e se a
+// contagem da pausa começou; aoFim(texto, erro): acabou. Lança se o aparelho não deixa. terminar() aproveita o que ouviu;
+// cancelar() joga fora, sem chamar o aoFim.
+const REABERTURAS_FALA = 12;      // no máximo, numa fala só
+const FALA_MAXIMA_MS = 120000;     // e no máximo 2 minutos
+const PAUSA_RESPOSTA_MS = 1000;    // a resposta curta a uma pergunta ("sim", "pode") não precisa da pausa inteira
+const RE_RESPOSTA_CURTA = /^(?:sim|n[aã]o|pode(?: sim| marcar)?|isso(?: mesmo)?|claro|ok|certo|confirma|confirmo|cancela|beleza)[.!]?$/i;
+// curta(texto): a fala já está completa (um "sim" a uma pergunta) e basta 1 s de pausa.
+function ouvirFrase(aoTexto, aoFim, { espera = esperaDaFala(), curta = null } = {}) {
+  let antes = '', agora = '', erro = null, vivo = true, parando = false, rec = null, timer = 0, ultimo = 0, reaberturas = 0;
+  const inicio = Date.now(), tudo = () => (antes + ' ' + agora).replace(/\s+/g, ' ').trim();
+  const fim = () => { if (!vivo) return; vivo = false; clearTimeout(timer); aoFim(tudo(), tudo() ? null : erro); };
+  const parar = () => { parando = true; clearTimeout(timer); try { rec.stop(); } catch (e) { fim(); } };
+  const pausa = () => (curta && curta(tudo()) ? Math.min(espera, PAUSA_RESPOSTA_MS) : espera);
+  const armar = () => { clearTimeout(timer); timer = setTimeout(parar, Math.max(0, pausa() - (Date.now() - ultimo))); };
+  const abrir = () => {
+    rec = new Reconhecedor();
+    Object.assign(rec, { lang: 'pt-BR', interimResults: true, continuous: true, maxAlternatives: 1 });
+    rec.onresult = (e) => {
+      if (!vivo) return;
+      const t = Nucleo.textoOuvido([...e.results].map((r) => (r[0] ? r[0].transcript : '')));
+      if (t === agora) return;
+      agora = t;
+      ultimo = Date.now();
+      if (tudo()) { aoTexto(tudo(), true); armar(); }
+    };
+    rec.onerror = (e) => { erro = e.error || 'erro'; };
+    rec.onend = () => {
+      if (!vivo) return;
+      // fechou sozinho no meio de uma pausa curta: abre de novo, sem perder o que já foi dito
+      const cedo = !parando && tudo() && Date.now() - ultimo < pausa() && reaberturas < REABERTURAS_FALA && Date.now() - inicio < FALA_MAXIMA_MS && !/^(?:not-allowed|service-not-allowed|audio-capture|network)$/.test(erro || '');
+      if (!cedo) { fim(); return; }
+      reaberturas++;
+      antes = tudo();
+      agora = '';
+      erro = null;
+      try { abrir(); } catch (e) { fim(); }
+    };
+    rec.start();
   };
-  rec.onerror = (e) => { erro = e.error || 'erro'; };
-  rec.onend = () => { if (vivo) { vivo = false; aoFim(texto.trim(), erro); } };
-  rec.start();
-  const cancelar = () => { vivo = false; try { rec.abort(); } catch (e) { /* já tinha parado */ } };
-  return { cancelar, terminar() { try { rec.stop(); } catch (e) { cancelar(); } } };
+  abrir();
+  setTimeout(() => { if (vivo && !parando) parar(); }, FALA_MAXIMA_MS);
+  const cancelar = () => { vivo = false; clearTimeout(timer); try { rec.abort(); } catch (e) { /* já tinha parado */ } };
+  return { cancelar, terminar: parar };
 }
+// O que está sendo ouvido: o texto (o de antes, quando a pessoa continua falando, um tom abaixo), a linha da pausa e a dica.
+function mostrarEscuta(antes, texto, pausa) {
+  $faEscuta.hidden = false;
+  $faResposta.hidden = true;
+  $faOuvido.replaceChildren(...(antes ? [el('span', 'fa-antes', antes + ' ')] : []), texto || (antes ? '' : '…'));
+  $faPausa.classList.remove('correndo');
+  if (pausa) { $faPausa.style.setProperty('--espera', esperaDaFala() + 'ms'); void $faPausa.offsetWidth; $faPausa.classList.add('correndo'); }
+  $faEscutaDica.textContent = 'Fale à vontade. Quando você parar, espero ' + segundosDaEspera() + ' e entendo; ou toque em Pronto.';
+}
+function esconderEscuta() { $faEscuta.hidden = true; $faResposta.hidden = false; $faPausa.classList.remove('correndo'); }
 function comecarAOuvir() {
   if (!falaAberta) return;
   calarVoz();
@@ -9441,36 +9612,42 @@ function comecarAOuvir() {
   if (!Reconhecedor) { responder({ frase: 'Escreva o pedido aqui embaixo, ou use o microfone do teclado.' }); $faQ.focus(); return; }
   if (navigator.onLine === false) { responder({ frase: FALHAS_DE_VOZ.network }); return; }
   let minha = null;
+  const juntar = falaAberta.juntar || ''; // "Continuar falando": o que já tinha sido dito
   try {
-    minha = ouvirFrase((texto) => {
+    minha = ouvirFrase((texto, pausa) => {
       // o que estava na tela (o dia, as perguntas prontas, a resposta de antes) fica à vista até a primeira palavra
       $falaTitulo.textContent = 'Ouvindo…';
       $faDisse.hidden = true;
       $faPerguntas.hidden = true;
       $faDica.hidden = true;
-      $faResposta.replaceChildren(el('p', 'fa-ouvido', texto));
+      mostrarEscuta(juntar, texto, pausa);
     }, (texto, erro) => {
       if (ouvindo !== minha) return;
       ouvindo = null;
+      falaAberta.juntar = null;
+      esconderEscuta();
       desenharMic();
-      if (texto) { pedir(texto, true); return; }
+      if (texto) { pedir(juntar ? juntar + ' ' + texto : texto, true); return; }
       $falaTitulo.textContent = 'O que você precisa?';
       if (erro === 'aborted') return;
       const falha = FALHAS_DE_VOZ[erro] || FALHAS_DE_VOZ['no-speech'];
+      if (falaAberta.conferindo) { conferirPedido(falaAberta.conferindo); $faResposta.append(el('p', 'fa-nota', falha)); return; }
       if (falaAberta.dita) { responder({ frase: falha }); return; }
       desenharInicioDaFala(); // sem nada pedido ainda, o dia e os botões prontos continuam ali para o toque
       $faResposta.append(el('p', 'fa-nota', falha));
-    });
+    }, { curta: (t) => !juntar && !!(falaAberta && falaAberta.sim) && RE_RESPOSTA_CURTA.test(t.trim()) });
   } catch (e) { responder({ frase: 'Este aparelho não me deixa ouvir. Dá para escrever.' }); return; }
   ouvindo = minha;
-  $falaTitulo.textContent = 'Pode falar…';
+  $falaTitulo.textContent = juntar ? 'Pode continuar…' : 'Pode falar…';
+  if (juntar) mostrarEscuta(juntar, '', false);
+  anunciar((juntar ? 'Pode continuar.' : 'Ouvindo.') + ' Fale à vontade e toque em Pronto quando terminar.');
   desenharMic();
 }
 // Para sem aproveitar o que ouviu (a folha fechou, ou a pessoa foi escrever).
 function pararDeOuvir() {
   const o = ouvindo;
   ouvindo = null;
-  if (o) o.cancelar();
+  if (o) { o.cancelar(); esconderEscuta(); if (falaAberta) falaAberta.juntar = null; }
   desenharMic();
 }
 // O botão do campo: o microfone; com algo escrito, enviar; ouvindo, terminar.
@@ -9479,8 +9656,9 @@ function desenharMic() {
   $fala.classList.toggle('ouvindo', modo === 'ouvindo');
   if ($faMic.dataset.modo === modo) return;
   $faMic.dataset.modo = modo;
-  $faMic.setAttribute('aria-label', modo === 'ouvindo' ? 'Terminei de falar' : modo === 'enviar' ? 'Enviar' : 'Falar');
-  $faMic.replaceChildren(icone(modo === 'enviar' ? 'cima' : modo === 'ouvindo' ? 'parar' : 'microfone', ''));
+  $faMic.setAttribute('aria-label', modo === 'ouvindo' ? 'Pronto, terminei de falar' : modo === 'enviar' ? 'Enviar' : 'Falar');
+  $faMic.replaceChildren(icone(modo === 'enviar' ? 'cima' : modo === 'ouvindo' ? 'check' : 'microfone', ''));
+  if (modo === 'ouvindo') $faMic.append(el('span', '', 'Pronto'));
 }
 function enviarEscrito() {
   const texto = $faQ.value.trim();
@@ -9506,13 +9684,14 @@ ligarAlca(document.getElementById('fala-topo'), $fala);
 const PODE_DIZER = 'speechSynthesis' in window && typeof window.SpeechSynthesisUtterance === 'function';
 const vozAlta = () => PODE_DIZER && lerArmazenado(CHAVE_VOZ_ALTA) === '1';
 function calarVoz() { if (PODE_DIZER) { try { speechSynthesis.cancel(); } catch (e) { /* sem voz */ } } }
-function dizer(texto) {
+function dizer(texto, depois = null) {
   if (!PODE_DIZER || !texto) return;
   calarVoz();
   const u = new SpeechSynthesisUtterance(texto);
   u.lang = 'pt-BR';
   const v = speechSynthesis.getVoices().find((x) => /^pt[-_]BR/i.test(x.lang));
   if (v) u.voice = v;
+  if (depois) u.onend = depois;
   speechSynthesis.speak(u);
 }
 
@@ -9520,8 +9699,11 @@ function dizer(texto) {
 // frase: o que o secretário diz; nota: um detalhe; dias: [{ rotulo, itens, livres, data, aoMarcar, acoes }]; acoes: [{ rotulo,
 // acao, principal }]; desfazer: a função do "Desfazer"; fala: o que é dito em voz alta (senão, a frase); titulo: o da folha;
 // manter: a mesma resposta redesenhada, sem voltar ao topo. Havendo uma ação principal só, responder "sim" vale por ela.
-function responder({ frase, nota = '', dias = [], acoes = [], desfazer = null, fala = '', titulo = 'O que você precisa?', manter = false }) {
+function responder({ frase, nota = '', corpo = [], dias = [], acoes = [], desfazer = null, fala = '', titulo = 'O que você precisa?', manter = false, conferindo = null }) {
   if (!falaAberta) return;
+  if (ouvindo) pararDeOuvir();
+  esconderEscuta();
+  falaAberta.conferindo = conferindo;
   const principais = acoes.concat(...dias.map((d) => d.acoes || [])).filter((a) => a.principal), $faCorpo = document.getElementById('fa-corpo'), topo = $faCorpo.scrollTop;
   falaAberta.desfazer = desfazer;
   falaAberta.sim = principais.length === 1 ? principais[0].acao : null;
@@ -9530,6 +9712,7 @@ function responder({ frase, nota = '', dias = [], acoes = [], desfazer = null, f
   $faDica.hidden = true;
   const nos = [el('p', 'fa-frase' + (frase.length > 60 ? ' longa' : ''), frase)];
   if (nota) nos.push(el('p', 'fa-nota', nota));
+  nos.push(...corpo);
   for (const d of dias) {
     if (d.rotulo) nos.push(el('p', 'fa-dia', d.rotulo));
     if (d.itens && d.itens.length) {
@@ -9545,7 +9728,9 @@ function responder({ frase, nota = '', dias = [], acoes = [], desfazer = null, f
       nos.push(g);
     }
   }
-  const chips = acoes.map((a) => chipLista(a.rotulo, a.acao, a.principal ? ' on' : ''));
+  const largos = acoes.filter((a) => a.botao).map((a) => { const b = el('button', 'btn fa-btn', a.rotulo); b.type = 'button'; b.addEventListener('click', a.acao); return b; });
+  nos.push(...largos);
+  const chips = acoes.filter((a) => !a.botao).map((a) => chipLista(a.rotulo, a.acao, a.principal ? ' on' : ''));
   if (desfazer) chips.push(chipLista('Desfazer', desfazerDaFala));
   if (PODE_DIZER) {
     const dita = fala || frase, ouvir = chipLista(vozAlta() ? 'Em voz alta' : 'Ouvir', () => {
@@ -9558,7 +9743,8 @@ function responder({ frase, nota = '', dias = [], acoes = [], desfazer = null, f
     ouvir.setAttribute('aria-pressed', vozAlta() ? 'true' : 'false');
     ouvir.prepend(icone('som'));
     chips.push(ouvir);
-    if (falaAberta.porVoz && vozAlta()) dizer(dita);
+    // mãos livres: pedido falado, conferência lida em voz alta, e o microfone abre sozinho para a resposta
+    if (falaAberta.porVoz && vozAlta()) dizer(dita, conferindo && Reconhecedor ? () => { if (falaAberta && falaAberta.conferindo === conferindo && !ouvindo && painel === $fala) comecarAOuvir(); } : null);
   }
   if (chips.length) { const g = el('div', 'chips fa-acoes'); g.append(...chips); nos.push(g); }
   $faResposta.replaceChildren(...nos);
@@ -9608,6 +9794,7 @@ function pedir(texto, porVoz = false) {
   if (!falaAberta) return;
   pararDeOuvir();
   calarVoz();
+  if (respostaNaConferencia(texto)) return;
   const p = Nucleo.entenderPedido(texto, { tarefas: estado.tarefas, listas: listasEmOrdem(), agora: new Date() });
   if (p.tipo === 'vazio') return;
   if (p.tipo === 'fechar') { fecharPainel(); return; }
@@ -9771,6 +9958,7 @@ const FAZER = {
     });
   },
   varios(p) {
+    if (!p.conferido) { conferirVarios(p); return; }
     const feitos = [];
     for (const x of p.pedidos) { const r = marcarPedido(x); if (!r) break; feitos.push(r); }
     if (!feitos.length) { responder({ frase: MSG_FALHA }); return; }
@@ -9788,18 +9976,87 @@ const FAZER = {
         { rotulo: 'Sem data', acao: () => { const l = Nucleo.listaPeloNome(dadosListas.listas, LISTA_SEM_DATA); FAZER.lista({ id: l ? l.id : null, nome: LISTA_SEM_DATA, itens: [p.titulo] }); } }] });
       return;
     }
-    const conflito = p.mesmoAssim ? '' : Nucleo.textoConflito(estado.tarefas, { data: p.data, hora: p.hora });
-    if (conflito) {
-      const perto = Nucleo.horasPerto(estado.tarefas, { data: p.data, hora: p.hora, desde: p.data === hoje ? horaAgora() : null });
-      responder({ frase: conflito + '.', nota: p.titulo + ', ' + quandoFalado(p) + '.', acoes: [...perto.map((h) => ({ rotulo: 'Marcar às ' + h, principal: true, acao: () => FAZER.compromisso(Object.assign({}, p, { hora: h })) })), { rotulo: 'Às ' + p.hora + ' mesmo', acao: () => FAZER.compromisso(Object.assign({}, p, { mesmoAssim: true })) }] });
-      return;
-    }
-    const f = marcarPedido(p);
-    if (!f) { responder({ frase: MSG_FALHA }); return; }
-    render();
-    contarMarcado(f, p);
+    conferirPedido(p);
   },
 };
+// A categoria de um compromisso novo dito ao secretário: a escolhida na conferência; senão, a do assunto.
+function catDoPedido(p) {
+  if (p.cat && estado.cats.some((c) => c.id === p.cat)) return p.cat;
+  return Nucleo.assuntoDe(p.titulo, p.nota, { cats: estado.cats, tarefas: estado.tarefas }).cat || ultimaCat();
+}
+// Antes de marcar, o que foi entendido: o título enxuto, o dia e a hora, a anotação e a categoria (trocável num toque). Um
+// toque marca; "Mudar" abre a folha preenchida; "Continuar falando" junta o que vier ao que já foi dito. Num conflito, as
+// horas livres mais perto marcam direto.
+function conferirPedido(p, manter = false) {
+  const hoje = hojeIso(), q = Object.assign({}, p, { cat: catDoPedido(p) }), cat = estado.cats.find((c) => c.id === q.cat);
+  const conflito = Nucleo.textoConflito(estado.tarefas, { data: q.data, hora: q.hora });
+  const perto = conflito ? Nucleo.horasPerto(estado.tarefas, { data: q.data, hora: q.hora, desde: q.data === hoje ? horaAgora() : null }) : [];
+  const caixa = el('div', 'fa-conf');
+  const fato = (nome, ...nos) => { const f = el('p', 'fato'), s = el('span'); s.append(...nos); f.append(icone(nome), s); return f; };
+  const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · ');
+  const hora = q.hora ? q.hora : q.periodo ? 'De ' + ({ manha: 'manhã', tarde: 'tarde', noite: 'noite', madrugada: 'madrugada' })[q.periodo] : 'Sem hora';
+  caixa.append(fato('relogio', el('b', 'fi-hora', hora), ' ', el('span', 'fi-dia', corte >= 0 ? ext.slice(0, corte) : ext)));
+  if (conflito) { const f = fato('alerta', conflito + '.'); f.classList.add('atencao'); caixa.append(f); }
+  if (q.nota) caixa.append(fato('nota', q.nota));
+  if (q.itens && q.itens.length) caixa.append(fato('lista', q.itens.join(', ')));
+  const lbl = el('p', 'fa-dia', 'Categoria'), grupo = el('div', 'chips grade-2 fa-conf-cats');
+  lbl.id = 'fa-conf-lbl';
+  grupo.setAttribute('role', 'group');
+  grupo.setAttribute('aria-labelledby', lbl.id);
+  for (const c of estado.cats) {
+    const b = el('button', 'chip cat');
+    b.type = 'button';
+    pintarCat(b, c);
+    const bolinha = el('i');
+    bolinha.setAttribute('aria-hidden', 'true');
+    b.append(bolinha, el('span', 'cn', c.nome));
+    b.setAttribute('aria-pressed', c.id === q.cat ? 'true' : 'false');
+    b.addEventListener('click', () => { if (c.id !== q.cat) { conferirPedido(Object.assign({}, q, { cat: c.id }), true); anunciar('Categoria ' + c.nome + '.'); } });
+    grupo.append(b);
+  }
+  caixa.append(lbl, grupo);
+  const marcar = (x) => () => marcarConferido(x);
+  responder({
+    titulo: 'Confira antes de marcar', frase: q.titulo, corpo: [caixa], manter, conferindo: q,
+    fala: (conflito ? conflito + '. ' : '') + 'Vou marcar ' + q.titulo + ', ' + quandoFalado(q) + (cat ? ', em ' + cat.nome : '') + '. Posso marcar?',
+    acoes: [{ rotulo: conflito ? 'Marcar mesmo assim' : 'Marcar', principal: true, botao: true, acao: marcar(q) },
+      ...perto.map((hh) => ({ rotulo: 'Marcar às ' + hh, acao: marcar(Object.assign({}, q, { hora: hh })) })),
+      { rotulo: 'Mudar', acao: () => daFala(() => abrirFolhaCom(q)) },
+      ...(Reconhecedor ? [{ rotulo: 'Continuar falando', acao: continuarFalando }] : [])],
+  });
+}
+function marcarConferido(x) {
+  const f = marcarPedido(x);
+  if (!f) { responder({ frase: MSG_FALHA }); return; }
+  render();
+  contarMarcado(f, x);
+}
+// Na conferência, dizer só a categoria ("torrefação", "em saúde") troca; "sim, em forró" troca e marca.
+function respostaNaConferencia(texto) {
+  const q = falaAberta && falaAberta.conferindo;
+  if (!q) return false;
+  const m = /^(?:(sim|pode|isso|ok|pode marcar)\b[\s,]*)?(?:(?:na|no|em|pra|para|e|a|categoria)\s+)*(.+?)$/.exec(Nucleo.chaveTitulo(texto));
+  const cat = m && estado.cats.find((c) => Nucleo.chaveTitulo(c.nome) === m[2]);
+  if (!cat) return false;
+  const nova = Object.assign({}, q, { cat: cat.id });
+  if (m[1]) marcarConferido(nova); else conferirPedido(nova, true);
+  return true;
+}
+// Vários de uma vez ("reunião amanhã às 10 e dentista quinta às 15h"): a lista do que foi entendido, e um toque marca todos.
+function conferirVarios(p) {
+  const qs = p.pedidos.map((x) => Object.assign({}, x, { cat: catDoPedido(x) }));
+  const linhas = el('div', 'fa-linhas');
+  linhas.append(...qs.map((q) => { const l = elLinhaDaFala(Object.assign({ id: '' }, q), true); l.disabled = true; return l; }));
+  responder({ titulo: 'Confira antes de marcar', frase: 'Vou marcar ' + qs.length + ' compromissos:', corpo: [linhas],
+    fala: 'Vou marcar ' + qs.length + ' compromissos: ' + qs.map((q) => q.titulo + ', ' + quandoFalado(q)).join('; ') + '. Posso marcar?',
+    acoes: [{ rotulo: 'Marcar os ' + qs.length, principal: true, botao: true, acao: () => FAZER.varios({ pedidos: qs, conferido: true }) }, ...(Reconhecedor ? [{ rotulo: 'Continuar falando', acao: continuarFalando }] : [])] });
+}
+// O que vier na próxima fala se junta ao que já foi dito, e o pedido é entendido de novo, inteiro.
+function continuarFalando() {
+  if (!falaAberta) return;
+  falaAberta.juntar = falaAberta.dita;
+  comecarAOuvir();
+}
 // "Marquei Dentista para quinta, 24 de dezembro, às 15:00": o que ficou, e o que ainda dá para completar com um toque.
 function contarMarcado(f, p) {
   const t = f.t, l = listaDe(t), aviso = avisosLigados() && t.hora ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '';
@@ -9816,14 +10073,9 @@ function escolher(tarefas, pergunta, seguir) {
   if (tarefas.length === 1) { seguir(tarefas[0]); return; }
   responder({ frase: pergunta, acoes: tarefas.slice(0, 5).map((t) => ({ rotulo: t.titulo + ' · ' + Nucleo.dataCurta(t.data, hojeIso()) + (t.hora ? ' ' + t.hora : ''), acao: () => seguir(t) })) });
 }
-// A categoria do compromisso mais parecido que já existe; sem nenhum, a última usada.
-function catDeSempre(titulo) {
-  const t = titulo ? Nucleo.parecidoCom(estado.tarefas, titulo) : null;
-  return t && estado.cats.some((c) => c.id === t.cat) ? t.cat : ultimaCat();
-}
 // Cria o compromisso sem abrir a folha.
 function marcarPedido(p) {
-  const campos = { titulo: p.titulo, data: p.data, hora: p.hora, cat: catDeSempre(p.titulo), nota: '', aviso: p.lembrete ? 0 : null, fotos: [] };
+  const campos = { titulo: p.titulo, data: p.data, hora: p.hora, cat: catDoPedido(p), nota: p.nota || '', aviso: p.lembrete ? 0 : null, fotos: [] };
   const r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(campos, new Date()) }, salvar);
   if (!r.ok) return null;
   const t = r.tarefa, listasAntes = JSON.stringify(dadosListas);
@@ -9847,12 +10099,12 @@ function remarcarEResponder(itens, frase, mais = null) {
 }
 // A folha de compromisso já preenchida com o que foi entendido.
 function abrirFolhaCom(p) {
-  const hoje = hojeIso(), cat = catDeSempre(p.titulo), data = p.data || hoje;
+  const hoje = hojeIso(), cat = catDoPedido(p), data = p.data || hoje;
   abrirFolha(null, {
     id: null, base: null, copia: false, sobreFicha: null,
     aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
-    titulo: p.titulo || '', onde: '', nota: '', data, avulsa: data, hora: p.hora || null, cat, feito: false, aviso: p.lembrete ? 0 : null,
-    horaTocada: !!p.hora, catTocada: false, leitura: null, rep: p.rep ? Object.assign(Nucleo.formularioVazio(), { tipo: p.rep.tipo, dias: p.rep.dias }) : null, repAberto: false, fotos: [],
+    titulo: p.titulo || '', onde: '', nota: p.nota || '', data, avulsa: data, hora: p.hora || null, cat, feito: false, aviso: p.lembrete ? 0 : null,
+    horaTocada: !!p.hora, catTocada: !!p.cat, leitura: null, rep: p.rep ? Object.assign(Nucleo.formularioVazio(), { tipo: p.rep.tipo, dias: p.rep.dias }) : null, repAberto: false, fotos: [],
   });
   if (!folha) return;
   if (p.itens) folha.itens = p.itens;
@@ -10221,6 +10473,10 @@ function lerTitulo() {
   const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
   L.r = r;
   L.texto = texto;
+  if (!folha.catTocada && texto.trim()) {
+    const a = Nucleo.assuntoDe(r.tituloLimpo || texto, '', { cats: estado.cats, tarefas: estado.tarefas });
+    if (a.certeza !== 'baixa' && a.cat !== folha.cat) { folha.cat = a.cat; marcarCat(); }
+  }
   L.chave = { data: chave('data', r.data), hora: chave('hora', r.hora) };
   // dia
   if (L.cala.data && L.cala.data !== L.chave.data) L.cala.data = null; // o trecho mudou: a frase volta a valer
@@ -13455,7 +13711,7 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoAvisos(), secCats, secBk); // T8: Avisos logo depois do Tema
+  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
   marcarTema();
   desenharUltimoBackup();
   const alvo = ajTamanho;
@@ -13563,7 +13819,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v16';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v17';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -14511,6 +14767,34 @@ function elChipAj(id, rotulo, ligado, aoTocar) {
   const b = elChip(rotulo, ligado, aoTocar);
   b.id = id;
   return b;
+}
+// Secretário: quanto silêncio ele espera antes de entender o que foi dito.
+function elSecaoSecretario() {
+  const sec = el('section', 'aj-sec');
+  sec.id = 'aj-sec-secretario';
+  sec.setAttribute('aria-labelledby', 'aj-lbl-sec');
+  const lbl = el('div', 'lbl', 'Secretário'), sub = el('span', 'aj-sublbl', 'Esperar a sua pausa');
+  lbl.id = 'aj-lbl-sec';
+  sub.id = 'aj-lbl-pausa';
+  const grupo = el('div', 'segmentos aj-pausas');
+  grupo.setAttribute('role', 'group');
+  grupo.setAttribute('aria-labelledby', sub.id);
+  const nota = el('p', 'aj-bk');
+  const marcar = () => {
+    const atual = esperaDaFala();
+    grupo.querySelectorAll('.chip').forEach((b) => b.setAttribute('aria-pressed', Number(b.dataset.ms) === atual ? 'true' : 'false'));
+    nota.textContent = 'Quando você para de falar, eu espero ' + segundosDaEspera() + ' antes de entender. Dá para terminar antes no “Pronto”.';
+  };
+  for (const [id, rotulo, ms] of ESPERAS_FALA) {
+    const b = el('button', 'chip', rotulo);
+    b.type = 'button';
+    b.dataset.ms = ms;
+    b.addEventListener('click', () => { gravarArmazenado(CHAVE_ESPERA_FALA, id); marcar(); });
+    grupo.append(b);
+  }
+  marcar();
+  sec.append(lbl, sub, grupo, nota);
+  return sec;
 }
 function elSecaoAvisos() {
   const sec = el('section', 'aj-sec');
