@@ -165,6 +165,47 @@ test('backup: as listas vão e voltam; um backup antigo não tem listas; juntar 
   assert.deepEqual(plano(N.juntarListas(aqui, la).listas.map((x) => x.nome)), ['A daqui', 'Outra']);
 });
 
+test('apagar uma lista: 30 dias nos Apagados, e volta como era', () => {
+  const { d, l } = com('Mercado', 'arroz', 'leite');
+  l.vinculos = ['t:a'];
+  d.listas.push(N.novaLista('Feira', AGORA));
+  const antes = plano(d);
+  assert.equal(N.apagarLista(d, 'nao-existe', AGORA), null);
+  assert.equal(N.apagarLista(d, l.id, AGORA).nome, 'Mercado');
+  assert.deepEqual([d.listas.map((x) => x.nome), d.apagadas.map((x) => [x.nome, x.apagadaEm, x.itens.length])].map(plano), [['Feira'], [['Mercado', AGORA, 2]]]);
+  assert.deepEqual(plano(N.lerListas(JSON.stringify(d)).dados), plano(d), 'gravada e lida, continua lá');
+  const e = plano(N.entradaDaLista(d.apagadas[0]));
+  assert.deepEqual([e.titulo, e.lista, e.ids], ['Mercado', l.id, []]);
+  assert.deepEqual(plano(N.textosEntrada(e, '2026-12-19')), { quando: 'Lista · 2 itens', prazo: 'apagada hoje · some em 30 dias' });
+  assert.equal(N.textosEntrada(e, '2026-12-22').prazo, 'apagada há 3 dias · some em 27 dias');
+  N.restaurarLista(d, l.id, 0);
+  assert.deepEqual(plano(d), antes, 'o Desfazer devolve tudo, no lugar');
+  // o compromisso já ganhou outra lista: a antiga volta solta
+  N.apagarLista(d, l.id, AGORA);
+  d.listas[0].vinculos = ['t:a'];
+  assert.deepEqual(plano(N.restaurarLista(d, l.id).vinculos), []);
+  // o prazo
+  N.apagarLista(d, l.id, AGORA);
+  const DIA = 86400000;
+  assert.deepEqual([N.limparListasApagadas(d, AGORA + 30 * DIA), d.apagadas.length, N.limparListasApagadas(d, AGORA + 30 * DIA + 1), d.apagadas.length], [0, 1, 1, 0]);
+});
+
+test('as listas apagadas no backup: vão junto, e a apagada aqui não volta viva', () => {
+  const { d, l } = com('Mercado', 'arroz');
+  N.apagarLista(d, l.id, AGORA);
+  const b = N.validarBackup(JSON.parse(N.exportar({ tarefas: [], cats: [{ id: 'pessoal', nome: 'Pessoal', cor: '#5bb8bd' }] }, new Date(AGORA), {}, d).conteudo));
+  assert.deepEqual(plano(b.listas.apagadas.map((x) => x.nome)), ['Mercado'], 'mesmo sem nenhuma lista viva');
+  const viva = com('Mercado', 'arroz');
+  viva.l.id = l.id;
+  const j = N.juntarListas(d, viva.d);
+  assert.deepEqual([j.listas.length, j.apagadas.length], [0, 1]);
+  const k = N.juntarListas(N.listasVazias(), d);
+  assert.deepEqual([k.listas.length, plano(k.apagadas.map((x) => x.nome))], [0, ['Mercado']]);
+  // o formato antigo (v10 e v11), sem `apagadas`, e o estragado
+  assert.deepEqual(plano(N.lerListas({ listas: [] }).dados.apagadas), []);
+  assert.deepEqual(plano(N.lerListas({ listas: [], apagadas: [{ id: 'a', nome: 'X', itens: [] }, null, { id: 'b', nome: 'Y', itens: [], apagadaEm: 5 }] }).dados.apagadas.map((x) => x.id)), ['b']);
+});
+
 test('véspera: o que vem amanhã e o que ficou de hoje; leva ao dia certo; desligada, nada', () => {
   const cfg = { antecedencia: 30, resumo: { ativo: false, hora: '07:30' }, vespera: { ativo: true, hora: '20:00' }, cats: [] };
   const T = [tarefa('h1', '2026-12-19', '10:00'), tarefa('h2', '2026-12-19', '21:00'), tarefa('a1', '2026-12-20', '08:00'), tarefa('a2', '2026-12-20', null), tarefa('f', '2026-12-20', '09:00', { feito: true })];
@@ -174,6 +215,7 @@ test('véspera: o que vem amanhã e o que ficou de hoje; leva ao dia certo; desl
   assert.deepEqual([hoje.tipo, hoje.titulo, hoje.data], ['resumo', 'Amanhã: 2 compromissos', '2026-12-20']);
   assert.equal(hoje.corpo, '08:00 T a1 · T a2. De hoje ficou 1 em aberto', 'o das 21:00 ainda vai acontecer: não conta como ficou');
   assert.deepEqual([amanha.titulo, amanha.data], ['De hoje ficaram 2 em aberto', '2026-12-20'], 'sem nada no dia seguinte, o que ficou');
+  assert.deepEqual([hoje.noite, amanha.noite], ['2026-12-19', '2026-12-20'], 'o dia que termina: o toque abre o Fechar o dia');
   assert.equal(v(T, { ...cfg, vespera: { ativo: false, hora: '20:00' } }).length, 0);
   assert.equal(v([]).length, 0, 'sem nada, o celular não toca');
   assert.deepEqual(plano(N.cfgAvisos({}).vespera), { ativo: true, hora: '20:00' });

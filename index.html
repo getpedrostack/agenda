@@ -2244,7 +2244,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     // `apagadoEm`, `onde`, `aviso`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela. A configuração dos
     // avisos (agenda.avisos) é deste aparelho e não vai no backup.
     const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
-    if (listas && (listas.listas.length || Object.keys(listas.historico).length)) dados.listas = listas; // o app antigo ignora o campo
+    if (listas && (listas.listas.length || (listas.apagadas || []).length || Object.keys(listas.historico).length)) dados.listas = listas; // o app antigo ignora o campo
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
 
@@ -3924,11 +3924,12 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   // Os textos de uma entrada da lista: o quando ("ter 15/12 · 15:00"; o grupo, "300 ocorrências · desde 12/12") e o
   // prazo ("apagado hoje · some em 30 dias", "apagado há 3 dias · some em 27 dias"), em dias de calendário.
   function textosEntrada(e, hojeIso) {
-    const quando = e.n > 1 ? e.n + ' ocorrências · desde ' + diaMes(e.data, hojeIso)
+    const quando = e.lista ? 'Lista · ' + (!e.itens ? 'vazia' : e.itens === 1 ? '1 item' : e.itens + ' itens')
+      : e.n > 1 ? e.n + ' ocorrências · desde ' + diaMes(e.data, hojeIso)
       : DIAS[deIso(e.data).getDay()] + ' ' + diaMes(e.data, hojeIso) + (e.hora ? ' · ' + e.hora : '');
     const idade = Math.max(0, diasEntre(isoDia(new Date(e.apagadoEm)), hojeIso));
     const resta = PRAZO_LIXEIRA_DIAS - idade;
-    const apagado = idade === 0 ? 'apagado hoje' : idade === 1 ? 'apagado ontem' : 'apagado há ' + idade + ' dias';
+    const apagado = (e.lista ? 'apagada ' : 'apagado ') + (idade === 0 ? 'hoje' : idade === 1 ? 'ontem' : 'há ' + idade + ' dias');
     const some = resta <= 0 ? 'some hoje' : resta === 1 ? 'some amanhã' : 'some em ' + resta + ' dias';
     return { quando, prazo: apagado + ' · ' + some };
   }
@@ -4911,7 +4912,8 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   // compromissos", corpo: "08:00 Torra · 19:00 Ensaio · DAS" (até ~120 caracteres), data }.
   // cfg.vespera = { ativo, hora }: na noite de cada dia, o que vem no dia seguinte ("Amanhã: 3 compromissos") e quantos de
   // hoje continuam em aberto; sem nada amanhã, só o que ficou de hoje. É do tipo 'resumo', com o dia a que o toque leva: o
-  // resumo da manhã seguinte toma o lugar dele na bandeja. cfg.listas: as listas (o aviso diz quantos itens faltam).
+  // resumo da manhã seguinte toma o lugar dele na bandeja. noite: o dia que termina (o toque abre o "Fechar o dia").
+  // cfg.listas: as listas (o aviso diz quantos itens faltam).
   // cfg.cats: as categorias (o nome no corpo; sem categoria, fica de fora). Sai em ordem de quando (e de chave), sem
   // chaves repetidas, com os LIMITE_AVISOS mais próximos.
   function planejarAvisos(tarefas, agoraMs, cfg) {
@@ -4961,7 +4963,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
         const n = vem.length, f = ficou.length;
         const deHoje = f ? (f === 1 ? 'De hoje ficou 1 em aberto' : 'De hoje ficaram ' + f + ' em aberto') : '';
         itens.push({ chave: 'vespera@' + quando, tipo: 'resumo', quando, titulo: n ? 'Amanhã: ' + n + (n === 1 ? ' compromisso' : ' compromissos') : deHoje,
-          corpo: n ? corpoDoDia(vem) + (deHoje ? '. ' + deHoje : '') : corpoDoDia(ficou), data: n ? amanha : d });
+          corpo: n ? corpoDoDia(vem) + (deHoje ? '. ' + deHoje : '') : corpoDoDia(ficou), data: n ? amanha : d, noite: d });
       }
     }
     itens.sort(porQuando);
@@ -5294,7 +5296,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   const novoIdLista = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const textoItem = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_ITEM).trim() : '');
   const nomeDaLista = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_NOME_LISTA).trim() : '');
-  function listasVazias() { return { versao: 1, listas: [], historico: {} }; }
+  function listasVazias() { return { versao: 1, listas: [], apagadas: [], historico: {} }; }
   // Lê o que está guardado (texto) ou veio num backup (objeto). O que estiver estragado sai sozinho, sem levar o resto.
   // corrompido: havia um texto e ele não é um conjunto de listas (quem chama o guarda antes de gravar por cima).
   function lerListas(entrada) {
@@ -5302,9 +5304,9 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     let o = entrada;
     if (typeof entrada === 'string') { try { o = JSON.parse(entrada); } catch (e) { o = null; } }
     if (!ehObj(o) || !Array.isArray(o.listas)) return { dados: listasVazias(), corrompido: true };
-    const ids = new Set(), listas = [];
-    for (const l of o.listas) {
-      if (!ehObj(l) || typeof l.id !== 'string' || !l.id || ids.has(l.id) || listas.length >= LIMITE_LISTAS) continue;
+    const ids = new Set();
+    const umaLista = (l) => {
+      if (!ehObj(l) || typeof l.id !== 'string' || !l.id || ids.has(l.id)) return null;
       ids.add(l.id);
       const vistos = new Set(), itens = [];
       for (const i of Array.isArray(l.itens) ? l.itens : []) {
@@ -5315,17 +5317,54 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
       }
       const vinculos = [...new Set((Array.isArray(l.vinculos) ? l.vinculos : []).filter((v) => typeof v === 'string' && /^[ts]:./.test(v)))];
       const em = Number.isFinite(l.criadaEm) ? l.criadaEm : 0;
-      listas.push({ id: l.id, nome: nomeDaLista(l.nome), itens, vinculos, criadaEm: em, mudadaEm: Number.isFinite(l.mudadaEm) ? l.mudadaEm : em });
+      return { id: l.id, nome: nomeDaLista(l.nome), itens, vinculos, criadaEm: em, mudadaEm: Number.isFinite(l.mudadaEm) ? l.mudadaEm : em };
+    };
+    const listas = [], apagadas = [];
+    for (const l of o.listas) { const x = listas.length < LIMITE_LISTAS ? umaLista(l) : null; if (x) listas.push(x); }
+    for (const l of Array.isArray(o.apagadas) ? o.apagadas : []) {
+      const x = apagadas.length < LIMITE_LISTAS && ehObj(l) && Number.isFinite(l.apagadaEm) ? umaLista(l) : null;
+      if (x) apagadas.push(Object.assign(x, { apagadaEm: l.apagadaEm }));
     }
     const historico = {};
     for (const [k, v] of Object.entries(ehObj(o.historico) ? o.historico : {}).slice(0, LIMITE_HISTORICO)) {
       const texto = ehObj(v) ? textoItem(v.texto) : '';
       if (texto && Number.isInteger(v.n) && v.n > 0) historico[k] = { texto, n: v.n, em: (Array.isArray(v.em) ? v.em : []).filter((x) => typeof x === 'string' && x).slice(0, 8) };
     }
-    return { dados: { versao: 1, listas, historico }, corrompido: false };
+    return { dados: { versao: 1, listas, apagadas, historico }, corrompido: false };
   }
   function novaLista(nome, agoraMs, vinculo = null) {
     return { id: novoIdLista(), nome: nomeDaLista(nome), itens: [], vinculos: vinculo ? [vinculo] : [], criadaEm: agoraMs, mudadaEm: agoraMs };
+  }
+  // Apagar uma lista é como apagar um compromisso: ela fica PRAZO_LIXEIRA_DIAS dias nos Apagados, com o vínculo que tinha.
+  // As três mudam `dados` no lugar, como o porItens.
+  function apagarLista(dados, id, agoraMs) {
+    const i = dados.listas.findIndex((l) => l.id === id);
+    if (i < 0) return null;
+    const [l] = dados.listas.splice(i, 1);
+    l.apagadaEm = agoraMs;
+    dados.apagadas.unshift(l);
+    if (dados.apagadas.length > LIMITE_LISTAS) dados.apagadas.length = LIMITE_LISTAS;
+    return l;
+  }
+  // De volta, no lugar `onde`. O compromisso que ganhou outra lista nesse meio-tempo fica com a nova.
+  function restaurarLista(dados, id, onde = 0) {
+    const i = dados.apagadas.findIndex((l) => l.id === id);
+    if (i < 0) return null;
+    const [l] = dados.apagadas.splice(i, 1), usados = new Set(dados.listas.flatMap((x) => x.vinculos));
+    delete l.apagadaEm;
+    l.vinculos = l.vinculos.filter((v) => !usados.has(v));
+    dados.listas.splice(Math.min(Math.max(0, onde), dados.listas.length), 0, l);
+    return l;
+  }
+  // As que passaram do prazo saem de vez. Devolve quantas saíram.
+  function limparListasApagadas(dados, agoraMs) {
+    const n = dados.apagadas.length;
+    dados.apagadas = dados.apagadas.filter((l) => agoraMs - l.apagadaEm <= PRAZO_LIXEIRA_DIAS * DIA_MS);
+    return n - dados.apagadas.length;
+  }
+  // A entrada dela na lista "Apagados", ao lado das dos compromissos (entradasLixeira, textosEntrada).
+  function entradaDaLista(l) {
+    return { chave: 'l:' + l.id, lista: l.id, ids: [], n: 1, itens: l.itens.length, apagadoEm: l.apagadaEm, serie: false, titulo: l.nome || 'Lista sem nome' };
   }
   // A palavra no singular, sem acento e em minúsculas ("Limões" → "limao"): para comparar e achar o corredor.
   function singular(p) {
@@ -5543,10 +5582,11 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   }
   // Juntar as listas de um backup: entram as de id novo; nada daqui muda. O histórico fica com a maior contagem.
   function juntarListas(aqui, la) {
-    const ids = new Set(aqui.listas.map((l) => l.id));
+    const ids = new Set(aqui.listas.concat(aqui.apagadas).map((l) => l.id)); // a apagada daqui não volta pelo backup
+    const novas = (x) => copia(x.filter((l) => !ids.has(l.id)));
     const historico = Object.assign({}, aqui.historico);
     for (const [k, v] of Object.entries(la.historico)) if (!historico[k] || historico[k].n < v.n) historico[k] = v;
-    return lerListas({ listas: copia(aqui.listas).concat(copia(la.listas.filter((l) => !ids.has(l.id)))), historico }).dados;
+    return lerListas({ listas: copia(aqui.listas).concat(novas(la.listas)), apagadas: copia(aqui.apagadas).concat(novas(la.apagadas)), historico }).dados;
   }
   // ---- secretário: o conflito de horário ----
   // Os compromissos em aberto do mesmo dia a menos de 1 h do que está na folha (fora ele mesmo), e a frase. '' sem nenhum.
@@ -5730,6 +5770,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
   const V_POR = '(?:poe|por|poem|ponha|coloca|colocar|coloque|bota|botar|bote|adiciona|adicionar|adicione|acrescenta|acrescentar|acrescente|inclui|incluir|inclua|anota|anotar|anote|joga|jogar)';
   const V_MOVER = '(?:passa|passar|passe|muda|mudar|mude|move|mover|mova|adia|adiar|adie|remarca|remarcar|remarque|transfere|transferir|transfira|troca|trocar|joga|jogar|empurra|empurrar|antecipa|antecipar|antecipe|adianta|adiantar)';
   const V_TIRAR = '(?:desmarca|desmarcar|desmarque|cancela|cancelar|cancele|apaga|apagar|apague|exclui|excluir|exclua|remove|remover|tira|tirar|tire)';
+  const V_APAGAR = '(?:apaga|apagar|apague|exclui|excluir|exclua|deleta|deletar|delete|remove|remover|remova|tira|tirar|tire|cancela|cancelar|limpa|limpar|esvazia|esvaziar|joga fora|jogar fora)';
   const V_FEITO = '(?:(?:eu )?ja )?(?:fiz|terminei|conclui|resolvi|paguei|entreguei|liguei|fui|mandei|enviei)';
   // Os itens falados: além das vírgulas, o "e" separa ("o arroz e o leite"), e o artigo sai.
   const itensFalados = (s) => separarItens(s).flatMap((x) => x.split(/ e (?!meia(?: |$))/i)).map((x) => x.trim().replace(/^(?:o|a|os|as|mais) (?=\S)/i, '')).filter(Boolean);
@@ -5865,15 +5906,27 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
       const nome = pedacos(t, m)[1], l = nome ? listaDita(listas, nome) : null;
       return l ? { tipo: 'verLista', id: l.id, nome: l.nome } : { tipo: 'criarLista', nome: inicial(nomeDaLista(nome)) };
     }
+    // "apaga a lista do mercado": a lista inteira ("apaga o leite da lista do mercado" é um item dela, mais abaixo)
+    m = new RegExp('^((?:(?:eu )?(?:quero|queria|preciso|vou|vamos) )?' + V_APAGAR + ' (?:(?:a|essa|esta|minha|toda|inteira) )*lista(?: inteira)?(?: (?:de|da|do|das|dos|para|pra|pro)(?= ))? ?)(.*)$').exec(n);
+    if (m && (!m[2] || !/^(?:d[aeo]s? )/.test(m[2]))) {
+      const nome = pedacos(t, m)[1].trim(), l = nome ? listaDita(listas, nome) : null;
+      if (l) return { tipo: 'apagarLista', ids: [l.id] };
+      return nome ? { tipo: 'naoAchei', nome, onde: 'nas suas listas' } : { tipo: 'apagarLista', ids: listas.map((x) => x.id) };
+    }
+    if (/^(?:(?:vamos|quero|pode|vou) )?(?:fechar|fecha|feche|encerrar|encerra|encerre|terminar|finalizar) (?:o )?(?:meu )?dia$|^(?:o |meu )?resumo da noite$|^como (?:foi|ficou) (?:o )?(?:meu )?dia(?: hoje)?$|^o que (?:eu )?(?:ficou|ficaram|faltou|faltaram|sobrou|nao fiz|nao deu para fazer|deixei de fazer)(?: em aberto| faltando| por fazer| para tras)? (?:de |do |no )?(?:hoje|dia)$/.test(n)) return { tipo: 'fecharDia' };
     const q = pedidoDePergunta(t, perguntou, tarefas, listas, hoje);
     if (q) return q;
-    // riscar da lista: "já comprei o arroz e o café", "risca o leite da feira"
-    m = /^((?:(?:ja )?(?:comprei|peguei|compramos|pegamos)|risca|riscar|risque|tira|tirar|remove|remover) )(.+?)((?: d[ae](?: minha)? lista)?(?: d[aeo]s? .+)?)$/.exec(n);
+    // "já comprei o arroz e o café", "risca o leite da feira": riscar; "tira o leite da feira", "apaga o leite da lista": sai
+    m = new RegExp('^((?:(?:ja )?(?:comprei|peguei|compramos|pegamos)|risca|riscar|risque|' + V_APAGAR + ') )(.+?)((?: d[ae](?: minha)? lista)?(?: d[aeo]s? .+)?)$').exec(n);
     if (m) {
-      const achados = [], ditos = itensFalados(pedacos(t, m)[1]);
-      for (const i of ditos) for (const l of listas) { const x = l.itens.find((y) => !y.feito && chaveItem(y.texto) === chaveItem(i)); if (x) { achados.push({ listaId: l.id, itemId: x.id, texto: x.texto }); break; } }
-      if (achados.length) return { tipo: 'riscar', achados };
-      if (!/^(?:tira|remove)/.test(m[1])) return { tipo: 'naoAchei', nome: ditos.join(', '), onde: 'nas listas' };
+      const tirar = new RegExp('^' + V_APAGAR).test(m[1]), ps = pedacos(t, m), achados = [], ditos = itensFalados(ps[1]);
+      const dita = listaDita(listas, ps[2].trim().replace(/^d[ae](?: minha)? lista ?/i, '').replace(/^d[aeo]s? /i, '')), onde = dita ? [dita] : listas;
+      for (const i of ditos) {
+        const c = onde.flatMap((l) => l.itens.filter((y) => (tirar || !y.feito) && chaveItem(y.texto) === chaveItem(i)).map((y) => ({ l, y }))), a = c.find((x) => !x.y.feito) || c[0];
+        if (a) achados.push({ listaId: a.l.id, itemId: a.y.id, texto: a.y.texto });
+      }
+      if (achados.length) return { tipo: tirar ? 'tirarItem' : 'riscar', achados };
+      if (!tirar || m[3].includes('lista')) return { tipo: 'naoAchei', nome: ditos.join(', '), onde: dita ? 'na lista ' + dita.nome : 'nas listas' };
     }
     const lista = pedidoDeLista(t, listas, hoje);
     if (lista) return lista;
@@ -6045,6 +6098,18 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
     const fala = quando + ' você tem ' + nCompromissos(n) + '. ' + (um ? dias[0].itens.map(itemFala).join('. ') : dias.map((d) => d.rotulo + ': ' + d.itens.map(itemFala).join('; ')).join('. ')) + '.';
     return { titulo: quando + ': ' + nCompromissos(n), fala, dias };
   }
+  // "Fechar o dia": o que ficou em aberto no dia que termina (sem hora, ou com a hora já passada), o que ainda vem hoje e o
+  // dia seguinte. `dia`: o do resumo da noite tocado; na manhã seguinte ele já é ontem, e o que ficou passa para hoje.
+  // passar: os ids que podem ir para `para` (a série que já tem um nesse dia não ganha outro).
+  function fecharDia(tarefas, agora, dia = null) {
+    const hoje = isoDia(agora), d = dia && dia < hoje ? dia : hoje, para = d < hoje ? hoje : somaDias(hoje, 1);
+    const agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes()), vivas = (tarefas || []).filter((t) => ehObj(t) && !naLixeira(t));
+    const doDia = (x) => ordenarDia(vivas.filter((t) => t.data === x && estadoDe(t) === 'aberto'));
+    const passou = (t) => d < hoje || !t.hora || t.hora < agoraH;
+    const ficaram = doDia(d).filter(passou), ainda = d === hoje ? doDia(hoje).filter((t) => !passou(t)) : [];
+    const sid = (t) => (ehObj(t.serie) ? t.serie.id : null), la = new Set(vivas.filter((t) => t.data === para).map(sid).filter(Boolean));
+    return { dia: d, para, ficaram, ainda, vem: doDia(para), passar: ficaram.filter((t) => !la.has(sid(t))).map((t) => t.id) };
+  }
   // O que o secretário diz ao abrir: o que falta hoje, o próximo e como está amanhã.
   function recadoDeAgora(tarefas, agora) {
     const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
@@ -6058,7 +6123,7 @@ div.li-item .fld{flex:1;min-width:0;min-height:44px;margin:0;padding:8px 12px;fo
 
   globalThis.Nucleo = { isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, rotuloLivres, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, pontosRegua, velocidadeBorda, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
-    acertarSeries, grupoParaLixeira,
+    acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista,
     mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,

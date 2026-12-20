@@ -159,6 +159,37 @@ test('mover: para o dia, para a hora, por dias; só o que existe', () => {
   assert.equal(pede('trocar o óleo do carro para sexta').tipo, 'compromisso');
 });
 
+test('apagar a lista inteira, ou um item dela', () => {
+  for (const f of ['apaga a lista da feira', 'apagar a lista de feira', 'apague a lista feira', 'exclui a lista da feira', 'deleta a lista da feira', 'remove a lista da feira', 'pode apagar a lista da feira', 'quero apagar a lista da feira', 'eu quero apagar a minha lista da feira',
+    'joga fora a lista da feira', 'limpa a lista da feira', 'tira a lista da feira', 'cancela a lista da feira', 'apaga a lista inteira da feira', 'apagar lista de compras']) assert.deepEqual(pede(f), { tipo: 'apagarLista', ids: ['fe'] }, f);
+  for (const f of ['apaga a lista', 'apagar lista', 'apaga essa lista']) assert.deepEqual(pede(f), { tipo: 'apagarLista', ids: ['fe', 'ma'] }, f + ': a tela pergunta qual');
+  assert.deepEqual(pede('apaga a lista da festa'), { tipo: 'naoAchei', nome: 'festa', onde: 'nas suas listas' });
+  const it = (f) => { const r = pede(f); return [r.tipo, r.achados && r.achados.map((a) => a.texto)]; };
+  for (const f of ['apaga o café da lista da feira', 'tira o café da feira', 'remove o café da lista', 'exclui o café da feira', 'tira o café']) assert.deepEqual(it(f), ['tirarItem', ['Café']], f);
+  assert.deepEqual(it('tira o arroz e o leite da feira'), ['tirarItem', ['Arroz', 'Leite']]);
+  assert.deepEqual(it('risca o café da feira'), ['riscar', ['Café']], 'riscar continua sendo riscar');
+  assert.deepEqual(pede('apaga o sal da lista da feira'), { tipo: 'naoAchei', nome: 'sal', onde: 'na lista Feira' });
+  assert.deepEqual(pede('apaga o dentista'), { tipo: 'desmarcar', itens: ['den'] }, 'o compromisso continua sendo desmarcado');
+  assert.equal(pede('limpar a casa sábado').tipo, 'compromisso');
+  assert.equal(pede('tirar o passaporte segunda').tipo, 'compromisso');
+  assert.equal(pede('entregar a lista de convidados amanhã').tipo, 'compromisso');
+});
+
+test('fechar o dia: pelo pedido, e o que entra nele', () => {
+  for (const f of ['fechar o dia', 'fecha o dia', 'vamos fechar o dia', 'encerrar o dia', 'fechar meu dia', 'resumo da noite', 'como foi meu dia', 'o que ficou de hoje', 'o que faltou hoje?', 'o que eu não fiz hoje', 'o que ficou em aberto hoje', 'o que sobrou de hoje']) assert.deepEqual(pede(f), { tipo: 'fecharDia' }, f);
+  assert.equal(pede('fechar').tipo, 'fechar');
+  assert.equal(pede('o que ficou para trás').tipo, 'atrasados');
+  assert.equal(pede('o que eu tenho hoje').tipo, 'agenda');
+  const serie = (id, data, extra = {}) => tar(id, 'Remédio', data, '08:00', Object.assign({ serie: { id: 'r', indice: 1 } }, extra));
+  const T = [tar('a', 'Comprar pão', HOJE), tar('b', 'Almoço', HOJE, '12:30'), tar('c', 'Baile', HOJE, '21:00'), tar('d', 'Feito', HOJE, '09:00', { feito: true }), tar('e', 'Velho', '2026-12-17'), tar('f', 'Reunião', '2026-12-20', '10:00'),
+    serie('r1', HOJE), serie('r2', '2026-12-20'), tar('x', 'Lixo', HOJE, null, { apagadoEm: 1 })];
+  const ids = (l) => plano(l.map((t) => t.id)), ver = (r) => [r.dia, r.para, ids(r.ficaram), ids(r.ainda), ids(r.vem), plano(r.passar)];
+  assert.deepEqual(ver(N.fecharDia(T, new Date(2026, 11, 19, 20, 5))), [HOJE, '2026-12-20', ['a', 'r1', 'b'], ['c'], ['r2', 'f'], ['a', 'b']], 'o remédio de amanhã já existe: não vira dois');
+  assert.deepEqual(ver(N.fecharDia(T, new Date(2026, 11, 20, 7, 0), HOJE)), [HOJE, '2026-12-20', ['a', 'r1', 'b', 'c'], [], ['r2', 'f'], ['a', 'b', 'c']], 'na manhã seguinte: ontem, e o que ficou vem para hoje');
+  assert.deepEqual(ver(N.fecharDia([], new Date(2026, 11, 19, 20, 5))), [HOJE, '2026-12-20', [], [], [], []]);
+  assert.equal(N.fecharDia(T, new Date(2026, 11, 19, 20, 5), '2027-01-01').dia, HOJE, 'um dia que ainda não veio não vale');
+});
+
 test('desmarcar e feito', () => {
   for (const f of ['desmarca o dentista', 'cancela o dentista de quinta', 'apaga o dentista', 'não vou mais no dentista']) assert.deepEqual(pede(f), { tipo: 'desmarcar', itens: ['den'] }, f);
   assert.deepEqual(pede('desmarca o show'), { tipo: 'naoAchei', nome: 'show', onde: 'na agenda' });
