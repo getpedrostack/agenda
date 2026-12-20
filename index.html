@@ -13550,7 +13550,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v14';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v15';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15581,6 +15581,13 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (alvo) tratarEntrada(alvo);
   });
   try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }
+  // Na primeira abertura, a letra chega antes do service worker e ele não a guarda. Pedida outra vez, já por ele, o app abre sem
+  // internet com a letra certa desde a segunda abertura.
+  if (!navigator.serviceWorker.controller) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => document.fonts.ready.then(() => {
+      for (const r of performance.getEntriesByType('resource')) if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.name)) fetch(r.name).catch(() => {});
+    }), { once: true });
+  }
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
 }
 function doNossoServiceWorker(fonte) {
