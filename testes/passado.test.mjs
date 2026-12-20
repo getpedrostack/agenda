@@ -76,13 +76,13 @@ test('resumoDia: um compromisso só; o rótulo e o texto falado (leitor de tela)
   assert.equal(tres.falado, 'Sexta, 4, 3 compromissos: Torra, feito; Ensaio, feito; Baile, não rolou');
 });
 
-test('resumoDia: o rótulo do dia é o curto das faixas e dos "livres" (dia da semana com acento, sem mês), também em outro ano', () => {
+test('resumoDia: o rótulo do dia é o curto (dia da semana com acento, sem mês), também em outro ano', () => {
   assert.equal(N.resumoDia('2026-12-05', [feito('a', '2026-12-05', 'x')]).dia, 'sáb 5');
   assert.equal(N.resumoDia('2026-11-30', [feito('a', '2026-11-30', 'x')]).dia, 'seg 30');
   assert.equal(N.resumoDia('2025-12-31', [feito('a', '2025-12-31', 'x')]).dia, 'qua 31');
   assert.equal(N.resumoDia('2026-12-05', [feito('a', '2026-12-05', 'x')]).rotulo, 'Sábado, 5, 1 compromisso');
-  // o mesmo rótulo que o "livres" usa para o dia
-  assert.equal(N.rotuloLivres('2026-12-05', '2026-12-05', 1), 'sáb 5 — livres');
+  // o mesmo rótulo do dia que só tem atrasados
+  assert.equal(N.rotuloAtrasadoDia('2026-12-05', 1).dia, 'sáb 5');
 });
 
 test('resumoDia: títulos com marcas e separadores ficam como estão (a tela os põe como texto)', () => {

@@ -63,8 +63,8 @@ test('montarLinha: um "livres" curto (até 3 dias) que atravessa a virada é par
   let L = linha([t('a', '2026-11-29'), t('b', '2026-12-03')], '2026-11-29');
   assert.deepEqual(tipos(L), ['mes 2026-11', 'dia 2026-11-29', 'liv 2026-11-30..2026-11-30', 'mes 2026-12', 'liv 2026-12-01..2026-12-02', 'dia 2026-12-03']);
   assert.deepEqual(L.filter((i) => i.tipo === 'livres').map((i) => i.n), [1, 2]);
-  assert.equal(N.rotuloLivres('2026-11-30', '2026-11-30', 1), 'seg 30 — livres');
-  assert.equal(N.rotuloLivres('2026-12-01', '2026-12-02', 2), 'ter 1 · qua 2 — livres');
+  assert.equal(N.livresEmPartes('2026-11-30', '2026-11-30', 1).texto, 'Segunda livre');
+  assert.equal(N.livresEmPartes('2026-12-01', '2026-12-02', 2).texto, 'Terça e quarta livres');
   // 2 dias na virada do ano (31 dez e 1 jan): uma parte em cada ano
   L = linha([t('a', '2026-12-30'), t('b', '2027-01-02')], '2026-12-30');
   assert.deepEqual(tipos(L), ['mes 2026-12', 'dia 2026-12-30', 'liv 2026-12-31..2026-12-31', 'mes 2027-01', 'liv 2027-01-01..2027-01-01', 'dia 2027-01-02']);
@@ -77,7 +77,7 @@ test('montarLinha: um "livres" longo fica inteiro, e o divisor do mês seguinte 
   // 4 dias (29 nov a 2 dez): o menor longo, inteiro
   let L = linha([t('a', '2026-11-28'), t('b', '2026-12-03')], '2026-11-28');
   assert.deepEqual(tipos(L), ['mes 2026-11', 'dia 2026-11-28', 'liv 2026-11-29..2026-12-02', 'mes 2026-12', 'dia 2026-12-03']);
-  assert.equal(N.rotuloLivres('2026-11-29', '2026-12-02', 4), '29 nov – 2 dez · 4 dias livres');
+  assert.equal(N.livresEmPartes('2026-11-29', '2026-12-02', 4).texto, '4 dias livres, até 2 de dezembro');
   // meses inteiros sem nada: nenhum divisor para eles; o próximo item traz o dele
   L = linha([t('a', '2026-11-19'), t('b', '2027-06-01')], '2026-11-19');
   assert.deepEqual(tipos(L), ['mes 2026-11', 'dia 2026-11-19', 'liv 2026-11-20..2027-05-31', 'mes 2027-06', 'dia 2027-06-01']);
@@ -259,19 +259,17 @@ test('cortarLinha: juntando o passado (rolar para cima) e o futuro (Mostrar mais
 });
 
 // ---------- o divisor escrito ----------
-test('rotuloMes: "DEZEMBRO" no ano de hoje; "JANEIRO 2027" (e "DEZEMBRO 2025") em outro ano; falado sempre com o ano', () => {
-  assert.deepEqual(plano(N.rotuloMes(2026, 12, '2026-12-18')), { texto: 'DEZEMBRO', falado: 'Dezembro de 2026' });
-  assert.deepEqual(plano(N.rotuloMes(2027, 1, '2026-12-18')), { texto: 'JANEIRO 2027', falado: 'Janeiro de 2027' });
-  assert.deepEqual(plano(N.rotuloMes(2025, 12, '2026-01-02')), { texto: 'DEZEMBRO 2025', falado: 'Dezembro de 2025' });
-  assert.deepEqual(plano(N.rotuloMes(2026, 3, '2026-12-18')), { texto: 'MARÇO', falado: 'Março de 2026' });
+test('rotuloMes: "Dezembro" no ano de hoje; "Janeiro 2027" (e "Dezembro 2025") em outro ano; falado sempre com o ano', () => {
+  assert.deepEqual(plano(N.rotuloMes(2026, 12, '2026-12-18')), { texto: 'Dezembro', falado: 'Dezembro de 2026' });
+  assert.deepEqual(plano(N.rotuloMes(2027, 1, '2026-12-18')), { texto: 'Janeiro 2027', falado: 'Janeiro de 2027' });
+  assert.deepEqual(plano(N.rotuloMes(2025, 12, '2026-01-02')), { texto: 'Dezembro 2025', falado: 'Dezembro de 2025' });
+  assert.deepEqual(plano(N.rotuloMes(2026, 3, '2026-12-18')), { texto: 'Março', falado: 'Março de 2026' });
   // o ano atual vem de hojeIso, não do relógio
-  assert.equal(N.rotuloMes(2030, 6, '2030-01-01').texto, 'JUNHO');
+  assert.equal(N.rotuloMes(2030, 6, '2030-01-01').texto, 'Junho');
   const nomes = Array.from({ length: 12 }, (_, i) => N.rotuloMes(2026, i + 1, '2026-06-01').texto);
-  assert.deepEqual(nomes, ['JANEIRO', 'FEVEREIRO', 'MARÇO', 'ABRIL', 'MAIO', 'JUNHO', 'JULHO', 'AGOSTO', 'SETEMBRO', 'OUTUBRO', 'NOVEMBRO', 'DEZEMBRO']);
+  assert.deepEqual(nomes, ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']);
 });
 
-test('LIVRES_CURTO é o mesmo limite do rótulo dos "livres": até 3 dias pelo nome, 4 ou mais pelo intervalo', () => {
+test('LIVRES_CURTO: até 3 dias, um "livres" que atravessa o mês é partido nele', () => {
   assert.equal(N.LIVRES_CURTO, 3);
-  assert.match(N.rotuloLivres('2026-12-01', '2026-12-03', 3), /— livres$/);
-  assert.match(N.rotuloLivres('2026-12-01', '2026-12-04', 4), /dias livres$/);
 });

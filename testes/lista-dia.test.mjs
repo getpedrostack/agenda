@@ -186,112 +186,65 @@ test('linhasDoDia e o AGORA: acima do traço ficam os sem horário e os que pass
   }
 });
 
-// ---------- a tela: o CSS e o script ----------
-// O valor do token num bloco de tema (o escuro, e o Papel por cima dele), seguindo os var(--x).
-function bloco(seletor) {
-  const i = CSS.indexOf(seletor + '{');
-  assert.ok(i >= 0, seletor);
-  const corpo = CSS.slice(i + seletor.length + 1, CSS.indexOf('}', i)).replace(/\/\*[\s\S]*?\*\//g, '');
-  const tk = {};
-  for (const m of corpo.matchAll(/(--[\w-]+)\s*:\s*([^;]+);?/g)) tk[m[1]] = m[2].trim();
-  return tk;
-}
-const ESC = bloco(':root,:root[data-tema="papel"] .visor');
-const TEMA = { escuro: ESC, papel: Object.assign({}, ESC, bloco(':root[data-tema="papel"]')) };
-function tok(T, nome) {
-  const v = T[nome];
-  assert.ok(v !== undefined, nome);
-  const m = /^var\((--[\w-]+)\)$/.exec(v);
-  return m ? tok(T, m[1]) : v;
-}
-const misturar = (fg, bg, a) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(fg.slice(i, i + 2), 16) * a + parseInt(bg.slice(i, i + 2), 16) * (1 - a)).toString(16).padStart(2, '0')).join('');
-const semComentarios = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
+// ---------- a tela: o estilo e o script ----------
+const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
 // as declarações de todas as regras com exatamente esse seletor, juntas
 const regra = (sel) => {
-  const ms = [...semComentarios.matchAll(new RegExp('(?:^|})\\s*' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))];
+  const ms = [...css.matchAll(new RegExp('(?:^|})\\s*' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))];
   assert.ok(ms.length, sel);
   return ms.flatMap((m) => m[1].split(';').map((d) => d.trim()));
 };
 
-test('CSS: a linha em grade, com a coluna da hora de 54 px que cresce com a letra da hora, a barra de 3 px e o círculo de 44 px', () => {
-  // a largura sai da letra de fato no cartão: 3,6 em (54 px) ou 5,7 algarismos, o que for maior (o celular aumenta o texto de dois jeitos)
-  assert.ok(regra('.tarefas').includes('--col-hora:max(3.6em,5.7ch)') && regra('.tarefas').includes('font-size:var(--t-hora)'));
-  assert.ok(regra(':root').includes('--t-hora:15px'));
-  assert.equal(15 * 3.6, 54);
-  for (const d of ['display:flex', 'padding:10px var(--vao) 10px var(--esq)', 'min-height:62px']) assert.ok(regra('.task .abrir').includes(d), d);
-  assert.ok(regra('.task .t').includes('width:var(--col-hora)') && regra('.task .t').includes('flex:none'));
-  for (const d of ['font-size:var(--t-hora)', 'font-weight:600', 'font-variant-numeric:tabular-nums', 'color:var(--text)']) assert.ok(regra('.task .t').includes(d), d);
-  for (const d of ['font-size:var(--t-rotulo)', 'color:var(--dim)', 'white-space:normal']) assert.ok(regra('.task .t.sh').includes(d), d);
-  // a barra é o ::before do botão, entre a hora (order 0) e o texto (order 2), com o vão de 12 px de cada lado
+test('a linha em grade, nos dois eixos: a hora | a barra da categoria | o título; e o círculo com 44 px de toque', () => {
+  // o eixo dos textos sai da letra da hora de fato (64 px, ou mais com a letra grande), numa conta só, herdada em px
+  assert.match(CSS, /@property --eixo\{syntax:'<length>';inherits:true;initial-value:64px\}/);
+  assert.ok(regra('.corpo,.folha').includes('--eixo:max(64px,4.4ch + 24px)') && regra('.corpo,.folha').includes('font:var(--t-hora)'));
+  assert.ok(regra('.task .abrir').includes('grid-template-columns:calc(var(--eixo) - 12px) 12px minmax(0,1fr)'));
+  assert.ok(regra('.task .t').includes('grid-area:1/1') && regra('.task .ti').includes('grid-area:1/3'));
   const barra = regra('.task .abrir::before');
-  for (const d of ['order:1', 'width:3px', 'align-self:stretch', 'border-radius:3px', 'margin:3px var(--vao)', 'background:var(--c,var(--acao))']) assert.ok(barra.includes(d), d);
-  assert.ok(regra('.task .ti').includes('order:2'));
-  assert.ok(regra('.tarefas').includes('--vao:12px') && regra('.tarefas').includes('--esq:14px'));
-  assert.ok(regra('.task .ck').includes('width:44px'));
-  for (const d of ['-webkit-line-clamp:2', 'font-size:var(--t-titulo)', 'font-weight:600']) assert.ok(regra('.task .tt').includes(d), d);
-  for (const d of ['white-space:nowrap', 'font-size:var(--t-meta)', 'font-weight:500', 'color:var(--dim)']) assert.ok(regra('.task .mt').includes(d), d);
-  assert.ok(regra('.tarefas').includes('border-radius:16px') && regra('.tarefas').includes('overflow:clip'));
-  // o fio entre as linhas começa depois da barra (a mesma conta da grade)
-  assert.ok(regra('.task::before').includes('left:calc(var(--esq) + var(--col-hora) + var(--vao) + 3px)'));
+  for (const d of ['grid-area:1/2', 'width:var(--barra)', 'background:var(--c,var(--contorno))']) assert.ok(barra.includes(d), d);
+  assert.ok(regra('.task .ck,.mini .ck').includes('width:var(--toque)') && regra('.task .ck,.mini .ck').includes('margin-right:var(--enc-circulo)'));
+  for (const d of ['-webkit-line-clamp:2', 'font:var(--t-item)']) assert.ok(regra('.task .tt').includes(d), d);
+  for (const d of ['white-space:nowrap', 'font:var(--t-meta)', 'color:var(--texto-2)']) assert.ok(regra('.mt').includes(d), d);
+  // os mesmos eixos no dia, no agora, na busca e no secretário
+  assert.ok(regra('.day').includes('grid-template-columns:var(--eixo) minmax(0,1fr) auto'));
+  for (const s of ['.bu-item', '.fa-linha']) assert.ok(regra(s).some((d) => /^grid-template-columns:calc\(var\(--eixo\) - 12px\) 12px minmax\(0,1fr\)/.test(d)), s);
 });
 
-test('CSS: as letras saíram (nem .letra, nem .legenda, nem .leg, nem .so-leg), e a tela não chama mais o que sumiu do núcleo', () => {
+test('as letras "a)", "b)", "c)" não voltam: nem no estilo, nem no núcleo, nem na tela', () => {
   assert.doesNotMatch(CSS, /\.letra\b|\.letrada\b|\.legenda\b|\.leg\b|\.so-leg\b/);
   assert.doesNotMatch(UI, /letrasDoDia|letraDe|falaSemHora|letrada|legenda/);
   assert.equal(N.letraDe, undefined);
   assert.equal(N.letrasDoDia, undefined);
   assert.equal(N.falaSemHora, undefined);
-  // a Linha e a lista do dia do Mês usam as mesmas linhas
+  // a agenda e a lista do dia do Mês usam as mesmas linhas
   assert.match(UI, /function elDia\(item, hoje\) \{[\s\S]*?Nucleo\.linhasDoDia\(item\.tarefas, item\.data, hoje, ehHoje \? horaAgora\(\) : null\)/);
   assert.match(UI, /function elListaDia\(iso\) \{[\s\S]*?Nucleo\.linhasDoDia\(doDia, iso, diaAtual, horaAgora\(\)\)/);
 });
 
-test('CSS: o próximo no fundo tingido (a ação a 9% sobre o cartão), a hora na cor de ação; o que passou no caramelo', () => {
-  assert.ok(regra('.task.proximo').includes('background:color-mix(in srgb,var(--acao) 9%,var(--surface))'));
-  assert.ok(regra('.task .t.prox').includes('color:var(--acao)'));
-  assert.ok(regra('.task .t.atencao').includes('color:var(--caramelo)'));
-  // a cor da hora do grupo vem depois das regras do resolvido (que pintam a hora esmaecida)
-  assert.ok(semComentarios.indexOf('.task .t.prox{') > semComentarios.indexOf('.task.feito .t,.task.nao-rolou .t{'));
-  // a prévia da anotação só no próximo (e na linha marcada que a guarda), nunca na compacta
-  assert.ok(regra('.task .pv').includes('display:none'));
-  assert.ok(regra('.task.proximo .pv,.task.fica .pv').includes('display:block'));
-  assert.ok(semComentarios.indexOf('.task.compacta .pv{') > semComentarios.indexOf('.task.proximo .pv,.task.fica .pv{'));
-});
-
-test('contraste no fundo tingido do próximo, nos dois temas: o texto, o atenuado e a hora ≥ 4,5:1; o círculo e as barras das categorias ≥ 3:1', () => {
-  for (const [tema, T] of Object.entries(TEMA)) {
-    const fundo = misturar(tok(T, '--acao'), tok(T, '--surface'), 0.09);
-    for (const [nome, min] of [['--text', 4.5], ['--dim', 4.5], ['--acao', 4.5], ['--cinza', 3]]) {
-      const c = N.contraste(tok(T, nome), fundo);
-      assert.ok(c >= min, `${tema}: ${nome} sobre o próximo ${fundo} = ${c.toFixed(2)}`);
-    }
-    for (const cor of [...N.PALETA_CATS.map((p) => p.escuro), N.COR_PADRAO]) {
-      const c = N.contraste(N.corNoTema(cor, tema), fundo);
-      assert.ok(c >= 3, `${tema}: a barra de ${cor} (${N.corNoTema(cor, tema)}) sobre o próximo = ${c.toFixed(2)}`);
-    }
-  }
-});
-
-test('contraste dos estados no cartão, nos dois temas: "há 2 h" e a hora do que passou, a hora e o título resolvidos, o AGORA', () => {
-  for (const [tema, T] of Object.entries(TEMA)) {
-    const s = tok(T, '--surface');
-    for (const [nome, min, onde] of [['--caramelo', 4.5, 'a hora e o "há 2 h" do que passou'], ['--esm-dim', 4.5, 'a hora do feito e do não rolou'],
-      ['--esm-text', 4.5, 'o título do feito e do não rolou'], ['--agora', 4.5, 'o "AGORA 18:10"'], ['--dim', 4.5, '"Sem horário" e a linha secundária']]) {
-      const c = N.contraste(tok(T, nome), s);
-      assert.ok(c >= min, `${tema}: ${nome} = ${c.toFixed(2)} · ${onde}`);
-    }
-  }
+test('o presente é a única superfície erguida; o que passou em aberto fica em âmbar, e a cor vale mais que a do resolvido', () => {
+  assert.ok(regra('.proximo').includes('background:var(--sup-1)') && regra('.proximo').includes('box-shadow:var(--sombra-1)'));
+  assert.ok(regra('.mt .rel').includes('color:var(--agora)'));
+  assert.ok(regra('.task .t.atencao,.atrasada .t,.vencida .t').includes('color:var(--atencao)'));
+  assert.ok(css.indexOf('.task .t.atencao,.atrasada .t,.vencida .t{') > css.indexOf('.feito .t,.nao-rolou .t,.feito .tt,.nao-rolou .tt{'));
   assert.ok(regra('.agora').includes('color:var(--agora)'));
-  // o cobre sobre o cartão do escuro não passaria: por isso o --agora
-  assert.ok(N.contraste(tok(TEMA.escuro, '--cobre'), tok(TEMA.escuro, '--surface')) < 4.5);
+  // a prévia da anotação só no próximo (e na linha marcada que a guarda), nunca na compacta
+  assert.ok(regra('.pv').includes('display:none'));
+  assert.ok(regra('.proximo .pv,.fica .pv').includes('display:block'));
+  assert.ok(css.indexOf('.compacta .pv,.task .mk-c{') > css.indexOf('.proximo .pv,.fica .pv{'));
+  // o "Em 40 min" vai na linha secundária, e a coluna da hora só tem horas
+  const hora = UI.match(/function elHora\(l\) \{([\s\S]*?)\n\}/)[1];
+  assert.doesNotMatch(hora, /'rel'|small/);
+  assert.match(UI, /function porRelativo\(mt, l\) \{/);
 });
 
-test('CSS: o toque, o foco e a animação: pressionado no --surface-2, anel por dentro, e nada com a redução de movimento', () => {
-  assert.ok(regra('.task:has(>.abrir:active)').includes('background:var(--surface-2)'));
-  const foco = regra('.task .abrir:focus-visible,.task .ck:focus-visible');
-  assert.ok(foco.includes('outline:2px solid var(--acao)') && foco.includes('outline-offset:-2px'));
-  assert.ok(regra('.task .ck.marcou i').some((d) => /^animation:marcar \.2s/.test(d)));
-  const reduz = CSS.match(/@media \(prefers-reduced-motion:reduce\)\{\.veu,[\s\S]*?\}\}/)[0];
-  assert.match(reduz, /\.task \.ck\.marcou i\{animation:none\}/);
-  assert.match(reduz, /\.task\.realce\{box-shadow:inset 0 0 0 2px var\(--acao\)\}/);
+test('o toque, o foco e a animação: a superfície sobe um tom, o anel por dentro, e nada se mexe com a redução de movimento', () => {
+  assert.match(css, /\.task:has\(>\.abrir:active\),[^{]*\{background-color:var\(--sup-2\)\}/);
+  const foco = regra('.task .abrir:focus-visible,.task .ck:focus-visible,.mini .abrir:focus-visible,.mini .ck:focus-visible');
+  assert.ok(foco.includes('outline-offset:-2px'));
+  assert.ok(regra(':focus-visible').includes('outline:2px solid var(--acao)'));
+  assert.ok(regra('.ck.marcou i').includes('animation:marcar var(--lento) var(--curva)'));
+  const reduz = css.match(/@media \(prefers-reduced-motion:reduce\)\{([\s\S]*?\})\s*\}/)[1];
+  assert.match(reduz, /\*,::before,::after\{transition-duration:\.01ms!important;transition-delay:0s!important;animation:none!important\}/);
+  assert.match(reduz, /\.realce\{background-color:var\(--acao-suave\)/); // "Ver" continua dizendo aonde a tela foi
 });

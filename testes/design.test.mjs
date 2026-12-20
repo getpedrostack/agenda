@@ -1,0 +1,99 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, existsSync } from 'node:fs';
+
+// O sistema de desenho (DESIGN_SYSTEM.md), travado: tudo o que a tela mede vem dos tokens do começo do <style>. Um valor solto
+// (um 13px, um canto de 10, uma cor nova, um "+" escrito com letra) faz este teste falhar, e a mensagem diz onde. Para uma
+// necessidade nova de verdade: criar o token, documentar, e só então usar.
+const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const CSS = HTML.match(/<style>([\s\S]*?)<\/style>/)[1].replace(/\/\*[\s\S]*?\*\//g, '');
+const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
+const CORPO = HTML.slice(HTML.indexOf('<body>'), HTML.indexOf('<script id="nucleo">'));
+
+// as regras: [seletor, [[propriedade, valor], …]], sem os blocos de tokens (:root) e sem os @
+const REGRAS = [...CSS.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+  .map(([, sel, corpo]) => [sel.trim().replace(/\s+/g, ' '), corpo.split(';').filter((d) => d.includes(':')).map((d) => [d.slice(0, d.indexOf(':')).trim(), d.slice(d.indexOf(':') + 1).trim()])])
+  .filter(([sel]) => !/^:root|^@(property|font-face)/.test(sel));
+const TOKENS = {};
+for (const m of CSS.matchAll(/(--[\w-]+)\s*:\s*([^;}]+)/g)) if (!(m[1] in TOKENS)) TOKENS[m[1]] = m[2].trim();
+// o desenho miúdo (o ✓, o ×, o anel do agora, os pontos) é geometria de ícone: não segue a régua do espaço
+const desenho = (sel) => sel.split(',').every((s) => /::(before|after)$| i$|>i$|^\d+%$/.test(s.trim()));
+// os pedaços de um valor separados por vírgula, sem cortar dentro dos parênteses
+const partes = (v) => { const out = ['']; let n = 0; for (const c of v) { if (c === '(') n++; if (c === ')') n--; if (c === ',' && n === 0) out.push(''); else out[out.length - 1] += c; } return out.map((x) => x.trim()); };
+const px = (v) => [...v.matchAll(/(?<![\w.-])(-?\d*\.?\d+)px/g)].map((m) => Number(m[1]));
+const achar = (props, ruim) => REGRAS.flatMap(([sel, ds]) => ds.filter(([p, v]) => props.test(p) && ruim(v, sel)).map(([p, v]) => `${sel} { ${p}: ${v} }`));
+
+test('as escalas: espaço em múltiplos de 4, poucos cantos, 7 tamanhos de letra, 3 pesos, linhas em múltiplos de 4', () => {
+  const esp = Object.entries(TOKENS).filter(([n]) => /^--e\d+$/.test(n)).map(([, v]) => parseFloat(v)).sort((a, b) => a - b);
+  assert.deepEqual(esp, [2, 4, 8, 12, 16, 20, 24, 32, 40, 48, 64]); // o 2 é só o fio de ar entre o título e a linha de baixo
+  const cantos = Object.entries(TOKENS).filter(([n]) => /^--r\d$/.test(n)).map(([, v]) => parseFloat(v));
+  assert.deepEqual(cantos, [2, 4, 8, 12, 16, 24]);
+  const tipos = Object.entries(TOKENS).filter(([n, v]) => /^--t-/.test(n) && /rem/.test(v)).map(([n, v]) => { const m = /^(\d+) ([\d.]+)rem\/([\d.]+)rem var\(--fonte\)$/.exec(v); assert.ok(m, n + ': ' + v); return { n, peso: +m[1], tam: m[2] * 16, linha: m[3] * 16 }; });
+  assert.deepEqual([...new Set(tipos.map((t) => t.tam))].sort((a, b) => a - b), [12, 13, 15, 16, 17, 22, 28]);
+  assert.deepEqual([...new Set(tipos.map((t) => t.peso))].sort(), [400, 500, 600]);
+  for (const t of tipos) { assert.equal(t.linha % 4, 0, t.n); assert.ok(t.linha / t.tam >= 1.14, t.n); }
+  for (const n of ['--toque', '--botao', '--linha-alta']) assert.ok(parseFloat(TOKENS[n]) >= 44, n);
+});
+
+test('letra: só pelos tokens --t-* (o peso, quando muda, é um dos 3); nenhuma família, tamanho ou caixa-alta soltos', () => {
+  assert.deepEqual(achar(/^font$/, (v) => !/^(var\(--t-[\w-]+\)|inherit)$/.test(v)), []);
+  assert.deepEqual(achar(/^font-(size|family|stretch|style)$/, (v) => v !== '0'), []); // (0: só o ícone, nas abas da tela muito estreita)
+  assert.deepEqual(achar(/^font-weight$/, (v) => !/^(400|500|600)$/.test(v)), []);
+  assert.deepEqual(achar(/^text-transform$/, () => true), []);
+  assert.deepEqual(achar(/^letter-spacing$/, (v) => !/^(0|var\(--junto\))$/.test(v)), []);
+  const usados = new Set([...CSS.matchAll(/font:var\((--t-[\w-]+)\)/g)].map((m) => m[1]));
+  for (const t of usados) assert.ok(t in TOKENS, t + ' não existe');
+  for (const t of Object.keys(TOKENS)) if (/^--t-/.test(t)) assert.ok(usados.has(t), t + ' não é usado');
+});
+
+test('espaço: margens, recuos e vãos vêm da régua (o encosto óptico dos ícones também é token)', () => {
+  assert.deepEqual(achar(/^(padding|margin|gap|row-gap|column-gap)(-|$)/, (v, sel) => !desenho(sel) && px(v).some((n) => n !== 0)), []);
+});
+
+test('cantos, camadas, sombras e tempos: só pelos tokens', () => {
+  assert.deepEqual(achar(/^border(-\w+)*-radius$/, (v) => !/^(0|inherit|var\(--r[0-5c]\))( (0|var\(--r[0-5c]\)))*$/.test(v)), []);
+  assert.deepEqual(achar(/^z-index$/, (v) => !/^(1|var\(--z-[\w-]+\))$/.test(v)), []);
+  // uma sombra é um token de elevação; o resto são anéis (sem desfoque)
+  assert.deepEqual(achar(/^box-shadow$/, (v) => v !== 'none' && !/^var\(--sombra-[12]\)$/.test(v) && !partes(v).every((s) => /^(inset )?(var\(--barra\)|-?\d+(px)?) -?\d+(px)? 0( (\d+px|var\(--traco\)))? /.test(s))), []);
+  assert.deepEqual(achar(/^transition$/, (v) => /(?<![\w.-])\.?\d+m?s/.test(v.replace(/\b0s\b/g, ''))), []);
+  assert.deepEqual(achar(/^text-shadow$/, () => true), []);
+});
+
+test('todo token usado existe, e todo token da escala é usado', () => {
+  const doScript = new Set(['--c', '--c-esm', '--p', '--alt']); // postos pelo script, por elemento
+  for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
+  for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
+});
+
+test('ícones: uma família só, no alto do <body>; a tela só pede os que existem, e nenhum sobra', () => {
+  const existem = [...CORPO.matchAll(/<symbol id="i-([\w]+)" viewBox="0 0 24 24">/g)].map((m) => m[1]);
+  assert.equal(new Set(existem).size, existem.length);
+  const pedidos = new Set([...CORPO.matchAll(/href="#i-(\w+)"/g)].map((m) => m[1]));
+  for (const nome of existem) if (new RegExp("['\"]" + nome + "['\"]").test(UI)) pedidos.add(nome);
+  for (const m of UI.matchAll(/icone\('(\w+)'/g)) assert.ok(existem.includes(m[1]), 'ícone ' + m[1] + ' não existe');
+  assert.deepEqual(existem.filter((n) => !pedidos.has(n)), [], 'sobram');
+  // nenhum desenho solto: fora dos símbolos, um <svg> só aponta para eles
+  const fora = CORPO.replace(/<svg hidden[\s\S]*?<\/svg>/, '');
+  for (const m of fora.matchAll(/<svg[^>]*>([\s\S]*?)<\/svg>/g)) assert.match(m[1], /^<use href="#i-\w+"\/>$/);
+});
+
+test('nenhum símbolo escrito com letra no lugar de um ícone ("+", "×", "‹", "›", "✓", "↑"), nem emoji', () => {
+  assert.doesNotMatch(UI, /el\('(?:button|i|span)', '[^']*', '[+×✕✗‹›←→↑↓✓✔•]'\)/);
+  for (const m of CORPO.matchAll(/<button[^>]*>([\s\S]*?)<\/button>/g)) assert.doesNotMatch(m[1].replace(/<[^>]+>/g, ''), /^\s*[+×✕‹›←→↑↓✓✔]\s*$/, m[0].slice(0, 80));
+  assert.doesNotMatch(UI.replace(/\/\/.*$/gm, ''), /\p{Extended_Pictographic}(?<![✓✔↑↓←→])/u);
+});
+
+test('toda folha tem o fechar no mesmo canto, e todo botão só de ícone tem nome', () => {
+  const folhas = [...CORPO.matchAll(/<div class="folha-topo" id="([\w-]+)">([\s\S]*?)<\/div>(?=\s*\n)/g)];
+  assert.equal(folhas.length, 6);
+  for (const [, id, dentro] of folhas) assert.match(dentro, /<button type="button" class="bt-ic" (?:data-fecha|id="aj-fechar") aria-label="Fechar">/, id);
+  for (const m of CORPO.matchAll(/<button([^>]*)>\s*<svg[^>]*><use[^>]*\/><\/svg>\s*<\/button>/g)) assert.match(m[1], /aria-label="/, m[0].slice(0, 90));
+});
+
+test('o sistema está documentado: DESIGN_SYSTEM.md existe e cita cada token e cada componente', () => {
+  const doc = new URL('../DESIGN_SYSTEM.md', import.meta.url);
+  assert.ok(existsSync(doc), 'falta o DESIGN_SYSTEM.md');
+  const texto = readFileSync(doc, 'utf8');
+  const faltam = Object.keys(TOKENS).filter((t) => !/^--(c|c-esm|p|alt)$/.test(t) && !texto.includes('`' + t + '`'));
+  assert.deepEqual(faltam, [], 'tokens sem documentação');
+});

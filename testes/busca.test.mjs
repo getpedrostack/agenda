@@ -492,15 +492,15 @@ const HEADER = HTML.match(/<header class="top">([\s\S]*?)<\/header>/)[1];
 const regraCss = (sel) => { const css = CSS.replace(/\/\*[\s\S]*?\*\//g, ''); const m = css.match(new RegExp('(?:^|})\\s*' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}')); assert.ok(m, sel); return m[1]; };
 const trechoUI = (de, ate) => { const i = UI.indexOf(de); assert.ok(i >= 0, de); const j = UI.indexOf(ate, i); assert.ok(j > i, ate); return UI.slice(i, j); };
 
-test('a lupa fica no cabeçalho entre o "Hoje" e a engrenagem: botão "Buscar", SVG na cor do texto e área de toque de 44 px', () => {
+test('a lupa fica no cabeçalho entre o "Hoje" e os Ajustes: botão "Buscar", um ícone da família e o alvo de toque', () => {
   const ordem = ['id="bt-hoje"', 'id="bt-buscar"', 'id="bt-ajustes"'].map((s) => HEADER.indexOf(s));
   assert.ok(ordem.every((i) => i >= 0) && ordem[0] < ordem[1] && ordem[1] < ordem[2], String(ordem));
   const lupa = HEADER.match(/<button[^>]*id="bt-buscar"[^>]*>([\s\S]*?)<\/button>/);
   assert.match(lupa[0], /type="button"/);
   assert.match(lupa[0], /aria-label="Buscar"/);
-  assert.match(lupa[1], /<svg[^>]*stroke="currentColor"[^>]*aria-hidden="true"/);
-  assert.match(regraCss('.engrenagem,.lupa'), /width:36px;height:36px/);
-  assert.match(regraCss('.pill::after,.engrenagem::after,.lupa::after'), /inset:-10px -6px/);
+  assert.match(lupa[0], /class="bt-ic"/);
+  assert.match(lupa[1], /^<svg class="i" aria-hidden="true"><use href="#i-lupa"\/><\/svg>$/);
+  assert.match(regraCss('.bt-ic'), /width:var\(--toque\);height:var\(--toque\)/);
   assert.match(UI, /getElementById\('bt-buscar'\)\.addEventListener\('click', \(\) => abrirBusca\(\)\)/);
 });
 
@@ -510,7 +510,7 @@ test('o painel da busca: um diálogo com campo type=search (enterkeyhint "search
   const campo = painel.match(/<input[^>]*id="bu-q"[^>]*>/)[0];
   for (const a of ['type="search"', 'enterkeyhint="search"', 'aria-label="Buscar"']) assert.ok(campo.includes(a), a);
   assert.ok(HTML.indexOf('id="busca"') < HTML.indexOf('id="folha"') && HTML.indexOf('id="busca"') < HTML.indexOf('id="ficha"') && HTML.indexOf('id="veu"') < HTML.indexOf('id="busca"'));
-  assert.match(regraCss('.busca'), /z-index:20/);
+  assert.match(regraCss('.busca'), /z-index:var\(--z-busca\)/);
   // o foco vai para o campo dentro do próprio toque (sem esperar), para o teclado abrir
   assert.match(trechoUI('function abrirBusca()', 'function descartarBusca()'), /abrirPainel\(\$busca, \{\}, \$buQ\);/);
   assert.doesNotMatch(trechoUI('function abrirBusca()', 'function descartarBusca()'), /setTimeout|requestAnimationFrame/);
@@ -528,7 +528,7 @@ test('a busca espera 150 ms depois da última tecla, refaz com outra janela e nu
 });
 
 test('o realce da busca usa o token --marca dos dois temas, com o texto forte por cima', () => {
-  assert.match(regraCss('.bu-item mark'), /background:var\(--marca\);color:var\(--text\)/);
+  assert.match(regraCss('.bu-item mark'), /background:var\(--marca\);color:var\(--texto\)/);
 });
 
 test('uma busca nova desenha os primeiros de cara e o resto depois do quadro; a lista refeita volta pelo resultado de cima', () => {
@@ -547,7 +547,7 @@ test('uma busca nova desenha os primeiros de cara e o resto depois do quadro; a 
   assert.equal((desenhar.match(/replaceChildren/g) || []).length, 1, 'só a busca nova esvazia a lista');
   // o mês preso no alto da lista, sem z-index (o esmaecido da busca por baixo da ficha fica por cima dele)
   const mes = regraCss('.bu-mes');
-  assert.match(mes, /position:sticky;top:0/);
+  assert.match(mes, /position:sticky;top:/);
   assert.doesNotMatch(mes, /z-index/);
 });
 

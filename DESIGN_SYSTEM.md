@@ -1,0 +1,180 @@
+# O sistema de desenho da Agenda
+
+Vale para toda tela, hoje e daqui em diante. Os valores moram num lugar só: os tokens no começo do `<style>` de
+`index.html`. `testes/design.test.mjs` recusa valor solto (cor, letra, canto, espaço, sombra, tempo), ícone desenhado à
+parte e token sem documentação aqui. Para uma necessidade nova de verdade, a ordem é: criar o token, documentar nesta
+página, e só então usar.
+
+## A ideia: um eixo só
+
+Uma agenda responde duas perguntas: **quando** e **o quê**. A tela inteira se organiza em torno delas.
+
+- **Eixo A**, a margem: onde começa tudo o que é *quando* (a hora, o número do dia, a data).
+- **Eixo B**, 64 px depois: onde começa tudo o que é *o quê* (o nome do dia, o título, a categoria).
+- **Margem direita**: onde terminam os círculos, os fios, os botões e o desenho dos ícones.
+
+Agenda, Semana, Mês, ficha, busca e secretário usam os mesmos eixos. Não há caixas em volta das coisas: o que separa é o
+espaço e, entre um dia e outro, um fio. **Só uma superfície se ergue na agenda: o compromisso do presente.**
+
+### O vocabulário das formas
+
+| Forma | Diz sempre a mesma coisa |
+|---|---|
+| Círculo | Estado: vazio, por fazer; cheio com ✓, feito; com ×, não rolou; em parte cheio, quanto da lista já foi |
+| Barra em pé, 3 px | Categoria (a cor é da pessoa; a barra nunca é a única pista: o nome vem escrito) |
+| Fio deitado | O tempo (a hora de agora) e a divisa entre dias e assuntos |
+| Retângulo de canto 12 | Algo que se toca: botão, opção, campo |
+| Superfície de canto 16 | O presente |
+
+## Cores
+
+Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o papel, nunca o gosto.
+
+| Papel | Token | Escuro | Papel |
+|---|---|---|---|
+| Fundo da tela | `--fundo` | #0c1315 | #faf7f2 |
+| Superfície erguida (presente, folhas) | `--sup-1` | #151f22 | #ffffff |
+| Controle em repouso (campo, opção, botão secundário) | `--sup-2` | #1e2a2e | #f2ece3 |
+| Controle apertado, trilho | `--sup-3` | #2a383d | #e6ddd0 |
+| Fio | `--linha` | #222e32 | #e9e2d7 |
+| Véu atrás de uma folha; no computador, o leve | `--veu`, `--veu-leve` | | |
+| Texto principal, secundário, auxiliar (e o que já passou) | `--texto`, `--texto-2`, `--texto-3` | | |
+| Contorno de controle (círculo, chave) | `--contorno` | #72807f | #8c7f72 |
+| **Petróleo**: o que se toca e o que está escolhido | `--acao`, `--acao-suave` | #66c3c6 | #0f6068 |
+| Texto sobre cor cheia | `--tinta` | #06191b | #ffffff |
+| **Cobre**: o presente (hoje, agora, "Em 40 min", o microfone aberto) | `--agora` | #ee9668 | #ab4a22 |
+| **Âmbar**: pede atenção (atrasado, conflito, aviso que não chega) | `--atencao` | #e6b95f | #855600 |
+| **Vermelho**: apaga ou falhou; e o feriado, como na folhinha | `--perigo`, `--perigo-suave` | #f28b82 | #b3261e |
+| Concluído | `--feito` | #3d7f83 | #4b8a8e |
+| O achado da busca | `--marca` | | |
+| O aviso do pé da tela | `--aviso`, `--aviso-texto`, `--aviso-acao` | | |
+
+- O cobre vem do ícone do app: o anel que marca o compromisso de agora. Nada além do presente usa cobre.
+- O que já passou **recua pela cor** (`--texto-3`, título riscado), nunca por opacidade, para o contraste continuar garantido.
+- Texto tem no mínimo 4,5:1 com o fundo dele, e marca, 3:1, nos dois temas (`testes/tema.test.mjs`).
+- Nenhum estado depende só da cor: o feito tem ✓ e risco; o escolhido, contorno e peso; o atrasado, o lugar e a palavra.
+- As cores das categorias vêm do núcleo (`Nucleo.corNoTema`, `Nucleo.corEsmaecida`), no tom de cada tema, por `--c` e `--c-esm`.
+
+## Letra
+
+Uma família, a **IBM Plex Sans**: desenho técnico e humano, acentos claros em tamanho pequeno e algarismos que têm todos a
+mesma largura (os horários se alinham sem esforço). Três pesos: 400, 500 e 600. Tamanhos em rem, linhas em múltiplos de 4.
+`--fonte` é a família; a reserva tem a largura dela, para a tela não saltar quando a fonte chega.
+
+| Token | Tamanho/linha, peso | Uso |
+|---|---|---|
+| `--t-tela` | 28/32, 600 | O título da tela e o número do dia |
+| `--t-folha` | 22/28, 600 | O nome do que está aberto; o divisor de mês; a resposta do secretário |
+| `--t-secao` | 17/24, 600 | O nome do dia; o título de uma folha de tarefa |
+| `--t-item` | 16/20, 500 | O compromisso, a lista |
+| `--t-forte` | 16/20, 600 | A pergunta no lugar dos botões |
+| `--t-campo` | 16/24, 400 | O que se escreve e o que se lê corrido |
+| `--t-hora` | 15/20, 500 | As horas, as opções, as linhas dos Ajustes |
+| `--t-botao` | 15/20, 600 | Os botões e a opção escolhida |
+| `--t-meta` | 13/16, 400 | A linha secundária |
+| `--t-apoio` | 13/20, 400 | A explicação com mais de uma linha |
+| `--t-rotulo` | 13/16, 600 | O nome de um grupo; o botão de texto pequeno |
+| `--t-legenda` | 12/16, 500 | As abas e as legendas |
+
+`--junto` aperta as letras só dos títulos de 22 e 28. Sem caixa-alta, sem tamanho novo, sem peso 700.
+
+### Escrita
+
+Português do dia a dia, frase em caixa normal, verbo no botão ("Salvar", "Trazer os 2 para hoje"). Dias e meses em minúscula
+no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem hora" nas opções.
+
+## Espaço
+
+`--e0` 2 (só entre o título e a linha de baixo), `--e1` 4, `--e2` 8, `--e3` 12, `--e4` 16, `--e5` 20, `--e6` 24, `--e8` 32,
+`--e10` 40, `--e12` 48, `--e16` 64. Perto quer dizer junto: 2 a 4 dentro de um item, 8 entre iguais, 20 a 24 entre grupos.
+
+| Token | O que é |
+|---|---|
+| `--margem`, `--m-esq`, `--m-dir` | A margem da tela (16, 20, 32 ou 40, conforme a largura) e ela mais a área segura do aparelho |
+| `--eixo` | A distância do eixo A ao B: 64, ou mais quando a letra do celular é grande (a conta é na letra da hora) |
+| `--sangra` | 12: o que a superfície de uma linha passa da margem, dos dois lados, sem tirar os textos dos eixos |
+| `--enc-circulo`, `--enc-ajustes`, `--enc-mais`, `--enc-seta` | Encosto óptico: o vazio de cada ícone é diferente, e é o **desenho** que encosta na margem, não a caixa |
+| `--toque`, `--botao`, `--linha-alta` | 44, 48 e 56: o menor alvo, o botão e o campo, a linha com duas linhas de texto |
+| `--abas`, `--dock` | As alturas fixas do pé da tela |
+| `--lado`, `--lado-alto` | A coluna da esquerda no computador |
+| `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler, 520 para uma folha, 440 para o painel do computador |
+
+## Cantos, traços e altura
+
+- Cantos: `--r0` 2 (barra e fio), `--r1` 4 (o realce da busca), `--r2` 8 (o segmento dentro do trilho), `--r3` 12 (botão, opção,
+  campo, linha tocada), `--r4` 16 (o presente, a pergunta, o painel), `--r5` 24 (a folha), `--rc` círculo. Dentro de outro, o
+  canto de dentro é o de fora menos o recuo: 12 − 4 = 8.
+- Traços: `--fio` 1, `--traco` 1,5 (círculos, anéis), `--barra` 3 (categoria).
+- Altura: `--sombra-1` só no presente (e só no Papel: no escuro, a superfície mais clara basta); `--sombra-2` no que flutua.
+
+## Ícones
+
+Todos são símbolos no alto do `<body>`, numa grade de 24, com o desenho da família Lucide (licença ISC); agenda, semana e
+mover são nossos, na mesma linguagem. No HTML, `<svg class="i"><use href="#i-nome"/></svg>`; no script, `icone(nome, tamanho)`.
+
+`--i-g` 24 (abas, barras e cabeças), `--i-m` 20 (linhas e botões), `--i-p` 16 (marcas na linha secundária). O traço fica perto
+de 1,75 px em todos. Nenhum "+", "×", "›" ou emoji no lugar de um ícone.
+
+## Movimento e camadas
+
+`--rapido` 120 ms (setas, chaves), `--medio` 180 ms (linhas, dock, avisos), `--lento` 240 ms (folhas), todos com a `--curva`, que
+chega sem frear demais. O toque responde na hora: a superfície sobe um tom, sem transição. Nada espera uma animação, e com a
+redução de movimento do sistema ligada nada se mexe.
+
+Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca` (e o véu), `--z-folha`, `--z-visor`, `--z-solto`
+(o compromisso levantado), `--z-aviso`.
+
+## Componentes
+
+| Componente | Classe | Regras |
+|---|---|---|
+| Faixa do dia | `.day` | Número no eixo A; nome e, embaixo, feriado e contagem no B; "+" à direita. Presa no alto enquanto o dia passa |
+| Linha de compromisso | `.task` | Hora, barra, título (até 2 linhas), linha secundária, círculo. 56 px; 44 quando `.compacta` (resolvido ou já passou) |
+| O presente | `.task.proximo` | A única linha com superfície. "Em 40 min" em cobre no começo da linha secundária |
+| Hora de agora | `.agora` | Hora no eixo A, anel sobre a vertical das barras, fio até a margem |
+| Dia sem faixa | `.dia-resumo`, `.vazio` | O passado recolhido, os dias livres, o "1 atrasado": uma linha de 44 nos mesmos eixos |
+| Dock | `.dock` | O campo "Fale ou escreva", o microfone e o "+". Nunca cobre um compromisso; rolando para baixo, sai |
+| Abas | `.tabs` | 4 destinos, ícone e nome; a atual tem cor, traço e `aria-current` |
+| Botões | `.btn`, `.btn-sec`, `.bt-apagar` | Um principal por tela. Apagar é vermelho e nunca fica escondido atrás de "Editar" |
+| Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
+| Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4 |
+| Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
+| Um de três | `.segmentos` | Lado a lado num trilho |
+| Campo | `.fld` | Fundo, sem contorno; com foco, anel de 2. O título do compromisso é o campo grande, só com o fio |
+| Linha que abre | `.rep-linha`, `.aj-linha`, `.aj-cat`, `.aj-chave` | Ícone ou cor, nome, valor à direita, seta |
+| Folha | `.folha` | Cabeça com alça, título e o × sempre no mesmo canto; corpo que rola; rodapé só quando há o que decidir |
+| Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
+| Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
+| Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas |
+| Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
+| Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
+| Sem nada | `.sem-nada` | Ícone, frase e o que fazer. Nunca uma tela em branco |
+
+## Telas
+
+- **Celular** (até 599): dock e abas embaixo, folhas que sobem do pé. Com menos de 300 px (o zoom do aparelho), a hora vai para
+  cima do título.
+- **Celular deitado**: abas e dock numa coluna à esquerda; a semana em colunas.
+- **Tablet** (600 a 1023): a mesma casca, leitura com 720 px no máximo; a partir de 700, o mês tem os títulos na célula; a partir
+  de 900, a semana vai em colunas.
+- **Computador** (1024 ou mais): ações e abas à esquerda, agenda no meio, dia do Mês ao lado da grade, e as folhas num painel à
+  direita, com a agenda ainda à vista.
+
+As opções contam o espaço da folha, não da tela, e a letra de fato: com o texto do celular a 200%, cabem menos por linha e nada
+passa por cima de nada.
+
+## Antes de publicar uma mudança na tela
+
+1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
+2. Abrir a tela mudada em 320, 360 e 412 px, em tablet e computador, nos dois temas, e **olhar** a imagem.
+3. Conferir: os textos nos dois eixos; um destaque só; nada cortado; alvo de toque com 44 px; agenda vazia, com 15 compromissos
+   e com título enorme; texto a 200%.
+
+## Decisões
+
+- **20/12/2026, v13**: redesenho completo. Saíram: as caixas em volta dos dias, os dois botões flutuantes (cobriam
+  compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
+  volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
+  passou a começar hoje.
+- A hora não diz mais "há 7 h" no que passou: a hora em âmbar, acima da linha de agora, já diz, e a coluna fica só com horários.
+- O app não guarda hora de término nem duração; por isso a agenda mostra ordem e distância no tempo, sem blocos proporcionais.

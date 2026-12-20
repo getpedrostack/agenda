@@ -1,0 +1,25 @@
+# Agenda: instruções de desenvolvimento
+
+App de uma página, sem dependências: `index.html` (estilo, `<script id="nucleo">` com as regras puras e `<script id="ui">` com a
+tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos). Código, comentários e textos em português.
+
+## Desenho
+
+**Leia `DESIGN_SYSTEM.md` antes de mexer em qualquer tela.** Toda funcionalidade nova herda o sistema: os dois eixos, os tokens,
+os componentes que já existem. `testes/design.test.mjs` falha com valor solto, ícone fora da família ou token sem documentação; a
+saída é usar o token certo (ou criar e documentar um), nunca afrouxar o teste.
+
+## Regras que não mudam
+
+- Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências.
+- Texto escrito pela pessoa entra na tela só por `textContent`.
+- Toda ação que muda ou apaga algo tem "Desfazer". Apagar nunca fica escondido atrás de "Editar".
+- Regra de negócio nova vai no núcleo, com teste; a tela só desenha.
+- `sw.js` só apaga caches com o próprio prefixo (`agenda-shell-`): a origem é dividida com outros apps.
+- Segredos do servidor nunca entram no repositório nem aparecem em log.
+
+## Testes e publicação
+
+- `node --test testes/*.test.mjs` e `node --test servidor/teste/worker.test.mjs`.
+- Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
+- Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.

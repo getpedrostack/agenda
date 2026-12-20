@@ -135,11 +135,16 @@ test('dataCurta: o ano corrente vem de hojeIso, não do relógio', () => {
   assert.equal(N.dataCurta('2029-12-30', '2030-01-01'), '30 dez 2029');
 });
 
-test('rotuloLivres', () => {
-  assert.equal(N.rotuloLivres('2026-11-22', '2026-11-23', 2), 'dom 22 · seg 23 — livres');
-  assert.equal(N.rotuloLivres('2026-11-22', '2026-11-22', 1), 'dom 22 — livres');
-  assert.equal(N.rotuloLivres('2026-11-22', '2026-11-24', 3), 'dom 22 · seg 23 · ter 24 — livres');
-  assert.equal(N.rotuloLivres('2026-11-24', '2026-12-02', 9), '24 nov – 2 dez · 9 dias livres');
+test('livresEmPartes: o que vai na coluna das horas (os dias) e o que vai na dos textos', () => {
+  const p = (...a) => ({ ...N.livresEmPartes(...a) });
+  assert.deepEqual(p('2026-11-22', '2026-11-22', 1), { dias: '22', texto: 'Domingo livre' });
+  assert.deepEqual(p('2026-11-22', '2026-11-23', 2), { dias: '22–23', texto: 'Domingo e segunda livres' });
+  assert.deepEqual(p('2026-11-22', '2026-11-24', 3), { dias: '22–24', texto: 'Domingo a terça livres' });
+  assert.deepEqual(p('2026-11-22', '2026-11-28', 7), { dias: '22–28', texto: 'Domingo a sábado livres' });
+  // com mais de uma semana, ou atravessando o mês, o nome dos dias não diz mais nada: quantos são, e até quando
+  assert.deepEqual(p('2026-11-21', '2026-11-28', 8), { dias: '21', texto: '8 dias livres, até 28 de novembro' });
+  assert.deepEqual(p('2026-11-29', '2026-12-02', 4), { dias: '29', texto: '4 dias livres, até 2 de dezembro' });
+  assert.deepEqual(p('2026-12-27', '2027-01-08', 13), { dias: '27', texto: '13 dias livres, até 8 de janeiro' });
 });
 
 test('semana tem 7 dias com tarefas ordenadas', () => {

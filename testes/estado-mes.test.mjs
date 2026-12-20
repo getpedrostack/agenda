@@ -1,5 +1,4 @@
-// U18 (Onda 4): o Mês e a régua da Semana com estado. Cada ponto diz o estado do compromisso (pontosDia e pontosRegua:
-// `estados`): o pendente, inclusive o atrasado, é a bolinha cheia; o feito, o anel na cor da categoria; o "não rolou",
+// U18 (Onda 4): o Mês com estado. Cada ponto diz o estado do compromisso (pontosDia: `estados`): o pendente, inclusive o atrasado, é a bolinha cheia; o feito, o anel na cor da categoria; o "não rolou",
 // o anel cinza. O nome falado do dia (falaDoDia) diz o dia por extenso, quantos compromissos, quantos feitos e quantos
 // atrasados ("Quarta, 16 de dezembro: 3 compromissos, 1 feito, 2 atrasados"), e o feriado (P9). As medidas de
 // contraste dos anéis ficam em testes/tema.test.mjs.
@@ -31,16 +30,14 @@ test('pontosDia: o estado de cada ponto, na ordem do dia: pendente, atrasado (ta
   assert.deepEqual(plano(N.pontosDia([t('x', HOJE, { feito: true, estado: 'naoRolou' })], HOJE, CATS).estados), ['feito']);
 });
 
-test('pontosDia e pontosRegua: com mais de 3, o Mês mostra 3 e o "+", a régua 2 e o "+"; os estados acompanham as cores', () => {
+test('pontosDia: com mais de 3, mostra 3 e o "+"; os estados acompanham as cores', () => {
   const dia = '2026-12-20';
   const ts = ['a', 'b', 'c', 'd', 'e'].map((id, i) => t(id, dia, { hora: '0' + (i + 1) + ':00', feito: i % 2 === 0, cat: i < 2 ? 'forro' : 'pessoal' }));
-  const m = plano(N.pontosDia(ts, dia, CATS)), r = plano(N.pontosRegua(ts, CATS));
+  const m = plano(N.pontosDia(ts, dia, CATS));
   assert.deepEqual(m, { cores: ['#222222', '#222222', '#111111'], mais: true, estados: ['feito', 'aberto', 'feito'] });
-  assert.deepEqual(r, { cores: ['#222222', '#222222'], mais: true, estados: ['feito', 'aberto'] });
-  for (const p of [m, r]) assert.equal(p.estados.length, p.cores.length);
+  assert.equal(m.estados.length, m.cores.length);
   // sem nada
   assert.deepEqual(plano(N.pontosDia([], dia, CATS)), { cores: [], mais: false, estados: [] });
-  assert.deepEqual(plano(N.pontosRegua([], CATS)), { cores: [], mais: false, estados: [] });
   // a lista recebida não muda de ordem
   assert.deepEqual(ts.map((x) => x.id), ['a', 'b', 'c', 'd', 'e']);
 });
@@ -70,7 +67,7 @@ test('falaDoDia: singular e plural, nenhum, e só o que há (feitos, atrasados e
   assert.equal(N.falaDoDia('2026-12-23', [t('a', '2026-12-23')], HOJE), 'Quarta, 23 de dezembro: 1 compromisso');
 });
 
-test('falaDoDia: a régua diz "hoje" logo depois da data; conta só os do dia, fora da lixeira', () => {
+test('falaDoDia: a Semana diz "hoje" logo depois da data; conta só os do dia, fora da lixeira', () => {
   const ts = [t('a', HOJE), t('b', '2026-12-17'), t('lix', HOJE, { apagadoEm: 1765000000000 }), null, 'x'];
   assert.equal(N.falaDoDia(HOJE, ts, HOJE, { hoje: true }), 'Sexta, 18 de dezembro, hoje: 1 compromisso');
   assert.equal(N.falaDoDia(HOJE, undefined, HOJE), 'Sexta, 18 de dezembro: nenhum compromisso');
@@ -86,9 +83,9 @@ test('falaDoDia: o feriado e a data da festa entram depois da data, e não conta
 // ---------- a tela ----------
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
-test('a tela usa o núcleo: a célula do Mês e a régua falam por falaDoDia, e os pontos vêm dos estados (anel .vazado e .vazado.nr)', () => {
+test('a tela usa o núcleo: a célula do Mês e o dia da Semana falam por falaDoDia, e os pontos vêm dos estados (anel .vazado e .vazado.nr)', () => {
   assert.match(UI, /b\.setAttribute\('aria-label', Nucleo\.falaDoDia\(c\.data, doDia, hoje\)\)/);
-  assert.match(UI, /return Nucleo\.falaDoDia\(dia\.data, dia\.tarefas, hoje, \{ hoje: dia\.data === hoje \}\)/);
+  assert.match(UI, /col\.setAttribute\('aria-label', Nucleo\.falaDoDia\(dia\.data, dia\.tarefas, hoje, \{ hoje: dia\.data === hoje \}\)\)/);
   assert.match(UI, /e === 'feito' \? 'vazado' : e === 'naoRolou' \? 'vazado nr' : undefined/);
   assert.doesNotMatch(UI, /function rotuloCelula/);
 });

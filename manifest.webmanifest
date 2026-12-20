@@ -7,9 +7,8 @@
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#0a1c20",
-  "theme_color": "#0a1c20",
+  "background_color": "#0c1315",
+  "theme_color": "#0c1315",
   "share_target": {
     "action": "./",
     "method": "GET",

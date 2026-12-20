@@ -77,8 +77,8 @@ test('cada compromisso aparece uma vez: na faixa do dia ou no bloco, e todo dia 
 });
 
 test('rotuloAtrasadoDia', () => {
-  assert.equal(N.rotuloAtrasadoDia('2026-11-29', 1), 'dom 29 · 1 atrasado ↑');
-  assert.equal(N.rotuloAtrasadoDia('2026-12-03', 3), 'qui 3 · 3 atrasados ↑');
+  assert.deepEqual({ ...N.rotuloAtrasadoDia('2026-11-29', 1) }, { dia: 'dom 29', texto: '1 atrasado' });
+  assert.deepEqual({ ...N.rotuloAtrasadoDia('2026-12-03', 3) }, { dia: 'qui 3', texto: '3 atrasados' });
 });
 
 test('cortarLinha: sem nada antes do corte, nada muda', () => {

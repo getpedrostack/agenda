@@ -21,17 +21,11 @@ test('separarAtrasados continua usando a mesma regra', () => {
   assert.deepEqual(plano(resto.map((x) => x.id)), ['b', 'c']);
 });
 
-test('pontosRegua: até 3 cores na ordem do dia; com mais de 3, 2 cores e "+"', () => {
-  const cats = [{ id: 'pessoal', nome: 'P', cor: '#111111' }, { id: 'forro', nome: 'F', cor: '#222222' }];
-  assert.deepEqual(plano(N.pontosRegua([], cats)), { cores: [], mais: false, estados: [] });
-  // ordem do dia: sem hora primeiro, depois por hora
-  const tres = [t('a', 'x', { hora: '10:00', cat: 'forro' }), t('b', 'x', { hora: null }), t('c', 'x', { hora: '08:00', cat: 'sumiu' })];
-  // C8: a categoria que não existe usa a cor padrão (o cinza neutro de "Sem categoria")
-  assert.deepEqual(plano(N.pontosRegua(tres, cats)), { cores: ['#111111', '#718384', '#222222'], mais: false, estados: ['aberto', 'aberto', 'aberto'] });
-  const quatro = tres.concat([t('d', 'x', { hora: '23:00' })]);
-  assert.deepEqual(plano(N.pontosRegua(quatro, cats)), { cores: ['#111111', '#718384'], mais: true, estados: ['aberto', 'aberto'] });
-  assert.equal(quatro.length, 4); // não reordena a lista recebida
-  assert.equal(quatro[0].id, 'a');
+test('diasEntre: quantos dias de uma data a outra (a Semana anda de 7 em 7 a partir de hoje)', () => {
+  assert.equal(N.diasEntre('2026-12-20', '2026-12-20'), 0);
+  assert.equal(N.diasEntre('2026-12-20', '2026-12-27'), 7);
+  assert.equal(N.diasEntre('2026-12-20', '2026-12-19'), -1);
+  assert.equal(N.diasEntre('2026-12-28', '2027-01-04'), 7); // virada do ano
 });
 
 test('velocidadeBorda: zero fora da zona, devagar ao entrar e no máximo colado na borda', () => {

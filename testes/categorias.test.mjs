@@ -62,10 +62,10 @@ test('contraste: a fórmula da WCAG 2 (valores de referência)', () => {
   assert.equal(Math.round(N.contraste('#5bb8bd', '#14323a') * 100) / 100, 5.84);
 });
 
-test('FUNDOS_CATS: o escuro é o --bg, o --surface e o --surface-2 do CSS; o papel tem fundos claros', () => {
+test('FUNDOS_CATS: o escuro é o --fundo, o --sup-1 e o --sup-2 do CSS; o papel tem fundos claros', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const tok = (nome) => html.match(new RegExp('--' + nome + ':(#[0-9a-f]{6})'))[1];
-  assert.deepEqual([...N.FUNDOS_CATS.escuro], [tok('bg'), tok('surface'), tok('surface-2')]);
+  assert.deepEqual([...N.FUNDOS_CATS.escuro], [tok('fundo'), tok('sup-1'), tok('sup-2')]);
   assert.ok(N.FUNDOS_CATS.papel.length >= 3);
   for (const f of N.FUNDOS_CATS.papel) assert.ok(N.contraste(f, '#000000') > 14, f + ' é claro');
   assert.equal(N.CONTRASTE_CAT, 3);
@@ -167,9 +167,8 @@ test('corNoTema: cor inválida usa a cor padrão; a cor padrão é o cinza neutr
     assert.equal(N.corNoTema(x, 'escuro'), N.corNoTema(N.COR_PADRAO, 'escuro'), String(x));
     assert.equal(N.corNoTema(x, 'papel'), N.corNoTema(N.COR_PADRAO, 'papel'), String(x));
   }
-  // o cinza já é legível no escuro; no papel, escurece
-  assert.equal(N.corNoTema(N.COR_PADRAO, 'escuro'), N.COR_PADRAO);
-  assert.notEqual(N.corNoTema(N.COR_PADRAO, 'papel'), N.COR_PADRAO);
+  // o cinza é legível nos dois temas, sem variante
+  for (const tema of ['escuro', 'papel']) assert.equal(N.corNoTema(N.COR_PADRAO, tema), N.COR_PADRAO, tema);
   // nenhum tom da paleta se confunde com o cinza
   for (const p of N.PALETA_CATS) assert.ok(distancia(p.escuro, N.COR_PADRAO) >= 5, p.nome);
 });
