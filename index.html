@@ -619,6 +619,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 .fa-mic[data-modo="ouvindo"]{width:auto;padding:0 var(--e4);font:var(--t-botao)}
 .fa-escuta{margin-bottom:var(--e4)}
 .fa-ouvido .fa-antes{color:var(--texto-2)}
+.fa-entendo{padding:0 0 var(--e2);color:var(--texto-2)}
 .fa-pausa{position:relative;display:block;height:var(--traco);margin:0 0 var(--e3);border-radius:var(--r0);background:var(--linha);overflow:hidden}
 .fa-pausa::after{content:"";position:absolute;inset:0;background:var(--agora);transform:scaleX(0);transform-origin:left}
 .fa-pausa.correndo::after{animation:pausa var(--espera) linear forwards}
@@ -974,7 +975,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   <div class="folha-topo" id="fala-topo"><i class="alca" aria-hidden="true"></i><h2 id="fala-titulo" tabindex="-1">O que você precisa?</h2><button type="button" class="bt-ic" data-fecha aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
   <div class="folha-campos fa-corpo" id="fa-corpo">
     <button type="button" class="fa-disse" id="fa-disse" title="Corrigir" hidden></button>
-    <div class="fa-escuta" id="fa-escuta" hidden><p class="fa-ouvido" id="fa-ouvido"></p><i class="fa-pausa" id="fa-pausa" aria-hidden="true"></i><p class="fa-nota" id="fa-escuta-dica"></p></div>
+    <div class="fa-escuta" id="fa-escuta" hidden><p class="fa-ouvido" id="fa-ouvido"></p><i class="fa-pausa" id="fa-pausa" aria-hidden="true"></i><p class="fato fa-entendo" id="fa-entendo" hidden><svg class="i i-m" aria-hidden="true"><use href="#i-calendario"/></svg><span></span></p><p class="fa-nota" id="fa-escuta-dica"></p></div>
     <p class="so-leitor" id="fa-anuncio" aria-live="polite"></p>
     <div id="fa-resposta" role="status"></div>
     <div class="chips grade-2 fa-perguntas" id="fa-perguntas" role="group" aria-label="Perguntas prontas"></div>
@@ -5529,6 +5530,15 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       extra.ate = fim;
       return 'às ' + ini;
     });
+    // "quinze pras quatro", "às dez para as cinco da tarde": o que falta para a hora (de 5 em 5 minutos, até meia hora)
+    trocar('(?:(?:as|a) )?(' + N_FALADO + ') (?:pras|pra as|para as|para a)(?: )(' + N_FALADO + ')(?: horas?)?(?:,? (?:da|de) ' + PERIODOS + ')?', (m) => {
+      const falta = valorFalado(m[1]), h = valorFalado(m[2]) - 1;
+      if (!(falta > 0 && falta <= 30 && falta % 5 === 0) || !(h >= 0 && h <= 22)) return null;
+      const x = horaFalada(h === 0 ? 12 : h, 60 - falta, m[3], cedo);
+      return x && 'às ' + x;
+    });
+    // "sexta agora", "sábado agora": o que vem, sem o "agora"
+    trocar('(?:domingo|segunda|terca|quarta|quinta|sexta|sabado)(?:-feira| feira)? agora', (m) => t.slice(m.index, m.index + m[0].length - ' agora'.length));
     // "às três", "às 3 e meia da tarde", "às sete e quinze", "às 15 e 30"
     const resto = '(?: e (meia|' + N_FALADO + ')(?: minutos?)?)?(?:,? (?:da|de|a) ' + PERIODOS + ')?';
     const hora = (m, k) => horaFalada(valorFalado(m[k]), m[k + 1] ? (m[k + 1] === 'meia' ? 30 : valorFalado(m[k + 1])) : 0, m[k + 2], cedo);
@@ -5658,7 +5668,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   const itensFalados = (s) => separarItens(s).flatMap((x) => x.split(/ e (?!meia(?: |$))/i)).map((x) => x.trim().replace(/^(?:o|a|os|as|mais) (?=\S)/i, '')).filter(Boolean);
   // O que foi ditado com a lista aberta: só os itens, sem o "põe", o "preciso comprar" e o "na lista".
   function itensDoDitado(texto) {
-    let t = limparPedido(texto);
+    let t = limparPedido(texto).replace(/[,.!]?\s+(?:pronto|é isso|e isso|só isso|so isso|terminei|acabei)[.!]?$/i, '');
     const m = new RegExp('^(?:(?:' + V_POR + '(?: ai)?|comprar|compra|preciso(?: de)?|falta(?: comprar)?|faltou|acabou|acabaram|mais|tambem|e) )+').exec(dobrar(t));
     if (m && m[0].length < t.length) t = t.slice(m[0].length);
     return itensFalados(t.replace(/ (?:na|nessa|nesta|à) (?:minha )?lista$/i, ''));
@@ -5783,13 +5793,99 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     const c = /^(?:adi|remarc|transf)/.test(m[1]) ? acha(corpo) : [];
     return c.length ? { tipo: 'mover', itens: c.map((x) => x.id), destinos: null } : null;
   }
+  // Corrigir no meio da fala: "às 3, não, às 4", "quinta, quer dizer, sexta", "às 10, na verdade às 11". Vale o que veio depois.
+  const RE_HORA_DITA = '(?:(?:as|a partir das|pelas|ate as|a) )?\\d{1,2}(?::\\d{2}|h(?:\\d{2})?)';
+  const RE_DIA_DITO = '(?:(?:na|no|nesta|neste|nessa|nesse|esta|este|essa|esse|proxima|proximo) )?(?:(?:segunda|terca|quarta|quinta|sexta)(?:-feira| feira)?|sabado|domingo)(?: que vem)?|depois de amanha|amanha|hoje|(?:no )?dia \\d{1,2}(?: de [a-z]+)?|\\d{1,2}/\\d{1,2}(?:/\\d{2,4})?';
+  const RE_CORRIGE = ',? (?:nao|quer dizer|na verdade|alias|digo|ou melhor|melhor dizendo|corrigindo),? (?:(?:e|pra|para) )?';
+  function semCorrecao(t) {
+    for (let i = 0; i < 3; i++) {
+      const n = dobrar(t), m = new RegExp('(?:^| )(' + RE_HORA_DITA + ')' + RE_CORRIGE + '(?=' + RE_HORA_DITA + ')').exec(n) || new RegExp('(?:^| )(' + RE_DIA_DITO + ')' + RE_CORRIGE + '(?=' + RE_DIA_DITO + ')').exec(n);
+      if (!m) break;
+      t = t.slice(0, m.index + (m[0][0] === ' ' ? 1 : 0)) + t.slice(m.index + m[0].length);
+    }
+    return t;
+  }
+  // O que a pessoa diz no fim para encerrar: "pronto" (terminei), "pode marcar" (já marca, sem conferir), "esquece" (joga
+  // fora). O "pronto" só vale depois de um pedido com dia ou hora, ou de uma lista ou pergunta: "buscar o terno pronto" é
+  // o compromisso. { tipo: 'pronto' | 'marcar' | 'descartar', resto }, ou null.
+  const RE_COMANDO_FINAL = /[,.!]?\s+(?:(pronto|e isso|so isso|terminei|acabei)|(pode marcar|pode agendar|pode salvar|pode confirmar|marca ai|marca isso|confirma|confirmado)|(esquece(?: isso)?|deixa (?:pra|para) la|nao marca(?: nada)?|joga fora))[.!]?$/;
+  function comandoFinal(texto, agora = new Date(), listas = []) {
+    const t0 = String(texto || '').replace(/\s+/g, ' ').trim(), m = RE_COMANDO_FINAL.exec(' ' + dobrar(t0));
+    if (!m) return null;
+    const resto = t0.slice(0, Math.max(0, m.index - 1)).trim(), tipo = m[1] ? 'pronto' : m[2] ? 'marcar' : 'descartar';
+    if (tipo === 'pronto' && resto) {
+      const hoje = isoDia(agora), x = normalizarFala(limparPedido(resto), agora), r = lerFrase(x, hoje);
+      if (!r.data && !r.hora && !pedidoDeLista(x, listas, hoje) && !pedidoDePergunta(x, false, [], listas, hoje)) return null;
+    }
+    return { tipo, resto };
+  }
+  // Na conferência, a pessoa corrige falando: "não, às 4", "na sexta", "sexta às 10", "sem hora", "de manhã", "o título é
+  // ensaio geral", "na Rua do Futuro 120", "me avisa uma hora antes". Só o que mudou; null se a fala diz outra coisa.
+  function correcaoDita(texto, agora = new Date()) {
+    const hoje = isoDia(agora);
+    let t = limparPedido(texto);
+    for (let i = 0; i < 4; i++) {
+      const m = /^(?:nao|na verdade|quer dizer|alias|ops|opa|errado|corrige|corrija|muda|mude|mudar|troca|troque|trocar|passa|passe|bota|coloca|pra|para|o dia|a data|a hora|o horario|e)(?:,?\s+|,\s*)/.exec(dobrar(t));
+      if (!m || m[0].length >= t.length) break;
+      t = t.slice(m[0].length);
+    }
+    const n = dobrar(t);
+    if (/^sem (?:hora|horario)$/.test(n)) return { hora: null };
+    let m = /^(?:o )?(?:titulo|nome)(?: (?:e|fica|vai ser|para|pra))? (.+)$/.exec(n);
+    if (m) return { titulo: inicial(t.slice(t.length - m[1].length).trim()) };
+    const aviso = avisoDito(t);
+    if (aviso && !aparar(aviso.resto)) return { aviso: aviso.minutos };
+    const end = enderecoDito(t);
+    if (end && !aparar(end.resto)) return { onde: end.onde };
+    const x = normalizarFala(t, agora), r = lerFrase(x, hoje);
+    const p = parteDoDia(x);
+    if (p && !aparar(nomeDito(p.resto, hoje).nome) && !r.hora) return Object.assign(r.data ? { data: r.data } : {}, { hora: null, periodo: p.periodo });
+    if ((r.data || r.hora) && !nomeDito(x, hoje).nome) return Object.assign({}, r.data ? { data: r.data } : {}, r.hora ? { hora: r.hora } : {});
+    m = new RegExp('^(?:as? )?(' + N_FALADO + ')(?: e (meia|' + N_FALADO + '))?$').exec(dobrar(x));
+    const h = m ? horaFalada(valorFalado(m[1]), m[2] ? (m[2] === 'meia' ? 30 : valorFalado(m[2])) : 0, null) : null;
+    return h ? { hora: h } : null;
+  }
+  // "me avisa 30 minutos antes", "com aviso de uma hora antes", "e me lembra um dia antes": { minutos, resto }, ou null.
+  function avisoDito(t) {
+    const m = new RegExp('(?:^|,? )(?:e |com )?(?:(?:me |nos )?(?:avisa|avisar|avise|lembra|lembrar|lembre)(?:-me)?|(?:um |o )?(?:aviso|lembrete))(?: (?:de|com|para|pra|me))* (?:(' + N_FALADO + ') (minutos?|min|horas?|h|dias?)|(meia hora)) antes(?: d[aeo]s?| que)?(?= |$)').exec(dobrar(t));
+    if (!m) return null;
+    const minutos = m[3] ? 30 : valorFalado(m[1]) * (/^d/.test(m[2]) ? 1440 : /^h/.test(m[2]) ? 60 : 1);
+    if (!(minutos >= 0 && minutos <= LIMITE_AVISO)) return null;
+    return { minutos, resto: (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim() };
+  }
+  // "na Rua do Futuro 120", "na avenida Boa Viagem 3000": o endereço, no fim do que sobrou, vai para o "onde".
+  function enderecoDito(t) {
+    const m = /(?:^|,? )(?:na|no|em|a|à) ((?:rua|avenida|av\.?|travessa|praca|estrada|rodovia|alameda|largo|ladeira|beco|vila|endereco) .+)$/.exec(dobrar(t));
+    if (!m) return null;
+    let onde = t.slice(t.length - m[1].length).trim().replace(/^endereço\s+/i, '').replace(/^av\.?\s/i, 'Avenida ');
+    onde = inicial(onde).replace(/\s*,?\s*(\d+[a-z]?)$/i, ', $1');
+    return { onde: cortarTexto(onde, LIMITE_ONDE), resto: t.slice(0, m.index).trim() };
+  }
+  // A parte do dia dita no começo ou no fim ("de manhã cedo", "à noitinha", "de tardezinha"), ou "depois do almoço" em
+  // qualquer lugar: { periodo, resto }, ou null. "Café da manhã" não é a manhã.
+  const RE_PERIODO_DITO = /(?:^|,? )(?:(?:hoje |amanha )?(?:de|a|à|pela|na|no|ao) (manha(?:zinha)?|tarde(?:zinha)?|tardinha|noite|noitinha|madrugada)(?: cedo)?|(?:(?:no|ao|pelo) )?((?:fim|final) da tarde)|(?:logo |bem )?(cedo|cedinho)|(?:depois|apos) (?:do|o) (almoco))(?=$|,? )/g;
+  function parteDoDia(t) {
+    const n = dobrar(t);
+    for (const m of n.matchAll(RE_PERIODO_DITO)) {
+      const fim = m.index + m[0].length;
+      if (!m[4] && m.index !== 0 && fim !== n.length) continue;
+      const w = m[1] || m[2] || m[3] || m[4], periodo = /^manha|^ced/.test(w) ? 'manha' : /^noit/.test(w) ? 'noite' : /^madrug/.test(w) ? 'madrugada' : 'tarde';
+      return { periodo, resto: (t.slice(0, m.index) + ' ' + t.slice(fim)).replace(/\s+/g, ' ').trim() };
+    }
+    return null;
+  }
   function entenderPedido(texto, { tarefas = [], listas = [], agora = new Date() } = {}) {
-    const hoje = isoDia(agora), cru = limparPedido(texto), perguntou = /\?\s*$/.test(String(texto));
+    const hoje = isoDia(agora), perguntou = /\?\s*$/.test(String(texto));
+    let cru = limparPedido(texto), confirmado = false;
     if (!cru) return { tipo: 'vazio' };
-    const extra = {}, t = normalizarFala(cru, agora, extra), n = dobrar(t);
+    const cmd = comandoFinal(String(texto), agora, listas); // antes da limpeza, que tiraria o "pode" de "pode marcar"
+    if (cmd && !cmd.resto) return cmd.tipo === 'marcar' ? { tipo: 'sim' } : { tipo: 'fechar' };
+    if (cmd && cmd.tipo === 'descartar') return { tipo: 'descartar' };
+    if (cmd) { cru = limparPedido(cmd.resto); confirmado = cmd.tipo === 'marcar'; }
+    const extra = {}, t = semCorrecao(normalizarFala(cru, agora, extra)), n = dobrar(t);
     if (/^(?:nada|nao|deixa(?: pra la| para la)?|esquece|obrigad[oa]|valeu|tchau|so isso|e so isso|fechar|fecha)$/.test(n)) return { tipo: 'fechar' };
     if (/^(?:desfaz|desfazer|desfaca|volta atras|volta)(?: isso)?$/.test(n)) return { tipo: 'desfazer' };
-    if (/^(?:sim|isso|isso mesmo|pode|pode ser|pode sim|quero|quero sim|claro|certo|ok|confirma|confirmar|confirmo|beleza)$/.test(n)) return { tipo: 'sim' }; // a resposta à pergunta de antes
+    if (/^(?:sim|isso|isso mesmo|pode|pode ser|pode sim|quero|quero sim|claro|certo|ok|confirma|confirmar|confirmo|beleza|marca|marca ai)$/.test(n)) return { tipo: 'sim' }; // a resposta à pergunta de antes
     if (/^(?:ajuda|me ajuda|socorro|o que (?:voce|vc) (?:faz|sabe fazer|pode fazer))$/.test(n)) return { tipo: 'ajuda' };
     let m = /^((?:cria|criar|crie|nova|novo|faz|fazer|faca|abre|abrir|abra|comeca|comecar)(?: uma| a| minha)?(?: nova)? lista(?: nova)?(?: (?:de|da|do|para|pra|pro|chamada))? ?)(.*)$/.exec(n);
     if (m && !lerFrase(t, hoje).data) {
@@ -5835,7 +5931,9 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       return c.length ? { tipo: 'feito', itens: c.map((x) => x.id) } : { tipo: 'naoAchei', nome, onde: 'na agenda' };
     }
     const varios = variosPedidos(t, hoje, agora);
-    return varios ? { tipo: 'varios', pedidos: varios } : pedidoDeMarcar(t, hoje, agora, { ate: extra.ate });
+    const out = varios ? { tipo: 'varios', pedidos: varios } : pedidoDeMarcar(t, hoje, agora, { ate: extra.ate });
+    if (confirmado) out.confirmado = true;
+    return out;
   }
   // "reunião amanhã às 10h e dentista quinta às 15h": cada pedaço com o seu dia ou a sua hora é um compromisso. Um sem
   // nenhum dos dois ("dentista quinta, levar o exame"): é um só.
@@ -5858,6 +5956,12 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   // disse para quando. Só a hora: hoje, se ela ainda vem; senão, amanhã.
   function pedidoDeMarcar(texto, hoje, agora, { ate = null, data: herdada = null } = {}) {
     let t = texto.replace(/ (?:na|no|em)(?: minha| meu)? (?:agenda|calendário|calendario)(?= |$)/i, ''), lembrete = false;
+    // o aviso dito ("me avisa 30 minutos antes", "com aviso de uma hora antes") sai do título e vira a antecedência
+    const av = avisoDito(t);
+    if (av) t = av.resto;
+    // "no fim de semana": o sábado que vem (no sábado ou no domingo, hoje)
+    const fds = /(?:^|,? )(?:(?:no|neste|nesse|este|esse|o) )?(?:fim|final) de semana(?=$|,? )/.exec(dobrar(t));
+    if (fds && !lerFrase(t, hoje).data) t = (t.slice(0, fds.index) + (deIso(hoje).getDay() % 6 === 0 ? ' hoje' : ' sábado') + t.slice(fds.index + fds[0].length)).trim();
     const corta = (re) => { const m = re.exec(dobrar(t)); if (m && m[0].length < t.length) { t = t.slice(m[0].length).trim(); return true; } return false; };
     const semVerbos = () => {
       for (let i = 0; i < 4; i++) {
@@ -5882,16 +5986,16 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     t = r.trechos.length && !nomeDito(t, hoje).nome ? '' : r.tituloLimpo;
     let nota = '';
     if (!comprasNoTitulo(aparar(t))) { const f = separarFinalidade(aparar(t)); if (f.nota) { t = f.titulo; nota = f.nota; } } // antes do "de manhã", que fica no fim do que sobra
-    const cedo = r.hora ? null : /,? (?:bem |logo )?(?:cedo|cedinho)$/.exec(dobrar(t));
-    if (cedo) t = t.slice(0, cedo.index);
-    const parte = r.hora ? null : /,? (?:de|a|à|pela) (manha|tarde|noite|madrugada)$/.exec(dobrar(t));
-    if (parte) t = t.slice(0, parte.index);
+    const parte = r.hora ? null : parteDoDia(t);
+    if (parte) t = parte.resto;
+    const end = enderecoDito(t);
+    if (end && end.resto) t = end.resto;
     semVerbos(); // "amanhã eu tenho que levar o carro": com o dia fora, o verbo fica na frente
     const c = comprasNoTitulo(aparar(t));
     let titulo = c ? c.titulo : inicial(semIr(aparar(t)));
     if (acordar && !titulo) titulo = 'Acordar';
     if (ate && titulo) titulo += ' (até ' + ate + ')';
-    return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(titulo, 200), data, hora: r.hora, rep: s ? s.rep : null, lembrete: lembrete && !!r.hora, duvida: !!r.duvida && !r.data }, parte ? { periodo: parte[1] } : cedo ? { periodo: 'manha' } : {}, nota ? { nota: cortarTexto(nota, LIMITE_NOTA) } : {}, c && c.itens.length ? { itens: c.itens } : {});
+    return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(titulo, 200), data, hora: r.hora, rep: s ? s.rep : null, lembrete: lembrete && !!r.hora, duvida: !!r.duvida && !r.data }, parte ? { periodo: parte.periodo } : {}, nota ? { nota: cortarTexto(nota, LIMITE_NOTA) } : {}, av ? { aviso: av.minutos } : {}, end && end.resto ? { onde: end.onde } : {}, c && c.itens.length ? { itens: c.itens } : {});
   }
   // "reunião com o João para a gente conversar sobre o blend": o título fica com o que é, e a finalidade vai para a anotação.
   // Só quando o título ainda diz algo sem ela (2 palavras ou mais) e ela é um verbo com complemento: "sair para jantar" e
@@ -6099,7 +6203,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     return deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
   }
 
-  globalThis.Nucleo = { assuntoDe, semMuletas, separarFinalidade, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+  globalThis.Nucleo = { assuntoDe, semMuletas, separarFinalidade, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
     mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
@@ -9143,14 +9247,14 @@ function ditarItens(caixa) {
   if (navigator.onLine === false) { toast(FALHAS_DE_VOZ.network); return; }
   const meu = { caixa, ouvido: null };
   try {
-    meu.ouvido = ouvirFrase((texto) => { campo.value = texto; }, (texto, erro) => {
+    meu.ouvido = ouvirFrase((texto) => { campo.value = texto.replace(/[,.!]?\s+(?:pronto|é isso|só isso|terminei|acabei)[.!]?$/i, ''); }, (texto, erro) => {
       if (ditado !== meu) return;
       ditado = null;
       campo.value = '';
       if (texto) adicionarItens(id, Nucleo.itensDoDitado(texto));
       else if (erro !== 'aborted') toast(FALHAS_DE_VOZ[erro] || FALHAS_DE_VOZ['no-speech']);
       desenharSugestoesLista(caixa);
-    });
+    }, { fimDito: (t) => /\s(?:pronto|é isso|só isso|terminei|acabei)[.!]?$/i.test(' ' + t) });
   } catch (e) { toast('Este aparelho não me deixa ouvir. Dá para escrever.'); return; }
   ditado = meu;
   desenharSugestoesLista(caixa);
@@ -9494,6 +9598,7 @@ const $faOuvido = document.getElementById('fa-ouvido');
 const $faPausa = document.getElementById('fa-pausa');
 const $faEscutaDica = document.getElementById('fa-escuta-dica');
 const $faAnuncio = document.getElementById('fa-anuncio');
+const $faEntendo = document.getElementById('fa-entendo');
 // Quanto silêncio o secretário espera antes de entender (Ajustes › Secretário). O Chrome, sozinho, para em menos de 1 s.
 const CHAVE_ESPERA_FALA = 'agenda.esperaFala';
 const ESPERAS_FALA = [['curta', 'Curta', 1500], ['media', 'Média', 3000], ['longa', 'Longa', 5000]];
@@ -9557,8 +9662,9 @@ const REABERTURAS_FALA = 12;      // no máximo, numa fala só
 const FALA_MAXIMA_MS = 120000;     // e no máximo 2 minutos
 const PAUSA_RESPOSTA_MS = 1000;    // a resposta curta a uma pergunta ("sim", "pode") não precisa da pausa inteira
 const RE_RESPOSTA_CURTA = /^(?:sim|n[aã]o|pode(?: sim| marcar)?|isso(?: mesmo)?|claro|ok|certo|confirma|confirmo|cancela|beleza)[.!]?$/i;
-// curta(texto): a fala já está completa (um "sim" a uma pergunta) e basta 1 s de pausa.
-function ouvirFrase(aoTexto, aoFim, { espera = esperaDaFala(), curta = null } = {}) {
+// curta(texto): a fala já está completa (um "sim" a uma pergunta) e basta 1 s de pausa. fimDito(texto): a pessoa disse
+// que terminou ("pronto", "pode marcar"); vale quando o reconhecimento fecha o pedaço, para não cortar no meio da frase.
+function ouvirFrase(aoTexto, aoFim, { espera = esperaDaFala(), curta = null, fimDito = null } = {}) {
   let antes = '', agora = '', erro = null, vivo = true, parando = false, rec = null, timer = 0, ultimo = 0, reaberturas = 0;
   const inicio = Date.now(), tudo = () => (antes + ' ' + agora).replace(/\s+/g, ' ').trim();
   const fim = () => { if (!vivo) return; vivo = false; clearTimeout(timer); aoFim(tudo(), tudo() ? null : erro); };
@@ -9574,7 +9680,11 @@ function ouvirFrase(aoTexto, aoFim, { espera = esperaDaFala(), curta = null } = 
       if (t === agora) return;
       agora = t;
       ultimo = Date.now();
-      if (tudo()) { aoTexto(tudo(), true); armar(); }
+      if (!tudo()) return;
+      aoTexto(tudo(), true);
+      const fechado = e.results.length && e.results[e.results.length - 1].isFinal;
+      if (fechado && fimDito && fimDito(tudo())) { parar(); return; }
+      armar();
     };
     rec.onerror = (e) => { erro = e.error || 'erro'; };
     rec.onend = () => {
@@ -9602,7 +9712,26 @@ function mostrarEscuta(antes, texto, pausa) {
   $faOuvido.replaceChildren(...(antes ? [el('span', 'fa-antes', antes + ' ')] : []), texto || (antes ? '' : '…'));
   $faPausa.classList.remove('correndo');
   if (pausa) { $faPausa.style.setProperty('--espera', esperaDaFala() + 'ms'); void $faPausa.offsetWidth; $faPausa.classList.add('correndo'); }
-  $faEscutaDica.textContent = 'Fale à vontade. Quando você parar, espero ' + segundosDaEspera() + ' e entendo; ou toque em Pronto.';
+  const entendi = oQueEntendo(((antes ? antes + ' ' : '') + (texto || '')).trim());
+  $faEntendo.hidden = !entendi;
+  $faEntendo.lastChild.textContent = entendi;
+  $faEscutaDica.textContent = 'Fale à vontade. Quando você parar, espero ' + segundosDaEspera() + ' e entendo; ou diga ou toque “Pronto”.';
+}
+// O que o secretário já entendeu, enquanto a pessoa fala: "Dentista · amanhã 15:45 · Saúde".
+function oQueEntendo(texto) {
+  if (!texto) return '';
+  let p;
+  try { p = Nucleo.entenderPedido(texto, { tarefas: estado.tarefas, listas: listasEmOrdem(), agora: new Date() }); } catch (e) { return ''; }
+  if (p.tipo === 'compromisso' && p.titulo) {
+    const cat = estado.cats.find((c) => c.id === catDoPedido(p)), regra = regraDoPedido(p);
+    const hoje = hojeIso(), dia = !p.data ? '' : p.data === hoje ? 'hoje' : p.data === Nucleo.somaDias(hoje, 1) ? 'amanhã' : Nucleo.dataCurta(p.data, hoje);
+    const quando = dia + (dia && p.hora ? ' ' + p.hora : '');
+    return [p.titulo, regra ? Nucleo.descreverRegra(regra).toLocaleLowerCase('pt-BR') : quando, cat ? cat.nome : ''].filter(Boolean).join(' · ');
+  }
+  if (p.tipo === 'varios') return p.pedidos.length + ' compromissos';
+  if (p.tipo === 'lista') return (p.nome || 'Lista') + ': ' + p.itens.join(', ');
+  if (p.tipo === 'descartar') return 'Jogar fora';
+  return '';
 }
 function esconderEscuta() { $faEscuta.hidden = true; $faResposta.hidden = false; $faPausa.classList.remove('correndo'); }
 function comecarAOuvir() {
@@ -9627,7 +9756,7 @@ function comecarAOuvir() {
       falaAberta.juntar = null;
       esconderEscuta();
       desenharMic();
-      if (texto) { pedir(juntar ? juntar + ' ' + texto : texto, true); return; }
+      if (texto) { if (juntar && respostaNaConferencia(texto)) return; pedir(juntar ? juntar + ' ' + texto : texto, true); return; } // continuando: uma correção ("não, às 4") só corrige
       $falaTitulo.textContent = 'O que você precisa?';
       if (erro === 'aborted') return;
       const falha = FALHAS_DE_VOZ[erro] || FALHAS_DE_VOZ['no-speech'];
@@ -9635,7 +9764,8 @@ function comecarAOuvir() {
       if (falaAberta.dita) { responder({ frase: falha }); return; }
       desenharInicioDaFala(); // sem nada pedido ainda, o dia e os botões prontos continuam ali para o toque
       $faResposta.append(el('p', 'fa-nota', falha));
-    }, { curta: (t) => !juntar && !!(falaAberta && falaAberta.sim) && RE_RESPOSTA_CURTA.test(t.trim()) });
+    }, { curta: (t) => !juntar && !!(falaAberta && falaAberta.sim) && RE_RESPOSTA_CURTA.test(t.trim()),
+      fimDito: (t) => !!Nucleo.comandoFinal(juntar ? juntar + ' ' + t : t, new Date(), listasEmOrdem()) });
   } catch (e) { responder({ frase: 'Este aparelho não me deixa ouvir. Dá para escrever.' }); return; }
   ouvindo = minha;
   $falaTitulo.textContent = juntar ? 'Pode continuar…' : 'Pode falar…';
@@ -9958,7 +10088,7 @@ const FAZER = {
     });
   },
   varios(p) {
-    if (!p.conferido) { conferirVarios(p); return; }
+    if (!p.conferido && !p.confirmado) { conferirVarios(p); return; }
     const feitos = [];
     for (const x of p.pedidos) { const r = marcarPedido(x); if (!r) break; feitos.push(r); }
     if (!feitos.length) { responder({ frase: MSG_FALHA }); return; }
@@ -9967,7 +10097,7 @@ const FAZER = {
   },
   compromisso(p) {
     const hoje = hojeIso();
-    if (!p.titulo || p.rep || p.duvida) { daFala(() => abrirFolhaCom(p)); return; } // falta o nome, repete, ou o dia é duvidoso: a folha, já preenchida
+    if (!p.titulo || p.duvida) { daFala(() => abrirFolhaCom(p)); return; } // falta o nome, ou o dia é duvidoso: a folha, já preenchida
     if (!p.data) {
       const dia = (data) => () => FAZER.compromisso(Object.assign({}, p, { data }));
       const dias = [0, 1, 2, 3].map((i) => Nucleo.somaDias(hoje, i));
@@ -9976,8 +10106,11 @@ const FAZER = {
         { rotulo: 'Sem data', acao: () => { const l = Nucleo.listaPeloNome(dadosListas.listas, LISTA_SEM_DATA); FAZER.lista({ id: l ? l.id : null, nome: LISTA_SEM_DATA, itens: [p.titulo] }); } }] });
       return;
     }
+    // "pode marcar" no fim da fala: marca sem conferir, a não ser que o horário já esteja tomado
+    if (p.confirmado && !Nucleo.textoConflito(estado.tarefas, { data: p.data, hora: p.hora })) { marcarConferido(Object.assign({}, p, { cat: catDoPedido(p) })); return; }
     conferirPedido(p);
   },
+  descartar() { responder({ frase: 'Tudo bem, não marquei nada.' }); },
 };
 // A categoria de um compromisso novo dito ao secretário: a escolhida na conferência; senão, a do assunto.
 function catDoPedido(p) {
@@ -9996,7 +10129,11 @@ function conferirPedido(p, manter = false) {
   const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · ');
   const hora = q.hora ? q.hora : q.periodo ? 'De ' + ({ manha: 'manhã', tarde: 'tarde', noite: 'noite', madrugada: 'madrugada' })[q.periodo] : 'Sem hora';
   caixa.append(fato('relogio', el('b', 'fi-hora', hora), ' ', el('span', 'fi-dia', corte >= 0 ? ext.slice(0, corte) : ext)));
+  const regra = regraDoPedido(q);
+  if (regra) caixa.append(fato('repete', Nucleo.descreverRegra(regra)));
   if (conflito) { const f = fato('alerta', conflito + '.'); f.classList.add('atencao'); caixa.append(f); }
+  if (q.onde) caixa.append(fato('alfinete', q.onde));
+  if (avisoDoPedido(q) !== null) caixa.append(fato('sino', Nucleo.textoAvisoFicha(avisoDoPedido(q), cfgAv.antecedencia)));
   if (q.nota) caixa.append(fato('nota', q.nota));
   if (q.itens && q.itens.length) caixa.append(fato('lista', q.itens.join(', ')));
   const lbl = el('p', 'fa-dia', 'Categoria'), grupo = el('div', 'chips grade-2 fa-conf-cats');
@@ -10025,19 +10162,55 @@ function conferirPedido(p, manter = false) {
       ...(Reconhecedor ? [{ rotulo: 'Continuar falando', acao: continuarFalando }] : [])],
   });
 }
+// A regra de repetição dita ("toda quarta"), no formato da folha; null se não repete.
+function regraDoPedido(q) {
+  if (!q.rep) return null;
+  try { return Nucleo.regraDoFormulario(Object.assign(Nucleo.formularioVazio(), { tipo: q.rep.tipo, dias: q.rep.dias }), q.data); } catch (e) { return null; }
+}
+// O aviso dito ("me avisa 30 minutos antes"), ou o "me lembra" (na hora); null é o padrão dos Ajustes.
+function avisoDoPedido(q) { return q.aviso !== undefined && q.aviso !== null ? q.aviso : q.lembrete ? 0 : null; }
+// A série dita ("aula de zabumba toda quarta às 19h"): entra inteira, com Desfazer, como pela folha.
+function marcarSerieDita(x, regra) {
+  let serie;
+  try { serie = Nucleo.criarSerie({ titulo: x.titulo, data: x.data, hora: x.hora, cat: catDoPedido(x), onde: x.onde || '', nota: x.nota || '', aviso: avisoDoPedido(x), fotos: [] }, regra, hojeIso(), new Date()); } catch (e) { daFala(() => abrirFolhaCom(x)); return; }
+  if (!aplicarLista(estado.tarefas.concat(serie))) { responder({ frase: MSG_FALHA }); return; }
+  const listasAntes = JSON.stringify(dadosListas), sid = serie[0].serie.id;
+  ligarListaAoSalvar(serie[0], { itens: x.itens });
+  render();
+  // o Desfazer de quem marcou falando tira a série inteira (o da folha só deixa de repetir)
+  const desfazer = () => {
+    if (!aplicarLista(estado.tarefas.filter((t) => !(t.serie && t.serie.id === sid)))) { toast(MSG_FALHA); return; }
+    if (listasAntes !== JSON.stringify(dadosListas)) voltarListas(listasAntes);
+    render();
+  };
+  responder({ frase: 'Marquei ' + x.titulo + ', ' + Nucleo.descreverRegra(regra).toLocaleLowerCase('pt-BR') + '.', nota: Nucleo.textoSerieCriada(serie[0].serie.regra, serie.map((t) => t.data), hojeIso()) + '.', desfazer });
+}
 function marcarConferido(x) {
+  const regra = regraDoPedido(x);
+  if (regra) { marcarSerieDita(x, regra); return; }
   const f = marcarPedido(x);
   if (!f) { responder({ frase: MSG_FALHA }); return; }
   render();
   contarMarcado(f, x);
 }
 // Na conferência, dizer só a categoria ("torrefação", "em saúde") troca; "sim, em forró" troca e marca.
-function respostaNaConferencia(texto) {
+function respostaNaConferencia(dito) {
   const q = falaAberta && falaAberta.conferindo;
   if (!q) return false;
+  const cmd = Nucleo.comandoFinal(dito, new Date()), texto = cmd && cmd.resto ? cmd.resto : dito; // "não, às 4, pronto"
+  if (cmd && cmd.tipo === 'descartar') return false;
   const m = /^(?:(sim|pode|isso|ok|pode marcar)\b[\s,]*)?(?:(?:na|no|em|pra|para|e|a|categoria)\s+)*(.+?)$/.exec(Nucleo.chaveTitulo(texto));
   const cat = m && estado.cats.find((c) => Nucleo.chaveTitulo(c.nome) === m[2]);
-  if (!cat) return false;
+  if (!cat) {
+    // "não, às 4", "na sexta", "sem hora", "o título é ensaio geral", "na Rua do Futuro 120", "me avisa uma hora antes"
+    const c = Nucleo.correcaoDita(texto, new Date());
+    if (!c) return false;
+    if (cmd && cmd.tipo === 'marcar') { marcarConferido(Object.assign({}, q, c)); return true; } // "não, às 4, pode marcar"
+    conferirPedido(Object.assign({}, q, c), true);
+    $faDisse.hidden = !falaAberta.dita; // a frase de antes continua à vista
+    anunciar('Corrigido.');
+    return true;
+  }
   const nova = Object.assign({}, q, { cat: cat.id });
   if (m[1]) marcarConferido(nova); else conferirPedido(nova, true);
   return true;
@@ -10075,7 +10248,7 @@ function escolher(tarefas, pergunta, seguir) {
 }
 // Cria o compromisso sem abrir a folha.
 function marcarPedido(p) {
-  const campos = { titulo: p.titulo, data: p.data, hora: p.hora, cat: catDoPedido(p), nota: p.nota || '', aviso: p.lembrete ? 0 : null, fotos: [] };
+  const campos = { titulo: p.titulo, data: p.data, hora: p.hora, cat: catDoPedido(p), onde: p.onde || '', nota: p.nota || '', aviso: avisoDoPedido(p), fotos: [] };
   const r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(campos, new Date()) }, salvar);
   if (!r.ok) return null;
   const t = r.tarefa, listasAntes = JSON.stringify(dadosListas);
@@ -10103,7 +10276,7 @@ function abrirFolhaCom(p) {
   abrirFolha(null, {
     id: null, base: null, copia: false, sobreFicha: null,
     aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
-    titulo: p.titulo || '', onde: '', nota: p.nota || '', data, avulsa: data, hora: p.hora || null, cat, feito: false, aviso: p.lembrete ? 0 : null,
+    titulo: p.titulo || '', onde: p.onde || '', nota: p.nota || '', data, avulsa: data, hora: p.hora || null, cat, feito: false, aviso: avisoDoPedido(p),
     horaTocada: !!p.hora, catTocada: !!p.cat, leitura: null, rep: p.rep ? Object.assign(Nucleo.formularioVazio(), { tipo: p.rep.tipo, dias: p.rep.dias }) : null, repAberto: false, fotos: [],
   });
   if (!folha) return;
@@ -13819,7 +13992,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v17';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v18';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

@@ -153,7 +153,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
 | Sem nada | `.sem-nada` | Ícone, frase e o que fazer. Nunca uma tela em branco |
-| Escuta | `.fa-escuta`, `.fa-pausa` | O que vai sendo ouvido, fora da região que o leitor de tela lê; a linha de cobre enche durante a pausa; o botão vira "Pronto" |
+| Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
 | Conferência | `.fa-conf`, `.fa-btn` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar, anotação), as categorias para trocar num toque e o "Marcar" largo |
 
 ## Telas
@@ -182,6 +182,11 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
+- **21/12/2026, v18**: a escuta entende como se fala. "às 3, não, às 4" e "quinta, quer dizer, sexta": vale o que veio
+  depois; "quinze pras quatro" é 15:45; "noitinha", "tardezinha", "depois do almoço", "fim de semana". O aviso dito ("me avisa
+  30 minutos antes") e o endereço ("na Rua do Futuro 120") saem do título e vão para os campos deles. "Pronto" dito encerra
+  na hora; "pode marcar" marca sem conferir (se o horário estiver livre); "esquece" joga fora. Na conferência, corrigir
+  falando muda só o que foi dito; "toda quarta" confere e marca a série inteira, e o Desfazer falado tira a série toda.
 - **20/12/2026, v17**: o secretário confere antes de marcar. O título sai enxuto (sem "né", "tipo assim", "deixa eu ver"; a
   finalidade, "para conversar sobre…", vai para a anotação; "ir no dentista" é "Dentista"); a categoria sai do assunto e do que
   a pessoa já marcou, nunca da última usada. A escuta espera a pausa escolhida em Ajustes (curta 1,5 s, média 3 s, longa 5 s),

@@ -90,3 +90,82 @@ test('a certeza: alta com assunto claro, baixa sem pista', () => {
   assert.equal(N.assuntoDe('Torra do lote 14', '', { cats: CATS, tarefas: [] }).certeza, 'alta');
   assert.equal(N.assuntoDe('Café com Ana', '', { cats: CATS, tarefas: [] }).certeza, 'media');
 });
+
+// v18 (21/12/2026): o que se corrige no meio da fala, os jeitos de dizer a hora, o aviso, o lugar e os comandos do fim.
+const marca2 = (t) => { const r = pede(t); return r.tipo === 'compromisso' ? [r.titulo, r.data, r.hora, r.periodo || null] : r; };
+
+test('corrigir no meio da fala: vale o que veio depois', () => {
+  const casos = {
+    'levar o carro na oficina amanhã às 3 não às 4': ['Levar o carro na oficina', '2026-12-20', '16:00', null],
+    'dentista quinta quer dizer sexta às 10': ['Dentista', '2026-12-25', '10:00', null],
+    'reunião com o João amanhã às 10, na verdade às 11': ['Reunião com o João', '2026-12-20', '11:00', null],
+    'ensaio segunda não terça às 19h': ['Ensaio', '2026-12-22', '19:00', null],
+    'consulta amanhã ou melhor depois de amanhã às 9h': ['Consulta', '2026-12-21', '09:00', null],
+  };
+  for (const [frase, esperado] of Object.entries(casos)) assert.deepEqual(marca2(frase), esperado, frase);
+});
+
+test('os jeitos de dizer a hora e a parte do dia', () => {
+  const casos = {
+    'dentista amanhã às quinze pras quatro': ['Dentista', '2026-12-20', '15:45', null],
+    'reunião segunda às dez para as cinco da tarde': ['Reunião', '2026-12-21', '16:50', null],
+    'reunião com o fornecedor na quarta depois do almoço': ['Reunião com o fornecedor', '2026-12-23', null, 'tarde'],
+    'baile sexta agora às dez da noite': ['Baile', '2026-12-25', '22:00', null],
+    'hoje à noitinha jantar com a Ana': ['Jantar com a Ana', '2026-12-19', null, 'noite'],
+    'amanhã de manhã cedo caminhada no parque': ['Caminhada no parque', '2026-12-20', null, 'manha'],
+    'de tardezinha passar no correio amanhã': ['Passar no correio', '2026-12-20', null, 'tarde'],
+    'limpar o torrador no fim de semana': ['Limpar o torrador', '2026-12-19', null, null],
+    // o que não é a parte do dia fica
+    'café da manhã com a família amanhã': ['Café da manhã com a família', '2026-12-20', null, null],
+  };
+  for (const [frase, esperado] of Object.entries(casos)) assert.deepEqual(marca2(frase), esperado, frase);
+  // num dia de semana, "fim de semana" é o sábado que vem
+  const r = JSON.parse(JSON.stringify(N.entenderPedido('limpar o torrador no fim de semana', { tarefas: [], listas: [], agora: new Date(2026, 11, 21, 9, 0) })));
+  assert.deepEqual([r.titulo, r.data], ['Limpar o torrador', '2026-12-26']);
+});
+
+test('o aviso dito vira a antecedência, e o endereço vai para o "onde"', () => {
+  const av = (t) => { const r = pede(t); return [r.titulo, r.data, r.hora, r.aviso === undefined ? null : r.aviso]; };
+  assert.deepEqual(av('me avisa 30 minutos antes da reunião com o Pedro amanhã às 14h'), ['Reunião com o Pedro', '2026-12-20', '14:00', 30]);
+  assert.deepEqual(av('dentista amanhã às 15h com aviso de uma hora antes'), ['Dentista', '2026-12-20', '15:00', 60]);
+  assert.deepEqual(av('consulta segunda às 9h e me lembra um dia antes'), ['Consulta', '2026-12-21', '09:00', 1440]);
+  assert.deepEqual(av('dentista amanhã às 15h me avisa meia hora antes'), ['Dentista', '2026-12-20', '15:00', 30]);
+  assert.deepEqual(av('dentista amanhã às 15h'), ['Dentista', '2026-12-20', '15:00', null]);
+  const onde = (t) => { const r = pede(t); return [r.titulo, r.onde || '', r.data, r.hora]; };
+  assert.deepEqual(onde('dentista amanhã às 15h na Rua do Futuro 120'), ['Dentista', 'Rua do Futuro, 120', '2026-12-20', '15:00']);
+  assert.deepEqual(onde('entrega de café na avenida Boa Viagem 3000 sexta às 9'), ['Entrega de café', 'Avenida Boa Viagem, 3000', '2026-12-25', '09:00']);
+  assert.deepEqual(onde('reunião no escritório amanhã às 10'), ['Reunião no escritório', '', '2026-12-20', '10:00']);
+});
+
+test('os comandos do fim: "pronto" encerra, "pode marcar" já marca, "esquece" joga fora', () => {
+  const r = pede('torra do lote 16 amanhã às 8 pronto');
+  assert.deepEqual([r.titulo, r.data, r.hora, !!r.confirmado], ['Torra do lote 16', '2026-12-20', '08:00', false]);
+  const m = pede('dentista amanhã às três pode marcar');
+  assert.deepEqual([m.titulo, m.hora, m.confirmado], ['Dentista', '15:00', true]);
+  assert.equal(pede('dentista amanhã às três esquece').tipo, 'descartar');
+  assert.equal(pede('dentista amanhã às três deixa pra lá').tipo, 'descartar');
+  // sem dia nem hora, "pronto" pode ser parte do que é
+  assert.equal(pede('pegar o terno pronto').titulo, 'Pegar o terno pronto');
+  assert.equal(pede('pronto').tipo, 'fechar');
+  assert.equal(pede('pode marcar').tipo, 'sim');
+  // o comando reconhecido no meio da escuta
+  assert.equal(N.comandoFinal('dentista amanhã às 15h pronto', AGORA).tipo, 'pronto');
+  assert.equal(N.comandoFinal('pegar o terno pronto', AGORA), null);
+  assert.equal(N.comandoFinal('dentista amanhã pode marcar', AGORA).tipo, 'marcar');
+  assert.equal(N.comandoFinal('põe arroz e feijão na feira pronto', AGORA).tipo, 'pronto');
+});
+
+test('na conferência, corrigir falando: só o que mudou', () => {
+  const c = (t) => JSON.parse(JSON.stringify(N.correcaoDita(t, AGORA)));
+  assert.deepEqual(c('não, às 4'), { hora: '16:00' });
+  assert.deepEqual(c('na sexta'), { data: '2026-12-25' });
+  assert.deepEqual(c('sexta às 10'), { data: '2026-12-25', hora: '10:00' });
+  assert.deepEqual(c('muda pra quinta'), { data: '2026-12-24' });
+  assert.deepEqual(c('sem hora'), { hora: null });
+  assert.deepEqual(c('de manhã'), { hora: null, periodo: 'manha' });
+  assert.deepEqual(c('o título é ensaio geral'), { titulo: 'Ensaio geral' });
+  assert.deepEqual(c('na Rua do Futuro 120'), { onde: 'Rua do Futuro, 120' });
+  assert.deepEqual(c('me avisa uma hora antes'), { aviso: 60 });
+  assert.equal(c('reunião com o João amanhã'), null);
+  assert.equal(c('torrefação'), null);
+});
