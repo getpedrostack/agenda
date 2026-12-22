@@ -35,7 +35,7 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Acessibilidade | M | 7 | 8 | O Mês é uma parada do Tab, e não até 42; nome falado igual ao escrito; aviso com tempo. Falta ouvir um leitor de tela |
 | Responsividade | M | 8 | 9 | Nenhum achado novo em 19 combinações de tamanho e letra (ver em Evidências o que falta repetir) |
 | Visualização de dados | J | 6,5 | 8,5 | A grade de horas escondia compromissos sem avisar; o anel da lista não se lia |
-| Desempenho | M | 8 | 8 | Igual ao da v25, dentro do limite; nada ficou mais rápido nesta rodada |
+| Desempenho | M | 8 | 8 | Perto do da v25: alguns ms a mais ao abrir o formulário e a Semana, sem ganho nesta rodada |
 | Estabilidade visual | M | 9 | 9 | Quase nada se mexe ao abrir; o calendário não muda de altura ao trocar de mês |
 | Prevenção de erros | J | 7 | 8,5 | "Toda quarta" escrito no formulário virava um compromisso só, calado |
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
@@ -113,9 +113,10 @@ Conferido na versão final, em 22/12/2026:
 - **Testes:** 790 do app e 102 do servidor, todos passando (na v25, 768 e 102). Três arquivos novos: calendário, repetição escrita e aviso.
 - **Na tela:** 78 roteiros no navegador, com toque, mouse, teclado e dados de verdade: 2.794 conferências, nenhuma falha. Um deles só passou na
   segunda vez: na primeira, a página não carregou a tempo com a máquina ocupada.
-- **Auditoria:** na versão final, 876 telas (celulares de 320 a 430, deitado, e tablet de 768, nos dois temas), sem erro de script e só com o que já
-  era aceito: área de toque maior que o desenho, a linha que se arrasta por cima das outras e os dias de 40 px em 320. O computador, o tablet de 820
-  e a letra grande passaram na volta completa anterior (1.782 telas), antes dos últimos acertos de estilo: **falta repetir essa parte.**
+- **Auditoria:** na versão final, 876 telas (celulares de 320 a 430 nos dois temas, deitado no escuro e tablet de 768 no claro), sem erro de script
+  e só com o que já era aceito: área de toque maior que o desenho, o anel do microfone, a linha que se arrasta por cima das outras e os dias de 40 px
+  em 320. A volta foi interrompida aí. O computador, o tablet de 820 e a letra grande passaram na volta completa feita antes do último acerto de
+  estilo (a data final e os nomes sem corte), que não teve o total guardado: **falta repetir essa parte na versão final.**
 - **Título parado:** no máximo 1 px de diferença entre as quatro abas em 768, 820, 834, 1024, 1093, 1366, 1440 e 1920 (na v25, 25 px em 834, 151 em 1366,
   188 em 1440 e 428 em 1920).
 - **Dados:** as mesmas 24 chaves de armazenamento, o mesmo banco de fotos e nenhuma função do núcleo removida. A passagem das versões 12, 18 e 21
