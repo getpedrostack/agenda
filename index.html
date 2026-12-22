@@ -850,6 +850,10 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:max(var(--margem),(100vw - var(--med-leitura))/2);--m-dir:var(--m-esq)}
   .folha{max-width:var(--med-folha)}
 }
+/* No tablet, o título e o dock acompanham a coluna de leitura (o dock, em todas as abas: ele não muda de lugar). */
+@media (min-width:600px) and (max-width:1023px) and (min-height:481px){
+  .top:has(+.corpo:is([data-vista="linha"],[data-vista="listas"])),.dock{padding-inline:max(var(--margem),(100vw - var(--med-leitura))/2)}
+}
 /* Com largura e altura, o mês tem os compromissos escritos na célula. (Os limites são os de mesEscrito, no script.) */
 @media (min-width:700px) and (min-height:600px){
   .grid{margin:0}
@@ -904,8 +908,10 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .regua-horas span{position:absolute;left:0;top:calc(var(--h)*var(--hora-h));transform:translateY(-50%);font:var(--t-legenda);font-weight:400;color:var(--texto-3)}
   .regua-horas span:first-child{transform:none}
   .regua-horas .ag{z-index:1;padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)}
-  .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:hidden}
-  .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) 0 var(--e1) var(--e2)}
+  .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
+  .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
+  /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
+  .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start}
   .bloco .ti{hyphens:manual;overflow-wrap:anywhere;-webkit-line-clamp:var(--linhas);line-clamp:var(--linhas)} /* as linhas que cabem na altura do bloco (alturasDaGrade) */
   .bloco .t{overflow:hidden;white-space:nowrap}
   .bloco.curto .abrir{grid-template-columns:var(--e2) auto minmax(0,1fr);grid-template-rows:auto;column-gap:0;align-content:center;padding:0 var(--e6) 0 var(--e2)}
@@ -915,11 +921,13 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .bloco.curto .ti{display:block;white-space:nowrap;text-overflow:ellipsis}
   .bloco:not(.curto) .hf-mini{display:inline}
   .bloco .ck{width:var(--e6);height:min(var(--e6),100%)}
-  @container (max-width:111px){.bloco .hf-mini{display:none}}
-  @container (max-width:79px){.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
+  /* bloco estreito: some o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o que fica */
+  @container (max-width:111px){.bloco:not(.curto) .hf-mini{display:none}.bloco.curto .t{display:none}}
+  @container (max-width:79px){.bloco .abrir{padding-right:var(--e0)}.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
   @container (max-height:59px){.bloco .mk{display:none}}
   @container (max-width:55px){.bloco .t{display:none}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
   @container (max-width:55px){.bloco .lin{grid-row:1}}
+  @container (max-width:31px){.bloco .lin{visibility:hidden}} /* uma letra solta não diz nada: ficam a barra e o lugar, e o nome abre com o mouse ou o teclado */
   @media (hover:hover){
     /* passar por cima (ou chegar com o teclado) abre o bloco estreito por inteiro; no último dia, para dentro da tela */
     .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
@@ -928,6 +936,14 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .horas .col-itens .lin{padding-right:var(--e6)}
   .horas .col-itens .ck{top:var(--e1);width:var(--e6);height:var(--e6)}
   .horas .ck:focus-visible{outline-offset:-2px}
+  @media (max-width:1199px){
+    /* sete colunas de uns 90 px: a folga encolhe, o nome não */
+    .horas .colh{gap:var(--e1)}
+    .horas .mini .abrir{padding-left:var(--e1)}
+    .horas .col-itens .abrir{padding-right:0}
+    .horas .col-itens .lin{padding-right:var(--e5)}
+    .horas .col-itens .ck{right:calc(-1*var(--e0))}
+  }
   .bloco.sem-fim{background:linear-gradient(var(--bloco) 75%,transparent);border-bottom-left-radius:0;border-bottom-right-radius:0}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
@@ -8389,7 +8405,9 @@ function alturasDaGrade(s) {
 // O que fica preso no alto (a barra, os dias e, com até 3, o que não tem hora) não cobre o que recebe o foco nem o que é trazido à vista.
 function folgarGrade(s) {
   const preso = s.querySelector(s.classList.contains('poucos') ? '.col-itens' : '.colh');
-  $corpo.style.scrollPaddingTop = Math.ceil(parseFloat(getComputedStyle(preso).top) + preso.offsetHeight) + 'px';
+  const altura = Math.ceil(parseFloat(getComputedStyle(preso).top) + preso.offsetHeight) + 'px';
+  $corpo.style.scrollPaddingTop = altura;
+  s.style.setProperty('--preso', altura); // o nome de um bloco cortado pelo alto para logo abaixo do que está preso
 }
 // Ao abrir a semana, a hora de agora fica à vista, com 1 h antes e 2 h depois dela; numa semana sem hoje, o primeiro compromisso.
 function mostrarAgoraNaGrade() {
@@ -14498,7 +14516,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v19';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v20';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

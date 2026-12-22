@@ -167,7 +167,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
 | Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
-| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. Tocar num vazio marca ali. Com até quatro na mesma hora, o bloco fica estreito e se abre ao passar o mouse ou ao receber o foco |
+| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre por inteiro com o mouse ou o foco |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
@@ -180,7 +180,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 - **Celular** (até 599): dock e abas embaixo, folhas que sobem do pé. Com menos de 300 px (o zoom do aparelho), a hora vai para
   cima do título.
 - **Celular deitado**: abas e dock numa coluna à esquerda; a semana em colunas.
-- **Tablet** (600 a 1023): a mesma casca, leitura com 720 px no máximo; a partir de 700, o mês tem os títulos na célula; a partir
+- **Tablet** (600 a 1023): a mesma casca, leitura com 720 px no máximo, com o título e o dock na mesma coluna dela; a partir de 700, o mês tem os títulos na célula; a partir
   de 900, a semana vai em colunas.
 - **Computador** (1024 ou mais): ações e abas à esquerda, agenda no meio, dia do Mês ao lado da grade, e as folhas num painel à
   direita, com a agenda ainda à vista.
@@ -191,7 +191,7 @@ passa por cima de nada.
 ## Antes de publicar uma mudança na tela
 
 1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
-2. Abrir a tela mudada em 320, 360 e 412 px, em tablet e computador, nos dois temas, e **olhar** a imagem.
+2. Abrir a tela mudada em 320, 360 e 412 px, em tablet (820 e 1024) e computador, nos dois temas, e **olhar** a imagem.
 3. Conferir: os textos nos dois eixos; um destaque só; nada cortado; alvo de toque com 44 px; agenda vazia, com 15 compromissos
    e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
 4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
@@ -203,7 +203,7 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
-- **22/12/2026, v19**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
+- **22/12/2026, v19 e v20**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
   compromisso virava atrasado, justo quando a pessoa estava nele. Entrou a hora de término (opcional), e com ela a duração, o
   andamento, o conflito pelos intervalos e o que atravessa a meia-noite. No computador, a Semana virou uma grade de horas e a
   coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo. O foco do teclado, que podia ficar atrás da
