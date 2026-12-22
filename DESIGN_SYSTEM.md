@@ -14,7 +14,8 @@ Uma agenda responde duas perguntas: **quando** e **o quê**. A tela inteira se o
 - **Margem direita**: onde terminam os círculos, os fios, os botões e o desenho dos ícones.
 
 Agenda, Semana, Mês, ficha, busca e secretário usam os mesmos eixos. Não há caixas em volta das coisas: o que separa é o
-espaço e, entre um dia e outro, um fio. **Só uma superfície se ergue na agenda: o compromisso do presente.**
+espaço e, entre um dia e outro, um fio. **Só uma superfície se ergue na agenda: o
+presente**, que é o que está acontecendo ou, sem nada acontecendo, o próximo.
 
 ### O vocabulário das formas
 
@@ -36,6 +37,7 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 | Superfície erguida (presente, folhas) | `--sup-1` | #151f22 | #ffffff |
 | Controle em repouso (campo, opção, botão secundário) | `--sup-2` | #1e2a2e | #f2ece3 |
 | Controle apertado, trilho | `--sup-3` | #2a383d | #e6ddd0 |
+| Bloco da grade de horas da Semana, e o do presente | `--bloco`, `--bloco-presente` | #151f22, #2a383d | #f2ece3, #ffffff |
 | Fio | `--linha` | #222e32 | #e9e2d7 |
 | Véu atrás de uma folha; no computador, o leve | `--veu`, `--veu-leve` | | |
 | Texto principal, secundário, auxiliar (e o que já passou) | `--texto`, `--texto-2`, `--texto-3` | | |
@@ -99,6 +101,7 @@ no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem h
 | `--toque`, `--botao`, `--linha-alta` | 44, 48 e 56: o menor alvo, o botão e o campo, a linha com duas linhas de texto |
 | `--abas`, `--dock` | As alturas fixas do pé da tela |
 | `--lado`, `--lado-alto` | A coluna da esquerda no computador |
+| `--regua`, `--hora-min`, `--hora-max`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), e a altura de cada hora, entre 40 e 64 (a `--hora-h` divide a altura da tela pelas horas à vista) |
 | `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler, 520 para uma folha, 440 para o painel do computador |
 
 ## Cantos, traços e altura
@@ -133,7 +136,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Componente | Classe | Regras |
 |---|---|---|
 | Faixa do dia | `.day` | Número no eixo A; nome e, embaixo, feriado e contagem no B; "+" à direita. Presa no alto enquanto o dia passa |
-| Linha de compromisso | `.task` | Hora, barra, título (até 2 linhas), linha secundária, círculo. 56 px; 44 quando `.compacta` (resolvido ou já passou) |
+| Linha de compromisso | `.task` | Hora (e, embaixo dela, o término, `.hf`), barra, título (até 2 linhas), linha secundária, círculo. 56 px; 44 quando `.compacta` (resolvido ou já terminou) |
+| O que está acontecendo | `.acontece`, `.anda` | A linha erguida: "Agora, faltam 55 min" em cobre e, com término dito, a hora de agora correndo dentro dela num fio (`.anda`), do começo ao fim. Sem término dito, só "Agora", e a hora de agora fica logo embaixo |
 | O presente | `.task.proximo` | A única linha com superfície. "Em 40 min" em cobre no começo da linha secundária |
 | Hora de agora | `.agora` | Hora no eixo A, anel sobre a vertical das barras, fio até a margem |
 | Dia sem faixa | `.dia-resumo`, `.vazio` | O passado recolhido, os dias livres, o "1 atrasado": uma linha de 44 nos mesmos eixos |
@@ -150,9 +154,11 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
 | Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
+| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. Tocar num vazio marca ali |
+| Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
-| Sem nada | `.sem-nada` | Ícone, frase e o que fazer. Nunca uma tela em branco |
+| Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba |
 | Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
 | Conferência | `.fa-conf`, `.fa-btn` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar, anotação), as categorias para trocar num toque e o "Marcar" largo |
 
@@ -182,6 +188,10 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
+- **21/12/2026, v19**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
+  compromisso virava atrasado, justo quando a pessoa estava nele. Entrou a hora de término (opcional), e com ela a duração, o
+  andamento, o conflito pelos intervalos e o que atravessa a meia-noite. No computador, a Semana virou uma grade de horas e a
+  coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo.
 - **21/12/2026, v18**: a escuta entende como se fala. "às 3, não, às 4" e "quinta, quer dizer, sexta": vale o que veio
   depois; "quinze pras quatro" é 15:45; "noitinha", "tardezinha", "depois do almoço", "fim de semana". O aviso dito ("me avisa
   30 minutos antes") e o endereço ("na Rua do Futuro 120") saem do título e vão para os campos deles. "Pronto" dito encerra
@@ -195,4 +205,5 @@ passa por cima de nada.
 - **20/12/2026, v14**: a agenda abre (e o "Hoje" para) sempre com o próximo compromisso à vista, mesmo com muita coisa antes
   dele; a faixa de hoje fica presa no alto. A cor da hora é a do estado da própria linha, nunca a do grupo daquela hora.
 - A hora não diz mais "há 7 h" no que passou: a hora em âmbar, acima da linha de agora, já diz, e a coluna fica só com horários.
-- O app não guarda hora de término nem duração; por isso a agenda mostra ordem e distância no tempo, sem blocos proporcionais.
+- O término é opcional. Sem ele, o app conta 1 h por dentro (para saber o que está acontecendo, o que bate e o que está livre), e a
+  tela nunca mostra um término que a pessoa não disse.

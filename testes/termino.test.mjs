@@ -158,3 +158,19 @@ test('o término falado', () => {
   assert.deepEqual(c('até as 17', '15:00'), { fim: '17:00' });
   assert.deepEqual(c('por duas horas', '15:00'), { fim: '17:00' });
 });
+
+test('a grade da semana: posição é hora, altura é duração, coincidentes lado a lado', () => {
+  const dias = [{ data: H, tarefas: [t('sem', null), t('a', '09:00', '11:00'), t('b', '10:00', '10:15'), t('c', '11:00'), t('d', '14:00')] }, { data: AMANHA, tarefas: [t('baile', '22:00', '02:00', { data: AMANHA })] }];
+  const g = plano(N.gradeDaSemana(dias));
+  assert.deepEqual([g.de, g.ate], [7, 24]);                       // 7 às 22 no mínimo; o baile abre até a meia-noite
+  assert.deepEqual(g.dias[0].semHora.map((x) => x.id), ['sem']);
+  const b = Object.fromEntries(g.dias[0].blocos.map((x) => [x.t.id, x]));
+  assert.deepEqual([b.a.de, b.a.dura, b.a.faixa, b.a.faixas, b.a.semFim], [2, 2, 0, 2, false]);
+  assert.deepEqual([b.b.de, b.b.dura, b.b.faixa, b.b.faixas, b.b.curto], [3, 0.5, 1, 2, true]); // 15 min: a altura mínima, meia hora
+  assert.deepEqual([b.c.faixa, b.c.faixas, b.c.semFim, b.c.dura], [0, 1, true, 1]);             // consecutivo não divide
+  assert.deepEqual([b.d.de, b.d.faixas], [7, 1]);
+  const baile = g.dias[1].blocos[0];
+  assert.deepEqual([baile.de, baile.dura, baile.atravessa], [15, 2, true]);
+  assert.deepEqual(plano(N.gradeDaSemana([{ data: H, tarefas: [t('cedo', '05:30')] }], 23 * 60 + 40)).de, 5);
+  assert.deepEqual(plano(N.gradeDaSemana([{ data: H, tarefas: [] }], 23 * 60 + 40)).ate, 24);
+});
