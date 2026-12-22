@@ -468,10 +468,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .onde-campo:focus-within{box-shadow:inset 0 -2px 0 var(--acao)}
 .erro-campo{padding-top:var(--e2);font:var(--t-apoio);color:var(--perigo)}
 .erro-campo:empty{display:none}
-.sugestoes,.li-sug,.bu-cats{display:flex;flex-wrap:nowrap;gap:var(--e2);overflow-x:auto;scroll-padding:0 var(--margem);overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(-1*var(--margem));padding:0 var(--margem)}
+.sugestoes,.li-sug:not(.em-grade),.bu-cats{display:flex;flex-wrap:nowrap;gap:var(--e2);overflow-x:auto;scroll-padding:0 var(--margem);overscroll-behavior-x:contain;scrollbar-width:none;margin:0 calc(-1*var(--margem));padding:0 var(--margem)}
 .sugestoes::-webkit-scrollbar,.li-sug::-webkit-scrollbar,.bu-cats::-webkit-scrollbar{display:none}
 .sugestoes{margin-top:var(--e3)}
-.sugestoes .chip,.li-sug .chip,.bu-cats .chip{flex:none;max-width:78%}
+.sugestoes .chip,.li-sug:not(.em-grade)>.sugestao,.bu-cats .chip{flex:none;max-width:78%}
 .chip.sug{display:inline-flex;align-items:center;gap:var(--e2)}
 .chip.sug .sh{flex:none;color:var(--texto-2)}
 /* o que o texto disse: o dia e a hora lidos do título */
@@ -579,8 +579,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-pv{font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .li-and{flex:0 1 auto;min-width:min-content;text-align:right;font:var(--t-meta);color:var(--texto-2)}
 .li-and.pronta,.li-selo.pronta{color:var(--acao)}
-.li-prontas{padding-top:var(--e4)}
-/* a folha de uma lista */
+/* a folha de uma lista; a que abre vazia já vem com a altura toda, para nada fugir do dedo enquanto ela enche */
+#lista.alta{height:100%}
 .la-and{grid-column:1/-1;display:flex;align-items:center;gap:var(--e3);font:var(--t-meta);color:var(--texto-2);padding-bottom:var(--e2)}
 .la-barra{flex:1;height:var(--e1);border-radius:var(--r0);background:linear-gradient(var(--acao),var(--acao)) 0/var(--p,0%) 100% no-repeat,var(--sup-3)}
 .la-comp{display:flex;align-items:center;gap:var(--e3);width:100%;min-height:var(--linha-alta);margin-bottom:var(--e3);padding:var(--e2) var(--e3);border-radius:var(--r3);background:var(--sup-2);font:var(--t-hora)}
@@ -589,14 +589,31 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .la-comp-q{display:block;font:var(--t-meta);color:var(--texto-2)}
 .li-add{position:sticky;top:calc(-1*var(--e1));z-index:1;display:flex;gap:var(--e2);margin-bottom:var(--e2);background:var(--sup-1)}
 #lista-corpo{scroll-padding:calc(var(--botao) + var(--e2)) 0 var(--e2)} /* o campo fica preso no alto: o item com o foco não vai para trás dele */
-.li-add .fld{flex:1;min-width:0}
+.li-add-campo{position:relative;flex:1;min-width:0}
+.li-add-campo .i{position:absolute;left:var(--e3);top:calc(50% - var(--i-m)/2);color:var(--acao);pointer-events:none}
+.li-add .fld{padding-left:var(--e10)} /* o que se escreve começa onde começam os itens */
+.li-add-campo:has(.fld:not(:placeholder-shown)) .i{color:var(--texto-3)} /* com algo escrito, o "+" que vale é o do botão */
 .li-mais{flex:none;position:relative;width:var(--botao);min-height:var(--botao);display:flex;align-items:center;justify-content:center;border-radius:var(--r3);background:var(--sup-2);color:var(--acao)}
 .li-mais[data-modo="mais"]{background:var(--acao);color:var(--tinta)}
 .li-mais[data-modo="ouvindo"],.ouvindo .fa-mic{background:var(--agora);color:var(--tinta)}
 .li-mais[data-modo="ouvindo"]::after,.ouvindo .fa-mic::after{content:"";position:absolute;inset:-4px;border-radius:var(--r4);border:2px solid var(--agora);animation:pulso 1.4s ease-out infinite}
-.li-dentro.editando .li-add{display:none}
+.li-dentro.nomeando :is(.li-add,.li-sugs,.li-itens){display:none} /* a lista nova: primeiro, só o nome */
 .li-nome-campo:not(:empty){padding-bottom:var(--e2)}
-.li-sug{padding-bottom:var(--e2)}
+.li-nome-campo .lbl{margin-bottom:var(--e1)}
+.editando .li-nome-campo{padding-bottom:var(--e4)}
+/* A sugestão, de item ou de nome: o "+" põe, o × tira de vez. Numa grade de 2 quando elas têm a tela para si; senão, numa fila. */
+.li-lugar{padding-bottom:var(--e2)}
+.corpo>.li-lugar{max-width:var(--med-painel)}
+.li-sug.em-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(50% - var(--e1),6.6ch + 80px),1fr));gap:var(--e2);font:var(--t-hora)} /* 80: o + e o ×; com a letra grande, uma por linha */
+.li-sug.em-grade>:last-child:nth-child(odd){grid-column:1/-1} /* a que sobra enche a linha: o bloco fecha sempre reto */
+.li-sug-topo{display:flex;min-height:var(--toque);align-items:center;justify-content:space-between;gap:var(--e2);margin-right:calc(-1*var(--e2));font:var(--t-rotulo);color:var(--texto-2)}
+.sugestao{display:flex;min-width:0;border-radius:var(--r3);background:var(--sup-2)}
+.sg-por{flex:1;min-width:var(--toque);display:flex;align-items:center;gap:var(--e2);min-height:var(--toque);padding:var(--e2) 0 var(--e2) var(--e3);font:var(--t-hora);overflow-wrap:break-word;hyphens:auto;border-radius:var(--r3)}
+.sg-por>span{min-width:0;margin-right:calc(-1*var(--e2))} /* o × tem folga de sobra na área de toque dele */
+.sg-por .i{color:var(--acao)}
+.sg-por[aria-pressed="true"]{color:var(--texto-2)}
+.sg-x{flex:none;width:var(--toque);display:flex;align-items:center;justify-content:center;color:var(--texto-3);border-radius:var(--r3)}
+.li-dica{padding:var(--e1) 0 var(--e2);font:var(--t-apoio);color:var(--texto-2)}
 .li-grupo{padding:var(--e3) 0 var(--e1);font:var(--t-rotulo);color:var(--texto-2)}
 .li-slot{position:relative;margin:0 calc(-1*var(--sangra));border-radius:var(--r3)}
 .li-linha{display:flex;border-radius:var(--r3)}
@@ -604,14 +621,18 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-txt{min-width:0;overflow-wrap:anywhere}
 .li-item[aria-checked="true"]{color:var(--texto-3)}
 .li-item[aria-checked="true"] .li-txt{text-decoration:line-through;text-decoration-thickness:1px}
-div.li-item{gap:var(--e1);padding:0}
-div.li-item .fld{flex:1;min-width:0;padding-left:0;border-radius:0;background:none;box-shadow:inset 0 -1px 0 var(--linha)}
-div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
-.li-x{flex:none;width:var(--toque);height:var(--toque);margin-right:var(--enc-mais);display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
+/* editando, a mesma linha: o círculo, o texto (agora um campo) e o ×, cada um no lugar em que se lê */
+.li-edita{display:flex}
+.li-marca{flex:none;display:flex;align-items:center;justify-content:center;width:var(--botao);min-height:var(--botao);border-radius:var(--r3)}
+.li-edita .fld{flex:1;min-width:0;min-height:var(--botao);max-height:none;margin-left:var(--e1);padding:var(--e3) 0;border-radius:0;background:none;box-shadow:inset 0 -1px 0 var(--linha)}
+.li-edita .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
+.li-marca[aria-checked="true"]+.fld{color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
+.li-x{flex:none;width:var(--toque);min-height:var(--toque);margin-right:calc(var(--enc-mais) + var(--sangra));display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
 .li-dia{flex:none;width:var(--toque);margin-right:var(--e0);display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
-.li-prontos-linha{display:flex;align-items:center;margin-top:var(--e2);border-top:var(--fio) solid var(--linha)}
-.li-prontos{flex:1;min-width:0;display:flex;align-items:center;gap:var(--e1);min-height:var(--botao);font:var(--t-rotulo);color:var(--texto-2);border-radius:var(--r3)}
-.li-recomecar{flex:none;min-height:var(--botao);margin-right:calc(-1*var(--e2));padding:0 var(--e2);font:var(--t-botao);color:var(--acao);border-radius:var(--r3)}
+.li-prontos-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:var(--e2);border-top:var(--fio) solid var(--linha)}
+.li-prontos-linha>:last-child{margin-right:calc(-1*var(--e2))}
+.li-prontos{flex:1 0 max-content;display:flex;align-items:center;gap:var(--e1);min-height:var(--botao);font:var(--t-rotulo);color:var(--texto-2);border-radius:var(--r3)}
+.li-volta{margin:var(--e2) calc(-1*var(--e2)) 0;white-space:normal;text-align:left}
 .li-tudo{padding:var(--e2) 0;font:var(--t-item);color:var(--acao)}
 .li-acoes:not(:empty){padding-top:var(--e2)}
 .barra-acoes.edicao{padding:var(--e3) var(--margem) calc(var(--e3) + env(safe-area-inset-bottom))}
@@ -785,17 +806,18 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 
 /* ---------- 16. tocar, passar por cima e chegar ---------- */
 /* apertado: a superfície sobe um tom, na hora. Com o mouse, um tom mais leve antes disso. */
-.task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-recomecar:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active{background-color:var(--sup-2)}
-.chip:active,.btn-sec:active,.dock-texto:active,.dock-mic:active{background-color:var(--sup-3)}
+.task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-marca:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active{background-color:var(--sup-2)}
+.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active{background-color:var(--sup-3)}
 .btn:active,.dock-mais:active,.fa-mic:active,.bt-apagar:active{filter:brightness(.92)}
 @media (hover:hover){
   .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.ver:hover,.day .mais:hover,.gap:hover,.cell:hover,.tabs button:hover{background-color:var(--sup-1)}
-  .folha :is(.bt-ic,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-dia,.cor):hover{background-color:var(--sup-2)}
-  .chip:not([aria-pressed="true"]):hover,.btn-sec:hover{background-color:var(--sup-3)}
+  .folha :is(.bt-ic,.bt-texto,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-dia,.cor):hover{background-color:var(--sup-2)}
+  .chip:not([aria-pressed="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
 }
 /* "Ver": para onde a tela foi */
 @keyframes realce{0%,50%{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}100%{box-shadow:inset 0 0 0 2px transparent}}
 .realce{animation:realce 1.2s ease-out;border-radius:var(--r4)}
+.li-slot.realce{border-radius:var(--r3)}
 /* o círculo marcado cresce um pouco e volta; o microfone aberto pulsa */
 @keyframes marcar{0%{transform:scale(.7)}60%{transform:scale(1.1)}100%{transform:none}}
 .ck.marcou i{animation:marcar var(--lento) var(--curva)}
@@ -810,7 +832,10 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
 @media (forced-colors:active){
   .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
-  .chip,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button{border:1px solid ButtonText}
+  .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button{border:1px solid ButtonText}
+  .li-edita .fld,#f-titulo,.onde-campo .fld{border-width:0 0 1px}
+  .fld:focus,.tit-linha:focus-within,.onde-campo:focus-within{outline:2px solid Highlight;outline-offset:-2px} /* aqui a sombra, que faz o anel, não aparece */
+  :is(#f-titulo,.onde-campo .fld):focus{outline:none}
   .chip[aria-pressed="true"],.chip.on,.rep-dias button[aria-pressed="true"],.cell.hoje .dn{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight}
   .chip[aria-pressed="true"] .i{color:inherit}
   .cell.sel .dn{outline:2px solid CanvasText;outline-offset:2px}
@@ -845,6 +870,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .mini .ti{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:break-word;hyphens:auto}
   .li-cab{flex-wrap:wrap;gap:var(--e1) var(--e4)}
   .li-and{order:1;flex-basis:100%;padding-left:calc(var(--i-g) + var(--e4));text-align:left}
+  .sem-nada{grid-template-columns:auto minmax(0,1fr);column-gap:var(--e4)}
   .task .abrir{grid-template-columns:4px 12px minmax(0,1fr)}
   .task .t{grid-area:1/3;white-space:normal}
   .task .abrir::before{grid-area:1/1/3/2}
@@ -1061,6 +1087,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .mes-grade{display:block}
   .mes-vista>.dica-aba{grid-column:1/-1}
   .mes-vista .mlist{position:sticky;top:calc(var(--toque) + 1rem + var(--e3));margin-top:calc(var(--toque) + 1rem + var(--e3));padding-top:0} /* o fio do dia na altura do fio da grade, embaixo dos nomes dos dias */
+  #lista.alta{height:auto}
   .folha{top:var(--e3);right:var(--e3);bottom:var(--e3);left:auto;width:var(--med-painel);max-width:none;max-height:none;margin:0;border-radius:var(--r4);transform:translateX(calc(100% + var(--e6)))}
   .busca{height:auto}
   .alca{display:none}
@@ -2332,7 +2359,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     // `apagadoEm`, `onde`, `aviso`): `tarefas` leva também a lixeira, e `fotos`, as fotos dela. A configuração dos
     // avisos (agenda.avisos) é deste aparelho e não vai no backup.
     const dados = { app: 'agenda', versao: 3, exportadoEm: agora.toISOString(), tarefas: estado.tarefas, cats: estado.cats, fotos: Object.assign({}, fotos) };
-    if (listas && (listas.listas.length || (listas.apagadas || []).length || Object.keys(listas.historico).length)) dados.listas = listas; // o app antigo ignora o campo
+    if (listas && (listas.listas.length || [listas.apagadas, listas.historico, listas.semSugerir].some((x) => x && Object.keys(x).length))) dados.listas = listas; // o app antigo ignora o campo
     return { nome: 'agenda-backup-' + isoDia(agora) + '.json', conteudo: JSON.stringify(dados, null, 2) };
   }
 
@@ -5430,14 +5457,14 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   // Uma lista: { id, nome, itens: [{ id, texto, feito }], vinculos, criadaEm, mudadaEm }. Ela vive sozinha (na aba
   // Listas) e pode morar num compromisso: o vínculo fica na lista, 't:<id>' (avulso) ou 's:<id da série>' (todas as
   // ocorrências usam a mesma lista, a da feira de toda semana). Apagar o compromisso nunca apaga a lista. O conjunto
-  // fica em agenda.listas, separado dos compromissos: { versao: 1, listas, historico }, e historico lembra o que a
-  // pessoa costuma pôr ({ chave: { texto, n, em: [tipos de lista] } }), para sugerir.
+  // fica em agenda.listas, separado dos compromissos: { versao: 1, listas, historico, semSugerir }. historico lembra o que a
+  // pessoa costuma pôr ({ chave: { texto, n, em: [tipos de lista] } }), para sugerir; semSugerir, as sugestões que ela tirou.
   const LIMITE_LISTAS = 200, LIMITE_ITENS = 400, LIMITE_ITEM = 120, LIMITE_NOME_LISTA = 60, LIMITE_HISTORICO = 400;
   const LISTAS_PRONTAS = Object.freeze(['A fazer', 'Feira', 'Mercado', 'Farmácia', 'Mala de viagem']);
   const novoIdLista = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   const textoItem = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_ITEM).trim() : '');
   const nomeDaLista = (s) => (typeof s === 'string' ? cortarTexto(numaLinha(s), LIMITE_NOME_LISTA).trim() : '');
-  function listasVazias() { return { versao: 1, listas: [], apagadas: [], historico: {} }; }
+  function listasVazias() { return { versao: 1, listas: [], apagadas: [], historico: {}, semSugerir: {} }; }
   // Lê o que está guardado (texto) ou veio num backup (objeto). O que estiver estragado sai sozinho, sem levar o resto.
   // corrompido: havia um texto e ele não é um conjunto de listas (quem chama o guarda antes de gravar por cima).
   function lerListas(entrada) {
@@ -5471,7 +5498,12 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       const texto = ehObj(v) ? textoItem(v.texto) : '';
       if (texto && Number.isInteger(v.n) && v.n > 0) historico[k] = { texto, n: v.n, em: (Array.isArray(v.em) ? v.em : []).filter((x) => typeof x === 'string' && x).slice(0, 8) };
     }
-    return { dados: { versao: 1, listas, apagadas, historico }, corrompido: false };
+    const semSugerir = {};
+    for (const [tipo, chaves] of Object.entries(ehObj(o.semSugerir) ? o.semSugerir : {}).slice(0, LIMITE_LISTAS)) {
+      const boas = [...new Set((Array.isArray(chaves) ? chaves : []).filter((k) => typeof k === 'string' && k && k.length <= LIMITE_ITEM))].slice(0, LIMITE_HISTORICO);
+      if (boas.length) semSugerir[tipo] = boas;
+    }
+    return { dados: { versao: 1, listas, apagadas, historico, semSugerir }, corrompido: false };
   }
   function novaLista(nome, agoraMs, vinculo = null) {
     return { id: novoIdLista(), nome: nomeDaLista(nome), itens: [], vinculos: vinculo ? [vinculo] : [], criadaEm: agoraMs, mudadaEm: agoraMs };
@@ -5563,7 +5595,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       if (ja && !ja.feito) { r.repetidos.push(ja.texto); continue; }
       if (ja) { ja.feito = false; ja.texto = texto; r.voltaram.push(texto); lista.itens.splice(lista.itens.indexOf(ja), 1); lista.itens.push(ja); }
       else if (lista.itens.length < LIMITE_ITENS) { lista.itens.push({ id: novoIdLista(), texto: texto[0].toLocaleUpperCase('pt-BR') + texto.slice(1), feito: false }); r.novos.push(texto); }
-      const h = dados.historico[k], tipos = [tipoDaLista(lista.nome).id, corredorDe(texto) ? 'compras' : ''].filter(Boolean);
+      const h = Object.hasOwn(dados.historico, k) ? dados.historico[k] : null, tipos = [tipoDaLista(lista.nome).id, corredorDe(texto) ? 'compras' : ''].filter(Boolean);
+      voltarASugerir(dados, tipoDeSugestao(lista), [texto]); // a pessoa escreveu: ele volta a ser sugerido
       if (h) { h.n += 1; h.em = [...new Set(tipos.concat(h.em))].slice(0, 8); }
       else {
         const chaves = Object.keys(dados.historico);
@@ -5573,6 +5606,13 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     }
     if (r.novos.length || r.voltaram.length) lista.mudadaEm = agoraMs;
     return r;
+  }
+  // "Limpar": os riscados saem da lista. Devolve quantos saíram.
+  function tirarProntos(lista, agoraMs) {
+    const antes = lista.itens.length;
+    lista.itens = lista.itens.filter((i) => !i.feito);
+    if (lista.itens.length < antes) lista.mudadaEm = agoraMs;
+    return antes - lista.itens.length;
   }
   // ---- os corredores do mercado ----
   // As palavras de cada corredor, na ordem em que se costuma andar. Vale a expressão mais comprida que aparece no item
@@ -5664,22 +5704,36 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     const n = palavrasDe(nome).join(' '), t = TIPOS_DE_LISTA.find(([, serve]) => serve(n));
     return t ? { id: t[0], basico: t[2] } : { id: n, basico: [] };
   }
+  // Toda sugestão se apaga (22/12/2026): a pessoa a tira e ela não volta sozinha, nem outra vez que a lista for criada.
+  // semSugerir guarda as chaves por tipo de lista: tirar "Sabonete" do mercado não o tira da farmácia. Nada se perde: o
+  // Desfazer, escrever o item de novo ou o "Trazer de volta" da edição a devolvem. Os nomes de lista têm um lugar só deles.
+  const SUGESTOES_DE_NOME = '@nomes';
+  const tipoDeSugestao = (lista) => tipoDaLista(lista.nome).id;
+  const sugestoesTiradas = (dados, tipo) => (Object.hasOwn(dados.semSugerir, tipo) ? dados.semSugerir[tipo] : []);
+  function naoSugerir(dados, tipo, textos) {
+    dados.semSugerir[tipo] = [...new Set(sugestoesTiradas(dados, tipo).concat(textos.map(chaveItem)))].slice(-LIMITE_HISTORICO);
+  }
+  // textos: só esses; sem eles, todos os do tipo.
+  function voltarASugerir(dados, tipo, textos = null) {
+    const saem = textos && new Set(textos.map(chaveItem)), ficam = saem ? sugestoesTiradas(dados, tipo).filter((k) => !saem.has(k)) : [];
+    if (ficam.length) dados.semSugerir[tipo] = ficam; else delete dados.semSugerir[tipo];
+  }
+  // Os nomes prontos para uma lista nova: fora os das que já existem e os que a pessoa tirou.
+  function sugerirNomes(dados, digitado = '') {
+    const q = chaveTitulo(digitado), fora = new Set(sugestoesTiradas(dados, SUGESTOES_DE_NOME));
+    return LISTAS_PRONTAS.filter((n) => { const k = chaveTitulo(n); return !fora.has(chaveItem(n)) && !listaPeloNome(dados.listas, n) && k !== q && k.startsWith(q); });
+  }
   // O que sugerir: o que a pessoa costuma pôr nesse tipo de lista, do mais frequente ao menos, e depois o básico do tipo;
-  // fora o que já está nela. Com algo digitado, só o que casa com o começo de uma palavra (aí o riscado pode voltar).
+  // fora o que já está nela e o que ela tirou. Com algo digitado, só o que casa com o começo de uma palavra (aí o riscado
+  // pode voltar).
   function sugerirItens(dados, lista, digitado = '', max = 8) {
     const q = chaveTitulo(digitado), tipo = tipoDaLista(lista.nome);
-    const fora = new Set(lista.itens.filter((i) => !i.feito || !q).map((i) => chaveItem(i.texto)));
+    const fora = new Set(lista.itens.filter((i) => !i.feito || !q).map((i) => chaveItem(i.texto)).concat(sugestoesTiradas(dados, tipo.id)));
     const todos = Object.entries(dados.historico).filter(([, v]) => tipo.id && v.em.includes(tipo.id)).map(([k, v]) => ({ k, texto: v.texto, n: v.n })).sort((a, b) => b.n - a.n || (a.texto < b.texto ? -1 : 1));
     const ja = new Set(todos.map((x) => x.k));
     for (const t of tipo.basico) if (!ja.has(chaveItem(t))) todos.push({ k: chaveItem(t), texto: t, n: 0 });
     const uma = !q && tipo.id === 'afazer'; // em "A fazer", o que se fez uma vez só não volta como sugestão
     return todos.filter((x) => !fora.has(x.k) && (!uma || x.n > 1) && (!q || chaveTitulo(x.texto).split(/\s+/).some((w) => w.startsWith(q)))).slice(0, max).map((x) => x.texto);
-  }
-  // O exemplo no campo vazio: "Arroz, feijão, café…". Ensina que dá para pôr vários de uma vez.
-  function exemploDeItens(nome) {
-    const b = tipoDaLista(nome).basico;
-    if (tipoDaLista(nome).id === 'afazer') return 'Ligar pro banco, trocar a lâmpada…';
-    return b.length ? b.slice(0, 3).map((t, i) => (i ? t.toLocaleLowerCase('pt-BR') : t)).join(', ') + '…' : 'Um item, outro item…';
   }
   // ---- a lista no compromisso ----
   function vinculoDe(t) { return ehObj(t.serie) && typeof t.serie.id === 'string' && t.serie.id ? 's:' + t.serie.id : 't:' + t.id; }
@@ -5722,13 +5776,16 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     if (prontos.length) { linhas.push(''); for (const i of prontos) linhas.push('✅ ' + i.texto); }
     return linhas.join('\n');
   }
-  // Juntar as listas de um backup: entram as de id novo; nada daqui muda. O histórico fica com a maior contagem.
+  // Juntar as listas de um backup: entram as de id novo; nada daqui muda. O histórico fica com a maior contagem, e a sugestão
+  // tirada em qualquer dos dois continua fora.
   function juntarListas(aqui, la) {
     const ids = new Set(aqui.listas.concat(aqui.apagadas).map((l) => l.id)); // a apagada daqui não volta pelo backup
     const novas = (x) => copia(x.filter((l) => !ids.has(l.id)));
     const historico = Object.assign({}, aqui.historico);
-    for (const [k, v] of Object.entries(la.historico)) if (!historico[k] || historico[k].n < v.n) historico[k] = v;
-    return lerListas({ listas: copia(aqui.listas).concat(novas(la.listas)), apagadas: copia(aqui.apagadas).concat(novas(la.apagadas)), historico }).dados;
+    for (const [k, v] of Object.entries(la.historico)) if (!Object.hasOwn(historico, k) || historico[k].n < v.n) historico[k] = v;
+    const semSugerir = copia(aqui.semSugerir);
+    for (const tipo of Object.keys(la.semSugerir)) semSugerir[tipo] = sugestoesTiradas(aqui, tipo).concat(la.semSugerir[tipo]);
+    return lerListas({ listas: copia(aqui.listas).concat(novas(la.listas)), apagadas: copia(aqui.apagadas).concat(novas(la.apagadas)), historico, semSugerir }).dados;
   }
   // ---- secretário: o conflito de horário ----
   // Os compromissos em aberto do mesmo dia a menos de 1 h do que está na folha (fora ele mesmo), e a frase. '' sem nenhum.
@@ -6576,8 +6633,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     textoAvisoFolha, opcoesAviso, textoAvisoFicha, instanteLocal, relativoAviso, planejarAvisos, horariosDe, horariosParaEnviar,
     precisaPut, sincronizarAoVoltar, textoProximoAviso, textoErroAvisos, textoTesteAviso, assinaturaDoPush, corpoPut,
     itemTeste, espelhoDe, paraHex, deB64url,
-    LISTAS_PRONTAS, LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista, exemploDeItens,
-    contaLista, textoDoAndamento, sugerirItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
+    LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista,
+    contaLista, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
     entenderPedido, normalizarFala, lerRepeticao, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
@@ -9449,6 +9506,7 @@ function lerListasDoAparelho() {
 let dadosListas = lerListasDoAparelho();
 let listaAberta = null;   // a lista aberta na folha (uma por vez)
 let listaEditando = null; // a que está com o nome e os itens editáveis
+let listaNomeando = null; // a lista nova no primeiro passo: só o nome
 let listaNovaNaFicha = null; // criada nesta abertura da ficha: se ficar sem nada, some com ela
 const prontosFechados = new Set(); // as listas com os prontos recolhidos
 function salvarListas() {
@@ -9558,14 +9616,16 @@ function montarLista(l, contexto) {
   const id = l.id, caixa = el('div', 'li-dentro');
   caixa.dataset.lista = id;
   caixa.dataset.contexto = contexto;
-  const form = el('form', 'li-add');
+  Object.assign(caixa, { paleta: null, menos: 0 }); // as sugestões desta abertura: as da grade e quantas o × já tirou da fila
+  const form = el('form', 'li-add'), lugar = el('div', 'li-add-campo');
   const campo = el('input', 'fld li-campo');
   Object.assign(campo, { type: 'text', id: 'li-campo-' + contexto, autocomplete: 'off', enterKeyHint: 'done' });
-  campo.setAttribute('aria-label', 'Adicionar à lista ' + nomeVisivel(l) + '. Dá para pôr vários de uma vez, separados por vírgula');
+  campo.setAttribute('aria-label', 'Adicionar item. Dá para pôr vários de uma vez, separados por vírgula');
   const mais = el('button', 'li-mais');
   mais.type = 'button';
   mais.addEventListener('pointerdown', (e) => { if (campo.value.trim()) e.preventDefault(); }); // o campo não perde o foco: o teclado fica aberto
-  form.append(campo, mais);
+  lugar.append(icone('mais'), campo);
+  form.append(lugar, mais);
   const enviar = () => {
     if (adicionarItens(id, campo.value)) campo.value = '';
     desenharSugestoesLista(caixa);
@@ -9587,102 +9647,130 @@ function montarLista(l, contexto) {
     adicionarItens(id, colado);
     desenharSugestoesLista(caixa);
   });
-  const sug = el('div', 'chips li-sug');
-  sug.hidden = true;
-  sug.setAttribute('role', 'group');
-  sug.setAttribute('aria-label', 'O que você costuma pôr');
   const fala = el('p', 'so-leitor li-fala');
   fala.setAttribute('role', 'status');
-  caixa.append(el('div', 'li-nome-campo'), form, sug, el('div', 'li-itens'), el('div', 'chips li-acoes'), fala);
+  caixa.append(el('div', 'li-nome-campo'), elLugarDeSugestoes('li-nomes'), form, elLugarDeSugestoes('li-sugs'), el('div', 'li-itens'), el('div', 'chips li-acoes'), fala);
   preencherLista(caixa, l);
   return caixa;
 }
+// Os itens, lendo ou editando: os mesmos grupos, na mesma ordem e no mesmo lugar. Editar só troca o texto por um campo e põe um
+// × ao lado; o campo de adicionar continua ali.
 function preencherLista(caixa, l) {
-  const editando = listaEditando === l.id, editava = caixa.classList.contains('editando');
-  caixa.classList.toggle('editando', editando); // editando, só o nome e os itens: o campo de adicionar sai
-  const foco = document.activeElement, idFoco = foco && caixa.contains(foco) ? foco.dataset.item || '' : '';
-  // o nome: na edição, ou na lista que ainda não tem um
+  const naFolha = caixa.dataset.contexto === 'folha', editando = listaEditando === l.id, nomeando = naFolha && listaNomeando === l.id;
+  const mesmoModo = caixa.classList.contains('editando') === editando;
+  caixa.classList.toggle('editando', editando);
+  caixa.classList.toggle('nomeando', nomeando); // o primeiro passo da lista nova: só o nome
+  const volta = guardarFoco(caixa);
   const $nome = caixa.querySelector('.li-nome-campo');
-  const comNome = editando || (!l.nome && caixa.dataset.contexto === 'folha');
-  if (comNome && !$nome.firstChild) $nome.append(elCampoNome(l.id, l.nome));
-  else if (!comNome && $nome.firstChild && document.activeElement !== $nome.firstChild) $nome.replaceChildren();
-  const novos = [];
-  if (editando) for (const i of l.itens) novos.push(elItemEditavel(l, i));
-  else {
-    const c = Nucleo.contaLista(l), prontos = l.itens.filter((i) => i.feito), semData = Nucleo.tipoDaLista(l.nome).id === 'afazer';
-    if (c.total && !c.faltam) novos.push(el('p', 'li-tudo', 'Tudo pronto.'));
-    for (const g of Nucleo.gruposDaLista(l)) {
-      if (g.nome) novos.push(el('p', 'li-grupo', g.nome));
-      for (const i of g.itens) novos.push(elItemLista(l, i, semData && caixa.dataset.contexto === 'folha'));
-    }
-    if (prontos.length) {
-      const aberto = !prontosFechados.has(l.id);
-      novos.push(elProntos(caixa, l, prontos.length, aberto));
-      if (aberto) for (const i of prontos) novos.push(elItemLista(l, i));
-    }
+  if ((editando || nomeando) && !$nome.firstChild) $nome.append(...elCampoNome(l.id, l.nome, editando));
+  else if (!editando && !nomeando && $nome.firstChild) $nome.replaceChildren();
+  const novos = [], c = Nucleo.contaLista(l), prontos = l.itens.filter((i) => i.feito);
+  const comDia = naFolha && Nucleo.tipoDaLista(l.nome).id === 'afazer';
+  const linha = (i, dia) => (editando ? elItemEditavel(l, i) : elItemLista(l, i, dia));
+  if (!c.total) novos.push(el('p', 'li-dica', 'Dá para pôr vários de uma vez, separados por vírgula' + (Reconhecedor ? ', ou ditar no microfone.' : '.')));
+  else if (!c.faltam) novos.push(el('p', 'li-tudo', 'Tudo pronto.'));
+  for (const g of Nucleo.gruposDaLista(l)) {
+    if (g.nome) novos.push(el('p', 'li-grupo', g.nome));
+    for (const i of g.itens) novos.push(linha(i, comDia));
   }
+  if (prontos.length) {
+    const aberto = !prontosFechados.has(l.id);
+    novos.push(elProntos(caixa, l, prontos.length, aberto));
+    if (aberto) for (const i of prontos) novos.push(linha(i, false));
+  }
+  if (editando) novos.push(...elTrazerDeVolta(caixa, l));
   const $itens = caixa.querySelector('.li-itens'), trocar = () => $itens.replaceChildren(...novos);
-  if ($itens.firstChild && !editando && !editava) deslizar(() => $itens.children, (e) => e.dataset.chave || e.textContent, trocar); else trocar();
-  caixa.querySelector('.li-acoes').replaceChildren(...(caixa.dataset.contexto === 'ficha' ? acoesDaLista(l) : []));
+  if ($itens.firstChild && mesmoModo) deslizar(() => $itens.children, (e) => e.dataset.chave || e.textContent, trocar); else trocar();
+  caixa.querySelector('.li-acoes').replaceChildren(...(naFolha ? [] : acoesDaLista(l)));
+  if (nomeando) desenharNomes(caixa.querySelector('.li-nomes'), $nome.querySelector('input').value); else caixa.querySelector('.li-nomes').hidden = true;
   desenharSugestoesLista(caixa);
-  if (!idFoco) return;
-  const alvo = caixa.querySelector('[data-item="' + CSS.escape(idFoco) + '"]') || caixa.querySelector('[data-item]');
-  if (alvo) alvo.focus({ preventScroll: true });
+  volta();
 }
-function elCampoNome(id, nome) {
+// O redesenho troca as linhas: o foco volta para a mesma peça do mesmo item (o círculo, o texto, o ×) e, se o item saiu, para a
+// do que ficou no lugar dele.
+function guardarFoco(caixa) {
+  const foco = document.activeElement, papel = foco && caixa.contains(foco) ? foco.dataset.papel : '';
+  if (!papel) return () => {};
+  const iguais = () => [...caixa.querySelectorAll('[data-papel="' + papel + '"]')], item = foco.dataset.item, onde = iguais().indexOf(foco);
+  return () => {
+    const agora = iguais(), alvo = agora.find((e) => e.dataset.item === item) || agora[Math.min(onde, agora.length - 1)] || caixa.querySelector('[data-papel="risca"]');
+    if (alvo) alvo.focus({ preventScroll: true });
+  };
+}
+function comPapel(e, papel, item) { e.dataset.papel = papel; e.dataset.item = item; return e; }
+function elCampoNome(id, nome, editando) {
   const n = el('input', 'fld li-campo-nome');
-  Object.assign(n, { type: 'text', value: nome, placeholder: 'Nome da lista', maxLength: Nucleo.LIMITE_NOME_LISTA, enterKeyHint: 'next', autocomplete: 'off' });
-  n.setAttribute('aria-label', 'Nome da lista');
+  Object.assign(n, { type: 'text', id: 'li-nome', value: nome, placeholder: editando ? 'Nome da lista' : 'O nome da lista', maxLength: Nucleo.LIMITE_NOME_LISTA, enterKeyHint: editando ? 'done' : 'next', autocomplete: 'off' });
   n.addEventListener('input', () => {
     const l = listaPorId(id);
     if (!l) return;
     l.nome = Nucleo.nomeDaLista(n.value);
     listaMudou(l, 'nunca');
-    desenharSugestoesLista(n.closest('.li-dentro')); // "Mercado": o básico do mercado já aparece
+    if (listaNomeando === id) desenharNomes(n.closest('.li-dentro').querySelector('.li-nomes'), n.value);
   });
   n.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.isComposing) return;
     e.preventDefault();
-    n.closest('.li-dentro').querySelector('.li-campo').focus(); // o nome pronto: agora, os itens
-    preencherAbertas(id);
-    desenharLista();
+    if (listaNomeando === id) comecarItens(id); else n.blur();
   });
-  return n;
+  if (!editando) { n.setAttribute('aria-label', 'Nome da lista'); return [n]; }
+  const rotulo = el('label', 'lbl', 'Nome'); // na edição, o campo de adicionar vem logo abaixo: o rótulo diz qual é qual
+  rotulo.htmlFor = n.id;
+  return [rotulo, n];
 }
-// "Prontos · 3", que abre e fecha, e o "Recomeçar" ao lado: a lista volta inteira para a próxima vez.
+// O nome está dado (ou fica para depois): agora, os itens. Quem escreveu o nome continua escrevendo; quem tocou num nome pronto
+// continua tocando, com as sugestões à vista e sem o teclado na frente delas.
+function comecarItens(id, tocou = false) {
+  listaNomeando = null;
+  preencherAbertas(id);
+  desenharLista();
+  (tocou && bastaTocar() ? $laTitulo : $laCorpo.querySelector('.li-campo')).focus({ preventScroll: true });
+}
+const bastaTocar = () => !telaDeMesa() && !$laCorpo.querySelector('.li-sugs').hidden;
+// "Prontos · 3", que abre e fecha. Ao lado, o que se faz com eles: "Limpar" tira os riscados da lista; "Recomeçar" desmarca
+// todos, e a lista volta inteira para a próxima vez.
 function elProntos(caixa, l, n, aberto) {
-  const linha = el('div', 'li-prontos-linha'), bt = el('button', 'li-prontos', 'Prontos · ' + n), rec = el('button', 'li-recomecar', 'Recomeçar');
+  const linha = el('div', 'li-prontos-linha'), bt = comPapel(el('button', 'li-prontos', 'Prontos · ' + n), 'prontos', 'prontos'), seta = el('i', 'dia-seta');
   linha.dataset.chave = 'prontos';
-  bt.type = rec.type = 'button';
-  bt.dataset.item = 'prontos';
+  bt.type = 'button';
   bt.setAttribute('aria-expanded', aberto ? 'true' : 'false');
-  const seta = el('i', 'dia-seta');
   seta.setAttribute('aria-hidden', 'true');
   bt.append(seta);
   bt.addEventListener('click', () => { if (aberto) prontosFechados.add(l.id); else prontosFechados.delete(l.id); preencherLista(caixa, l); });
-  rec.setAttribute('aria-label', 'Recomeçar: desmarcar todos');
-  rec.addEventListener('click', () => comDesfazerLista(l, 'Lista recomeçada', () => { l.itens.forEach((i) => { i.feito = false; }); listaMudou(l); }));
-  linha.append(bt, rec);
+  const acao = (rotulo, explica, frase, mudar) => {
+    const b = el('button', 'bt-texto', rotulo);
+    b.type = 'button';
+    b.setAttribute('aria-label', rotulo + ': ' + explica);
+    b.addEventListener('click', () => comDesfazerLista(l, frase, () => { mudar(); listaMudou(l); }));
+    return b;
+  };
+  linha.append(bt, acao('Limpar', 'tirar os prontos da lista', plural(n, 'item pronto saiu', 'itens prontos saíram') + ' da lista', () => Nucleo.tirarProntos(l, Date.now())),
+    acao('Recomeçar', 'desmarcar todos', 'Lista recomeçada', () => l.itens.forEach((i) => { i.feito = false; })));
   return linha;
+}
+// O botão que risca e desfaz: a linha inteira, na leitura; só o círculo, na edição (o texto ali é um campo).
+function queRisca(b, l, i) {
+  const ck = el('i', 'li-ck');
+  ck.setAttribute('aria-hidden', 'true');
+  b.type = 'button';
+  comPapel(b, 'risca', i.id);
+  b.setAttribute('role', 'checkbox');
+  b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
+  b.prepend(ck);
+  b.addEventListener('click', () => {
+    i.feito = !i.feito;
+    b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
+    listaMudou(l, 'depois');
+  });
+  return b;
 }
 // A linha inteira risca e desfaz: no mercado, com uma mão só. Arrastada para a esquerda, sai da lista.
 // comDia: em "A fazer", cada item tem ao lado o botão de marcar um dia para ele.
 function elItemLista(l, i, comDia = false) {
   const slot = el('div', 'li-slot'), linha = el('div', 'li-linha'), b = el('button', 'li-item');
   slot.dataset.chave = i.id;
-  b.type = 'button';
-  b.dataset.item = i.id;
-  b.setAttribute('role', 'checkbox');
-  b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
-  const ck = el('i', 'li-ck');
-  ck.setAttribute('aria-hidden', 'true');
-  b.append(ck, el('span', 'li-txt', i.texto));
-  b.addEventListener('click', () => {
-    i.feito = !i.feito;
-    b.setAttribute('aria-checked', i.feito ? 'true' : 'false');
-    listaMudou(l, 'depois');
-  });
-  linha.append(b);
+  b.append(el('span', 'li-txt', i.texto));
+  linha.append(queRisca(b, l, i));
   if (comDia) {
     const dia = el('button', 'li-dia');
     dia.type = 'button';
@@ -9707,21 +9795,28 @@ function marcarDiaDoItem(l, i) {
   if (daFolha) folha.voltaLista = l.id;
 }
 function elItemEditavel(l, i) {
-  const linha = el('div', 'li-item');
-  const n = el('input', 'fld');
-  Object.assign(n, { type: 'text', value: i.texto, maxLength: Nucleo.LIMITE_ITEM, enterKeyHint: 'done', autocomplete: 'off' });
-  n.dataset.item = i.id;
-  n.setAttribute('aria-label', 'Item');
-  n.addEventListener('input', () => { const t = Nucleo.textoItem(n.value); if (t) { i.texto = t; listaMudou(l, 'nunca'); } });
-  n.addEventListener('blur', () => { if (!Nucleo.textoItem(n.value)) n.value = i.texto; }); // vazio não apaga: quem tira é o ×
+  const slot = el('div', 'li-slot'), linha = el('div', 'li-edita'), marca = queRisca(el('button', 'li-marca'), l, i);
+  slot.dataset.chave = i.id;
+  marca.setAttribute('aria-label', i.texto);
+  const n = comPapel(el('textarea', 'fld li-texto'), 'texto', i.id); // quebra a linha como na leitura
+  Object.assign(n, { rows: 1, value: i.texto, maxLength: Nucleo.LIMITE_ITEM, enterKeyHint: 'done', autocomplete: 'off' });
+  n.setAttribute('aria-label', 'Texto do item');
+  n.addEventListener('input', () => { const t = Nucleo.textoItem(n.value); if (t) { i.texto = t; marca.setAttribute('aria-label', t); listaMudou(l, 'nunca'); } });
+  n.addEventListener('blur', () => { if (n.value !== i.texto) n.value = i.texto; }); // vazio não apaga: quem tira é o ×
   n.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); n.blur(); } });
-  const x = el('button', 'li-x');
+  if (!TEM_FIELD_SIZING) { // o navegador que não ajusta a altura do campo ao texto (como na Anotação)
+    const ajustar = () => { n.style.height = 'auto'; n.style.height = n.scrollHeight + 'px'; };
+    n.addEventListener('input', ajustar);
+    requestAnimationFrame(ajustar);
+  }
+  const x = comPapel(el('button', 'li-x'), 'tira', i.id);
   x.type = 'button';
   x.setAttribute('aria-label', 'Tirar ' + i.texto);
   x.append(icone('fechar'));
   x.addEventListener('click', () => tirarItem(l, i));
-  linha.append(n, x);
-  return linha;
+  linha.append(marca, n, x);
+  slot.append(linha);
+  return slot;
 }
 function chipLista(texto, aoTocar, classe = '') {
   const b = el('button', 'chip' + classe, texto);
@@ -9733,35 +9828,148 @@ const editarLista = (l, sim) => { listaEditando = sim ? l.id : null; listaMudou(
 // Os botões da lista dentro da ficha, com o nome inteiro: logo abaixo ficam o Editar e o Apagar do compromisso. Na folha
 // da lista, as ações ficam na barra de baixo (desenharLista).
 function acoesDaLista(l) {
-  if (listaEditando === l.id) return [chipLista('Pronto', () => editarLista(l, false), ' on'), chipLista('Tirar do compromisso', () => soltarLista(l)), chipLista('Apagar lista', () => apagarLista(l.id))];
+  if (listaEditando === l.id) {
+    const pronto = chipLista('Pronto', () => editarLista(l, false), ' com-i');
+    pronto.prepend(icone('check'));
+    return [pronto, chipLista('Tirar do compromisso', () => soltarLista(l)), chipLista('Apagar lista', () => apagarLista(l.id))];
+  }
   const out = [];
   if (l.itens.length) out.push(chipLista('Enviar lista', () => enviarLista(l)));
   if (l.itens.length || l.nome) out.push(chipLista('Editar lista', () => editarLista(l, true)));
   return out;
 }
-// O que a pessoa costuma pôr e falta nesta lista, para entrar com um toque: com o campo tocado, ou na lista vazia. Uma
-// vez à mostra, fica (sumir ao riscar um item empurraria as linhas debaixo do dedo).
+// ---- as sugestões: de itens e de nomes de lista ----
+// Cada uma entra com um toque no "+" e sai de vez no × (Nucleo.naoSugerir), sempre com Desfazer. Quando não há mais nada na tela
+// (a lista ainda vazia, o nome por escrever), elas vêm numa grade, com o título e o "Tirar todas"; senão, numa fila só, que
+// corre de lado, com o "Tirar todas" no fim. Na grade, a que foi posta fica no lugar, com um ✓ (tocada de novo, sai da lista):
+// as outras não fogem do dedo. A que sai no × não é trocada por outra nesta abertura.
+const MAX_SUGESTOES = 8;
+function elLugarDeSugestoes(classe) {
+  const lugar = el('div', 'li-lugar ' + classe);
+  lugar.hidden = true;
+  lugar.setAttribute('role', 'group');
+  lugar.setAttribute('aria-label', 'Sugestões');
+  return lugar;
+}
+// op: { tipo, todas: () => textos (sem ela, não há "Tirar todas"), grade, campo, verbo, posta: (texto) => sim ou não,
+//       aoPor: (texto) => …, saiu: (n) => …, redesenhar }
+function desenharSugestoes(lugar, textos, op) {
+  const bts = () => [...lugar.querySelectorAll('.sugestao button')], focoAqui = lugar.contains(document.activeElement), onde = Math.max(0, bts().indexOf(document.activeElement));
+  const botao = (classe, nome, aoTocar) => {
+    const b = el('button', classe);
+    b.type = 'button';
+    if (nome) b.setAttribute('aria-label', nome);
+    b.addEventListener('pointerdown', (e) => { if (op.campo && document.activeElement === op.campo) e.preventDefault(); }); // o teclado fica como está
+    b.addEventListener('click', aoTocar);
+    return b;
+  };
+  const chips = el('div', 'li-sug' + (op.grade ? ' em-grade' : ''));
+  for (const t of textos) {
+    const par = el('div', 'sugestao'), por = botao('sg-por', op.verbo + ' ' + t, () => op.aoPor(t)), posta = !!op.posta && op.posta(t);
+    por.append(icone(posta ? 'check' : 'mais', 'p'), el('span', '', t));
+    if (op.posta) por.setAttribute('aria-pressed', posta ? 'true' : 'false');
+    par.append(por);
+    if (!posta) {
+      const x = botao('sg-x', 'Não sugerir mais ' + t, () => tirarSugestoes([t], op));
+      x.title = 'Não sugerir mais';
+      x.append(icone('fechar', 'p'));
+      par.append(x);
+    }
+    chips.append(par);
+  }
+  const antiga = lugar.querySelector('.li-sug'), rolagem = antiga ? antiga.scrollLeft : 0, nos = [chips];
+  const todas = op.todas ? [botao('bt-texto', '', () => tirarSugestoes(op.todas(), op))] : [];
+  for (const b of todas) b.textContent = 'Tirar todas';
+  if (op.grade) {
+    const topo = el('div', 'li-sug-topo');
+    topo.append(el('span', '', 'Sugestões'), ...todas);
+    nos.unshift(topo);
+  } else chips.append(...todas);
+  lugar.replaceChildren(...(textos.length ? nos : []));
+  lugar.hidden = !textos.length;
+  chips.scrollLeft = rolagem;
+  if (!focoAqui) return;
+  // o foco segue na mesma altura; sem mais nenhuma, vai para o campo (no celular, para o título: o campo abriria o teclado)
+  const agora = bts(), folha = lugar.closest('.folha'), alvo = agora[Math.min(onde, agora.length - 1)] || (folha && !telaDeMesa() ? folha.querySelector('h2') : op.campo);
+  if (alvo) alvo.focus({ preventScroll: true });
+}
+function tirarSugestoes(textos, op) {
+  const saiu = (n) => { if (op.saiu) op.saiu(n); };
+  Nucleo.naoSugerir(dadosListas, op.tipo, textos);
+  saiu(textos.length);
+  salvarListas();
+  op.redesenhar();
+  toast(textos.length === 1 ? textos[0] + ' saiu das sugestões' : 'As sugestões saíram', { rotulo: 'Desfazer', ms: 8000, acao: () => {
+    Nucleo.voltarASugerir(dadosListas, op.tipo, textos);
+    saiu(-textos.length);
+    salvarListas();
+    op.redesenhar();
+  } });
+}
+// O que a pessoa costuma pôr e falta nesta lista: na lista que abriu vazia, com o campo tocado, ou o que casa com o que ela digita.
+// Uma vez à mostra, fica (sumir ao riscar um item empurraria as linhas debaixo do dedo).
 function desenharSugestoesLista(caixa) {
-  const id = caixa.dataset.lista, l = listaPorId(id), campo = caixa.querySelector('.li-campo'), $sug = caixa.querySelector('.li-sug');
+  const id = caixa.dataset.lista, l = listaPorId(id), campo = caixa.querySelector('.li-campo'), lugar = caixa.querySelector('.li-sugs');
   if (!l) return;
   desenharMais(caixa);
   const ouve = ditado && ditado.caixa === caixa;
-  campo.placeholder = ouve ? 'Pode falar…' : Nucleo.exemploDeItens(l.nome);
+  campo.placeholder = ouve ? 'Pode falar…' : 'Adicionar item';
   const digitado = ouve ? '' : campo.value.split(',').pop().trim();
-  const mostra = listaEditando !== id && (digitado || !$sug.hidden || document.activeElement === campo || !l.itens.length);
-  const textos = mostra ? Nucleo.sugerirItens(dadosListas, l, digitado) : [];
-  $sug.replaceChildren(...textos.map((t) => {
-    const b = chipLista(t, () => {
+  if (!l.itens.length && caixa.dataset.sugestoes !== 'grade') { caixa.dataset.sugestoes = 'grade'; caixa.paleta = null; }
+  const grade = caixa.dataset.sugestoes === 'grade', tipo = Nucleo.tipoDeSugestao(l), aberto = (t) => l.itens.find((i) => !i.feito && Nucleo.chaveItem(i.texto) === Nucleo.chaveItem(t));
+  let textos = [];
+  if (grade && !digitado) { // as mesmas, no mesmo lugar, enquanto a pessoa escolhe; todas postas, vêm as próximas
+    const fora = new Set(Nucleo.sugestoesTiradas(dadosListas, tipo)), restam = () => caixa.paleta.textos.filter((t) => !fora.has(Nucleo.chaveItem(t)));
+    if (!caixa.paleta || caixa.paleta.tipo !== tipo || (restam().length && restam().every(aberto))) caixa.paleta = { tipo, textos: Nucleo.sugerirItens(dadosListas, l, '', MAX_SUGESTOES) };
+    textos = restam();
+  } else if (digitado || !lugar.hidden || document.activeElement === campo) textos = Nucleo.sugerirItens(dadosListas, l, digitado, digitado ? MAX_SUGESTOES : Math.max(0, MAX_SUGESTOES - caixa.menos));
+  desenharSugestoes(lugar, textos, {
+    tipo, grade, campo, verbo: 'Adicionar',
+    todas: digitado ? null : () => Nucleo.sugerirItens(dadosListas, l, '', Infinity), // digitando, "todas" seria mais do que se vê
+    saiu: (n) => { if (!grade) caixa.menos += n; },
+    posta: grade && !digitado ? aberto : null,
+    aoPor: (t) => {
+      const ja = grade && !digitado && aberto(t);
+      if (ja) { tirarItem(l, ja); return; }
       const antes = campo.value.split(',').slice(0, -1).join(','); // o que já estava escrito antes da última vírgula vai junto
-      adicionarItens(id, antes ? antes + ', ' + t : t);
+      adicionarItens(id, antes ? antes + ', ' + t : t, { daSugestao: grade });
       campo.value = '';
       desenharSugestoesLista(caixa);
-    });
-    b.setAttribute('aria-label', 'Adicionar ' + t);
-    b.addEventListener('pointerdown', (e) => { if (document.activeElement === campo) e.preventDefault(); }); // o teclado fica como está
-    return b;
-  }));
-  $sug.hidden = !textos.length;
+    },
+    redesenhar: () => document.querySelectorAll('.li-dentro' + seletorLista(id)).forEach(desenharSugestoesLista),
+  });
+}
+// Os nomes prontos ("Feira", "Mercado"): na aba ainda sem listas e na lista nova, enquanto ela não tem nome.
+function desenharNomes(lugar, digitado = '', aoPor = null) {
+  const caixa = lugar.closest('.li-dentro'), campo = caixa && caixa.querySelector('.li-campo-nome');
+  desenharSugestoes(lugar, Nucleo.sugerirNomes(dadosListas, digitado), {
+    tipo: Nucleo.SUGESTOES_DE_NOME,
+    todas: digitado ? null : () => Nucleo.sugerirNomes(dadosListas),
+    grade: true, campo, verbo: 'Criar a lista',
+    aoPor: aoPor || ((t) => {
+      const l = listaPorId(caixa.dataset.lista);
+      if (!l) return;
+      l.nome = t;
+      listaMudou(l, 'nunca');
+      comecarItens(l.id, true);
+    }),
+    redesenhar: () => { if (lugar.isConnected) desenharNomes(lugar, campo ? campo.value : '', aoPor); else render(); },
+  });
+}
+// No fim da edição, o caminho de volta das sugestões que a pessoa tirou deste tipo de lista.
+function elTrazerDeVolta(caixa, l) {
+  const tipo = Nucleo.tipoDeSugestao(l), tiradas = Nucleo.sugestoesTiradas(dadosListas, tipo).slice();
+  if (!tiradas.length) return [];
+  const b = el('button', 'bt-texto li-volta', 'Trazer de volta ' + plural(tiradas.length, 'sugestão', 'sugestões'));
+  b.type = 'button';
+  const poe = (chaves) => {
+    if (chaves) dadosListas.semSugerir[tipo] = chaves; else Nucleo.voltarASugerir(dadosListas, tipo);
+    Object.assign(caixa, { paleta: null, menos: 0 });
+    salvarListas();
+    preencherAbertas(l.id);
+  };
+  b.addEventListener('click', () => { poe(null); toast(tiradas.length === 1 ? 'A sugestão voltou' : 'As sugestões voltaram', { rotulo: 'Desfazer', ms: 8000, acao: () => poe(tiradas) }); });
+  return [b];
 }
 
 // ---- ditar os itens ----
@@ -9805,15 +10013,30 @@ function largarDitado(limpar = true) {
 }
 
 // ---- o que se faz com uma lista ----
-function adicionarItens(id, texto) {
+// daSugestao: a grade delas fica como está, debaixo do dedo. Escritos ou ditados, são os itens que ficam à vista.
+function adicionarItens(id, texto, { daSugestao = false } = {}) {
   const l = listaPorId(id), itens = Array.isArray(texto) ? texto : Nucleo.separarItens(texto);
   if (!l || !itens.length) return false;
+  if (!daSugestao) document.querySelectorAll('.li-dentro' + seletorLista(id)).forEach((c) => { c.dataset.sugestoes = 'fila'; });
   const r = Nucleo.porItens(dadosListas, l, itens, Date.now());
   const n = r.novos.length + r.voltaram.length;
   if (n) listaMudou(l);
   document.querySelectorAll('.li-dentro' + seletorLista(id) + ' .li-fala').forEach((p) => { p.textContent = n ? plural(n, 'item adicionado', 'itens adicionados') : ''; });
   if (r.repetidos.length && !n) toast(r.repetidos.length === 1 ? r.repetidos[0] + ' já está na lista' : 'Esses itens já estão na lista');
+  acenderItens(l, n ? r.novos.concat(r.voltaram) : r.repetidos, !daSugestao);
   return true;
+}
+// O que acabou de entrar (ou o que já estava lá) vem para a vista e acende por um instante: numa lista comprida, o item vai para
+// o corredor dele, longe do campo. No quadro seguinte, quando as sugestões já têm a altura nova.
+function acenderItens(l, textos, rolar) {
+  const chaves = new Set(textos.map(Nucleo.chaveItem)), ids = l.itens.filter((i) => chaves.has(Nucleo.chaveItem(i.texto))).map((i) => i.id);
+  requestAnimationFrame(() => {
+    for (const caixa of document.querySelectorAll('.li-dentro' + seletorLista(l.id))) {
+      const linhas = [...caixa.querySelectorAll('.li-slot')].filter((s) => ids.includes(s.dataset.chave));
+      linhas.forEach(realcar);
+      if (rolar && linhas[0]) linhas[0].scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+    }
+  });
 }
 // A mudança com Desfazer: a lista volta como estava, no lugar em que estava.
 function comDesfazerLista(l, frase, mudar) {
@@ -9881,16 +10104,18 @@ const $laBarra = document.getElementById('la-barra');
 const $laCorpo = document.getElementById('lista-corpo');
 const $laAcoes = document.getElementById('lista-acoes');
 ligarAlca(document.getElementById('lista-topo'), $lista);
-// nova: recém-criada, o cursor já vai para o nome (ou para os itens, se ela nasceu com nome).
+// nova: recém-criada, o cursor já vai para o nome (ou para os itens, se ela nasceu com nome e não há sugestão para tocar).
 function abrirLista(id, { nova = false } = {}) {
   const l = listaPorId(id);
   if (painel || !l) return;
   listaAberta = id;
   listaEditando = null;
+  listaNomeando = nova && !l.nome ? id : null;
   delete $laAcoes.dataset.chave;
   $laCorpo.replaceChildren(el('div', 'la-comp-lugar'), montarLista(l, 'folha'));
+  $lista.classList.toggle('alta', !l.itens.length);
   desenharLista();
-  const campo = nova ? $laCorpo.querySelector(l.nome ? '.li-campo' : '.li-campo-nome') : null;
+  const campo = !nova ? null : !l.nome ? $laCorpo.querySelector('.li-campo-nome') : bastaTocar() ? null : $laCorpo.querySelector('.li-campo');
   abrirPainel($lista, { lista: id }, campo || $laTitulo);
   $laCorpo.scrollTop = 0;
 }
@@ -9899,10 +10124,10 @@ function desenharLista() {
   if (!listaAberta) return;
   const l = listaPorId(listaAberta);
   if (!l) { if (painel === $lista) fecharPainel(); return; } // apagada em outra janela
-  const c = Nucleo.contaLista(l), t = compromissoDaLista(l), edita = listaEditando === l.id, nomeia = !!$laCorpo.querySelector('.li-campo-nome');
+  const c = Nucleo.contaLista(l), t = compromissoDaLista(l), edita = listaEditando === l.id, nomeia = listaNomeando === l.id;
   $laTitulo.textContent = edita ? 'Editar lista' : nomeia ? 'Nova lista' : nomeVisivel(l);
-  $laAnd.textContent = c.total ? Nucleo.textoDoAndamento(l) : '';
-  $laAnd.parentElement.hidden = !c.total;
+  $laAnd.textContent = Nucleo.textoDoAndamento(l);
+  $laAnd.parentElement.hidden = nomeia; // vazia, ele já ocupa o lugar dele: o primeiro item não empurra nada
   $laBarra.style.setProperty('--p', (c.total ? Math.round(100 * c.feitos / c.total) : 0) + '%');
   const lugar = $laCorpo.querySelector('.la-comp-lugar'), quando = t && !edita ? maiuscula(Nucleo.diaRelativo(t.data, diaAtual)) + (t.hora ? ' ' + t.hora : '') : '';
   const deQuem = quando ? t.id + quando + t.titulo : '';
@@ -9930,10 +10155,10 @@ function desenharLista() {
     pronto.addEventListener('click', () => { editarLista(l, false); $laTitulo.focus({ preventScroll: true }); });
     $laAcoes.replaceChildren(pronto);
   } else if (nomeia) {
-    // a lista nova: um jeito claro de terminar (o nome e os itens já ficam guardados enquanto se escreve)
+    // a lista nova: o nome primeiro, e "Criar lista" leva aos itens (o que se escreve já fica guardado)
     const criar = el('button', 'btn', 'Criar lista');
     criar.type = 'button';
-    criar.addEventListener('click', () => { if (document.activeElement) document.activeElement.blur(); fecharPainel(); });
+    criar.addEventListener('click', () => comecarItens(l.id));
     $laAcoes.replaceChildren(criar);
   } else {
     $laAcoes.replaceChildren(...[
@@ -9959,7 +10184,7 @@ function descartarListaAberta() {
   largarDitado();
   arrumarJa();
   listaAberta = null;
-  listaEditando = null;
+  listaEditando = listaNomeando = null;
   setTimeout(() => { if (!listaAberta) $laCorpo.replaceChildren(); }, 260); // depois de a folha descer: ela não encolhe no caminho
   if (aba === 'listas') render();
 }
@@ -10009,17 +10234,10 @@ function renderListas() {
   if (ficam.length !== dadosListas.listas.length) { dadosListas.listas = ficam; salvarListas(); }
   const nos = listasEmOrdem().map(elCartaoLista);
   if (!nos.length) {
-    const v = el('div', 'sem-nada');
-    v.append(icone('lista', ''), el('b', '', 'Suas listas ficam aqui'), el('p', '', 'A feira, o mercado, a mala. Uma lista também pode ficar dentro de um compromisso.'));
-    nos.push(v);
-  }
-  const prontas = Nucleo.LISTAS_PRONTAS.filter((n) => !Nucleo.listaPeloNome(dadosListas.listas, n));
-  if (prontas.length && dadosListas.listas.length < 4) {
-    const g = el('div', 'chips li-prontas');
-    g.setAttribute('role', 'group');
-    g.setAttribute('aria-label', 'Começar uma lista');
-    g.append(...prontas.map((n) => { const b = chipLista(n, () => criarLista(n), ' com-i'); b.prepend(icone('mais', 'p')); return b; }));
-    nos.push(g);
+    const v = el('div', 'sem-nada'), nomes = elLugarDeSugestoes('li-nomes');
+    v.append(icone('lista', ''), el('b', '', 'Suas listas ficam aqui'), el('p', '', 'Toque no + para criar a primeira: a feira, o mercado, a mala. Uma lista também pode ficar dentro de um compromisso.'));
+    desenharNomes(nomes, '', (nome) => criarLista(nome));
+    nos.push(v, nomes);
   }
   $corpo.replaceChildren(...nos);
 }
@@ -14602,7 +14820,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v22';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v23';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

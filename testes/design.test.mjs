@@ -131,3 +131,13 @@ test('letra muito grande: o modo empilhado vale para a tela estreita (o zoom do 
   assert.ok(REGRAS.some(([s, ds]) => s === '#ficha h2' && ds.some(([p, v]) => p === 'max-height' && v === '40dvh') && ds.some(([p, v]) => p === 'overflow-y' && v === 'auto')));
   assert.ok(REGRAS.some(([s, ds]) => s === '.folha' && ds.some(([p, v]) => p === 'container' && v === 'painel/inline-size')));
 });
+
+test('listas: editar não esconde o "Adicionar item", e tudo o que o app sugere tem o × dela', () => {
+  // (22/12/2026: na edição não dava para incluir, e as palavras prontas não saíam de jeito nenhum)
+  for (const [sel, ds] of REGRAS) if (/\.editando/.test(sel)) assert.ok(!(/\.li-add/.test(sel) && ds.some(([p]) => p === 'display' || p === 'visibility')), sel);
+  const pinta = UI.slice(UI.indexOf('function desenharSugestoes('), UI.indexOf('function tirarSugestoes('));
+  assert.ok(pinta.includes("'Não sugerir mais '") && pinta.includes("'Tirar todas'"), 'o × de cada uma e o "Tirar todas"');
+  const quem = [...UI.matchAll(/Nucleo\.sugerir(?:Itens|Nomes)\(/g)].map((m) => UI.lastIndexOf('\nfunction ', m.index)).map((i) => /function (\w+)/.exec(UI.slice(i))[1]);
+  assert.deepEqual([...new Set(quem)].sort(), ['desenharNomes', 'desenharSugestoesLista'], 'sugestão de lista só pelo componente que tem o ×');
+  assert.ok(/semSugerir/.test(UI) && UI.includes("'Trazer de volta '"), 'e o caminho de volta');
+});

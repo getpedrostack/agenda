@@ -184,7 +184,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
 | Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo e a altura não promete nada: quando o nome não cabe numa linha, ele desce até 3 enquanto o dia estiver livre; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre com o mouse ou o foco, com o nome inteiro |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
-| Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
+| Lista | `.lista`, `.li-anel`, `.li-item`, `.li-edita` | O anel diz quanto já foi; o item inteiro é o botão de riscar. Editar não troca de tela: os mesmos grupos, na mesma ordem, o círculo no mesmo lugar; o texto vira campo e ganha um ×, e o "Adicionar item" continua ali. Os prontos se limpam ou recomeçam de uma vez. O que entra acende e vem para a vista |
+| Sugestão | `.sugestao` em `.li-sug` (`.em-grade` ou em fila) | O "+" põe, o × tira de vez, "Tirar todas" tira o resto. Em grade quando a lista abre vazia: a que foi posta fica no lugar, com um ✓, e as outras não fogem do dedo. Depois, uma fila só, embaixo do campo, com o "Tirar todas" no fim. A tirada não é trocada por outra naquela abertura, e só volta se a pessoa escrever o item ou tocar em "Trazer de volta", no fim da edição |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
 | Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba |
 | Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
@@ -216,6 +217,10 @@ passa por cima de nada.
 
 ## Decisões
 
+- **22/12/2026, v23**: as listas. Nada que o app sugere é permanente: cada palavra sugerida, de item ou de nome, tem o × dela, e a
+  escolha fica guardada por tipo de lista (tirar "Sabonete" do mercado não o tira da farmácia). Editar deixou de ser outra tela, sem
+  o campo de adicionar e sem os grupos. O campo diz o que faz ("Adicionar item"); antes, um exemplo em cinza parecia já escrito. A
+  lista nova pede primeiro o nome, depois os itens. A aba mostra só as listas que existem; os nomes prontos ficam na lista nova.
 - **20/12/2026, v13**: redesenho completo. Saíram: as caixas em volta dos dias, os dois botões flutuantes (cobriam
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana

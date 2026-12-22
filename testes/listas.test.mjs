@@ -129,7 +129,60 @@ test('sugerirItens: o que mais se compra, fora o que já está na lista; digitan
   assert.ok(!N.sugerirItens(d, outra, 'dip').length && N.sugerirItens(d, outra, 'sab').includes('Sabonete'), 'sabonete também é de mercado');
   outra.itens.forEach((i) => { i.feito = true; });
   assert.ok(!N.sugerirItens(d, outra).includes('Café') && N.sugerirItens(d, outra, 'caf').includes('Café'), 'o riscado só volta se for digitado');
-  assert.deepEqual([N.exemploDeItens('Feira'), N.exemploDeItens('Ensaio')], ['Arroz, feijão, café…', 'Um item, outro item…']);
+});
+
+test('toda sugestão se apaga: a do app e a aprendida somem, só naquele tipo de lista, e voltam quando a pessoa as escreve', () => {
+  const { d, l } = com('Feira', 'manteiga', 'café');
+  l.itens = [];
+  assert.deepEqual(plano(N.sugerirItens(d, l, '', 4)), ['Café', 'Manteiga', 'Arroz', 'Feijão']);
+  N.naoSugerir(d, N.tipoDeSugestao(l), ['Arroz', 'Manteiga']);
+  assert.deepEqual(plano(N.sugerirItens(d, l, '', 3)), ['Café', 'Feijão', 'Leite']);
+  assert.deepEqual(plano(N.sugerirItens(d, l, 'man')), [], 'nem digitando o começo');
+  assert.deepEqual(plano(N.sugerirItens(d, N.novaLista('Mercado', AGORA), '', 2)), ['Café', 'Feijão'], 'feira e mercado são o mesmo tipo');
+  N.naoSugerir(d, N.tipoDeSugestao(l), ['Sabonete']);
+  assert.ok(N.sugerirItens(d, N.novaLista('Farmácia', AGORA)).includes('Sabonete'), 'na farmácia ele continua');
+  assert.equal(N.sugestoesTiradas(d, N.tipoDeSugestao(l)).length, 3);
+  N.porItens(d, l, ['2 kg de arroz'], AGORA);
+  l.itens = [];
+  assert.ok(N.sugerirItens(d, l).includes('2 kg de arroz') || N.sugerirItens(d, l).includes('Arroz'), 'escrito de novo, volta');
+  N.voltarASugerir(d, N.tipoDeSugestao(l), ['Manteiga']);
+  assert.ok(N.sugerirItens(d, l).includes('Manteiga'), 'o Desfazer devolve só ela');
+  N.voltarASugerir(d, N.tipoDeSugestao(l));
+  assert.deepEqual(plano(d.semSugerir), {}, 'todas de volta');
+  N.naoSugerir(d, N.tipoDeSugestao(l), plano(N.sugerirItens(d, l, '', Infinity)));
+  assert.deepEqual(plano(N.sugerirItens(d, l)), [], '"Tirar todas" não deixa outra no lugar');
+});
+
+test('os nomes de lista sugeridos: fora os que já existem e os que a pessoa tirou', () => {
+  const { d } = com('Ir na feira');
+  assert.deepEqual(plano(N.sugerirNomes(d)), ['A fazer', 'Mercado', 'Farmácia', 'Mala de viagem']);
+  N.naoSugerir(d, N.SUGESTOES_DE_NOME, ['Farmácia']);
+  assert.deepEqual(plano(N.sugerirNomes(d)), ['A fazer', 'Mercado', 'Mala de viagem']);
+  assert.deepEqual([plano(N.sugerirNomes(d, 'ma')), plano(N.sugerirNomes(d, 'Mercado')), plano(N.sugerirNomes(d, 'xyz'))], [['Mala de viagem'], [], []]);
+});
+
+test('o que saiu das sugestões fica guardado, vai no backup e não se perde ao juntar; o estragado sai sozinho', () => {
+  const { d, l } = com('Feira', 'arroz');
+  N.naoSugerir(d, N.tipoDeSugestao(l), ['Café']);
+  assert.deepEqual(plano(N.lerListas(JSON.stringify(d)).dados), plano(d), 'ida e volta');
+  const so = N.listasVazias();
+  N.naoSugerir(so, 'compras', ['Leite']);
+  const estado = { tarefas: [], cats: [] };
+  assert.deepEqual(JSON.parse(N.exportar(estado, new Date(AGORA), {}, so).conteudo).listas.semSugerir, { compras: ['leite'] }, 'mesmo sem nenhuma lista');
+  assert.deepEqual(plano(N.juntarListas(d, so).semSugerir), { compras: ['cafe', 'leite'] });
+  assert.deepEqual(plano(N.lerListas({ listas: [], semSugerir: { compras: ['arroz', 'arroz', 3, '', null], x: 'nada', y: [], z: { a: 1 } } }).dados.semSugerir), { compras: ['arroz'] });
+  assert.deepEqual(plano(N.lerListas({ listas: [] }).dados.semSugerir), {}, 'dados de antes');
+  const estranha = com('constructor', 'constructor'); // um nome que todo objeto já tem
+  assert.deepEqual([plano(N.sugestoesTiradas(estranha.d, N.tipoDeSugestao(estranha.l))), textos(estranha.l), estranha.d.historico.constructor.n], [[], ['Constructor'], 1]);
+});
+
+test('tirarProntos: só os riscados saem; os outros ficam na ordem', () => {
+  const { l } = com('Feira', 'arroz', 'café', 'ovos');
+  assert.equal(N.tirarProntos(l, AGORA + 1), 0);
+  assert.equal(l.mudadaEm, AGORA);
+  l.itens[1].feito = true;
+  assert.equal(N.tirarProntos(l, AGORA + 9), 1);
+  assert.deepEqual([textos(l), l.mudadaEm], [['Arroz', 'Ovos'], AGORA + 9]);
 });
 
 test('sugerirItens em "A fazer": só o que se repete (ou o que se começa a digitar)', () => {
