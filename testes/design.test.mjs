@@ -106,3 +106,20 @@ test('foco do teclado: quem rola com algo preso por cima tem scroll-padding, e a
   for (const sel of ['.task', '.mini']) for (const v of de(sel, 'padding')) assert.match(v, /^0( var\(--sangra\) 0 0)?$/, sel + ': ' + v);
   for (const sel of ['.task .abrir', '.mini .abrir']) assert.ok(de(sel, 'padding').length, sel + ' sem folga para o anel');
 });
+
+test('teclado do celular aberto: a página encolhe, e o campo em que se escreve volta à vista', () => {
+  assert.match(HTML, /<meta name="viewport"[^>]*interactive-widget=resizes-content/, 'sem isto o teclado cobre a folha em vez de encolher a página');
+  assert.ok(REGRAS.some(([s, ds]) => s === '.folha-campos' && ds.some(([p]) => p === 'scroll-padding-block')), 'o anel do campo fica cortado na borda de quem rola');
+  assert.match(UI.match(/function acompanharTeclado\(\) \{[\s\S]*?\n\}/)[0], /requestAnimationFrame\(\(\) => campo\.scrollIntoView\(\{ block: 'nearest' \}\)\)/);
+});
+
+test('letra muito grande: o modo empilhado vale para a tela estreita (o zoom do Android) e para a letra que cresce sozinha', () => {
+  assert.ok(REGRAS.some(([s, ds]) => s === '#app' && ds.some(([p, v]) => p === 'container' && v === 'app/inline-size')));
+  const modo = CSS.match(/@container app \(\(max-width:299px\) or \(max-width:23ch\)\)\{([\s\S]*?)\n\}/);
+  assert.ok(modo, 'o modo empilhado perdeu uma das duas condições');
+  for (const sel of ['.task .t', '.task .ti', '.mini .ti', '.li-and', '.top-titulo']) assert.ok(modo[1].includes(sel), 'o modo empilhado esqueceu ' + sel);
+  assert.ok(!/\.tabs button\{[^}]*font-size:0/.test(CSS), 'as abas nunca perdem o nome');
+  // um título enorme rola dentro da folha: as ações nunca saem da tela
+  assert.ok(REGRAS.some(([s, ds]) => s === '#ficha h2' && ds.some(([p, v]) => p === 'max-height' && v === '40dvh') && ds.some(([p, v]) => p === 'overflow-y' && v === 'auto')));
+  assert.ok(REGRAS.some(([s, ds]) => s === '.folha' && ds.some(([p, v]) => p === 'container' && v === 'painel/inline-size')));
+});

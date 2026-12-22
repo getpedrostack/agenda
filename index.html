@@ -142,7 +142,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .i-p{width:var(--i-p);height:var(--i-p);stroke-width:2.25}
 
 /* ---------- 3. a casca ---------- */
-#app{position:fixed;inset:0;display:grid;grid-template:"topo" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
+#app{container:app/inline-size;position:fixed;inset:0;display:grid;grid-template:"topo" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
 .top{grid-area:topo;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:calc(var(--e2) + env(safe-area-inset-top)) var(--m-dir) var(--e2) var(--m-esq)}
 .top-titulo{margin-bottom:calc(-1*var(--e0));padding-bottom:var(--e0);font:var(--t-tela);letter-spacing:var(--junto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* a folga é da perna do g de Agosto e da cedilha de Março, com a letra grande */
 .top-acoes{position:relative;z-index:1;display:flex;align-items:center;margin-right:var(--enc-ajustes)}
@@ -162,8 +162,8 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .dock-mic,.dock-mais{flex:none;width:var(--botao);min-height:var(--botao);display:flex;align-items:center;justify-content:center;border-radius:var(--r3)}
 .dock-mic{color:var(--acao)}
 .dock-mais{background:var(--acao);color:var(--tinta)}
-.tabs{grid-area:abas;position:relative;z-index:var(--z-abas);display:flex;min-height:calc(var(--abas) + env(safe-area-inset-bottom));padding:0 calc(var(--e2) + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(var(--e2) + env(safe-area-inset-left));background:var(--fundo);border-top:var(--fio) solid var(--linha)}
-.tabs button{position:relative;flex:1;min-width:0;padding:var(--e1) 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e0);font:var(--t-legenda);color:var(--texto-2)}
+.tabs{grid-area:abas;position:relative;z-index:var(--z-abas);display:flex;gap:var(--e1);min-height:calc(var(--abas) + env(safe-area-inset-bottom));padding:0 calc(var(--e2) + env(safe-area-inset-right)) env(safe-area-inset-bottom) calc(var(--e2) + env(safe-area-inset-left));background:var(--fundo);border-top:var(--fio) solid var(--linha)}
+.tabs button{position:relative;flex:1 1 0;min-width:max-content;padding:var(--e1) 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e0);font:var(--t-legenda);color:var(--texto-2)}
 .tabs button[aria-current="page"]{color:var(--acao)}
 .tabs button[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:50%;width:var(--e8);height:2px;margin-left:calc(-1*var(--e4));border-radius:0 0 var(--r0) var(--r0);background:currentColor}
 .tabs button:focus-visible{outline-offset:-4px;border-radius:var(--r3)}
@@ -181,8 +181,8 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .bt-discreto{position:relative;min-height:var(--toque);font:var(--t-rotulo);color:var(--acao);border-radius:var(--r2)}
 .btn:disabled,.btn-sec:disabled,.chip:disabled,.btn-sec[aria-disabled="true"]{opacity:.45}
 /* a barra de ações das folhas de leitura: o ícone em cima, o nome embaixo */
-.barra-acoes{flex:none;display:flex;gap:var(--e1);padding:var(--e1) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
-.ba{flex:1;min-width:0;min-height:var(--linha-alta);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e1);border-radius:var(--r3);font:var(--t-legenda)}
+.barra-acoes{flex:none;display:flex;flex-wrap:wrap;gap:var(--e1);padding:var(--e1) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
+.ba{flex:1 1 0;min-width:max-content;min-height:var(--linha-alta);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--e1);border-radius:var(--r3);font:var(--t-legenda)}
 .ba .i{color:var(--texto-2)}
 .ba.perigo,.ba.perigo .i{color:var(--perigo)}
 .ba[aria-expanded="true"]{background:var(--sup-2)}
@@ -209,10 +209,10 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .chip.lido::after{content:"";position:absolute;top:var(--e2);right:var(--e2);width:6px;height:6px;border-radius:var(--rc);background:var(--agora)}
 /* um de três, lado a lado: o trilho tem canto 12, o segmento, 8 (12 menos os 4 do recuo) */
 .segmentos{display:flex;flex-wrap:wrap;gap:0;padding:var(--e1);border-radius:var(--r3);background:var(--sup-2)}
-.segmentos .chip{flex:1 1 4.5rem;min-width:0;min-height:var(--toque);padding:0 var(--e1);border-radius:var(--r2);background:none;color:var(--texto-2)}
+.segmentos .chip{flex:1 1 4.5rem;min-width:max-content;min-height:var(--toque);padding:0 var(--e1);border-radius:var(--r2);background:none;color:var(--texto-2)}
 .segmentos .chip[aria-pressed="true"]{background:var(--sup-3);color:var(--texto);box-shadow:none}
 :root[data-tema="papel"] .segmentos .chip[aria-pressed="true"]{background:var(--sup-1);box-shadow:var(--sombra-1)}
-.fld{display:block;width:100%;min-height:var(--botao);padding:var(--e3);border:0;border-radius:var(--r3);background:var(--sup-2);font:var(--t-campo);color:var(--texto);outline:none;-webkit-appearance:none;appearance:none}
+.fld{display:block;width:100%;min-height:var(--botao);padding:var(--e3);border:0;border-radius:var(--r3);background:var(--sup-2);font:var(--t-campo);color:var(--texto);text-overflow:ellipsis;outline:none;-webkit-appearance:none;appearance:none}
 .fld::placeholder{color:var(--texto-3);opacity:1}
 .fld:focus{box-shadow:inset 0 0 0 2px var(--acao)}
 textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12rem + var(--e6));field-sizing:content;overflow-y:auto}
@@ -248,7 +248,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .fer{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .fer.feriado{color:var(--perigo)}
 .day.hoje .dnum{color:var(--agora)}
-.cnt{flex:none}
+.cnt{flex:none;max-width:100%;white-space:normal}
 .cnt b{font-weight:600;color:var(--texto)}
 .day .mais{align-self:center;width:var(--toque);height:var(--toque);margin:calc(-1*var(--e3)) var(--enc-mais) calc(-1*var(--e3)) 0;display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
 .day.atr{grid-template-columns:minmax(0,1fr) auto}
@@ -266,7 +266,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .task .abrir::before{content:"";grid-area:1/2;align-self:stretch;width:var(--barra);margin:var(--e0) 0;border-radius:var(--r0);background:var(--c,var(--contorno))}
 .task .ti{grid-area:1/3;min-width:0}
 .ttl{display:flex;align-items:center;gap:var(--e2)}
-.ttl>.tt{flex:0 1 auto;min-width:5ch}
+.ttl>.tt{flex:0 9999 auto;min-width:5ch} /* quem cede primeiro é o título; a etiqueta, só com a letra muito grande */
 .task .tt{font:var(--t-item);overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
 /* a linha secundária: o que corre ("Em 40 min"), a categoria, o lugar (o primeiro a ceder) e as marcas */
 .mt{display:flex;align-items:center;margin-top:var(--e0);font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden}
@@ -315,13 +315,13 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .feito .tt,.nao-rolou .tt{font-weight:400;text-decoration:line-through;text-decoration-thickness:1px}
 .feito,.nao-rolou{--texto-2:var(--texto-3)}
 .feito .abrir::before,.nao-rolou .abrir::before{background:var(--c-esm,var(--contorno))}
-.etq-nr{flex:none;font:var(--t-meta);color:var(--texto-3)}
+.etq-nr{flex:0 1 auto;min-width:min-content;font:var(--t-meta);color:var(--texto-3)}
 /* pede atenção: passou e continua em aberto, ou ficou de outro dia */
 .task .t.atencao,.atrasada .t,.vencida .t{color:var(--atencao)}
 .dt,.ano,.hr{display:block;font:var(--t-meta)}
 .dt{font:var(--t-rotulo)}
 /* a hora de agora: no eixo das horas, com o anel sobre a vertical das barras e o fio até a margem */
-.agora{display:grid;grid-template-columns:calc(var(--eixo) - 12px) minmax(0,1fr);align-items:center;height:var(--e6);color:var(--agora);font:var(--t-botao);pointer-events:none}
+.agora{display:grid;grid-template-columns:calc(var(--eixo) - 12px) minmax(0,1fr);align-items:center;min-height:var(--e6);color:var(--agora);font:var(--t-botao);pointer-events:none}
 .agora .fio{position:relative;height:var(--traco);background:currentColor;margin-left:var(--barra)}
 .agora .fio::before{content:"";position:absolute;left:calc(-1*var(--e2) + 2px);top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:var(--rc);border:2px solid currentColor;background:var(--fundo)}
 /* Atrasados: o que se resolve de uma vez fica embaixo das linhas */
@@ -430,7 +430,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 8. as folhas ---------- */
 .veu{position:fixed;inset:0;z-index:var(--z-busca);background:var(--veu);opacity:0;visibility:hidden;transition:opacity var(--lento) var(--curva),visibility 0s var(--lento)}
 .veu.aberta{opacity:1;visibility:visible;transition:opacity var(--lento) var(--curva)}
-.folha{position:fixed;z-index:var(--z-folha);left:0;right:0;bottom:0;margin:0 auto;max-height:calc(100% - var(--e6) - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--sup-1);border-radius:var(--r5) var(--r5) 0 0;box-shadow:var(--sombra-2);transform:translateY(105%);visibility:hidden;transition:transform var(--lento) var(--curva),visibility 0s var(--lento)}
+.folha{container:painel/inline-size;position:fixed;z-index:var(--z-folha);left:0;right:0;bottom:0;margin:0 auto;max-height:calc(100% - var(--e6) - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--sup-1);border-radius:var(--r5) var(--r5) 0 0;box-shadow:var(--sombra-2);transform:translateY(105%);visibility:hidden;transition:transform var(--lento) var(--curva),visibility 0s var(--lento)}
 .folha.aberta{transform:none;visibility:visible;transition:transform var(--lento) var(--curva)}
 /* A cabeça: a alça, o título e o fechar, sempre no mesmo canto. O ícone encosta na margem. */
 .folha-topo{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--e2) var(--margem) var(--e1);touch-action:none;cursor:grab}
@@ -440,11 +440,11 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .folha-topo .bt-volta{grid-column:1;justify-self:start;margin:0 calc(-1*var(--e2)) 0 var(--enc-seta)}
 .folha-topo:has(>.bt-volta:not([hidden])){grid-template-columns:auto minmax(0,1fr) auto}
 .folha-form{flex:1;min-height:0;display:flex;flex-direction:column}
-.folha-campos{container:folha/inline-size;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:var(--e1) var(--margem) var(--e5);scrollbar-width:none}
+.folha-campos{container:folha/inline-size;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;scroll-padding-block:var(--e2);padding:var(--e1) var(--margem) var(--e5);scrollbar-width:none}
 .folha-campos::-webkit-scrollbar{display:none}
 .folha-acoes{flex:none;display:flex;flex-wrap:wrap;gap:var(--e2);padding:var(--e3) var(--margem) calc(var(--e3) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
 .folha-acoes:not(:has(>:not([hidden]))){display:none}
-.folha-acoes>.btn{flex:1}
+.folha-acoes>.btn{flex:1;min-width:min-content}
 .folha-acoes>.f-dup{order:-1;flex-basis:100%}
 /* o rodapé não fica atrás do teclado de uma lista */
 .teclado-lista .fi-acoes,.teclado-lista .barra-acoes{display:none}
@@ -533,6 +533,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 10. a ficha ---------- */
 /* Os fatos do compromisso, um por linha: o ícone na margem, o texto num eixo só. */
 #ficha h2,#lista h2{font:var(--t-folha);letter-spacing:var(--junto);padding:var(--e2) 0}
+/* um título enorme rola aqui dentro: as ações nunca saem da tela. O título comum segue servindo para arrastar e fechar. */
+#ficha h2{max-height:40dvh;overflow-y:auto;touch-action:none}
+#ficha h2.rola{touch-action:pan-y}
 #ficha.feito h2,#ficha.nao-rolou h2{color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:var(--traco)}
 .fi-situacao{display:inline-block;margin-bottom:var(--e1);font:var(--t-botao);color:var(--acao)}
 .fi-situacao.atr{color:var(--atencao)}
@@ -553,13 +556,14 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-ficha-nome{min-width:0;overflow-wrap:anywhere;color:var(--texto)}
 .li-ficha-and{flex:none;font-weight:400}
 .li-por .chip{max-width:100%;overflow-wrap:anywhere}
-.fi-acoes{flex:none;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));column-gap:var(--e1);padding:var(--e3) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
+.fi-acoes{flex:none;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));column-gap:var(--e1);padding:var(--e3) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
 .fi-estado{grid-row:1;grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--e2);margin:0 var(--e2) var(--e1)}
 .fi-mover{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--e2);margin:var(--e2) var(--e2) var(--e1)}
 .f-dup{margin:0}
 .fi-mover>.outra{display:grid}
 .dup-rotulo{grid-column:1/-1;font:var(--t-rotulo);color:var(--texto-2)}
 .fi-acoes>.ba{grid-row:3}
+.fi-estado,.fi-mover{contain:inline-size} /* quem dá a largura das quatro colunas são as ações, não estes */
 
 /* ---------- 11. as listas ---------- */
 /* O índice: o anel de quanto já foi, o nome e o que falta. */
@@ -570,10 +574,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-anel{flex:none;position:relative;width:var(--i-g);height:var(--i-g);border-radius:var(--rc);background:conic-gradient(var(--acao) var(--p,0%),var(--sup-3) 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
 .li-anel.pronta{background:var(--feito);-webkit-mask:none;mask:none}
 .li-anel.pronta::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:10px;margin:-6px 0 0 -3px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
-.li-cab-tx{flex:1;min-width:0;display:grid;gap:var(--e0)}
+.li-cab-tx{flex:1;min-width:7ch;display:grid;gap:var(--e0)}
 .li-nome{font:var(--t-item);overflow-wrap:anywhere}
 .li-pv{font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.li-and{flex:none;font:var(--t-meta);color:var(--texto-2)}
+.li-and{flex:0 1 auto;min-width:min-content;text-align:right;font:var(--t-meta);color:var(--texto-2)}
 .li-and.pronta,.li-selo.pronta{color:var(--acao)}
 .li-prontas{padding-top:var(--e4)}
 /* a folha de uma lista */
@@ -827,24 +831,56 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 }
 
 /* ---------- 17. as outras telas ---------- */
-/* Letra muito grande ou tela muito estreita: a hora sobe para cima do título, e o título fica com a largura toda. */
-@media (max-width:299px){
-  .corpo,.folha{--eixo:16px}
+/* Letra muito grande ou tela muito estreita (umas 23 letras na largura): a hora sobe para cima do título, e o título fica com a
+   largura toda. No Chrome do Android a letra do sistema dá zoom e estreita a tela; em outros navegadores só a letra cresce, e o
+   "ch" cresce com ela. */
+@container app ((max-width:299px) or (max-width:23ch)){
+  .corpo{--eixo:16px}
   .top{grid-template:"titulo titulo" auto "seguir acoes" auto/minmax(0,1fr) auto}
-  .top-titulo{grid-area:titulo}.top-acoes{grid-area:acoes}.a-seguir{grid-area:seguir}
-  .tabs button{font-size:0}.tabs button .i{margin:var(--e1) 0}
+  .top-titulo{grid-area:titulo;white-space:normal}.top-acoes{grid-area:acoes}.a-seguir{grid-area:seguir}
   .col{grid-template-columns:minmax(0,1fr)}
   .colh{min-height:0}
+  .mini .abrir{padding-block:var(--e1)}
+  .mini .ti{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:break-word;hyphens:auto}
   .li-cab{flex-wrap:wrap;gap:var(--e1) var(--e4)}
-  .li-and{order:1;flex-basis:100%;padding-left:calc(var(--i-g) + var(--e4))}
-  .task .abrir,.bu-item,.fa-linha{grid-template-columns:4px 12px minmax(0,1fr)}
-  .task .t,.bu-quando,.fa-h{grid-area:1/3;white-space:normal}
-  .task .abrir::before,.bu-item::before,.fa-linha::before{grid-area:1/1/3/2}
-  .task .ti,.bu-tx,.fa-t{grid-area:2/3}
+  .li-and{order:1;flex-basis:100%;padding-left:calc(var(--i-g) + var(--e4));text-align:left}
+  .task .abrir{grid-template-columns:4px 12px minmax(0,1fr)}
+  .task .t{grid-area:1/3;white-space:normal}
+  .task .abrir::before{grid-area:1/1/3/2}
+  .task .ti{grid-area:2/3}
+  .hf{display:inline;margin:0}.hf::before{content:"–"}
+  .mt{display:block;white-space:normal}
+  .mt .co,.mt .cl,.mt .onde{display:inline}
+  .mt .rel{display:block}.mt .rel+*::before{content:none} /* o que corre ("Em 25 min") fica numa linha só dele */
+  .compacta .tt{display:-webkit-box;white-space:normal}
   .day,.dia-alt{grid-template-columns:auto minmax(0,1fr) auto;gap:0 var(--e2)}
+  .dnum{font:var(--t-folha)}
+  .cnt-de{font-size:0} /* a faixa do dia fica presa no alto: mais baixa, sobra tela para os compromissos */
   .dia-resumo,.vazio{grid-template-columns:auto minmax(0,1fr) auto;gap:0 var(--e2)}
   .agora{grid-template-columns:auto minmax(0,1fr);gap:var(--e3)}
+  .grid .wd{font-size:0}.grid .wd::first-letter{font:var(--t-legenda)} /* d s t q q s s */
 }
+@container app (max-width:239px){.day{column-gap:var(--e1)}}
+@container app (max-width:18ch){.day{position:static}} /* presa, a faixa do dia tomaria metade da tela */
+/* o mesmo, nas folhas (a busca e as respostas do secretário) */
+@container folha ((max-width:266px) or (max-width:22ch)){
+  .bu-item{grid-template-columns:4px 12px minmax(0,1fr)}
+  .fa-linha{grid-template-columns:4px 12px minmax(0,1fr) auto}.fa-linha .li-selo{grid-area:1/4/3/5}
+  .bu-quando,.fa-h{grid-area:1/3;white-space:normal}
+  .bu-item::before,.fa-linha::before{grid-area:1/1/3/2}
+  .bu-tx,.fa-t{grid-area:2/3}
+  .sem-nada{grid-template-columns:auto minmax(0,1fr);column-gap:var(--e4)}
+  #fi-onde{flex-wrap:wrap;row-gap:0}.fi-onde-txt{flex-basis:50%}.bt-mapa{margin-left:calc(var(--i-m) + var(--e3))} /* "Abrir no mapa" desce quando o lugar não cabe ao lado */
+}
+@container painel ((max-width:299px) or (max-width:23ch)){:is(.folha,#ficha,#lista) h2{font:var(--t-secao);hyphens:auto}}
+@container painel (max-width:20ch){
+  .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}.fi-acoes>.ba{grid-row:auto;grid-column:span 2} /* as quatro ações, em duas filas */
+  .fa-frase,.fa-ouvido{font:var(--t-secao);hyphens:auto}
+}
+@container painel (max-width:239px){.folha-acoes>:is(.btn,.btn-sec,.bt-apagar){padding-inline:var(--e2)}}
+/* as cores da categoria: o círculo não vira oval nem encosta no vizinho */
+@container folha (max-width:266px){.cores{grid-template-columns:repeat(5,minmax(0,1fr));margin-inline:calc((100% - 5*var(--e8))/-8)}}
+@container folha (max-width:14rem){.cores{grid-template-columns:repeat(4,minmax(0,1fr));margin-inline:calc((100% - 4*var(--e8))/-6)}}
 /* Tablet: a mesma casca, com a leitura numa medida confortável. */
 @media (min-width:600px){
   .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:max(var(--margem),(100vw - var(--med-leitura))/2);--m-dir:var(--m-esq)}
@@ -961,7 +997,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .corpo{grid-row:corpo;padding-bottom:var(--e6);scroll-padding-bottom:var(--e2)} /* até o pé da tela, ao lado do dock */
   .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem)}
   .top{padding-left:var(--margem)}
-  .tabs{flex-direction:column;width:calc(72px + env(safe-area-inset-left));height:auto;padding:var(--e2) 0 0 env(safe-area-inset-left);border-top:0;border-right:var(--fio) solid var(--linha)}
+  .tabs{flex-direction:column;gap:0;width:calc(72px + env(safe-area-inset-left));height:auto;padding:var(--e2) 0 0 env(safe-area-inset-left);border-top:0;border-right:var(--fio) solid var(--linha)}
   .tabs button{min-height:var(--toque);flex:1 1 0}
   .tabs button[aria-current="page"]::before{top:50%;left:0;width:2px;height:var(--e6);margin:calc(-1*var(--e3)) 0 0;border-radius:0 var(--r0) var(--r0) 0}
   .dock,.dock.oculto{flex-direction:column;width:calc(72px + env(safe-area-inset-left));height:auto;padding:var(--e1) var(--e3) var(--e3) calc(var(--e3) + env(safe-area-inset-left));border-right:var(--fio) solid var(--linha);transform:none;visibility:visible}
@@ -969,6 +1005,14 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .dock-campo{flex:none;background:none}
   .toast{bottom:var(--e3)}
   .fala{min-height:0}
+}
+/* Menos de 300 px de altura só com o celular deitado e o teclado aberto: o cabeçalho da folha dá lugar ao campo em que se escreve. */
+@media (max-height:300px){
+  .folha{max-height:100%;border-radius:0}
+  .busca{height:100%}
+  .folha-topo{display:none}
+  .folha-campos{padding-top:var(--e2)}
+  .folha-acoes{padding-block:var(--e1)}
 }
 .lado-mes{display:none}
 /* Computador: as ações e as abas numa coluna à esquerda, a agenda no meio, e as folhas num painel à direita. */
@@ -7017,6 +7061,8 @@ function el(tag, classe, texto) {
   if (texto !== undefined) e.textContent = texto;
   return e;
 }
+// Uma medida de tempo não se parte no fim da linha: "1 h 30" e "55 min" descem inteiros.
+const semPartir = (texto) => texto.replace(/\d+ (?:h(?: \d\d)?(?: min)?|min)/g, (m) => m.replace(/ /g, '\u00a0'));
 const $corpo = document.getElementById('corpo');
 
 // Marcadores depois do título: setas em laço numa ocorrência de série (T4), ícone de página com anotação, ícone de
@@ -7194,7 +7240,7 @@ function porAndamento(ti, l) {
 // "Em 40 min" (ou "Agora, faltam 55 min"), no começo da linha secundária: é o que corre, e por isso vai no cobre do presente.
 // O que passou não diz há quanto tempo: a hora em âmbar, acima da hora de agora, já diz.
 function porRelativo(mt, l) {
-  const texto = l && (l.estado === 'proximo' || l.estado === 'agora') && l.relativo ? maiuscula(l.relativo) : '', velho = mt.querySelector(':scope > .rel');
+  const texto = l && (l.estado === 'proximo' || l.estado === 'agora') && l.relativo ? semPartir(maiuscula(l.relativo)) : '', velho = mt.querySelector(':scope > .rel');
   if (!texto) { if (velho) velho.remove(); return; }
   if (velho) { if (velho.textContent !== texto) velho.textContent = texto; return; }
   const r = el('b', 'rel', texto);
@@ -7617,7 +7663,10 @@ function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
 // pendente". O leitor de tela ouve o texto como está escrito.
 function elContagem(fx) {
   const c = el('span', 'cnt');
-  if (fx.destaque) c.append(el('b', '', fx.destaque), fx.contagem.slice(fx.destaque.length));
+  if (fx.destaque) {
+    const resto = fx.contagem.slice(fx.destaque.length), corte = resto.lastIndexOf(' ');
+    c.append(el('b', '', fx.destaque), el('span', 'cnt-de', resto.slice(0, corte)), resto.slice(corte)); // com a letra muito grande, "12 pendentes"
+  }
   else c.textContent = fx.contagem;
   return c;
 }
@@ -8415,7 +8464,13 @@ function mostrarAgoraNaGrade() {
   if (!alvo) return;
   const hora = s.querySelector('.col-horas').offsetHeight / Number(getComputedStyle(s).getPropertyValue('--n')), rc = $corpo.getBoundingClientRect(), y = alvo.getBoundingClientRect().top;
   const pe = y + 2 * hora - rc.bottom, topo = y - hora - (rc.top + parseFloat($corpo.style.scrollPaddingTop));
-  if (pe > 0) { rolagemDoCodigo(); $corpo.scrollTop += Math.round(Math.min(pe, Math.max(0, topo))); }
+  if (pe <= 0) return;
+  let d = Math.round(Math.min(pe, Math.max(0, topo)));
+  // o primeiro rótulo de hora aparece inteiro ou não aparece: 10 px é a metade dele, com 2 de folga
+  const falta = (((s.querySelector('.col-horas').getBoundingClientRect().top - d - rc.top - parseFloat($corpo.style.scrollPaddingTop) + 10) % hora) + hora) % hora;
+  if (falta < 20) d += Math.ceil(falta);
+  rolagemDoCodigo();
+  $corpo.scrollTop += d;
 }
 // A barra das setas (Semana e Mês): para trás, o que está à vista, para a frente.
 function elBarra(texto, antes, depois, ir) {
@@ -9946,11 +10001,16 @@ function renderListas() {
 
 // Com o teclado aberto numa lista, sobra pouca tela: os botões da folha saem de baixo e voltam quando ele fecha (pela
 // altura da janela, e não pelo foco: nada muda de lugar debaixo do dedo).
-let alturaSemTeclado = innerHeight;
+let alturaSemTeclado = innerHeight, alturaAntes = innerHeight;
 const emCampoDeLista = () => !!document.activeElement && document.activeElement.matches('.li-dentro input');
 function acompanharTeclado() {
   const raiz = document.documentElement, com = raiz.classList.contains('teclado-lista');
   if (com ? innerHeight > alturaSemTeclado - 120 : emCampoDeLista() && innerHeight < alturaSemTeclado - 120) raiz.classList.toggle('teclado-lista', !com);
+  // O campo em que se escreve continua à vista quando o teclado toma metade da tela: nem todo navegador rola até ele, e a
+  // Anotação ficava atrás do "Salvar". No quadro seguinte, quando a folha já tem a altura nova.
+  const campo = document.activeElement;
+  if (innerHeight < alturaAntes && campo && campo.matches('.folha input,.folha textarea')) requestAnimationFrame(() => campo.scrollIntoView({ block: 'nearest' }));
+  alturaAntes = innerHeight;
 }
 addEventListener('resize', acompanharTeclado);
 document.addEventListener('focusin', () => { if (!document.documentElement.classList.contains('teclado-lista')) alturaSemTeclado = innerHeight; });
@@ -10598,7 +10658,7 @@ function conferirPedido(p, manter = false) {
   const fato = (nome, ...nos) => { const f = el('p', 'fato'), s = el('span'); s.append(...nos); f.append(icone(nome), s); return f; };
   const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · ');
   const dura = Nucleo.duracaoDe(q), hora = q.hora ? q.hora + (dura === null ? '' : ' às ' + q.fim) : q.periodo ? 'De ' + ({ manha: 'manhã', tarde: 'tarde', noite: 'noite', madrugada: 'madrugada' })[q.periodo] : 'Sem hora';
-  caixa.append(fato('relogio', el('b', 'fi-hora', hora), ' ', el('span', 'fi-dia', (corte >= 0 ? ext.slice(0, corte) : ext) + (dura === null ? '' : ' · ' + Nucleo.textoDuracao(dura)))));
+  caixa.append(fato('relogio', el('b', 'fi-hora', hora), ' ', el('span', 'fi-dia', (corte >= 0 ? ext.slice(0, corte) : ext) + (dura === null ? '' : ' · ' + semPartir(Nucleo.textoDuracao(dura))))));
   const regra = regraDoPedido(q);
   if (regra) caixa.append(fato('repete', Nucleo.descreverRegra(regra)));
   if (conflito) { const f = fato('alerta', conflito + '.'); f.classList.add('atencao'); caixa.append(f); }
@@ -13033,7 +13093,7 @@ const telaDeMesa = () => matchMedia('(min-width:1024px)').matches;
 let alca = null;
 function ligarAlca(topo, elFolha) {
   topo.addEventListener('pointerdown', (e) => {
-    if (painel !== elFolha || alca || telaDeMesa() || (e.target.closest && e.target.closest('button'))) return; // num painel à direita, não há para onde descer
+    if (painel !== elFolha || alca || telaDeMesa() || (e.target.closest && e.target.closest('button,.rola'))) return; // num painel à direita, não há para onde descer; um título que rola fica com o gesto
     alca = { pid: e.pointerId, y0: e.clientY, dy: 0 };
     topo.setPointerCapture(e.pointerId);
     elFolha.classList.add('arrastando');
@@ -13136,11 +13196,12 @@ function desenharFicha() {
   const atr = Nucleo.ehAtrasado(t, hoje, horaAgora());
   const est = Nucleo.estadoDe(t);
   $fiTitulo.textContent = t.titulo;
+  $fiTitulo.classList.toggle('rola', $fiTitulo.scrollHeight > $fiTitulo.clientHeight + 1);
   $ficha.classList.toggle('feito', est === 'feito');
   $ficha.classList.toggle('nao-rolou', est === 'naoRolou');
   // a hora em destaque, e o dia embaixo dela
   const quando = Nucleo.quandoPorExtenso(t.data, t.hora, hoje, t.fim), corte = quando.lastIndexOf(' · '), dura = Nucleo.duracaoDe(t);
-  $fiQuando.replaceChildren(el('b', 'fi-hora', maiuscula(quando.slice(corte + 3))), ' ', el('span', 'fi-dia', quando.slice(0, corte) + (dura === null ? '' : ' · ' + Nucleo.textoDuracao(dura))));
+  $fiQuando.replaceChildren(el('b', 'fi-hora', maiuscula(quando.slice(corte + 3))), ' ', el('span', 'fi-dia', quando.slice(0, corte) + (dura === null ? '' : ' · ' + semPartir(Nucleo.textoDuracao(dura)))));
   const em = Nucleo.acontecendo(t, hoje, horaAgora());
   $fiSituacao.hidden = est === 'aberto' && !atr && !em;
   $fiSituacao.textContent = est === 'feito' ? 'Feito' : est === 'naoRolou' ? 'Não rolou' : em ? 'Agora' : atr ? 'Atrasado' : '';
@@ -14516,7 +14577,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v20';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v21';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

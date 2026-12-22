@@ -140,6 +140,15 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 - Quem recebe o foco aparece inteiro: todo lugar que rola com algo preso por cima (faixa do dia, dock, campo da lista) tem
   `scroll-padding` do tamanho do que está preso; nas tiras que rolam de lado, o botão com foco vem para dentro da tela.
 - O que abre ao passar o mouse abre também ao chegar com o teclado (o bloco estreito da Semana).
+- Com o teclado do celular aberto, o campo em que se escreve fica à vista, acima do "Salvar": o app rola até ele quando a tela
+  encolhe, sem contar com o navegador. Com menos de 300 px de altura (deitado e com o teclado), o cabeçalho da folha sai e volta
+  quando o teclado fecha.
+- Com umas 23 letras ou menos na largura, a tela **empilha**: a hora sobe para cima do nome, o título do alto e os nomes ficam com a
+  linha toda, a contagem desce. No Chrome do Android a letra do sistema dá zoom e estreita a tela (412 px viram 206 em 200%); em
+  outros navegadores só a letra cresce. As duas condições moram na mesma regra (`@container app`; nas folhas, `painel` e `folha`).
+- As ações de uma folha **nunca saem da tela**. Um título enorme rola dentro da cabeça, em até 40% da altura; o título comum
+  continua servindo para arrastar e fechar. Quando os nomes das quatro ações não cabem lado a lado, elas viram duas filas.
+- Uma medida de tempo não se parte no fim da linha: "1 h 30" e "55 min" descem inteiros (`semPartir`).
 - Com a letra do aparelho aumentada, a folha rola e nada encolhe. O que a pessoa precisa conferir (o que foi lido do texto, a hora, o
   conflito) quebra a linha; reticência só em nome comprido, que se lê inteiro com um toque.
 
@@ -157,7 +166,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Abas | `.tabs` | 4 destinos, ícone e nome; a atual tem cor, traço e `aria-current` |
 | Botões | `.btn`, `.btn-sec`, `.bt-apagar` | Um principal por tela. Apagar é vermelho e nunca fica escondido atrás de "Editar" |
 | Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
-| Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4 |
+| Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4. Com a letra muito grande, duas filas de 2 |
 | Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
 | O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
 | Um de três | `.segmentos` | Lado a lado num trilho |
@@ -191,11 +200,13 @@ passa por cima de nada.
 ## Antes de publicar uma mudança na tela
 
 1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
-2. Abrir a tela mudada em 320, 360 e 412 px, em tablet (820 e 1024) e computador, nos dois temas, e **olhar** a imagem.
+2. Abrir a tela mudada em 320, 360 e 412 px, com letra grande (206 e 277 px; 360 com a letra a 200%), em tablet (820 e 1024) e
+   computador, nos dois temas, e **olhar** a imagem.
 3. Conferir: os textos nos dois eixos; um destaque só; nada cortado; alvo de toque com 44 px; agenda vazia, com 15 compromissos
    e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
 4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
 5. Com 900 compromissos e o processador 4 vezes mais lento, trocar de aba fica abaixo de 300 ms.
+6. Com o teclado do celular aberto (a janela uns 300 px mais baixa), escrever em cada campo de cada folha: ele fica inteiro à vista.
 
 ## Decisões
 
@@ -203,11 +214,12 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
-- **22/12/2026, v19 e v20**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
+- **22/12/2026, v19 a v21**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
   compromisso virava atrasado, justo quando a pessoa estava nele. Entrou a hora de término (opcional), e com ela a duração, o
   andamento, o conflito pelos intervalos e o que atravessa a meia-noite. No computador, a Semana virou uma grade de horas e a
   coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo. O foco do teclado, que podia ficar atrás da
-  faixa do dia e do dock, agora aparece sempre inteiro.
+  faixa do dia e do dock, agora aparece sempre inteiro. Com o teclado do celular aberto, o campo fica à vista; com a letra do celular
+  no máximo, tudo se lê e todo botão se alcança (antes, um título enorme empurrava as ações da ficha para fora da tela).
 - **21/12/2026, v18**: a escuta entende como se fala. "às 3, não, às 4" e "quinta, quer dizer, sexta": vale o que veio
   depois; "quinze pras quatro" é 15:45; "noitinha", "tardezinha", "depois do almoço", "fim de semana". O aviso dito ("me avisa
   30 minutos antes") e o endereço ("na Rua do Futuro 120") saem do título e vão para os campos deles. "Pronto" dito encerra
