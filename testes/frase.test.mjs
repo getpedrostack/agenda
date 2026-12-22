@@ -218,9 +218,9 @@ test('frase: D2, a hora e o período do dia dentro da lista não fazem o dia de 
   assert.equal(ler('Pilates toda ter e qui 24 e sáb').data, '2026-12-12');
   assert.equal(ler('Pilates toda ter e qui 15/12 e sáb').data, null, 'duas datas (15/12 e sáb): nenhuma');
   // as faixas, os parênteses e a vírgula antes da hora
-  nada('Aula toda ter 19-21h e qui');
-  nada('Aula toda ter 19 às 21h e qui');
-  nada('Aula toda ter das 19 às 21 e qui');
+  assert.deepEqual({ ...ler('Aula toda ter 19-21h e qui'), termina: N.lerFrase('Aula toda ter 19-21h e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Aula toda ter 19 às 21h e qui'), termina: N.lerFrase('Aula toda ter 19 às 21h e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Aula toda ter das 19 às 21 e qui'), termina: N.lerFrase('Aula toda ter das 19 às 21 e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
   nada('Aula toda ter 19 a 21 e qui');
   nada('Aula toda terça e quinta das 19h às 21h e sábado das 10h às 12h');
   lista('Aula toda ter e qui 19h-21h, sáb 10h', '10:00', 'Aula toda ter e qui 19h-21h, sáb');
@@ -418,9 +418,9 @@ test('frase: hora só com fronteira de palavra ("R15h", "15h2" e "a15h" não)', 
 test('frase: duas datas diferentes não leem nenhuma; a hora continua', () => {
   assert.deepEqual(ler('Reunião de sexta remarcada para segunda 10h'), { data: null, hora: '10:00', titulo: 'Reunião de sexta remarcada para segunda' });
 });
-test('frase: duas horas diferentes ("das 9h às 11h") não leem hora', () => {
-  nada('Reunião das 9h às 11h');
-  nada('Plantão 15h-17h');
+test('frase: um intervalo ("das 9h às 11h") lê o começo e o término; duas horas soltas não leem hora', () => {
+  assert.deepEqual({ ...ler('Reunião das 9h às 11h'), termina: N.lerFrase('Reunião das 9h às 11h', HOJE).termina }, { data: null, hora: '09:00', titulo: 'Reunião', termina: '11:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Plantão 15h-17h'), termina: N.lerFrase('Plantão 15h-17h', HOJE).termina }, { data: null, hora: '15:00', titulo: 'Plantão', termina: '17:00' }); // v19: o intervalo
 });
 test('frase: a mesma data dita duas vezes ("sexta, dia 11") vale e as duas saem', () => {
   assert.deepEqual(ler('Ensaio sexta, dia 11, 15h'), { data: '2026-12-11', hora: '15:00', titulo: 'Ensaio' });
@@ -478,15 +478,15 @@ test('frase: vírgula que sobra antes do ponto final some ("Dentista, amanhã." 
   assert.equal(ler('Dentista; amanhã: 15h?').titulo, 'Dentista?');
   assert.equal(ler('Show (sexta, 21h).').titulo, 'Show.');
 });
-test('frase: faixa com só uma ponta reconhecível não é lida pela ponta final', () => {
-  nada('Ensaio das 8 às 10');
+test('frase: faixa de horas é lida inteira (começo e término); sem cara de hora, ou de dias, não é lida pela ponta final', () => {
+  assert.deepEqual({ ...ler('Ensaio das 8 às 10'), termina: N.lerFrase('Ensaio das 8 às 10', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
   nada('Ensaio 8 às 10');
   nada('Baile 22 às 2');
-  nada('Ensaio de 8h a 10h');
-  nada('Torra 7 às 9h');
-  nada('Aula 14 às 16h');
-  nada('Ensaio 8h a 10');
-  nada('Ensaio 8-10h');
+  assert.deepEqual({ ...ler('Ensaio de 8h a 10h'), termina: N.lerFrase('Ensaio de 8h a 10h', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Torra 7 às 9h'), termina: N.lerFrase('Torra 7 às 9h', HOJE).termina }, { data: null, hora: '07:00', titulo: 'Torra', termina: '09:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Aula 14 às 16h'), termina: N.lerFrase('Aula 14 às 16h', HOJE).termina }, { data: null, hora: '14:00', titulo: 'Aula', termina: '16:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Ensaio 8h a 10'), termina: N.lerFrase('Ensaio 8h a 10', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
+  assert.deepEqual({ ...ler('Ensaio 8-10h'), termina: N.lerFrase('Ensaio 8-10h', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
   nada('Viagem Caruaru 20 a 25/06');
   nada('Viagem 20/06 a 25');
   nada('Férias 20 a 25 de junho');
@@ -562,7 +562,7 @@ test('frase: abreviação com ponto antes de maiúscula ainda é dia ("Sex. Dent
   assert.deepEqual(ler('Sex. Dentista'), { data: '2026-12-11', hora: null, titulo: 'Dentista' });
   assert.deepEqual(ler('Dentista 20/12 - 15h'), { data: '2026-12-20', hora: '15:00', titulo: 'Dentista' });
   assert.deepEqual(ler('Ensaio dia 20 - 19h'), { data: '2026-12-20', hora: '19:00', titulo: 'Ensaio' });
-  nada('Ensaio 19h às 22h');
+  assert.deepEqual({ ...ler('Ensaio 19h às 22h'), termina: N.lerFrase('Ensaio 19h às 22h', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Ensaio', termina: '22:00' }); // v19: o intervalo
   nada('Pagar DAS 15h');
 });
 
@@ -830,8 +830,7 @@ test('frase: "do"/"da" + dia com hora logo depois vale como "de": a data vale e 
   assert.equal(N.tirarTrechos('Consulta da sexta 14h', r.trechos), 'Consulta da sexta');
   // uma hora que não chega a ser lida (a faixa "8h às 20h") não basta (Onda 4: só uma hora lida de fato): o dia fica na
   // dúvida, como "Bar do Sábado"
-  assert.deepEqual(ler('Plantão do sábado 8h às 20h'), { data: null, hora: null, titulo: 'Plantão do sábado 8h às 20h' });
-  assert.equal(duvida('Plantão do sábado 8h às 20h').data, '2026-12-12');
+  assert.deepEqual({ ...ler('Plantão do sábado 8h às 20h'), termina: N.lerFrase('Plantão do sábado 8h às 20h', HOJE).termina }, { data: '2026-12-12', hora: '08:00', titulo: 'Plantão do sábado', termina: '20:00' }); // v19: o intervalo
   // sem hora, continuam só sugestão
   for (const [s, data] of [['Bar do Sábado', '2026-12-12'], ['Feira da Sexta', '2026-12-11'], ['Reunião da segunda', '2026-12-14']]) {
     assert.deepEqual(ler(s), { data: null, hora: null, titulo: s }, s);

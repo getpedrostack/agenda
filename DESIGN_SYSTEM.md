@@ -101,7 +101,7 @@ no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem h
 | `--toque`, `--botao`, `--linha-alta` | 44, 48 e 56: o menor alvo, o botão e o campo, a linha com duas linhas de texto |
 | `--abas`, `--dock` | As alturas fixas do pé da tela |
 | `--lado`, `--lado-alto` | A coluna da esquerda no computador |
-| `--regua`, `--hora-min`, `--hora-max`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), e a altura de cada hora, entre 40 e 64 (a `--hora-h` divide a altura da tela pelas horas à vista) |
+| `--regua`, `--hora-min`, `--hora-max`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), e a altura de cada hora, entre 48 e 64 (a `--hora-h` divide a altura da tela pelas horas à vista) |
 | `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler, 520 para uma folha, 440 para o painel do computador |
 
 ## Cantos, traços e altura

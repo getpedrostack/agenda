@@ -174,3 +174,16 @@ test('a grade da semana: posição é hora, altura é duração, coincidentes la
   assert.deepEqual(plano(N.gradeDaSemana([{ data: H, tarefas: [t('cedo', '05:30')] }], 23 * 60 + 40)).de, 5);
   assert.deepEqual(plano(N.gradeDaSemana([{ data: H, tarefas: [] }], 23 * 60 + 40)).ate, 24);
 });
+
+test('o intervalo escrito: "das 14h às 16h", "19:00-22:00"; e o que não é intervalo', () => {
+  const l = (x) => { const r = N.lerFrase(x, H); return [r.data, r.hora, r.termina || null, r.tituloLimpo]; };
+  assert.deepEqual(l('Reunião amanhã das 14h às 16h'), [AMANHA, '14:00', '16:00', 'Reunião']);
+  assert.deepEqual(l('Ensaio 19:00-22:00'), [null, '19:00', '22:00', 'Ensaio']);
+  assert.deepEqual(l('Ensaio quarta 19h até 22h30'), ['2026-12-23', '19:00', '22:30', 'Ensaio']);
+  assert.deepEqual(l('Reunião das 14 às 16 amanhã'), [AMANHA, '14:00', '16:00', 'Reunião']);
+  assert.deepEqual(l('Baile sábado 22h às 2h'), ['2026-12-26', '22:00', '02:00', 'Baile']);
+  assert.deepEqual(l('Churrasco das 9 às 3'), [null, '09:00', '15:00', 'Churrasco']);
+  assert.deepEqual(l('Comprar 10 a 12 ovos'), [null, null, null, 'Comprar 10 a 12 ovos']);
+  assert.deepEqual(l('Mesa na sala 10-12'), [null, null, null, 'Mesa na sala 10-12']);
+  assert.deepEqual(l('Dentista 15h'), [null, '15:00', null, 'Dentista']);
+});

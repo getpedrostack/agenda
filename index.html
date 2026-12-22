@@ -99,7 +99,7 @@
   /* alvos de toque e peças */
   --toque:44px;--botao:48px;--linha-alta:56px;--abas:56px;--dock:64px;--lado:264px;--lado-alto:144px;
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
-  --regua:52px;--hora-min:40px;--hora-max:64px;
+  --regua:52px;--hora-min:48px;--hora-max:64px;
   /* medidas: a coluna de leitura, a folha e o painel do computador */
   --med-leitura:720px;--med-folha:520px;--med-painel:440px;
   /* movimento */
@@ -296,7 +296,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .compacta .pv,.task .mk-c{display:none}
 .compacta .mk-c{display:inline-flex}
 /* o término, embaixo da hora e um tom abaixo, na altura da linha secundária */
-.hf{display:block;margin-top:var(--e0);font:var(--t-meta);color:var(--texto-3)}
+.hf{display:block;margin-top:var(--fio);font:var(--t-meta);color:var(--texto-3)}
 .compacta .hf{display:none}
 /* o presente: a única superfície erguida da agenda. É o que está acontecendo; sem nada acontecendo, o próximo */
 :is(.acontece,.proximo){background:var(--sup-1);box-shadow:var(--sombra-1)}
@@ -811,6 +811,10 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .ch-trilho::after{background:ButtonText}
   .aj-chave[aria-checked="true"] .ch-trilho::after{background:HighlightText}
   .agora .fio{background:CanvasText}
+  .bloco{border:1px solid CanvasText}
+  .agora-h{background:CanvasText}
+  .lm-dia.hoje span{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  .lm-dia.na-tela{outline:1px solid CanvasText;outline-offset:-2px}
   .anda{background:GrayText}
   .anda::before{background:Highlight}
 }
@@ -891,25 +895,28 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .regua-horas span{position:absolute;left:0;top:calc(var(--h)*var(--hora-h));transform:translateY(-50%);font:var(--t-legenda);font-weight:400;color:var(--texto-3)}
   .regua-horas span:first-child{transform:none}
   .regua-horas .ag{z-index:1;padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)}
-  .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:calc(var(--dura)*var(--hora-h) - var(--e0));border-radius:var(--r2);background:var(--bloco);overflow:hidden}
+  .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:hidden}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) 0}
-  .bloco .ti{hyphens:manual;overflow-wrap:anywhere;-webkit-line-clamp:unset;line-clamp:unset;display:block;max-height:round(down,calc(var(--dura)*var(--hora-h) - var(--e6)),1rem);overflow:hidden}
+  .bloco .ti{hyphens:manual;overflow-wrap:anywhere;-webkit-line-clamp:var(--linhas);line-clamp:var(--linhas)} /* as linhas que cabem na altura do bloco (linhasDosBlocos) */
   .bloco .t{overflow:hidden;white-space:nowrap}
   .bloco.curto .abrir{grid-template-columns:var(--e2) auto minmax(0,1fr);grid-template-rows:auto;column-gap:0;align-content:center;padding:0 var(--e6) 0 0}
   .bloco.curto .abrir::before,.bloco.curto.feito .abrir::before,.bloco.curto.nao-rolou .abrir::before{grid-area:1/1}
   .bloco.curto .t{grid-area:1/2;padding-right:var(--e2)}
   .bloco.curto .lin{grid-area:1/3;padding:0}
-  .bloco.curto .ti{white-space:nowrap;text-overflow:ellipsis;max-height:none}
+  .bloco.curto .ti{display:block;white-space:nowrap;text-overflow:ellipsis}
   .bloco:not(.curto) .hf-mini{display:inline}
   .bloco .ck{width:var(--e6);height:min(var(--e6),100%)}
   @container (max-width:103px){.bloco .hf-mini{display:none}}
-  @container (max-width:71px){.bloco .ck{display:none}.bloco .ti{white-space:nowrap;text-overflow:ellipsis}}
+  @container (max-width:71px){.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
   @container (max-height:59px){.bloco .mk{display:none}}
-  .horas .col-itens .lin{padding-right:var(--e6)}
+  @container (max-width:47px){.bloco .t{display:none}.bloco .abrir{margin-left:calc(-1*var(--e2));padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
+  @container (max-width:47px){.bloco .lin{grid-row:1}}
   @media (hover:hover){
-    .bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;background:var(--sup-3)}
-    .horas>.col:last-child .bloco:is(:hover,:focus-within){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
+    /* passar por cima (ou chegar com o teclado) abre o bloco estreito por inteiro; no último dia, para dentro da tela */
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
+    .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
   }
+  .horas .col-itens .lin{padding-right:var(--e6)}
   .bloco.sem-fim{background:linear-gradient(var(--bloco) 75%,transparent);border-bottom-left-radius:0;border-bottom-right-radius:0}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
@@ -4358,7 +4365,30 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     return (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
   }
 
+  // v19: um intervalo escrito ("das 14h às 16h", "19:00-22:00", "19h até 22h", "das 14 às 16"): { ini, fim } no texto e as duas
+  // horas, ou null. Sem "das", ao menos uma precisa parecer hora ("10 a 12 ovos" e "sala 10-12" não são).
+  const RE_INTERVALO = /(?<![\w:/.,-])(?:de )?(das? )?(\d{1,2})(?::(\d{2})|( ?h(?:rs|s|oras?)?)(\d{2})?)?(?: ?[-–] ?| (?:as|ate as|ate a|ate|a) )(\d{1,2})(?::(\d{2})|( ?h(?:rs|s|oras?)?)(\d{2})?)?(?![\w:/]|[.,]\d)/;
+  function intervaloNaFrase(texto) {
+    const m = RE_INTERVALO.exec(dobrar(texto));
+    if (!m || !(m[1] || m[3] || m[4] || m[7] || m[8]) || m[0].length < 5) return null;
+    const a = Number(m[2]) * 60 + Number(m[3] || m[5] || 0);
+    let b = Number(m[6]) * 60 + Number(m[7] || m[9] || 0);
+    if (Number(m[2]) > 23 || Number(m[6]) > 23 || a % 60 !== Number(m[3] || m[5] || 0) || b % 60 !== Number(m[7] || m[9] || 0) || a === b) return null;
+    if (b < a && b < 720 && b + 720 > a) b += 720;                 // "das 9 às 3": até as 15:00
+    if (b < a && !(a >= 1080 && b <= 480)) return null;            // só atravessa a meia-noite saindo da noite
+    return { ini: m.index, fim: m.index + m[0].length, hora: relogio(a), termina: relogio(b) };
+  }
+  // A frase, com o intervalo reduzido ao começo (do mesmo tamanho, para os lugares dos trechos não mudarem). `termina`: a
+  // hora em que acaba, só com um intervalo. Com outra hora na mesma frase, é ambíguo, e nada é lido, como sempre.
   function lerFrase(texto, hojeIso) {
+    const orig = typeof texto === 'string' ? texto : '', iv = intervaloNaFrase(orig);
+    if (!iv) return lerFraseSimples(orig, hojeIso);
+    const r = lerFraseSimples(orig.slice(0, iv.ini) + iv.hora.padEnd(iv.fim - iv.ini) + orig.slice(iv.fim), hojeIso);
+    if (r.hora !== iv.hora) return lerFraseSimples(orig, hojeIso);
+    const trechos = r.trechos.map((x) => (x.tipo === 'hora' ? { ini: Math.min(x.ini, iv.ini), fim: Math.max(x.fim, iv.fim), tipo: 'hora' } : x));
+    return Object.assign(r, { trechos, tituloLimpo: tirarTrechos(orig, trechos), termina: iv.termina });
+  }
+  function lerFraseSimples(texto, hojeIso) {
     const orig = typeof texto === 'string' ? texto : '';
     const n = dobrar(orig);
     const tomados = []; // [ini, fim) já usados por algum trecho
@@ -4964,7 +4994,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
       const quando = inicio - (avisoValido(t.aviso) ? t.aviso : padrao) * MIN_MS;
       if (!(quando > agoraMs && quando <= fim)) continue;
       const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
-      const corpo = [t.hora, nome, normalizarOnde(t.onde), textoListaNoAviso(listaDoCompromisso(c.listas, t)), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
+      const corpo = [t.hora && duracaoDe(t) !== null ? t.hora + '–' + t.fim : t.hora, nome, normalizarOnde(t.onde), textoListaNoAviso(listaDoCompromisso(c.listas, t)), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
       itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data, inicio });
     }
     const corpoDoDia = (lista) => {
@@ -8323,6 +8353,13 @@ function porAgoraNaGrade() {
   col.append(anel);
   s.querySelector('.regua-horas').append(rot);
 }
+// Quantas linhas do nome cabem em cada bloco: a altura dele, menos a linha da hora e os respiros. Muda com a altura da tela.
+function linhasDosBlocos() {
+  const s = $corpo.querySelector('.week.horas');
+  if (!s) return;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hora = s.querySelector('.col-horas').offsetHeight / Number(getComputedStyle(s).getPropertyValue('--n'));
+  s.querySelectorAll('.bloco').forEach((b) => b.style.setProperty('--linhas', Math.max(1, Math.floor((Number(b.style.getPropertyValue('--dura')) * hora - 2 - 8 - 2 - rem) / rem))));
+}
 // Ao abrir a semana, a hora de agora fica à vista, com 1 h antes e 2 h depois dela; numa semana sem hoje, o primeiro compromisso.
 function mostrarAgoraNaGrade() {
   const s = $corpo.querySelector('.week.horas'), alvo = s && (s.querySelector('.agora-h') || s.querySelector('.bloco'));
@@ -8375,6 +8412,7 @@ function renderSemana() {
   const mesma = !!antes && antes.dataset.inicio === semanaInicio;
   $corpo.replaceChildren(...[barra, elDicaAba('semana'), semanaEl].filter(Boolean));
   estadosDaSemana();
+  if (emHoras) linhasDosBlocos();
   $corpo.scrollTop = y;
   if (emHoras && !(mesma && y)) mostrarAgoraNaGrade();
   if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste
@@ -11091,6 +11129,11 @@ function lerTitulo() {
   if (hora && !L.hora) {
     if (L.horaEscolhida && hora !== folha.hora) L.sug.hora = hora;
     else { L.hora = { base: folha.hora }; folha.hora = hora; }
+  }
+  // o término lido junto ("das 14h às 16h") vira a duração, enquanto ninguém a escolheu
+  if (!folha.duraTocada) {
+    const dura = r.termina && L.hora && folha.hora === r.hora ? Nucleo.duracaoDe({ hora: r.hora, fim: r.termina }) : null;
+    if (dura !== null) { folha.dur = dura; L.durLida = true; } else if (L.durLida) { folha.dur = null; L.durLida = false; }
   }
   $hora.value = folha.hora || '';
   desenharDias();
@@ -16308,7 +16351,7 @@ let escrito = mesEscrito(), emHorasAntes = semanaEmHoras();
 addEventListener('resize', () => {
   if (aba === 'linha') ajustarFim();
   else if (aba === 'mes') { if (escrito !== mesEscrito()) render(); else fixarGradeMes(); }
-  else if (aba === 'semana' && emHorasAntes !== semanaEmHoras()) render(); // a grade de horas só existe com largura e altura
+  else if (aba === 'semana') { if (emHorasAntes !== semanaEmHoras()) render(); else linhasDosBlocos(); } // a grade de horas só existe com largura e altura
   escrito = mesEscrito();
   emHorasAntes = semanaEmHoras();
   mostrarBtHoje();
