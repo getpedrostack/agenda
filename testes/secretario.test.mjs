@@ -43,7 +43,7 @@ test('marcar: a frase falada vira título, dia e hora', () => {
     'quinta-feira às duas e meia da tarde dentista': ['Dentista', '2026-12-24', '14:30'],
     'show do trio sexta-feira às vinte e duas horas no Clube das Pás': ['Show do trio no Clube das Pás', '2026-12-25', '22:00'],
     'aniversário da minha mãe dia 5 de março': ['Aniversário da minha mãe', '2027-03-05', null],
-    'reunião dia 22 das 14 às 16': ['Reunião (até 16:00)', '2026-12-22', '14:00'],
+    'reunião dia 22 das 14 às 16': ['Reunião', '2026-12-22', '14:00'], // o término vai no campo dele (termino.test.mjs)
     'eu queria marcar uma consulta pra próxima quarta às 11': ['Consulta', '2026-12-23', '11:00'],
     'amanhã às 10 eu tenho uma reunião com o contador': ['Reunião com o contador', '2026-12-20', '10:00'],
     'cobrar o João em 3 dias': ['Cobrar o João', '2026-12-22', null],

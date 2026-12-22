@@ -18,14 +18,15 @@ const t = (titulo, data, hora = null, extra = {}) => ({ id: 'k' + (++seq), titul
 // ---------- aSeguir ----------
 test('aSeguir: a hora igual é "agora"; 1 e 59 minutos antes, "em"; 60 minutos antes, "próximo"', () => {
   const d = t('Dentista', HOJE, '15:00');
-  assert.deepEqual(plano(N.aSeguir([d], HOJE, '15:00')), { tipo: 'agora', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0 });
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '15:00')), { tipo: 'agora', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0, fim: null });
   assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:59')), { tipo: 'em', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 });
   assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:01')), { tipo: 'em', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 59 });
   assert.deepEqual(plano(N.aSeguir([d], HOJE, '14:00')), { tipo: 'proximo', id: d.id, data: HOJE, hora: '15:00', titulo: 'Dentista', min: 60 });
   assert.equal(N.aSeguir([d], HOJE, '06:30').tipo, 'proximo');
   assert.equal(N.aSeguir([d], HOJE, '06:30').min, 510);
-  // um minuto depois de começar, já passou: sem outro hoje, vale amanhã (livre)
-  assert.deepEqual(plano(N.aSeguir([d], HOJE, '15:01')), { tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null });
+  // v19: enquanto acontece (1 h, sem término dito), continua sendo o de agora; depois, sem outro hoje, vale amanhã (livre)
+  assert.equal(N.aSeguir([d], HOJE, '15:59').tipo, 'agora');
+  assert.deepEqual(plano(N.aSeguir([d], HOJE, '16:00')), { tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null });
 });
 
 test('aSeguir: o primeiro pela hora e, na mesma hora, pela ordem da Linha (a de criação); a ordem de entrada não conta', () => {
@@ -39,8 +40,10 @@ test('aSeguir: o primeiro pela hora e, na mesma hora, pela ordem da Linha (a de 
     assert.equal(r.tipo, 'proximo');
     assert.equal(r.min, 80);
   }
-  assert.equal(N.aSeguir([a, b, c], HOJE, '19:01').id, c.id);
-  assert.equal(N.aSeguir([a, b, c], HOJE, '19:01').tipo, 'proximo');
+  // v19: às 19:01, o que está acontecendo; o Baile só toma o lugar quando faltar menos de 1 h
+  assert.equal(N.aSeguir([a, b, c], HOJE, '19:01').tipo, 'agora');
+  assert.equal(N.aSeguir([a, b, c], HOJE, '20:00').id, c.id);
+  assert.equal(N.aSeguir([a, b, c], HOJE, '20:00').tipo, 'proximo');
   assert.equal(N.aSeguir([a, b, c], HOJE, '20:30').tipo, 'em');
   assert.equal(N.aSeguir([a, b, c], HOJE, '20:30').min, 30);
 });
@@ -94,7 +97,7 @@ test('aSeguir: virada da meia-noite: às 23:59 o de 00:00 é de amanhã; à meia
   assert.equal(N.aSeguir([madrugada, tarde], HOJE, '23:58').id, tarde.id);
   assert.equal(N.aSeguir([madrugada, tarde], HOJE, '23:59').tipo, 'agora');
   assert.deepEqual(plano(N.aSeguir([madrugada], HOJE, '23:59')), { tipo: 'amanha', id: madrugada.id, data: AMANHA, hora: '00:00', titulo: 'Viagem', min: null });
-  assert.deepEqual(plano(N.aSeguir([madrugada], AMANHA, '00:00')), { tipo: 'agora', id: madrugada.id, data: AMANHA, hora: '00:00', titulo: 'Viagem', min: 0 });
+  assert.deepEqual(plano(N.aSeguir([madrugada], AMANHA, '00:00')), { tipo: 'agora', id: madrugada.id, data: AMANHA, hora: '00:00', titulo: 'Viagem', min: 0, fim: null });
   // na virada do mês e do ano, "amanhã" é o dia certo
   assert.equal(N.aSeguir([t('Réveillon', '2027-01-01', '00:30')], '2026-12-31', '23:00').tipo, 'amanha');
   assert.equal(N.aSeguir([t('Mês novo', '2027-02-01', '08:00')], '2027-01-31', '23:00').data, '2027-02-01');
@@ -107,7 +110,8 @@ test('aSeguir: série diária: a ocorrência de hoje e, depois dela, a de amanh�
   assert.ok(deHoje && deAmanha && deHoje.serie && deHoje.serie.id === deAmanha.serie.id);
   assert.deepEqual(plano(N.aSeguir(lista, HOJE, '07:00')), { tipo: 'proximo', id: deHoje.id, data: HOJE, hora: '08:00', titulo: 'Remédio da pressão', min: 60 });
   assert.equal(N.aSeguir(lista, HOJE, '07:30').tipo, 'em');
-  const r = N.aSeguir(lista, HOJE, '08:01');
+  assert.equal(N.aSeguir(lista, HOJE, '08:01').id, deHoje.id); // v19: ainda acontecendo
+  const r = N.aSeguir(lista, HOJE, '09:00');
   assert.equal(r.id, deAmanha.id);
   assert.equal(r.tipo, 'amanha');
   N.aplicarEstado(deHoje, 'feito');
@@ -140,7 +144,7 @@ test('textoASeguir: os seis rótulos do pedido, com o nome falado por extenso', 
     { prefixo: 'Em 43 min', curto: 'Em 43 min', titulo: 'Dentista', destaque: true, falado: 'A seguir: Dentista, hoje às 15:00, em 43 minutos' });
   assert.equal(N.textoASeguir({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 }).falado, 'A seguir: Dentista, hoje às 15:00, em 1 minuto');
   assert.deepEqual(x({ tipo: 'agora', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0 }),
-    { prefixo: 'Agora', curto: 'Agora', titulo: 'Dentista', destaque: true, falado: 'A seguir: Dentista, hoje às 15:00, agora' });
+    { prefixo: 'Agora', curto: 'Agora', titulo: 'Dentista', destaque: true, falado: 'Agora: Dentista' });
   assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: '08:00', titulo: 'Torra', min: null }),
     { prefixo: 'Amanhã, 08:00', curto: 'Amanhã, 08:00', titulo: 'Torra', destaque: false, falado: 'A seguir: Torra, amanhã às 08:00' });
   assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: null, titulo: 'Pagar DAS', min: null }),
@@ -154,7 +158,7 @@ test('textoASeguir: o título fica numa linha; o que o aSeguir devolve vira text
   const lista = [t('Agora', HOJE, '10:00'), t('Em', HOJE, '10:20'), t('Prox', HOJE, '12:00'), t('Amanhã', AMANHA, '09:00')];
   for (const h of ['10:00', '10:01', '10:30', '12:01', '00:00']) {
     const tx = N.textoASeguir(N.aSeguir(lista, HOJE, h));
-    assert.ok(tx.prefixo && tx.falado.startsWith('A seguir: '), h);
+    assert.ok(tx.prefixo && /^(?:A seguir|Agora): /.test(tx.falado), h);
   }
 });
 
@@ -317,11 +321,13 @@ test('U13: "Próximo, 21:00" vira "21:00" também na volta de um rótulo que nã
   assert.equal(x.r.pre, 'Amanhã, 12:00');
   baile.feito = false; x.atualizarASeguir();
   assert.equal(x.r.pre, '21:00', 'a volta redesenha o prefixo inteiro, que é medido de novo');
-  // um "Em" no meio, só com o tempo passando: "Café" às 18:12 é "Em 2 min"; às 18:13 o baile volta, como "21:00"
+  // um "Em" no meio, só com o tempo passando: "Café" às 18:12 é "Em 2 min"; às 18:12 ele começa e fica como "Agora" por 1 h; às 19:12 o baile volta, como "21:00"
   x.estado.tarefas.push(t('Café', HOJE, '18:12'));
   x.atualizarASeguir();
   assert.equal(x.r.pre, 'Em 2 min');
   x.relogio.ms = new Date(HOJE + 'T18:13:00').getTime(); x.atualizarASeguir();
+  assert.equal(x.r.pre, 'Agora');
+  x.relogio.ms = new Date(HOJE + 'T19:12:00').getTime(); x.atualizarASeguir();
   assert.equal(x.r.pre, '21:00');
   x.relogio.ms = new Date(HOJE + 'T19:30:00').getTime(); x.atualizarASeguir();
   assert.equal(x.r.pre, '21:00');

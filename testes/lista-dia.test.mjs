@@ -119,15 +119,15 @@ test('linhasDoDia: agora antes de tudo, o 1º com hora é o próximo e nada pass
   assert.deepEqual(plano(tarde.filter((l) => l.marca).map((l) => l.id + ' ' + l.relativo)), ['entrega há 7 h', 'baile há 2 h']);
 });
 
-test('linhasDoDia: entre dois, o próximo é o de depois de agora; na hora dele é "agora"; um minuto depois, passou', () => {
+test('linhasDoDia: entre dois, o próximo é o de depois de agora; do começo até 1 h depois, "agora"; aí, passou', () => {
   seq = 0;
   const lista = [t('a', '15:00'), t('b', '19:00')];
   const em = (hhmm) => curto(N.linhasDoDia(lista, HOJE, HOJE, hhmm));
   assert.deepEqual(em('14:00'), ['a "15:00" proximo proximo em 1 h', 'b "19:00"']);
-  assert.deepEqual(em('15:00'), ['a "15:00" proximo proximo agora', 'b "19:00"']);
-  assert.deepEqual(em('15:01'), ['a "15:00" passou passou há 1 min', 'b "19:00" proximo proximo em 3 h 59']);
-  assert.deepEqual(em('19:00'), ['a "15:00" passou passou há 4 h', 'b "19:00" proximo proximo agora']);
-  assert.deepEqual(em('19:30'), ['a "15:00" passou passou há 4 h', 'b "19:00" passou passou há 30 min']);
+  assert.deepEqual(em('15:00'), ['a "15:00" agora agora agora', 'b "19:00" proximo proximo em 4 h']);
+  assert.deepEqual(em('15:59'), ['a "15:00" agora agora agora', 'b "19:00" proximo proximo em 3 h 01']);
+  assert.deepEqual(em('16:00'), ['a "15:00" passou passou há 1 h', 'b "19:00" proximo proximo em 3 h']);
+  assert.deepEqual(em('19:30'), ['a "15:00" passou passou há 4 h', 'b "19:00" agora agora agora']);
 });
 
 test('linhasDoDia: o feito e o não rolou não têm estado nem são o próximo; o próximo pula para o 1º em aberto', () => {
@@ -163,7 +163,7 @@ test('linhasDoDia: na virada da meia-noite, o dia que acabou perde o estado e o 
   assert.deepEqual(curto(N.linhasDoDia(sexta, '2026-12-11', HOJE, '00:00')), ['cedo "00:30"', 'tarde "23:59"']);
   // o sábado começa: o das 00:00 é "agora" e o das 23:59 vem depois
   const sabado = [t('meia', '00:00'), t('fim', '23:59')];
-  assert.deepEqual(curto(N.linhasDoDia(sabado, HOJE, HOJE, '00:00')), ['meia "00:00" proximo proximo agora', 'fim "23:59"']);
+  assert.deepEqual(curto(N.linhasDoDia(sabado, HOJE, HOJE, '00:00')), ['meia "00:00" agora agora agora', 'fim "23:59" proximo proximo em 23 h 59']);
   assert.deepEqual(curto(N.linhasDoDia([t('fim2', '23:59')], HOJE, HOJE, '00:00')), ['fim2 "23:59" proximo proximo em 23 h 59']);
 });
 
@@ -172,8 +172,8 @@ test('linhasDoDia e o AGORA: acima do traço ficam os sem horário e os que pass
     const ordem = N.ordenarDia(dia());
     const i = N.indiceAgora(ordem, hhmm);
     const ls = N.linhasDoDia(ordem, HOJE, HOJE, hhmm);
-    // acima do AGORA: sem hora ou hora antes de agora; nenhum é o próximo
-    assert.ok(ordem.slice(0, i).every((x) => !x.hora || x.hora < hhmm), hhmm);
+    // acima do AGORA: sem hora ou já começado; nenhum é o próximo
+    assert.ok(ordem.slice(0, i).every((x) => !x.hora || x.hora <= hhmm), hhmm);
     assert.ok(ls.slice(0, i).every((l) => l.estado !== 'proximo'), hhmm);
     // abaixo: nenhum passou
     assert.ok(ls.slice(i).every((l) => l.estado !== 'passou'), hhmm);
@@ -181,7 +181,7 @@ test('linhasDoDia e o AGORA: acima do traço ficam os sem horário e os que pass
     const comp = new Set(N.compactasHoje(ordem, HOJE, hhmm));
     for (const l of ls) {
       if (l.estado === 'passou') assert.ok(comp.has(l.id), hhmm + ' ' + l.id);
-      if (l.estado === 'proximo') assert.ok(!comp.has(l.id), hhmm + ' ' + l.id);
+      if (l.estado === 'proximo' || l.estado === 'agora') assert.ok(!comp.has(l.id), hhmm + ' ' + l.id);
     }
   }
 });
@@ -223,15 +223,15 @@ test('as letras "a)", "b)", "c)" não voltam: nem no estilo, nem no núcleo, nem
 });
 
 test('o presente é a única superfície erguida; o que passou em aberto fica em âmbar, e a cor vale mais que a do resolvido', () => {
-  assert.ok(regra('.proximo').includes('background:var(--sup-1)') && regra('.proximo').includes('box-shadow:var(--sombra-1)'));
+  assert.ok(regra(':is(.acontece,.proximo)').includes('background:var(--sup-1)') && regra(':is(.acontece,.proximo)').includes('box-shadow:var(--sombra-1)'));
   assert.ok(regra('.mt .rel').includes('color:var(--agora)'));
   assert.ok(regra('.task .t.atencao,.atrasada .t,.vencida .t').includes('color:var(--atencao)'));
   assert.ok(css.indexOf('.task .t.atencao,.atrasada .t,.vencida .t{') > css.indexOf('.feito .t,.nao-rolou .t,.feito .tt,.nao-rolou .tt{'));
   assert.ok(regra('.agora').includes('color:var(--agora)'));
   // a prévia da anotação só no próximo (e na linha marcada que a guarda), nunca na compacta
   assert.ok(regra('.pv').includes('display:none'));
-  assert.ok(regra('.proximo .pv,.fica .pv').includes('display:block'));
-  assert.ok(css.indexOf('.compacta .pv,.task .mk-c{') > css.indexOf('.proximo .pv,.fica .pv{'));
+  assert.ok(regra(':is(.acontece,.proximo) .pv,.fica .pv').includes('display:block'));
+  assert.ok(css.indexOf('.compacta .pv,.task .mk-c{') > css.indexOf(':is(.acontece,.proximo) .pv,.fica .pv{'));
   // o "Em 40 min" vai na linha secundária, e a coluna da hora só tem horas
   const hora = UI.match(/function elHora\(l\) \{([\s\S]*?)\n\}/)[1];
   assert.doesNotMatch(hora, /'rel'|small/);

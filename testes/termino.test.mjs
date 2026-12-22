@@ -1,0 +1,160 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+// v19 (21/12/2026): quando o compromisso termina. O término é opcional; sem ele, o app conta 1 h por dentro e nunca o mostra.
+// Segunda, 21/12/2026.
+const N = carregarNucleo();
+const plano = (x) => JSON.parse(JSON.stringify(x));
+const H = '2026-12-21', ONTEM = '2026-12-20', AMANHA = '2026-12-22';
+const t = (id, hora, fim, extra = {}) => Object.assign({ id, titulo: id, data: H, hora, cat: 'pessoal', nota: '', fotos: [], feito: false, criadoEm: 1 }, fim ? { fim } : {}, extra);
+
+test('duração: a dita; atravessa a meia-noite; sem término, nada', () => {
+  assert.equal(N.duracaoDe(t('a', '14:00', '16:30')), 150);
+  assert.equal(N.duracaoDe(t('baile', '22:00', '02:00')), 240);
+  assert.equal(N.duracaoDe(t('b', '14:00')), null);
+  assert.equal(N.duracaoDe(t('c', '14:00', '14:00')), null); // término igual ao começo não vale
+  assert.equal(N.duracaoDe(t('d', null, '16:00')), null);    // sem hora, não há término
+  assert.equal(N.fimDepoisDe('14:00', 90), '15:30');
+  assert.equal(N.fimDepoisDe('23:30', 60), '00:30');
+  assert.deepEqual([30, 60, 90, 120, 200].map(N.textoDuracao), ['30 min', '1 h', '1 h 30', '2 h', '3 h 20']);
+});
+
+test('acontecendo: do começo ao término; sem término, 1 h; e o que começou ontem', () => {
+  const em = (x, h, hoje = H) => N.acontecendo(x, hoje, h);
+  const ensaio = t('ensaio', '21:00', '22:30');
+  assert.deepEqual(['20:59', '21:00', '21:05', '22:29', '22:30'].map((h) => em(ensaio, h)), [false, true, true, true, false]);
+  const sem = t('ligar', '14:00');
+  assert.deepEqual(['14:00', '14:59', '15:00'].map((h) => em(sem, h)), [true, true, false]);
+  const baile = t('baile', '22:00', '02:00', { data: ONTEM });
+  assert.deepEqual(['00:30', '01:59', '02:00'].map((h) => em(baile, h)), [true, true, false]);
+  assert.equal(em(Object.assign({}, ensaio, { feito: true }), '21:05'), false); // feito não está acontecendo
+  // e não está atrasado enquanto acontece
+  assert.equal(N.ehAtrasado(baile, H, '00:30'), false);
+  assert.equal(N.ehAtrasado(baile, H, '02:10'), true);
+  assert.equal(N.ehAtrasado(baile, H), true);
+});
+
+test('as linhas de hoje: agora, próximo e passou', () => {
+  const dia = [t('cafe', '08:00'), t('reuniao', '14:00', '16:00'), t('dentista', '15:30'), t('aula', '19:00')];
+  const est = (h) => plano(N.linhasDoDia(dia, H, H, h)).map((l) => l.estado);
+  assert.deepEqual(est('13:00'), ['passou', 'proximo', null, null]);
+  assert.deepEqual(est('14:30'), ['passou', 'agora', 'proximo', null]);
+  assert.deepEqual(est('15:40'), ['passou', 'agora', 'agora', 'proximo']);
+  assert.deepEqual(est('16:10'), ['passou', 'passou', 'agora', 'proximo']);
+  const l = plano(N.linhasDoDia(dia, H, H, '14:30'))[1];
+  assert.equal(l.fim, '16:00');
+  assert.equal(l.andamento, 0.25);
+  assert.equal(l.relativo, 'agora, faltam 1 h 30');
+  assert.equal(plano(N.linhasDoDia(dia, H, H, '15:50'))[2].relativo, 'agora'); // sem término dito, não diz quanto falta
+  assert.equal(plano(N.linhasDoDia(dia, H, H, '15:50'))[2].andamento, null);
+});
+
+test('a linha de agora: depois do que já começou, e dentro de quem tem término', () => {
+  const dia = N.ordenarDia([t('cafe', '08:00'), t('reuniao', '14:00', '16:00'), t('aula', '19:00')]);
+  assert.deepEqual(plano(N.linhaDeAgora(dia, H, '13:00')), { indice: 1, dentro: null });
+  assert.deepEqual(plano(N.linhaDeAgora(dia, H, '14:30')), { indice: 2, dentro: 'reuniao' });
+  assert.deepEqual(plano(N.linhaDeAgora(dia, H, '16:00')), { indice: 2, dentro: null });
+  assert.deepEqual(plano(N.linhaDeAgora(dia, H, '19:10')), { indice: 3, dentro: null }); // sem término: a linha fica embaixo
+});
+
+test('compactas: só o que terminou', () => {
+  const dia = [t('cafe', '08:00'), t('reuniao', '14:00', '16:00'), t('ligar', '14:20')];
+  assert.deepEqual(plano(N.compactasHoje(dia, H, '14:30')), ['cafe']);
+  assert.deepEqual(plano(N.compactasHoje(dia, H, '15:30')), ['cafe', 'ligar']);
+});
+
+test('a seguir: o que está acontecendo, a não ser que outro comece em menos de 1 h', () => {
+  const s = (lista, h) => plano(N.aSeguir(lista, H, h));
+  const dia = [t('reuniao', '14:00', '16:00'), t('dentista', '16:30')];
+  assert.deepEqual([s(dia, '14:10').tipo, s(dia, '14:10').id, s(dia, '14:10').fim], ['agora', 'reuniao', '16:00']);
+  assert.deepEqual([s(dia, '15:40').tipo, s(dia, '15:40').id, s(dia, '15:40').min], ['em', 'dentista', 50]);
+  assert.equal(N.textoASeguir(N.aSeguir(dia, H, '14:10')).prefixo, 'Agora, até 16:00');
+  assert.equal(N.textoASeguir(N.aSeguir([t('ligar', '14:00')], H, '14:10')).prefixo, 'Agora');
+  const baile = t('baile', '22:00', '02:00', { data: ONTEM });
+  assert.deepEqual([s([baile], '00:30').tipo, s([baile], '00:30').id], ['agora', 'baile']);
+});
+
+test('conflito de verdade: os intervalos se cruzam', () => {
+  const lista = [t('Reunião', '14:00', '16:00'), t('Baile', '22:00', '02:00', { data: ONTEM })];
+  const c = (o) => N.textoConflito(lista, Object.assign({ data: H }, o));
+  assert.equal(c({ hora: '15:30' }), 'Nesse horário você já tem: Reunião, até 16:00');
+  assert.equal(c({ hora: '16:00' }), '');                       // consecutivos não batem
+  assert.equal(c({ hora: '13:00' }), '');
+  assert.equal(c({ hora: '13:00', fim: '14:30' }), 'Perto disso você já tem: 14:00 Reunião');
+  assert.equal(c({ hora: '01:00' }), 'Nesse horário você já tem: Baile, até 02:00'); // o de ontem que atravessa
+  assert.equal(c({ hora: '03:00' }), '');
+  assert.equal(c({ hora: '14:00' }), 'Nesse horário você já tem: Reunião');
+});
+
+test('livres e horas perto respeitam a duração', () => {
+  const lista = [t('Reunião', '14:00', '17:00')];
+  assert.deepEqual(plano(N.horariosLivres(lista, H, { de: '13:00', ate: '19:00' })), [['13:00', '14:00'], ['17:00', '19:00']]);
+  assert.deepEqual(plano(N.horasPerto(lista, { data: H, hora: '15:00' })), ['17:00', '13:00']);
+  assert.deepEqual(plano(N.horasPerto(lista, { data: H, hora: '15:00', fim: '17:00' })), ['17:00', '12:00']); // 2 h: só cabe às 12
+});
+
+test('mudar a hora leva o término junto; tirar a hora tira o término', () => {
+  assert.deepEqual(plano(N.moverHora(t('a', '14:00', '16:00'), '15:00')), { hora: '15:00', fim: '17:00' });
+  assert.deepEqual(plano(N.moverHora(t('a', '14:00', '16:00'), null)), { hora: null, fim: null });
+  assert.deepEqual(plano(N.moverHora(t('a', '14:00'), '15:00')), { hora: '15:00', fim: null });
+  const lista = [t('a', '14:00', '16:00')];
+  const r = N.aplicarOuDesfazer(lista, { id: 'a', campos: { hora: '09:30' } }, () => true);
+  assert.equal(r.ok, true);
+  assert.deepEqual([lista[0].hora, lista[0].fim], ['09:30', '11:30']);
+  N.aplicarOuDesfazer(lista, { id: 'a', campos: { fim: null } }, () => true);
+  assert.equal('fim' in lista[0], false);
+  N.aplicarOuDesfazer(lista, { id: 'a', campos: { fim: '10:00' } }, () => true);
+  N.aplicarOuDesfazer(lista, { id: 'a', campos: { hora: null } }, () => true);
+  assert.deepEqual([lista[0].hora, 'fim' in lista[0]], [null, false]);
+});
+
+test('novo, cópia e série levam o término', () => {
+  const agora = new Date(2026, 11, 21, 9, 0);
+  const novo = N.novaTarefa({ titulo: 'Ensaio', data: H, hora: '19:00', fim: '22:00', cat: 'forro' }, agora);
+  assert.equal(novo.fim, '22:00');
+  assert.equal('fim' in N.novaTarefa({ titulo: 'Ensaio', data: H, hora: null, fim: '22:00', cat: 'forro' }, agora), false);
+  assert.equal(N.copiaPara(novo, AMANHA).fim, '22:00');
+  const regra = N.regraDoFormulario(Object.assign(N.formularioVazio(), { tipo: 'semana', dias: [3] }), '2026-12-23');
+  const serie = N.criarSerie({ titulo: 'Aula', data: '2026-12-23', hora: '19:00', fim: '20:30', cat: 'forro', nota: '', fotos: [] }, regra, H, agora);
+  assert.ok(serie.length > 40 && serie.every((x) => x.fim === '20:30'));
+  // "Este e os próximos": a hora nova leva o término de todos
+  const r = N.editarOcorrencia(serie, serie[2].id, { hora: '18:00' }, { modo: 'proximos' }, H, agora);
+  assert.deepEqual([r.tarefas[1].hora, r.tarefas[1].fim, r.tarefas[2].hora, r.tarefas[2].fim, r.tarefas[9].fim], ['19:00', '20:30', '18:00', '19:30', '19:30']);
+});
+
+test('dados: término inválido sai só ele; o backup leva o término', () => {
+  const salvo = JSON.stringify({ tarefas: [t('a', '14:00', '16:00'), t('b', '14:00', 'xx'), t('c', null, '16:00'), t('d', '14:00', '14:00')] });
+  const lido = N.carregar(salvo);
+  const ts = (lido.estado || lido).tarefas;
+  assert.deepEqual(plano(ts).map((x) => [x.id, x.fim || null]), [['a', '16:00'], ['b', null], ['c', null], ['d', null]]);
+  const v = N.validarBackup({ app: 'agenda', versao: 3, tarefas: [t('a', '14:00', '16:00'), t('b', '14:00', 'xx')], fotos: {} });
+  assert.equal(v.ok, true);
+  assert.deepEqual(plano(v.tarefas).map((x) => x.fim || null), ['16:00', null]);
+});
+
+test('fechar o dia: o que está acontecendo ainda não ficou para trás', () => {
+  const lista = [t('almoco', '12:30'), t('ensaio', '19:00', '22:00')];
+  const r = N.fecharDia(lista, new Date(2026, 11, 21, 20, 0));
+  assert.deepEqual(plano([r.ficaram.map((x) => x.id), r.ainda.map((x) => x.id)]), [['almoco'], ['ensaio']]);
+  assert.match(N.recadoDeAgora(lista, new Date(2026, 11, 21, 20, 0)), /^Agora: ensaio, até 22:00\./);
+});
+
+test('por extenso: das tantas às tantas', () => {
+  assert.equal(N.quandoPorExtenso(H, '14:00', H, '16:30'), 'Hoje, segunda, 21 de dezembro · 14:00 às 16:30');
+  assert.equal(N.quandoPorExtenso(H, '14:00', H), 'Hoje, segunda, 21 de dezembro · 14:00');
+});
+
+test('o término falado', () => {
+  const pede = (x) => { const r = plano(N.entenderPedido(x, { tarefas: [], listas: [], agora: new Date(2026, 11, 21, 9, 0) })); return [r.titulo, r.data, r.hora, r.fim || null]; };
+  assert.deepEqual(pede('reunião amanhã das 14 às 16'), ['Reunião', AMANHA, '14:00', '16:00']);
+  assert.deepEqual(pede('ensaio quarta às 19h até as 22h'), ['Ensaio', '2026-12-23', '19:00', '22:00']);
+  assert.deepEqual(pede('ensaio com o trio amanhã às 7 da noite por duas horas'), ['Ensaio com o trio', AMANHA, '19:00', '21:00']);
+  assert.deepEqual(pede('consulta amanhã às 10 com duração de uma hora e meia'), ['Consulta', AMANHA, '10:00', '11:30']);
+  assert.deepEqual(pede('reunião rápida amanhã às 10 durante 30 minutos'), ['Reunião rápida', AMANHA, '10:00', '10:30']);
+  assert.deepEqual(pede('baile sábado das dez da noite às duas da manhã'), ['Baile', '2026-12-26', '22:00', '02:00']);
+  assert.deepEqual(pede('dentista amanhã às 15h'), ['Dentista', AMANHA, '15:00', null]);
+  const c = (x, hora) => plano(N.correcaoDita(x, new Date(2026, 11, 21, 9, 0), { hora }));
+  assert.deepEqual(c('até as 17', '15:00'), { fim: '17:00' });
+  assert.deepEqual(c('por duas horas', '15:00'), { fim: '17:00' });
+});
