@@ -61,9 +61,10 @@ test('cantos, camadas, sombras e tempos: só pelos tokens', () => {
 
 test('todo token usado existe, e todo token da escala é usado', () => {
   // postos pelo script, por elemento: a cor da categoria, o andamento, e o lugar de cada bloco na grade de horas da semana
-  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--faixa', '--faixas', '--linhas', '--sem']);
+  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem']);
   for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
-  for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
+  const lidoPeloScript = (t) => UI.includes("px('" + t + "')"); // as medidas da grade de horas, que o script lê para dividir a tela
+  for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || lidoPeloScript(t) || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
 });
 
 test('ícones: uma família só, no alto do <body>; a tela só pede os que existem, e nenhum sobra', () => {

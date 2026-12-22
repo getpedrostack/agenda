@@ -219,7 +219,7 @@ test('frase: D2, a hora e o período do dia dentro da lista não fazem o dia de 
   assert.equal(ler('Pilates toda ter e qui 15/12 e sáb').data, null, 'duas datas (15/12 e sáb): nenhuma');
   // as faixas, os parênteses e a vírgula antes da hora
   assert.deepEqual({ ...ler('Aula toda ter 19-21h e qui'), termina: N.lerFrase('Aula toda ter 19-21h e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
-  assert.deepEqual({ ...ler('Aula toda ter 19 às 21h e qui'), termina: N.lerFrase('Aula toda ter 19 às 21h e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
+  nada('Aula toda ter 19 às 21h e qui');
   assert.deepEqual({ ...ler('Aula toda ter das 19 às 21 e qui'), termina: N.lerFrase('Aula toda ter das 19 às 21 e qui', HOJE).termina }, { data: null, hora: '19:00', titulo: 'Aula toda ter e qui', termina: '21:00' }); // v19: o intervalo
   nada('Aula toda ter 19 a 21 e qui');
   nada('Aula toda terça e quinta das 19h às 21h e sábado das 10h às 12h');
@@ -478,14 +478,14 @@ test('frase: vírgula que sobra antes do ponto final some ("Dentista, amanhã." 
   assert.equal(ler('Dentista; amanhã: 15h?').titulo, 'Dentista?');
   assert.equal(ler('Show (sexta, 21h).').titulo, 'Show.');
 });
-test('frase: faixa de horas é lida inteira (começo e término); sem cara de hora, ou de dias, não é lida pela ponta final', () => {
+test('frase: faixa de horas é lida inteira (começo e término); com o começo sem cara de hora, ou de dias, não é lida pela ponta final', () => {
   assert.deepEqual({ ...ler('Ensaio das 8 às 10'), termina: N.lerFrase('Ensaio das 8 às 10', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
   nada('Ensaio 8 às 10');
   nada('Baile 22 às 2');
   assert.deepEqual({ ...ler('Ensaio de 8h a 10h'), termina: N.lerFrase('Ensaio de 8h a 10h', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
-  assert.deepEqual({ ...ler('Torra 7 às 9h'), termina: N.lerFrase('Torra 7 às 9h', HOJE).termina }, { data: null, hora: '07:00', titulo: 'Torra', termina: '09:00' }); // v19: o intervalo
-  assert.deepEqual({ ...ler('Aula 14 às 16h'), termina: N.lerFrase('Aula 14 às 16h', HOJE).termina }, { data: null, hora: '14:00', titulo: 'Aula', termina: '16:00' }); // v19: o intervalo
-  assert.deepEqual({ ...ler('Ensaio 8h a 10'), termina: N.lerFrase('Ensaio 8h a 10', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
+  nada('Torra 7 às 9h');
+  nada('Aula 14 às 16h');
+  nada('Ensaio 8h a 10');
   assert.deepEqual({ ...ler('Ensaio 8-10h'), termina: N.lerFrase('Ensaio 8-10h', HOJE).termina }, { data: null, hora: '08:00', titulo: 'Ensaio', termina: '10:00' }); // v19: o intervalo
   nada('Viagem Caruaru 20 a 25/06');
   nada('Viagem 20/06 a 25');

@@ -28,6 +28,7 @@ test('U6: texto do aviso do compromisso novo', () => {
   assert.equal(N.textoSalvo('2026-12-07', null, HOJE), 'Salvo para hoje');
   assert.equal(N.textoSalvo('2026-12-08', '10:00', HOJE), 'Salvo para amanhã · 10:00');
   assert.equal(N.textoSalvo('2026-12-12', null, HOJE), 'Salvo para sáb 12');
+  assert.equal(N.textoSalvo('2026-12-12', '14:00', HOJE, '16:30'), 'Salvo para sáb 12 · 14:00 às 16:30');
   assert.equal(N.textoSalvo('2026-12-14', '15:00', HOJE), 'Salvo para seg 14 dez · 15:00');
 });
 

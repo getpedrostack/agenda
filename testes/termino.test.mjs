@@ -81,7 +81,7 @@ test('conflito de verdade: os intervalos se cruzam', () => {
   assert.equal(c({ hora: '15:30' }), 'Nesse horário você já tem: Reunião, até 16:00');
   assert.equal(c({ hora: '16:00' }), '');                       // consecutivos não batem
   assert.equal(c({ hora: '13:00' }), '');
-  assert.equal(c({ hora: '13:00', fim: '14:30' }), 'Perto disso você já tem: 14:00 Reunião');
+  assert.equal(c({ hora: '13:00', fim: '14:30' }), 'Nesse horário você já tem: 14:00 Reunião'); // o término foi dito: bate de verdade
   assert.equal(c({ hora: '01:00' }), 'Nesse horário você já tem: Baile, até 02:00'); // o de ontem que atravessa
   assert.equal(c({ hora: '03:00' }), '');
   assert.equal(c({ hora: '14:00' }), 'Nesse horário você já tem: Reunião');
@@ -186,4 +186,30 @@ test('o intervalo escrito: "das 14h às 16h", "19:00-22:00"; e o que não é int
   assert.deepEqual(l('Comprar 10 a 12 ovos'), [null, null, null, 'Comprar 10 a 12 ovos']);
   assert.deepEqual(l('Mesa na sala 10-12'), [null, null, null, 'Mesa na sala 10-12']);
   assert.deepEqual(l('Dentista 15h'), [null, '15:00', null, 'Dentista']);
+});
+
+test('um número e uma hora não são um intervalo; "das 10 da manhã às 2 da tarde" começa às 10', () => {
+  const l = (x) => { const r = N.lerFrase(x, H); return [r.data, r.hora, r.termina || null, r.tituloLimpo]; };
+  assert.deepEqual(l('Dentista dia 5 às 10h'), ['2027-01-05', '10:00', null, 'Dentista']);
+  assert.deepEqual(l('Dentista dia 5-10h'), ['2027-01-05', '10:00', null, 'Dentista']);
+  for (const x of ['Sala 3 às 14h', 'Turma 2 às 9h', 'Aula 3 às 14h', 'Sala 3 - 14h', 'Show 20h a 5 reais', 'Almoço 12h a 15 reais', 'Churrasco 12h até 20 pessoas', 'Dentista sexta 11 às 15h']) assert.equal(l(x)[1], null, x);
+  assert.deepEqual(l('Dentista dia 5 das 10h às 11h'), ['2027-01-05', '10:00', '11:00', 'Dentista']);
+  assert.deepEqual(l('Reunião das 10 da manhã às 2 da tarde'), [null, '10:00', '14:00', 'Reunião']);
+  assert.deepEqual(l('Baile das 10 da noite às 2 da manhã'), [null, '22:00', '02:00', 'Baile']);
+  assert.deepEqual(l('Reunião das 2 às 4 da tarde'), [null, '14:00', '16:00', 'Reunião']);
+  assert.deepEqual(l('Aula das 7h às 9h da noite amanhã'), [AMANHA, '19:00', '21:00', 'Aula']);
+  assert.deepEqual(l('Expediente das 8 às 6'), [null, '08:00', '18:00', 'Expediente']);
+  assert.deepEqual(l('Café das 5 às 7'), [null, '17:00', '19:00', 'Café']);
+  assert.deepEqual(l('Aula 14h-15h e 16h-17h'), [null, null, null, 'Aula 14h-15h e 16h-17h'], 'dois intervalos: ambíguo');
+  assert.deepEqual(l('Dentista 5-10h'), [null, '05:00', '10:00', 'Dentista']);
+  assert.deepEqual(l('Reunião das 2 às 4h'), [null, '14:00', '16:00', 'Reunião']);
+  assert.deepEqual(l('Loja 9h às 3h'), [null, '09:00', '15:00', 'Loja']);
+  assert.equal(l('Reunião 10h às 10h')[1], null, 'a mesma hora duas vezes não é um intervalo');
+});
+
+test('conflito: com o término dito, o que começa no meio está nesse horário; sem ele, fica "perto disso"', () => {
+  const T = [t('Dentista', '15:00', null, { data: AMANHA })];
+  assert.equal(N.textoConflito(T, { data: AMANHA, hora: '14:00', fim: '16:30' }), 'Nesse horário você já tem: 15:00 Dentista');
+  assert.equal(N.textoConflito(T, { data: AMANHA, hora: '14:30' }), 'Perto disso você já tem: 15:00 Dentista');
+  assert.equal(N.textoConflito(T, { data: AMANHA, hora: '14:00', fim: '15:00' }), '', 'um termina quando o outro começa');
 });
