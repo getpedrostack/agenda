@@ -99,3 +99,10 @@ test('o sistema está documentado: DESIGN_SYSTEM.md existe e cita cada token e c
   const faltam = Object.keys(TOKENS).filter((t) => !/^--(c|c-esm|p|alt)$/.test(t) && !texto.includes('`' + t + '`'));
   assert.deepEqual(faltam, [], 'tokens sem documentação');
 });
+
+test('foco do teclado: quem rola com algo preso por cima tem scroll-padding, e a folga da linha é do botão', () => {
+  const de = (sel, prop) => REGRAS.filter(([s]) => s === sel).flatMap(([, ds]) => ds.filter(([p]) => p === prop).map(([, v]) => v));
+  for (const sel of ['.corpo', '#lista-corpo']) assert.ok(de(sel, 'scroll-padding').length, sel + ' sem scroll-padding');
+  for (const sel of ['.task', '.mini']) for (const v of de(sel, 'padding')) assert.match(v, /^0( var\(--sangra\) 0 0)?$/, sel + ': ' + v);
+  for (const sel of ['.task .abrir', '.mini .abrir']) assert.ok(de(sel, 'padding').length, sel + ' sem folga para o anel');
+});

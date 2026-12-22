@@ -15,7 +15,8 @@ Uma agenda responde duas perguntas: **quando** e **o quê**. A tela inteira se o
 
 Agenda, Semana, Mês, ficha, busca e secretário usam os mesmos eixos. Não há caixas em volta das coisas: o que separa é o
 espaço e, entre um dia e outro, um fio. **Só uma superfície se ergue na agenda: o
-presente**, que é o que está acontecendo ou, sem nada acontecendo, o próximo.
+presente**, que é o que está acontecendo ou, sem nada acontecendo, o próximo. Quando dois ou mais acontecem juntos, as linhas
+deles formam uma superfície só, sem canto nem sombra entre elas.
 
 ### O vocabulário das formas
 
@@ -55,8 +56,9 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 - O que já passou **recua pela cor** (`--texto-3`, título riscado), nunca por opacidade, para o contraste continuar garantido.
 - Texto tem no mínimo 4,5:1 com o fundo dele, e marca, 3:1, nos dois temas (`testes/tema.test.mjs`).
 - Nenhum estado depende só da cor: o feito tem ✓ e risco; o escolhido, contorno e peso; o atrasado, o lugar e a palavra.
-- No alto contraste do sistema (`forced-colors`), fundo e sombra somem: todo controle ganha contorno, e o escolhido, o "hoje" e a
-  linha de agora usam as cores de destaque do sistema. Componente novo com estado só de fundo entra nessa lista do `<style>`.
+- No alto contraste do sistema (`forced-colors`), fundo e sombra somem: todo controle ganha contorno (o presente, um mais forte), e
+  o escolhido, o "hoje", a linha de agora e as linhas das horas usam as cores do sistema. Componente novo com estado só de fundo
+  entra nessa lista do `<style>`.
 - As cores das categorias vêm do núcleo (`Nucleo.corNoTema`, `Nucleo.corEsmaecida`), no tom de cada tema, por `--c` e `--c-esm`.
 
 ## Letra
@@ -131,6 +133,16 @@ linha que enche embaixo do que foi ouvido dura isso, sem curva, porque é um rel
 Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca` (e o véu), `--z-folha`, `--z-visor`, `--z-solto`
 (o compromisso levantado), `--z-aviso`.
 
+## Foco, teclado e letra grande
+
+- O anel de foco tem 2 px de petróleo e nunca passa por cima de texto. Para isso, a folga de uma linha é do **botão**, não da caixa em
+  volta dele (`.task .abrir`, `.mini .abrir`), e nos botões de ícone, nas células e nos círculos o anel vai por dentro do alvo.
+- Quem recebe o foco aparece inteiro: todo lugar que rola com algo preso por cima (faixa do dia, dock, campo da lista) tem
+  `scroll-padding` do tamanho do que está preso; nas tiras que rolam de lado, o botão com foco vem para dentro da tela.
+- O que abre ao passar o mouse abre também ao chegar com o teclado (o bloco estreito da Semana).
+- Com a letra do aparelho aumentada, a folha rola e nada encolhe. O que a pessoa precisa conferir (o que foi lido do texto, a hora, o
+  conflito) quebra a linha; reticência só em nome comprido, que se lê inteiro com um toque.
+
 ## Componentes
 
 | Componente | Classe | Regras |
@@ -147,6 +159,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
 | Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4 |
 | Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
+| O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
 | Um de três | `.segmentos` | Lado a lado num trilho |
 | Campo | `.fld` | Fundo, sem contorno; com foco, anel de 2. O título do compromisso é o campo grande, só com o fio |
 | Linha que abre | `.rep-linha`, `.aj-linha`, `.aj-cat`, `.aj-chave` | Ícone ou cor, nome, valor à direita, seta |
@@ -154,7 +167,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
 | Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
-| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. Tocar num vazio marca ali |
+| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. Tocar num vazio marca ali. Com até quatro na mesma hora, o bloco fica estreito e se abre ao passar o mouse ou ao receber o foco |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
@@ -180,7 +193,9 @@ passa por cima de nada.
 1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
 2. Abrir a tela mudada em 320, 360 e 412 px, em tablet e computador, nos dois temas, e **olhar** a imagem.
 3. Conferir: os textos nos dois eixos; um destaque só; nada cortado; alvo de toque com 44 px; agenda vazia, com 15 compromissos
-   e com título enorme; texto a 200%.
+   e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
+4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
+5. Com 900 compromissos e o processador 4 vezes mais lento, trocar de aba fica abaixo de 300 ms.
 
 ## Decisões
 
@@ -188,10 +203,11 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
-- **21/12/2026, v19**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
+- **22/12/2026, v19**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
   compromisso virava atrasado, justo quando a pessoa estava nele. Entrou a hora de término (opcional), e com ela a duração, o
   andamento, o conflito pelos intervalos e o que atravessa a meia-noite. No computador, a Semana virou uma grade de horas e a
-  coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo.
+  coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo. O foco do teclado, que podia ficar atrás da
+  faixa do dia e do dock, agora aparece sempre inteiro.
 - **21/12/2026, v18**: a escuta entende como se fala. "às 3, não, às 4" e "quinta, quer dizer, sexta": vale o que veio
   depois; "quinze pras quatro" é 15:45; "noitinha", "tardezinha", "depois do almoço", "fim de semana". O aviso dito ("me avisa
   30 minutos antes") e o endereço ("na Rua do Futuro 120") saem do título e vão para os campos deles. "Pronto" dito encerra

@@ -259,8 +259,8 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .tarefas{padding-bottom:var(--e3)}
 .tarefas:empty{display:none}
 .task-slot{position:relative;margin:0 calc(-1*var(--sangra));border-radius:var(--r4)}
-.task{position:relative;display:flex;min-width:0;padding:0 var(--sangra);border-radius:var(--r4);touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform var(--medio) var(--curva)}
-.task .abrir{flex:1;min-width:0;display:grid;grid-template-columns:calc(var(--eixo) - 12px) 12px minmax(0,1fr);align-content:center;align-items:baseline;min-height:var(--linha-alta);padding:var(--e2) 0}
+.task{position:relative;display:flex;min-width:0;padding:0 var(--sangra) 0 0;border-radius:var(--r4);touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform var(--medio) var(--curva)}
+.task .abrir{flex:1;min-width:0;display:grid;grid-template-columns:calc(var(--eixo) - 12px) 12px minmax(0,1fr);align-content:center;align-items:baseline;min-height:var(--linha-alta);padding:var(--e2) var(--e1) var(--e2) var(--sangra)} /* a folga fica no botão: o anel de foco abraça a hora e o título */
 .task .t{grid-area:1/1;color:var(--texto);white-space:nowrap}
 .task .t.repetida,.task .t.sh{color:var(--texto-3);font-weight:400}
 .task .abrir::before{content:"";grid-area:1/2;align-self:stretch;width:var(--barra);margin:var(--e0) 0;border-radius:var(--r0);background:var(--c,var(--contorno))}
@@ -288,7 +288,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .task .ck,.mini .ck{flex:none;width:var(--toque);margin-right:var(--enc-circulo);display:flex;align-items:center;justify-content:center;border-radius:var(--r3)}
 .task .abrir:focus-visible,.task .ck:focus-visible,.mini .abrir:focus-visible,.mini .ck:focus-visible{outline-offset:-2px;border-radius:var(--r3)}
 /* compacta: o que está resolvido e, em hoje, o que a hora já passou. Uma linha só; a secundária fica para o leitor de tela */
-.compacta .abrir{min-height:var(--toque);padding:var(--e1) 0;align-items:center}
+.compacta .abrir{min-height:var(--toque);padding-block:var(--e1);align-items:center}
 .compacta .abrir::before{margin:0;height:var(--e5);align-self:center}
 .compacta .tt{display:block;white-space:nowrap;text-overflow:ellipsis}
 .compacta:has(>.abrir>.t.atencao) .tt{display:-webkit-box;white-space:normal}
@@ -300,13 +300,14 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .compacta .hf{display:none}
 /* o presente: a única superfície erguida da agenda. É o que está acontecendo; sem nada acontecendo, o próximo */
 :is(.acontece,.proximo){background:var(--sup-1);box-shadow:var(--sombra-1)}
-:is(.acontece,.proximo) .abrir{min-height:var(--e16);padding:var(--e3) 0}
+:is(.acontece,.proximo) .abrir{min-height:var(--e16);padding-block:var(--e3)}
 :is(.acontece,.proximo) .t:not(.repetida),:is(.acontece,.proximo) .tt{font-weight:600}
-:is(.acontece,.proximo).junto{border-radius:0 0 var(--r4) var(--r4)}
-.task-slot:has(>:is(.acontece,.proximo)):has(+.task-slot>:is(.acontece,.proximo).junto)>.task{border-bottom-left-radius:0;border-bottom-right-radius:0}
+/* as que se encostam são uma superfície só, da mesma hora ou não: sem canto nem sombra entre elas */
+.task-slot:has(>:is(.acontece,.proximo))+.task-slot>:is(.acontece,.proximo){border-top-left-radius:0;border-top-right-radius:0;clip-path:inset(0 calc(-1*var(--e8)) calc(-1*var(--e8)))}
+.task-slot:has(>:is(.acontece,.proximo)):has(+.task-slot>:is(.acontece,.proximo))>.task{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .depois .mt .rel{color:var(--texto-2)}
 /* a hora de agora correndo dentro do que está acontecendo, do começo ao término (--p: de 0 a 1) */
-.anda{--p:0;position:relative;display:block;height:var(--traco);margin:var(--e3) var(--e1) var(--e1) 0;border-radius:var(--r0);background:var(--sup-3)}
+.anda{--p:0;position:relative;display:block;height:var(--traco);margin:var(--e3) 0 var(--e1);border-radius:var(--r0);background:var(--sup-3)}
 .anda::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--p)*100%);border-radius:inherit;background:var(--agora)}
 .anda::after{content:"";position:absolute;left:calc(var(--p)*100%);top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--sup-1)}
 /* o resolvido: recua pela cor (nunca por opacidade), com o título riscado */
@@ -373,8 +374,8 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .col-itens{min-width:0;display:grid;align-content:center}
 .col-livre{font:var(--t-hora);font-weight:400;color:var(--texto-3)}
 .col-fer{padding:var(--e2) 0 var(--e0);font:var(--t-meta);color:var(--perigo)}
-.mini{position:relative;display:flex;min-width:0;margin:0 calc(-1*var(--sangra)) 0 calc(-1*var(--e2));padding:0 var(--sangra) 0 var(--e2);border-radius:var(--r3);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mini .abrir{flex:1;min-width:0;display:grid;grid-template-columns:max(44px,4.8ch) 12px minmax(0,1fr);align-items:center;min-height:var(--toque)}
+.mini{position:relative;display:flex;min-width:0;margin:0 calc(-1*var(--sangra)) 0 calc(-1*var(--e2));padding:0 var(--sangra) 0 0;border-radius:var(--r3);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.mini .abrir{flex:1;min-width:0;display:grid;grid-template-columns:max(44px,4.8ch) 12px minmax(0,1fr);align-items:center;min-height:var(--toque);padding:0 var(--e1) 0 var(--e2)}
 .mini .abrir::before{content:"";grid-area:1/2;width:var(--barra);height:var(--e5);border-radius:var(--r0);background:var(--c,var(--contorno))}
 .mini.feito .abrir::before,.mini.nao-rolou .abrir::before{background:var(--c-esm,var(--contorno))}
 .mini .t{grid-area:1/1;font:var(--t-meta);color:var(--texto-2)}
@@ -405,7 +406,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cell.hoje .dn{background:var(--agora);color:var(--tinta);font-weight:600}
 .cell.sel .dn{box-shadow:0 0 0 2px var(--fundo),0 0 0 4px var(--acao);font-weight:600}
 .cell.fer-feriado .dn{text-decoration:underline;text-decoration-thickness:var(--traco);text-underline-offset:3px}
-.cell:focus-visible{outline-offset:-2px}
+.cell:focus-visible,.bt-ic:focus-visible{outline-offset:-2px}
 /* os pontos: cheio, em aberto; anel, feito; anel cinza, não rolou */
 .pts{display:flex;align-items:center;gap:var(--e1);height:6px;margin-top:calc(var(--e1) + var(--e0))}
 .pts i{width:6px;height:6px;border-radius:var(--rc);background:var(--c,var(--contorno))}
@@ -873,14 +874,15 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .colh .livre{inset:0;align-items:center;padding:0 var(--e2) 0 0}
   .col-itens{align-content:start}
   .col-livre,.col-fer{padding:var(--e2)}
-  .mini{margin:0;padding:0 0 0 var(--e2)}
-  .mini .abrir{grid-template-columns:var(--e2) minmax(0,1fr);align-items:start;align-content:start;min-height:0;padding:var(--e2) 0}
+  .mini{margin:0;padding:0}
+  .mini .abrir{grid-template-columns:var(--e2) minmax(0,1fr);align-items:start;align-content:start;min-height:0;padding:var(--e2) 0 var(--e2) var(--e2)}
   .mini .abrir::before,.mini.feito .abrir::before,.mini.nao-rolou .abrir::before{grid-area:1/1/3/2;height:auto;align-self:stretch}
   .mini .t{grid-area:1/2}
   .mini .lin{grid-area:2/2;flex-wrap:wrap;gap:0 var(--e2);padding-top:var(--e0)}
   .mini .ti{font:var(--t-meta);font-weight:500;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow-wrap:break-word;hyphens:auto}
   .mini .ck{position:absolute;top:0;right:0;width:var(--e8);height:var(--e8);margin:0}
   .mini .ck::before{content:"";position:absolute;inset:-6px} /* 32 de desenho, 44 de toque */
+  .mini .ck:focus-visible{outline-offset:-6px;border-radius:var(--rc)} /* o anel cerca só o círculo: o nome começa logo embaixo */
   .mini .ck i{width:var(--i-p);height:var(--i-p)}
   .mini.feito>.ck i::after{width:4px;height:7px;margin:-5px 0 0 -2px}
   .mini.nao-rolou>.ck i::before,.mini.nao-rolou>.ck i::after{width:var(--e2);margin-left:-4px}
@@ -895,7 +897,7 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .horas>.col{padding:0}
   .horas>.col:nth-child(2){border-left:var(--fio) solid var(--linha)}
   .horas .colh,.regua-topo{position:sticky;top:var(--toque);z-index:var(--z-fixo);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
-  .horas .col-itens{padding:0 var(--e1) var(--e2)}
+  .horas .col-itens{padding:0 var(--e0) var(--e2)}
   .horas .col-itens .t{display:none} /* o que não tem hora fica em cima da grade: o lugar já diz */
   .col-horas,.regua-horas{position:relative;height:calc(var(--n)*var(--hora-h) + 1px)}
   .col-horas{cursor:pointer;background:repeating-linear-gradient(to bottom,var(--linha) 0 var(--fio),transparent var(--fio) var(--hora-h))}
@@ -903,27 +905,29 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .regua-horas span:first-child{transform:none}
   .regua-horas .ag{z-index:1;padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)}
   .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:hidden}
-  .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) 0}
+  .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) 0 var(--e1) var(--e2)}
   .bloco .ti{hyphens:manual;overflow-wrap:anywhere;-webkit-line-clamp:var(--linhas);line-clamp:var(--linhas)} /* as linhas que cabem na altura do bloco (alturasDaGrade) */
   .bloco .t{overflow:hidden;white-space:nowrap}
-  .bloco.curto .abrir{grid-template-columns:var(--e2) auto minmax(0,1fr);grid-template-rows:auto;column-gap:0;align-content:center;padding:0 var(--e6) 0 0}
+  .bloco.curto .abrir{grid-template-columns:var(--e2) auto minmax(0,1fr);grid-template-rows:auto;column-gap:0;align-content:center;padding:0 var(--e6) 0 var(--e2)}
   .bloco.curto .abrir::before,.bloco.curto.feito .abrir::before,.bloco.curto.nao-rolou .abrir::before{grid-area:1/1}
   .bloco.curto .t{grid-area:1/2;padding-right:var(--e2)}
   .bloco.curto .lin{grid-area:1/3;padding:0}
   .bloco.curto .ti{display:block;white-space:nowrap;text-overflow:ellipsis}
   .bloco:not(.curto) .hf-mini{display:inline}
   .bloco .ck{width:var(--e6);height:min(var(--e6),100%)}
-  @container (max-width:103px){.bloco .hf-mini{display:none}}
-  @container (max-width:71px){.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
+  @container (max-width:111px){.bloco .hf-mini{display:none}}
+  @container (max-width:79px){.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
   @container (max-height:59px){.bloco .mk{display:none}}
-  @container (max-width:47px){.bloco .t{display:none}.bloco .abrir{margin-left:calc(-1*var(--e2));padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
-  @container (max-width:47px){.bloco .lin{grid-row:1}}
+  @container (max-width:55px){.bloco .t{display:none}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
+  @container (max-width:55px){.bloco .lin{grid-row:1}}
   @media (hover:hover){
     /* passar por cima (ou chegar com o teclado) abre o bloco estreito por inteiro; no último dia, para dentro da tela */
     .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
     .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
   }
   .horas .col-itens .lin{padding-right:var(--e6)}
+  .horas .col-itens .ck{top:var(--e1);width:var(--e6);height:var(--e6)}
+  .horas .ck:focus-visible{outline-offset:-2px}
   .bloco.sem-fim{background:linear-gradient(var(--bloco) 75%,transparent);border-bottom-left-radius:0;border-bottom-right-radius:0}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
@@ -14494,7 +14498,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v18';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v19';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
