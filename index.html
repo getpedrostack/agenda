@@ -101,7 +101,7 @@
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
   --regua:52px;--hora-min:48px;--hora-max:64px;--hora-topo:264px;
   /* medidas: a coluna de leitura, a folha e o painel do computador */
-  --med-leitura:720px;--med-folha:520px;--med-painel:440px;
+  --med-leitura:800px;--med-folha:520px;--med-painel:440px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
   --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
@@ -114,7 +114,7 @@
 @media (max-width:344px){:root{--margem:16px}}
 @media (prefers-contrast:more){:root,:root[data-tema]{--texto-3:var(--texto-2);--linha:var(--contorno)}}
 @media (min-width:768px){:root{--margem:32px}}
-@media (min-width:1024px){:root{--margem:40px}}
+@media (min-width:1024px){:root{--margem:40px;--med-leitura:720px}}
 /* O eixo B: onde começam os textos. A conta é feita uma vez, na letra da hora, e todo o resto herda em px: com o texto
    do celular aumentado, a coluna cresce junto e nada passa por cima de nada. */
 @property --eixo{syntax:'<length>';inherits:true;initial-value:64px}
@@ -145,7 +145,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 #app{container:app/inline-size;position:fixed;inset:0;display:grid;grid-template:"topo" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
 .top{grid-area:topo;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:calc(var(--e2) + env(safe-area-inset-top)) var(--m-dir) var(--e2) var(--m-esq)}
 .top-titulo{margin-bottom:calc(-1*var(--e0));padding-bottom:var(--e0);font:var(--t-tela);letter-spacing:var(--junto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* a folga é da perna do g de Agosto e da cedilha de Março, com a letra grande */
-.top-acoes{position:relative;z-index:1;display:flex;align-items:center;margin-right:var(--enc-ajustes)}
+.top-acoes{position:relative;z-index:1;display:flex;align-items:center;min-height:var(--toque);margin-right:var(--enc-ajustes)} /* a altura não depende de o "Hoje" estar lá */
 /* O que vem a seguir, em todas as telas: uma linha, que leva ao compromisso. A área de toque passa do desenho. */
 .a-seguir{position:relative;grid-column:1/-1;justify-self:start;display:block;max-width:100%;padding:var(--e1) 0;font:var(--t-hora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .a-seguir::after{content:"";position:absolute;inset:-8px 0}
@@ -193,10 +193,9 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .chip{position:relative;min-height:var(--toque);padding:var(--e2) var(--e3);border-radius:var(--r3);background:var(--sup-2);font:var(--t-hora);color:var(--texto);text-align:center}
 .grade .chip{padding:var(--e2) var(--e1)}
 .chip[aria-pressed="true"],.chip.on{background:var(--acao-suave);color:var(--acao);font:var(--t-botao);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
-.grade>.outra{grid-column:span 2;display:grid}
-.grade-2>.outra{display:grid}
 .grade>.chip.larga{grid-column:span 2}
-@container folha (max-width:19rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(33.3% - 6px,6.4ch + 10px),1fr))}.grade>.outra,.grade>.chip.larga{grid-column:1/-1}}
+.grade-2>.chip.larga{grid-column:1/-1} /* a que desliga ("Não repete", "Nunca"), sozinha; as outras, aos pares */
+@container folha (max-width:19rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(33.3% - 6px,6.4ch + 10px),1fr))}.grade>.chip.larga{grid-column:1/-1}}
 @container folha (max-width:14rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(50% - 5px,min(100%,6.4ch + 10px)),1fr))}.grade-2{grid-template-columns:minmax(0,1fr)}}
 .chip .i{color:var(--texto-2)}
 .chip.com-i{display:inline-flex;align-items:center;gap:var(--e2);text-align:left}
@@ -204,8 +203,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .chip.cat{display:flex;align-items:center;gap:var(--e2);min-width:0;text-align:left}
 .chip.cat i,.sug i{flex:none;width:var(--barra);height:var(--e5);border-radius:var(--r0);background:var(--c)}
 .cn,.st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.outra{position:relative}
-.outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0}
+.grade-2 .cn{white-space:normal;overflow-wrap:break-word} /* o nome que a pessoa deu aparece inteiro, em duas linhas se precisar */
 /* o quadro de horas: as 24 horas, uma fila para cada parte do dia, e os minutos de 5 em 5, num trilho entre as mesmas margens das
    opções de cima; embaixo, a hora escolhida, com o minuto exato nas pontas */
 .chip[aria-expanded="true"]:not([aria-pressed="true"]){background:var(--sup-3)}
@@ -218,15 +216,40 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .q-pe{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .q-pe>*{flex:1 1 7rem;min-width:max-content} /* metade e metade; com a letra grande, uma linha para cada */
 .q-passo{display:flex;align-items:center;justify-content:space-between;border-radius:var(--r3);background:var(--sup-2)}
-.q-passo :disabled{opacity:.45}
+.q-passo [aria-disabled="true"]{opacity:.45}
 .q-valor{font:var(--t-folha)}
+.q-valor.sem-valor{font:var(--t-hora);line-height:1.75rem;color:var(--texto-2)}
 @container folha (max-width:16.9rem){.q-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
 /* com largura, lado a lado e da mesma altura: 4 filas de horas e 4 de minutos (00, 15, 30 e 45 na primeira coluna) */
 @container folha (min-width:28rem){.quadro{grid-template-columns:2fr 1fr}.q-horas .lbl{display:block}.q-min .q-grade{grid-template-columns:repeat(3,minmax(0,1fr))}.q-pe{display:contents}}
+/* o calendário do app: um mês no mesmo trilho, com o que já há em cada dia (os pontos do Mês). São sempre 6 semanas, e os 12 meses
+   ocupam o lugar delas: nada muda de tamanho nem sai de debaixo do dedo */
+.calendario{margin-top:var(--e3);padding:var(--e1);border-radius:var(--r3);background:var(--sup-2)}
+.cal-cab{display:flex;align-items:center}
+.cal-cab .bt-ic,.cal-nome{border-radius:var(--r2)}
+.cal-nome{flex:1;min-width:0;min-height:var(--toque);display:flex;align-items:center;justify-content:center;gap:var(--e2);font:var(--t-botao);color:var(--texto)}
+.cal-corpo{display:grid}
+.cal-corpo>*{grid-area:1/1;min-width:0}
+.cal-corpo>[inert]{visibility:hidden}
+.cal-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.cal-dias>span{font:var(--t-legenda);font-weight:400;text-align:center;color:var(--texto-2);overflow:hidden}
+.cal-meses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
+.cal-corpo button{display:flex;align-items:center;justify-content:center;border-radius:var(--r2);font:var(--t-hora);color:var(--texto)}
+/* o dia tem o desenho do dia no Mês (seção 7): hoje é o disco, o escolhido é o anel, e os pontos são o que já há nele */
+.cal-dias button{flex-direction:column;justify-content:flex-start;min-height:calc(max(28px,2ch + 10px) + var(--e6));padding-top:var(--e1)} /* já com o lugar dos pontos: as linhas são iguais com e sem eles */
+@media (max-height:640px){.cal-dias button{min-height:calc(max(28px,2ch + 10px) + var(--e4))}} /* tela baixa: 44, para as 6 semanas e os botões da folha caberem juntos */
+.cal-dias .passado{color:var(--texto-2)}
+.cal-dias .out{color:var(--texto-3)}
+.cal-dias [aria-pressed="true"] .n{box-shadow:0 0 0 2px var(--sup-2),0 0 0 4px var(--acao);font-weight:600}
+.cal-meses button{min-height:var(--botao)}
+.cal-meses [aria-pressed="true"]{background:var(--acao-suave);color:var(--acao);font:var(--t-botao);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
+.cal-corpo button:focus-visible,.cal-cab button:focus-visible{outline-offset:-2px}
+.calendario :disabled,.cal-cab [aria-disabled="true"]{opacity:.45}
 .chip.lido::after{content:"";position:absolute;top:var(--e2);right:var(--e2);width:6px;height:6px;border-radius:var(--rc);background:var(--agora)}
 /* um de três, lado a lado: o trilho tem canto 12, o segmento, 8 (12 menos os 4 do recuo) */
 .segmentos{display:flex;flex-wrap:wrap;gap:0;padding:var(--e1);border-radius:var(--r3);background:var(--sup-2)}
 .segmentos .chip{flex:1 1 4.5rem;min-width:max-content;min-height:var(--toque);padding:0 var(--e1);border-radius:var(--r2);background:none;color:var(--texto-2)}
+.segmentos.cinco .chip{flex-basis:3.25rem}
 .segmentos .chip[aria-pressed="true"]{background:var(--sup-3);color:var(--texto);box-shadow:none}
 :root[data-tema="papel"] .segmentos .chip[aria-pressed="true"]{background:var(--sup-1);box-shadow:var(--sombra-1)}
 .fld{display:block;width:100%;min-height:var(--botao);padding:var(--e3);border:0;border-radius:var(--r3);background:var(--sup-2);font:var(--t-campo);color:var(--texto);text-overflow:ellipsis;outline:none;-webkit-appearance:none;appearance:none}
@@ -243,7 +266,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .nao-rolou>.ck i::before,.nao-rolou>.ck i::after,.chip-nr i::before,.chip-nr i::after{content:"";position:absolute;left:50%;top:50%;width:10px;height:var(--traco);margin:-.75px 0 0 -5px;border-radius:var(--r0);background:var(--texto-3);transform:rotate(45deg)}
 .nao-rolou>.ck i::after,.chip-nr i::after{transform:rotate(-45deg)}
 /* o traço que abre e fecha, e o que leva adiante */
-.dia-seta,.rep-seta,.aj-seta{flex:none;width:var(--e2);height:var(--e2);margin:0 var(--e1);border:solid var(--texto-3);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--rapido) var(--curva)}
+.dia-seta,.rep-seta,.aj-seta{flex:none;width:var(--e2);height:var(--e2);margin:0 var(--e0) 0 var(--e1);border:solid var(--texto-3);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--rapido) var(--curva)}
 .aj-seta{transform:rotate(-45deg)}
 [aria-expanded="true"]>.dia-seta,[aria-expanded="true"]>.rep-seta{transform:translateY(2px) rotate(-135deg)}
 
@@ -385,7 +408,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .colh{position:relative;display:grid;align-content:start;padding:var(--e2) 0 var(--e1);min-height:var(--linha-alta)}
 .colh small{font:var(--t-legenda);color:var(--texto-2)}
 .colh span{font:var(--t-folha);letter-spacing:var(--junto)}
-.colh .livre{position:absolute;inset:0 var(--e1) 0 calc(-1*var(--e2));display:flex;align-items:flex-start;justify-content:flex-end;padding:calc(var(--e2) + 1.875rem - var(--i-p)/2) var(--e1) 0 0;color:var(--texto-3);border-radius:var(--r3)}
+.colh .livre{position:absolute;inset:0 var(--e1) 0 calc(-1*var(--e2));display:flex;align-items:flex-start;justify-content:flex-end;padding:calc(var(--e2) + .5rem - var(--i-p)/2) var(--e1) 0 0;color:var(--texto-3);border-radius:var(--r3)}
 .col.hoje .colh small,.col.hoje .colh span{color:var(--agora)}
 .col.passado .colh span{color:var(--texto-3)}
 .col-itens{min-width:0;display:grid;align-content:center}
@@ -404,6 +427,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mini:is(.acontece,.proximo) .t{font-weight:600;color:var(--agora)}
 .mini:is(.acontece,.proximo):has(+.mini:is(.acontece,.proximo)){border-bottom-left-radius:0;border-bottom-right-radius:0}
 .mini:is(.acontece,.proximo)+.mini:is(.acontece,.proximo){border-top-left-radius:0;border-top-right-radius:0}
+.mini .ck{margin-right:calc(var(--enc-circulo) - var(--e0))} /* o círculo é 4 px menor que o da Agenda: a borda dele fica na mesma margem */
 .mini .ck i{width:var(--i-m);height:var(--i-m)}
 /* segurar e levar para outro dia */
 .mini.levantado{opacity:.35}
@@ -415,25 +439,27 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 7. o mês ---------- */
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 calc(-1*var(--e2));touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--fundo)}
 .grid .wd{font:var(--t-legenda);color:var(--texto-3);text-align:center;padding:var(--e1) 0 var(--e2)}
-.cell{position:relative;min-width:0;min-height:var(--botao);display:flex;flex-direction:column;align-items:center;padding-top:var(--e1);font:var(--t-hora);border-radius:var(--r3)}
-.cell .dn{display:flex;align-items:center;justify-content:center;width:max(28px,2ch + 10px);height:max(28px,2ch + 10px);border-radius:var(--rc)} /* o disco cresce com a letra do aparelho */
+.cell{position:relative;min-width:0;min-height:calc(var(--botao) + var(--e1));display:flex;flex-direction:column;align-items:center;padding-top:var(--e1);font:var(--t-hora);border-radius:var(--r3)}
+.cell .dn,.cal-dias .n{display:flex;align-items:center;justify-content:center;width:max(28px,2ch + 10px);height:max(28px,2ch + 10px);border-radius:var(--rc)} /* o disco cresce com a letra do aparelho */
 .cell.passado{color:var(--texto-2)}
 .cell.out{color:var(--texto-3)}
 /* hoje é um disco de cobre; o dia escolhido, um anel de petróleo. Os dois juntos continuam se lendo. */
-.cell.hoje .dn{background:var(--agora);color:var(--tinta);font-weight:600}
+.cell.hoje .dn,.cal-dias .hoje .n{background:var(--agora);color:var(--tinta);font-weight:600}
 .cell.sel .dn{box-shadow:0 0 0 2px var(--fundo),0 0 0 4px var(--acao);font-weight:600}
-.cell.fer-feriado .dn{text-decoration:underline;text-decoration-thickness:var(--traco);text-underline-offset:3px}
+/* o feriado, igual nos três calendários: o vermelho da folhinha e o sublinhado, que não depende da cor */
+.cell.fer-feriado .dn,.lm-dia.fer span,.cal-dias .fer .n{text-decoration:underline;text-decoration-thickness:var(--traco);text-underline-offset:3px}
+.cell.fer-feriado:not(.hoje,.out) .dn,.cal-dias .fer:not(.hoje,.out) .n{color:var(--perigo)}
 .cell:focus-visible,.bt-ic:focus-visible{outline-offset:-2px}
 /* os pontos: cheio, em aberto; anel, feito; anel cinza, não rolou */
 .pts{display:flex;align-items:center;gap:var(--e1);height:6px;margin-top:calc(var(--e1) + var(--e0))}
 .pts i{width:6px;height:6px;border-radius:var(--rc);background:var(--c,var(--contorno))}
 .pts i.vazado{background:none;box-shadow:inset 0 0 0 var(--traco) var(--c,var(--contorno))}
 .pts i.vazado.nr{box-shadow:inset 0 0 0 var(--traco) var(--texto-3)}
-.pts b{font:var(--t-legenda);line-height:6px;color:var(--texto-3)}
+.pts b{width:6px;height:6px;background:linear-gradient(var(--texto-3) 0 0) center/100% var(--traco) no-repeat,linear-gradient(var(--texto-3) 0 0) center/var(--traco) 100% no-repeat} /* o "+", do tamanho deles também com a letra grande */
 .cell.out .pts i:not(.vazado){background:var(--c-esm,var(--contorno))}
 .cell.out .pts i.vazado:not(.nr){box-shadow:inset 0 0 0 var(--traco) var(--c-esm,var(--contorno))}
-/* ficou algo em aberto num dia que já passou: o risco âmbar, uma forma que os pontos não têm */
-.cell.atr::after{content:"";position:absolute;bottom:-1px;left:50%;width:var(--e3);height:2px;margin-left:-6px;border-radius:var(--r0);background:var(--atencao)}
+/* ficou algo em aberto num dia que já passou: o risco âmbar, uma forma que os pontos não têm, logo embaixo deles */
+.cell.atr::after{content:"";width:var(--e3);height:2px;margin-top:var(--e0);border-radius:var(--r0);background:var(--atencao)}
 .grid.fixa{position:sticky;z-index:var(--z-fixo)}
 .mes-grade{display:contents}
 .mlist{padding-top:var(--e2)}
@@ -447,7 +473,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 8. as folhas ---------- */
 .veu{position:fixed;inset:0;z-index:var(--z-busca);background:var(--veu);opacity:0;visibility:hidden;transition:opacity var(--lento) var(--curva),visibility 0s var(--lento)}
 .veu.aberta{opacity:1;visibility:visible;transition:opacity var(--lento) var(--curva)}
-.folha{container:painel/inline-size;position:fixed;z-index:var(--z-folha);left:0;right:0;bottom:0;margin:0 auto;max-height:calc(100% - var(--e6) - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--sup-1);border-radius:var(--r5) var(--r5) 0 0;box-shadow:var(--sombra-2);transform:translateY(105%);visibility:hidden;transition:transform var(--lento) var(--curva),visibility 0s var(--lento)}
+.folha{container:painel/inline-size;position:fixed;z-index:var(--z-folha);left:0;right:0;bottom:0;margin:0 auto;max-height:calc(100% - var(--e4) - env(safe-area-inset-top));display:flex;flex-direction:column;background:var(--sup-1);border-radius:var(--r5) var(--r5) 0 0;box-shadow:var(--sombra-2);transform:translateY(105%);visibility:hidden;transition:transform var(--lento) var(--curva),visibility 0s var(--lento)}
 .folha.aberta{transform:none;visibility:visible;transition:transform var(--lento) var(--curva)}
 /* A cabeça: a alça, o título e o fechar, sempre no mesmo canto. O ícone encosta na margem. */
 .folha-topo{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:var(--e2) var(--margem) var(--e1);touch-action:none;cursor:grab}
@@ -489,6 +515,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .sugestoes::-webkit-scrollbar,.li-sug::-webkit-scrollbar,.bu-cats::-webkit-scrollbar{display:none}
 .sugestoes{margin-top:var(--e3)}
 .sugestoes>.sugestao,.li-sug:not(.em-grade)>.sugestao,.bu-cats .chip{flex:none;max-width:78%}
+.bu-cats .chip{flex:1 0 auto;padding-inline:var(--e2);justify-content:center} /* as que cabem ficam da largura do campo; com mais, rolam */
+@media (hover:hover){.bu-cats{flex-wrap:wrap}} /* o mouse não arrasta para o lado */
 .sugestoes>.sugestao{max-width:88%} /* o título, a hora e o × */
 .sug .sh{flex:none;color:var(--texto-2)}
 /* o que o texto disse: o dia e a hora lidos do título */
@@ -505,16 +533,19 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .rep-linha,.aj-linha{display:flex;align-items:center;gap:var(--e3);width:100%;min-height:var(--linha-alta);font:var(--t-hora);border-radius:var(--r3)}
 .rep-linha .i,.aj-linha .i{color:var(--texto-3)}
 .rep-linha.ligada .i{color:var(--acao)}
-.rep-txt{flex:1;min-width:0;display:flex;align-items:baseline;justify-content:space-between;gap:var(--e3)}
-.rep-txt>:last-child{min-width:0;color:var(--texto-2);font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rep-linha{padding-block:var(--e2)}
+.rep-txt{flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:var(--e3)}
+.rep-txt>:last-child{min-width:0;color:var(--texto-2);font-weight:400;text-align:end;overflow-wrap:break-word}
+.rep-fim{display:block;font:var(--t-apoio)} /* o término numa linha dele: cortado, "até 31/0…" não dizia até quando */
 .rep-linha.ligada .rep-txt>:last-child{color:var(--acao);font-weight:500}
+.rep-linha.lido .rep-txt>:last-child::before{content:"";display:inline-block;width:6px;height:6px;margin-right:var(--e2);border-radius:var(--rc);background:var(--agora);vertical-align:middle}
 .rep{border-top:var(--fio) solid var(--linha)}
 .rep+.rep{border-top-color:var(--linha)}
 #folha-campos>.grupo+.rep{margin-top:var(--e5)}
 .rep-corpo{display:grid;gap:var(--e3);padding-bottom:var(--e4)}
 .rep-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--e1)}
 .rep-dias button{min-height:var(--toque);border-radius:var(--rc);background:var(--sup-2);font:var(--t-hora);text-align:center;aspect-ratio:1;justify-self:center;width:100%;max-width:var(--toque)}
-.rep-dias button[aria-pressed="true"]{background:var(--acao);color:var(--tinta);font-weight:600}
+.rep-dias button[aria-pressed="true"]{background:var(--acao-suave);color:var(--acao);font:var(--t-botao);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
 .rep-nota{display:grid;gap:var(--e1);padding-top:var(--e4)}
 .rep-vezes{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);font:var(--t-hora)}
 .rep-vezes .fld{width:88px}
@@ -572,12 +603,18 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-ficha-lbl{display:flex;justify-content:space-between;gap:var(--e3);margin-bottom:var(--e2)}
 .li-ficha-nome{min-width:0;overflow-wrap:anywhere;color:var(--texto)}
 .li-ficha-and{flex:none;font-weight:400}
-.li-por .chip{max-width:100%;overflow-wrap:anywhere}
+:is(.li-por,.li-quais) .chip{max-width:100%;overflow-wrap:anywhere}
+.li-quais{margin-top:var(--e2)}
 .fi-acoes{flex:none;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));column-gap:var(--e1);padding:var(--e3) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
 .fi-estado{grid-row:1;grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--e2);margin:0 var(--e2) var(--e1)}
 .fi-mover{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--e2);margin:var(--e2) var(--e2) var(--e1)}
 .f-dup{margin:0}
-.fi-mover>.outra{display:grid}
+/* o calendário toma o lugar dos atalhos do grupo; numa tela baixa, quem rola são as ações, nunca o que se lê */
+.fi-mover:has(>.calendario)>.chip,.fi-acoes:has(.calendario)>.fi-estado{display:none}
+.fi-mover>.calendario{grid-column:1/-1;margin:0 0 var(--e1)}
+:is(.fi-acoes,.folha-acoes):has(.calendario){flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.folha:has(.fi-mover>.calendario) .folha-campos{flex-shrink:9999}
+@media (max-height:480px){.folha:has(.fi-mover>.calendario) .folha-campos{display:none}} /* sobraria só uma tira com o texto cortado */
 .dup-rotulo{grid-column:1/-1;font:var(--t-rotulo);color:var(--texto-2)}
 .fi-acoes>.ba{grid-row:3}
 .fi-estado,.fi-mover{contain:inline-size} /* quem dá a largura das quatro colunas são as ações, não estes */
@@ -588,7 +625,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .li-cab{position:relative;display:flex;align-items:center;gap:var(--e4);width:100%;min-height:var(--e16);padding:var(--e3) var(--sangra);border-radius:var(--r4)}
 .lista+.lista .li-cab::before{content:"";position:absolute;top:0;left:calc(var(--e3) + var(--i-g) + var(--e4));right:var(--e3);height:var(--fio);background:var(--linha)}
 .li-cab,.li-linha{touch-action:pan-y;user-select:none;-webkit-user-select:none;transition:transform var(--medio) var(--curva)}
-.li-anel{flex:none;position:relative;width:var(--i-g);height:var(--i-g);border-radius:var(--rc);background:conic-gradient(var(--acao) var(--p,0%),var(--sup-3) 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
+.li-anel{flex:none;position:relative;width:var(--i-g);height:var(--i-g);border-radius:var(--rc);background:conic-gradient(var(--acao) var(--p,0%),var(--contorno) 0);-webkit-mask:radial-gradient(circle,transparent 8.5px,#000 9px);mask:radial-gradient(circle,transparent 8.5px,#000 9px)}
 .li-anel.pronta{background:var(--feito);-webkit-mask:none;mask:none}
 .li-anel.pronta::after{content:"";position:absolute;left:50%;top:50%;width:6px;height:10px;margin:-6px 0 0 -3px;border:solid var(--tinta);border-width:0 2px 2px 0;transform:rotate(45deg)}
 .li-cab-tx{flex:1;min-width:7ch;display:grid;gap:var(--e0)}
@@ -704,7 +741,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .fa-btn+.fa-acoes{margin-top:var(--e3)}
 
 /* ---------- 13. a busca ---------- */
-.busca{height:calc(100% - var(--e6) - env(safe-area-inset-top));z-index:var(--z-busca)}
+.busca{height:calc(100% - var(--e4) - env(safe-area-inset-top));z-index:var(--z-busca)}
 .busca::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--veu);opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--lento) var(--curva),visibility 0s var(--lento)}
 .busca.por-baixo::after{opacity:1;visibility:visible;transition:opacity var(--lento) var(--curva)}
 .bu-cab{flex:none;display:grid;gap:var(--e2);padding:0 var(--margem)}
@@ -717,8 +754,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .bu-status{font:var(--t-meta);color:var(--texto-2);overflow-wrap:anywhere}
 .bu-status:empty{display:none}
 .busca:has(.bu-lista:empty) .bu-status{padding-top:var(--e3);font:var(--t-campo)}
-.bu-listas .chip{max-width:100%}
-.bu-listas .chip span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* uma lista achada tem a forma dos outros resultados; o ícone fica no lugar do dia */
+.bu-item.de-lista::before{background:none}
+.de-lista .i{align-self:center;color:var(--texto-2)}
+.de-lista .bu-tr{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bu-lista{scroll-padding-top:var(--e10)}
 .bu-rodape{display:block;padding:0 0 env(safe-area-inset-bottom);border:0}
 .bu-mes{position:sticky;top:calc(-1*var(--e1));padding:var(--e4) 0 var(--e1);background:var(--sup-1);font:var(--t-rotulo);color:var(--texto-2)}
@@ -751,7 +790,6 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 #aj-sec-tema>.lbl{margin-bottom:var(--e2)}
 .aj-tema-nota{margin-top:var(--e2)}
 .aj-cat,.aj-chave{display:flex;align-items:center;gap:var(--e4);width:calc(100% + var(--e6));min-height:var(--linha-alta);margin:0 calc(-1*var(--sangra));padding:var(--e2) var(--sangra);border-radius:var(--r3)}
-.aj-cat .aj-seta,.aj-linha .aj-seta{margin-right:var(--e0)}
 .aj-dot{flex:none;width:var(--i-m);height:var(--i-m);border-radius:var(--rc);background:var(--c)}
 .aj-cat-txt,.ch-txt,.aj-linha-tx{flex:1;min-width:0;font:var(--t-hora)}
 .aj-cat-nome{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -767,7 +805,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .aj-chave+.aj-estado,.aj-chave+.aj-bk{margin-top:var(--e1)}
 .aj-estado+.aj-bk,.aj-bk+.aj-bk,.chips+.aj-bk,.segmentos+.aj-bk{margin-top:var(--e2)}
 .aj-estado.alerta,.aj-bk.alerta,.aj-bk.nenhum{color:var(--atencao)}
-.aj-sublbl{margin:var(--e4) 0 var(--e2)}
+.aj-sublbl{margin:var(--e4) 0 var(--e2);font:var(--t-hora);color:var(--texto)} /* uma opção dentro do grupo, não outro grupo */
 .aj-av-ant{margin-bottom:var(--e3)}
 .aj-av-horas,.aj-av-tenho{margin:var(--e1) 0 var(--e3)}
 .aj-sec .quadro{margin-bottom:var(--e3)}
@@ -812,7 +850,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .lx-conf small{font:var(--t-apoio);color:var(--texto-2)}
 
 /* ---------- 15. o aviso e o visualizador de fotos ---------- */
-.toast{position:fixed;z-index:var(--z-aviso);left:var(--m-esq);right:var(--m-dir);bottom:calc(var(--abas) + var(--dock) + var(--e1) + env(safe-area-inset-bottom));max-width:var(--med-folha);margin:0 auto;min-height:var(--linha-alta);display:flex;align-items:center;gap:var(--e1);padding:var(--e1) var(--e1) var(--e1) var(--e4);border-radius:var(--r3);background:var(--aviso);box-shadow:var(--sombra-2);color:var(--aviso-texto);font:var(--t-hora);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva)}
+.toast{position:fixed;z-index:var(--z-aviso);left:var(--m-esq);right:var(--m-dir);bottom:calc(var(--abas) + var(--dock) + var(--e1) + env(safe-area-inset-bottom));max-width:var(--med-folha);margin:0 auto;min-height:var(--linha-alta);display:flex;align-items:center;gap:var(--e1);padding:var(--e1) var(--e1) var(--e1) var(--e4);border-radius:var(--r3);background:var(--aviso);box-shadow:var(--sombra-1);color:var(--aviso-texto);font:var(--t-hora);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva)}
 .toast.visivel{opacity:1;transform:none;pointer-events:auto}
 .toast .msg{flex:1;min-width:0}
 .toast button{flex:none;min-height:var(--toque);padding:0 var(--e3);font:var(--t-botao);color:var(--aviso-acao);border-radius:var(--r2)}
@@ -829,12 +867,13 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 16. tocar, passar por cima e chegar ---------- */
 /* apertado: a superfície sobe um tom, na hora. Com o mouse, um tom mais leve antes disso. */
 .task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-marca:active,.li-alca:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active{background-color:var(--sup-2)}
-.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active,.q-passo .bt-ic:enabled:active{background-color:var(--sup-3)}
+.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active,.q-passo .bt-ic:enabled:active,.calendario button:enabled:active{background-color:var(--sup-3)}
 .btn:active,.dock-mais:active,.fa-mic:active,.bt-apagar:active{filter:brightness(.92)}
 @media (hover:hover){
-  .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.ver:hover,.day .mais:hover,.gap:hover,.cell:hover,.tabs button:hover{background-color:var(--sup-1)}
+  .cal-dias .out:hover{color:var(--texto-2)} /* no fundo mais escuro do mouse, o cinza claro ficava abaixo de 4,5:1 */
+  .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.ver:hover,.day .mais:hover,.gap:hover,.alem:hover,.cell:hover,.tabs button:hover{background-color:var(--sup-1)}
   .folha :is(.bt-ic,.bt-texto,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-alca,.li-dia,.cor):hover{background-color:var(--sup-2)}
-  .chip:enabled:not([aria-pressed="true"]):hover,.q-passo .bt-ic:enabled:hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
+  .chip:enabled:not([aria-pressed="true"]):hover,.calendario button:enabled:not([aria-pressed="true"],[aria-disabled="true"]):hover,.q-passo .bt-ic:not([aria-disabled="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
 }
 /* "Ver": para onde a tela foi */
 @keyframes realce{0%,50%{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}100%{box-shadow:inset 0 0 0 2px transparent}}
@@ -853,15 +892,16 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* Alto contraste do sistema: ele põe as cores dele e apaga fundo e sombra. As cores das categorias ficam; o que se toca ganha
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
 @media (forced-colors:active){
-  .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.sug i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
-  .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button,.q-passo{border:1px solid ButtonText}
+  .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts :is(i,b),.chip i,.sug i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
+  .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button,.q-passo,.calendario{border:1px solid ButtonText}
   .li-edita .fld,#f-titulo,.onde-campo .fld{border-width:0 0 1px}
   .li-slot.no-ar{outline:2px solid Highlight}
   .fld:focus,.tit-linha:focus-within,.onde-campo:focus-within{outline:2px solid Highlight;outline-offset:-2px} /* aqui a sombra, que faz o anel, não aparece */
   :is(#f-titulo,.onde-campo .fld):focus{outline:none}
   .chip[aria-pressed="true"],.chip.on,.rep-dias button[aria-pressed="true"],.cell.hoje .dn{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight}
   .chip[aria-pressed="true"] .i{color:inherit}
-  .cell.sel .dn{outline:2px solid CanvasText;outline-offset:2px}
+  :is(.cell.sel .dn,.cal-dias [aria-pressed="true"] .n){outline:2px solid CanvasText;outline-offset:2px}
+  .cal-meses [aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
   .tabs button[aria-current="page"]{color:Highlight}
   .tabs button[aria-current="page"]::before,.aj-chave[aria-checked="true"] .ch-trilho{background:Highlight}
   .ch-trilho::after{background:ButtonText}
@@ -873,7 +913,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .col-horas{forced-color-adjust:none;background:repeating-linear-gradient(to bottom,GrayText 0 var(--fio),Canvas var(--fio) var(--hora-h))!important}
   .col-horas>*{forced-color-adjust:auto}
   .agora-h{background:CanvasText}
-  .lado-mes .lm-dia.hoje span{forced-color-adjust:none;background:Highlight;color:HighlightText}
+  :is(.lado-mes .lm-dia.hoje span,.cal-dias .hoje .n){forced-color-adjust:none;background:Highlight;color:HighlightText}
   .lm-dia.na-tela{outline:1px solid CanvasText;outline-offset:-2px}
   .anda{background:GrayText}
   .anda::before{background:Highlight}
@@ -916,6 +956,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @container folha ((max-width:266px) or (max-width:22ch)){
   .bu-item{grid-template-columns:4px 12px minmax(0,1fr)}
   .fa-linha{grid-template-columns:4px 12px minmax(0,1fr) auto}.fa-linha .li-selo{grid-area:1/4/3/5}
+  .rep-txt,.rep-txt>:last-child{display:block;text-align:start} /* o valor embaixo do nome */
+  .cats,.fa-conf-cats{grid-template-columns:minmax(0,1fr)}.st{white-space:normal;overflow-wrap:break-word}
   .sugestoes>.sugestao{max-width:100%}.sug .sh{display:none} /* o título inteiro vale mais: a hora aparece no campo dela */
   .li-marca{display:none}.li-edita .fld{margin-left:var(--sangra)} /* na edição, o texto fica com o lugar do círculo (riscar é na leitura) */
   .bu-quando,.fa-h{grid-area:1/3;white-space:normal}
@@ -924,7 +966,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .sem-nada{grid-template-columns:auto minmax(0,1fr);column-gap:var(--e4)}
   #fi-onde{flex-wrap:wrap;row-gap:0}.fi-onde-txt{flex-basis:50%}.bt-mapa{margin-left:calc(var(--i-m) + var(--e3))} /* "Abrir no mapa" desce quando o lugar não cabe ao lado */
 }
-@container painel ((max-width:299px) or (max-width:23ch)){:is(.folha,#ficha,#lista) h2{font:var(--t-secao);hyphens:auto}}
+@container painel ((max-width:299px) or (max-width:23ch)){:is(.folha,#ficha,#lista) h2{font:var(--t-secao);hyphens:auto}.calendario{padding-inline:0}.cal-dias>span{font-size:0}.cal-dias>span::first-letter{font:var(--t-legenda);font-weight:400}} /* d s t q q s s, como no Mês */
+@container painel (max-width:239px){.cal-dias .pts{gap:var(--e0)}.cal-dias .pts b{display:none}}
 @container painel (max-width:20ch){
   .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}.fi-acoes>.ba{grid-row:auto;grid-column:span 2} /* as quatro ações, em duas filas */
   .fa-frase,.fa-ouvido{font:var(--t-secao);hyphens:auto}
@@ -942,20 +985,25 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 @media (min-width:600px) and (max-width:1023px) and (min-height:481px){
   .top:has(+.corpo:is([data-vista="linha"],[data-vista="listas"])),.dock{padding-inline:max(var(--margem),(100vw - var(--med-leitura))/2)}
 }
-/* Com largura e altura, o mês tem os compromissos escritos na célula. (Os limites são os de mesEscrito, no script.) */
-@media (min-width:700px) and (min-height:600px){
+/* Com largura e altura, o mês tem os compromissos escritos na célula. Entre 1024 e 1279, a coluna da esquerda e o dia ao lado deixam a
+   célula com 43 px: ali ele tem os pontos do celular. (Os limites são os de mesEscrito, no script.) */
+@media (min-width:700px) and (max-width:1023px) and (min-height:600px),(min-width:1280px) and (min-height:600px){
   .grid{margin:0}
   .grid .wd{text-align:left;padding-left:var(--e2)}
   .cell{min-height:96px;align-items:stretch;padding:var(--e1);border-top:var(--fio) solid var(--linha);border-radius:0}
   .cell .pts,.cell.atr::after{display:none}
-  .cell.sel{background:var(--sup-1)}
+  .cell.sel{background:var(--acao-suave);border-top-color:transparent;border-radius:var(--r2);box-shadow:inset 0 0 0 var(--traco) var(--acao)} /* como tudo o que está escolhido */
+  .cell.sel .dn{box-shadow:none}
   .cm{display:grid;gap:var(--e0);margin-top:var(--e1);text-align:left}
-  .cm>span{display:block;padding-left:var(--e2);font:var(--t-legenda);font-weight:400;color:var(--texto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:inset var(--barra) 0 0 var(--c,var(--contorno))}
-  @media (max-width:1279px){.cm-h{display:none}}
+  .cm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--linhas,1);line-clamp:var(--linhas,1);padding-left:var(--e2);font:var(--t-legenda);font-weight:400;color:var(--texto);overflow:hidden;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:10 4 4;box-shadow:inset var(--barra) 0 0 var(--c,var(--contorno))}
+  .cm>.corta{display:block;white-space:nowrap;text-overflow:ellipsis}
+  @media (max-width:1599px){.cm-h{display:none}} /* com menos, a hora deixava cinco letras do nome */
   .cm .feito{color:var(--texto-3);text-decoration:line-through;box-shadow:inset var(--barra) 0 0 var(--c-esm,var(--contorno))}
   .cm .atr{color:var(--atencao)}
   .cm b{padding-left:var(--e2);font:var(--t-legenda);color:var(--texto-3)}
+  .cell.sel{--texto-3:var(--texto-2)} /* no petróleo suave, o cinza mais claro ficava abaixo de 4,5:1 */
 }
+@media (min-width:1280px) and (min-height:600px){.cell{min-height:max(96px,(100vh - 216px)/var(--sem))}} /* as semanas do mês enchem a altura */
 /* Com largura, ou deitada, a semana vai em sete colunas. (Os limites são os de semanaEmColunas, no script.) */
 @media (min-width:900px),(min-width:700px) and (max-height:480px){
   .week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));min-height:calc(100% - var(--toque));margin:0 calc(-1*var(--sangra))}
@@ -1018,12 +1066,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   @container (max-width:31px){.bloco .lin{visibility:hidden}} /* uma letra solta não diz nada: ficam a barra e o lugar, e o nome abre com o mouse ou o teclado */
   @media (hover:hover){
     /* passar por cima (ou chegar com o teclado) abre o bloco e mostra o nome inteiro; no último dia, para dentro da tela */
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;overflow:visible;background:none;box-shadow:none}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within)>.abrir{align-self:flex-start;height:auto;min-height:100%;padding-block:var(--e1);border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
-    .horas .bloco.bloco.bloco:is(.acontece,.proximo):is(:hover,:focus-within)>.abrir{background:var(--bloco-presente)}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within) .lin{max-height:none}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within) .ti{white-space:normal;-webkit-line-clamp:none;line-clamp:none}
-    .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir){z-index:1;min-width:12rem;overflow:visible;background:none;box-shadow:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir)>.abrir{align-self:flex-start;height:auto;min-height:100%;padding-block:var(--e1);border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
+    .horas .bloco.bloco.bloco:is(.acontece,.proximo):is(:hover,:focus-within):not(.sem-abrir)>.abrir{background:var(--bloco-presente)}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .lin{max-height:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .ti{white-space:normal;-webkit-line-clamp:none;line-clamp:none}
+    .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
   }
   .horas .col-itens .lin{padding-right:var(--e6)}
   .horas .col-itens .ck{top:var(--e1);width:var(--e6);height:var(--e6)}
@@ -1047,7 +1095,15 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .agora-h{position:absolute;left:0;right:0;top:calc(var(--de)*var(--hora-h));height:var(--traco);margin-top:calc(var(--traco)/-2);background:var(--agora);pointer-events:none}
   .agora-p{position:absolute;z-index:1;left:0;top:calc(var(--de)*var(--hora-h));transform:translate(-50%,-50%);width:9px;height:9px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--fundo);pointer-events:none} /* o anel na frente, o fio atrás */
   /* o que não tem hora fica preso embaixo do dia enquanto as horas rolam (até 3; com mais, rola junto) */
-  .horas.poucos .col-itens,.horas.poucos .regua-sem{position:sticky;top:calc(var(--toque) + 1.75rem + var(--e4) + var(--fio));z-index:var(--z-fixo);background:var(--fundo)}
+  .horas.poucos .col-itens,.horas.poucos .regua-sem{position:sticky;top:calc(var(--toque) + 1.75rem + var(--e4) + var(--fio));z-index:var(--z-fixo);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
+  /* o que a rolagem escondeu, preso na borda de cima e na de baixo de cada dia (elAlem) */
+  .col-horas{display:flex;flex-direction:column;justify-content:space-between}
+  .alem{position:sticky;top:var(--preso,0px);z-index:1;display:flex;align-items:center;gap:var(--e1);height:var(--e6);padding-left:calc(var(--e4) + var(--e0));background:var(--fundo);font:var(--t-legenda);color:var(--texto-2);white-space:nowrap} /* o texto na linha dos nomes dos blocos */
+  .alem.baixo{top:auto;bottom:calc(-1*var(--e6));margin-top:auto} /* no pé do que se vê: o respiro do fim da agenda (o padding do .corpo) não conta */
+  @media (min-width:1024px){.alem.baixo{bottom:calc(-1*var(--e10))}}
+  @media (max-width:1199px){.alem{padding-left:calc(var(--e3) + var(--e0))}}
+  .alem.baixo .i{transform:rotate(180deg)}
+  .com-cima .bloco .lin{top:calc(var(--preso,0px) + var(--e6) + var(--e2))}
 }
 /* Celular deitado: as abas e o dock viram uma coluna, e a altura fica toda para a agenda. */
 @media (max-height:480px) and (min-width:560px) and (max-width:1023px){
@@ -1079,18 +1135,20 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   #app::before{content:"";grid-area:lado;border-right:var(--fio) solid var(--linha)}
   .top{padding-top:var(--e6)}
   .corpo{grid-row-end:auto;padding-bottom:var(--e10);scroll-padding-bottom:var(--e2)}
-  .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:max(var(--margem),(100vw - var(--lado) - var(--med-leitura))/2)}
-  .top:has(+.corpo:is([data-vista="linha"],[data-vista="listas"])){padding-inline:max(var(--margem),(100vw - var(--lado) - var(--med-leitura))/2)}
-  .dock,.dock.oculto{grid-area:lado;align-self:start;flex-direction:column-reverse;height:var(--lado-alto);padding:var(--e6) var(--e5) var(--e2);background:none;transform:none;visibility:visible}
+  /* a coluna de leitura começa onde começam a Semana e o Mês: o título não anda de uma aba para a outra, e a agenda aparece ao lado do painel */
+  .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem);--m-dir:max(var(--margem),100vw - var(--lado) - var(--margem) - var(--med-leitura))}
+  .dock,.dock.oculto{grid-area:lado;align-self:start;flex-direction:column;height:var(--lado-alto);padding:var(--e6) var(--e5) var(--e2);background:none;transform:none;visibility:visible}
   .dock::before{display:none}
   .dock-campo,.dock-mais{flex:none;width:100%}
   .dock-mais{gap:var(--e2)}
   .dock-mais::after{content:attr(aria-label);font:var(--t-botao)}
   .tabs{grid-area:lado;align-self:start;flex-direction:column;gap:var(--e1);height:auto;margin-top:var(--lado-alto);padding:var(--e2) var(--e3);background:none;border-top:0}
   .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:var(--e3);min-height:var(--toque);padding:0 var(--e3);font:var(--t-hora);border-radius:var(--r3)}
+  .tabs .bt-ic{width:auto}
+  .tabs .bt-ic::after{content:attr(aria-label)}
+  .tabs #bt-buscar{margin-top:var(--e5)}
   .tabs button[aria-current="page"]{background:var(--acao-suave);font:var(--t-botao)}
   .tabs button[aria-current="page"]::before{display:none}
-  .cell{min-height:calc((100vh - 216px)/var(--sem))} /* as semanas do mês enchem a altura */
   /* o mês pequeno, no pé da coluna: onde estou e para onde ir (some no Mês e nas telas baixas) */
   .lado-mes{display:block;grid-area:lado;align-self:end;padding:0 var(--e5) var(--e5)}
   .lm-cab{display:flex;align-items:center;margin-bottom:var(--e1)}
@@ -1103,11 +1161,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   .lm-dia span{display:flex;align-items:center;justify-content:center;width:var(--e6);height:var(--e6);border-radius:var(--rc)}
   .lm-dia.fora{color:var(--texto-3)}
   .lm-dia.fer{color:var(--perigo)}
-  .lm-dia.tem::after{content:"";position:absolute;left:50%;bottom:0;width:4px;height:4px;margin-left:-2px;border-radius:var(--rc);background:var(--contorno)}
+  .lm-dia.tem::after{content:"";position:absolute;left:50%;bottom:var(--e0);width:4px;height:4px;margin-left:-2px;border-radius:var(--rc);background:var(--contorno)}
   .lm-dia.na-tela{background:var(--acao-suave)}
   .lm-dia.na-tela.ini{border-top-left-radius:var(--r2);border-bottom-left-radius:var(--r2)}
   .lm-dia.na-tela.fim{border-top-right-radius:var(--r2);border-bottom-right-radius:var(--r2)}
   .lm-dia.hoje span{background:var(--agora);color:var(--tinta);font-weight:600}
+  .lm-dia.hoje::after{bottom:0} /* embaixo do disco */
   .mes-vista{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:var(--e10);align-items:start}
   .mes-grade{display:block}
   .mes-vista>.dica-aba{grid-column:1/-1}
@@ -1191,8 +1250,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   <div class="bu-cab">
     <div class="bu-campo"><svg class="i i-m" aria-hidden="true"><use href="#i-lupa"/></svg><input class="fld" id="bu-q" type="search" enterkeyhint="search" placeholder="Título, anotação ou lugar" aria-label="Buscar" autocomplete="off" spellcheck="false" maxlength="100"><button type="button" class="bu-limpar" id="bu-limpar" aria-label="Limpar a busca" hidden></button></div>
     <div class="bu-cats" id="bu-cats" role="group" aria-label="Filtrar por categoria"></div>
+    <div class="bu-listas" id="bu-listas" role="group" aria-label="Nas listas" hidden></div>
     <p class="bu-status" id="bu-status" role="status"></p>
-    <div class="chips bu-listas" id="bu-listas" role="group" aria-label="Nas listas" hidden></div>
   </div>
   <div class="folha-campos bu-lista" id="bu-lista" tabindex="-1"></div>
   <div class="folha-acoes bu-rodape"></div>
@@ -1238,7 +1297,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       <div class="grupo">
         <div class="lbl" id="lbl-dia">Dia</div>
         <div class="chips grade" id="f-dias" role="group" aria-labelledby="lbl-dia">
-          <span class="outra" id="f-outra"><button type="button" class="chip" id="f-outra-bt">Outra data…</button><input type="date" id="f-data" tabindex="-1" aria-hidden="true"></span>
+          <button type="button" class="chip larga" id="f-outra-bt" aria-expanded="false">Outra data…</button>
         </div>
       </div>
       <div class="grupo">
@@ -1250,7 +1309,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
         <div class="f-dura" id="f-dura" hidden>
           <div class="lbl" id="lbl-dura">Duração<span class="lbl-valor" id="f-dura-ate"></span></div>
           <div class="chips grade" id="f-duras" role="group" aria-labelledby="lbl-dura">
-            <button type="button" class="chip larga" id="f-outro-fim-bt" aria-expanded="false" aria-label="Escolher a hora em que termina">Até…</button>
+            <button type="button" class="chip larga" id="f-outro-fim-bt" aria-expanded="false" aria-label="Até… escolher a hora em que termina">Até…</button>
           </div>
         </div>
         <p class="f-conflito" id="f-conflito" role="status" hidden></p>
@@ -1264,7 +1323,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
         <button type="button" class="rep-linha" id="f-rep-bt" aria-expanded="false" aria-controls="f-rep-corpo"><span class="rep-txt"><span>Repete</span> <span id="f-rep-curto">Não repete</span></span><i class="rep-seta" aria-hidden="true"></i></button>
         <div class="rep-corpo" id="f-rep-corpo" hidden>
           <div class="chips grade-2" id="f-rep-tipos" role="group" aria-label="Repete">
-            <button type="button" class="chip" data-rep="nao">Não repete</button>
+            <button type="button" class="chip larga" data-rep="nao">Não repete</button>
             <button type="button" class="chip" data-rep="dia">Todo dia</button>
             <button type="button" class="chip" data-rep="diasUteis">Dias úteis</button>
             <button type="button" class="chip" data-rep="semana">Toda semana</button>
@@ -1281,8 +1340,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
           <div id="f-rep-fim-sec" hidden>
             <div class="lbl" id="lbl-rep-fim">Termina</div>
             <div class="chips grade-2" id="f-rep-fim" role="group" aria-labelledby="lbl-rep-fim">
-              <button type="button" class="chip" data-fim="nunca">Nunca</button>
-              <span class="outra"><button type="button" class="chip" data-fim="data" id="f-rep-ate-bt">Até uma data…</button><input type="date" id="f-rep-ate" tabindex="-1" aria-hidden="true"></span>
+              <button type="button" class="chip larga" data-fim="nunca">Nunca</button>
+              <button type="button" class="chip" data-fim="data" id="f-rep-ate-bt" aria-expanded="false">Até uma data…</button>
               <button type="button" class="chip" data-fim="vezes" id="f-rep-vezes-bt">Após… vezes</button>
             </div>
           </div>
@@ -1323,7 +1382,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
         <button type="button" class="chip" data-dup="semana">+1 semana</button>
         <button type="button" class="chip" data-dup="duasSemanas">+2 semanas</button>
         <button type="button" class="chip" data-dup="mes">Mês que vem</button>
-        <span class="outra"><button type="button" class="chip" id="f-dup-escolher">Escolher data…</button><input type="date" id="f-dup-data" tabindex="-1" aria-hidden="true"></span>
+        <button type="button" class="chip" id="f-dup-escolher" aria-expanded="false">Escolher data…</button>
       </div>
       <button type="submit" class="btn" id="f-salvar">Salvar</button>
     </div>
@@ -1355,7 +1414,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       <button type="button" class="chip" id="fi-hoje" hidden>Hoje</button>
       <button type="button" class="chip" id="fi-amanha">Amanhã</button>
       <button type="button" class="chip" id="fi-semana">+1 semana</button>
-      <span class="outra"><button type="button" class="chip" id="fi-escolher">Escolher data…</button><input type="date" id="fi-data" tabindex="-1" aria-hidden="true"></span>
+      <button type="button" class="chip" id="fi-escolher" aria-expanded="false">Escolher data…</button>
     </div>
     <button type="button" class="ba" id="fi-dup-bt" aria-expanded="false" aria-controls="fi-dup"><span>Duplicar</span></button>
     <div class="fi-mover" id="fi-dup" role="group" aria-labelledby="fi-dup-rotulo" hidden>
@@ -1363,7 +1422,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       <button type="button" class="chip" data-dup="semana">+1 semana</button>
       <button type="button" class="chip" data-dup="duasSemanas">+2 semanas</button>
       <button type="button" class="chip" data-dup="mes">Mês que vem</button>
-      <span class="outra"><button type="button" class="chip" id="fi-dup-escolher">Escolher data…</button><input type="date" id="fi-dup-data" tabindex="-1" aria-hidden="true"></span>
+      <button type="button" class="chip" id="fi-dup-escolher" aria-expanded="false">Escolher data…</button>
     </div>
     <button type="button" class="ba perigo" id="fi-apagar-bt" aria-expanded="false" aria-controls="fi-apagar"><span>Apagar</span></button>
     <div class="fi-mover" id="fi-apagar" role="group" aria-labelledby="fi-apagar-rotulo" hidden>
@@ -1770,15 +1829,30 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       return { data, tarefas: ordenarDia(mapa.get(data) || []) };
     });
   }
-  function gradeMes(ano, mes0) {
+  // semanas: quantas a grade tem no mínimo (o calendário das folhas pede 6: trocar de mês não muda o tamanho dele).
+  function gradeMes(ano, mes0, semanas = 5) {
     const primeiro = isoDia(new Date(ano, mes0, 1));
     const inicio = inicioSemana(primeiro);
     const ultimo = isoDia(new Date(ano, mes0 + 1, 0));
-    const celulas = Math.max(35, Math.ceil((diasEntre(inicio, ultimo) + 1) / 7) * 7);
+    const celulas = 7 * Math.max(semanas, Math.ceil((diasEntre(inicio, ultimo) + 1) / 7));
     return Array.from({ length: celulas }, (_, i) => {
       const data = somaDias(inicio, i);
       return { data, doMes: deIso(data).getMonth() === mes0 };
     });
+  }
+  // O mesmo dia `n` meses depois (ou antes): o dia 31 vira o último do mês que não o tem.
+  function somaMeses(iso, n) {
+    const d = deIso(iso), ano = d.getFullYear(), mes = d.getMonth() + n;
+    return isoDia(new Date(ano, mes, Math.min(d.getDate(), new Date(ano, mes + 1, 0).getDate())));
+  }
+  // Para que dia uma tecla leva no calendário (as do padrão de calendário do ARIA): setas, começo e fim da semana, página é um
+  // mês e, com o Shift, um ano. Nunca antes de `min`. null: a tecla não anda.
+  function andarNoCalendario(iso, tecla, { shift = false, min = null } = {}) {
+    const sem = deIso(iso).getDay(), dias = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7, Home: -sem, End: 6 - sem }[tecla];
+    const meses = { PageUp: -1, PageDown: 1 }[tecla];
+    if (dias === undefined && !meses) return null;
+    const para = meses ? somaMeses(iso, meses * (shift ? 12 : 1)) : somaDias(iso, dias);
+    return min && para < min ? min : para;
   }
   // Pontos do Mês: até 3 cores, na ordem do dia, e `mais` com mais de 3. U18 (Onda 4): `estados[i]` é o estado do
   // compromisso do ponto i (estadoDe): 'aberto' (o pendente, inclusive o atrasado: a bolinha cheia na cor da categoria),
@@ -1811,7 +1885,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     const nome = DIAS_EXT[d.getDay()];
     const fer = feriadoDe(iso);
     const quando = nome[0].toUpperCase() + nome.slice(1) + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] +
-      (hoje ? ', hoje' : '') + (fer ? ', ' + falaFeriado(fer) : '');
+      (hojeIso && iso.slice(0, 4) !== hojeIso.slice(0, 4) ? ' de ' + iso.slice(0, 4) : '') + (hoje ? ', hoje' : '') + (fer ? ', ' + falaFeriado(fer) : '');
     const partes = [n === 0 ? 'nenhum compromisso' : n === 1 ? '1 compromisso' : n + ' compromissos'];
     if (nFeito) partes.push(nFeito + (nFeito === 1 ? ' feito' : ' feitos'));
     if (nAtr) partes.push(nAtr + (nAtr === 1 ? ' atrasado' : ' atrasados'));
@@ -3731,23 +3805,18 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   //  - curto: o prefixo quando a linha não cabe. Só o 'proximo' encolhe, para a hora sozinha ("19:00", como em "21:00 ·
   //    Baile de forró no…"): a hora sem nada na frente já é a de hoje. Nos outros, tirar a palavra mudaria o sentido;
   //  - titulo: o do compromisso, numa linha (vazio no livre);
-  //  - falado: o nome do botão, por extenso ("A seguir: Ensaio de xote, hoje às 19:00");
+  //  - falado: o nome do botão, que começa pelo que está escrito nele, na mesma ordem ("Próximo, 19:00: Ensaio de xote"):
+  //    quem comanda o celular por voz diz o que lê (WCAG 2.5.3);
   //  - destaque: "EM N MIN" e "AGORA", que vão no cobre do AGORA da Linha (o mesmo sentido).
   function textoASeguir(a) {
     const titulo = a && a.titulo ? numaLinha(String(a.titulo)) : '';
-    const hoje = (extra) => ({ falado: 'A seguir: ' + titulo + ', hoje às ' + a.hora + extra });
+    const texto = (prefixo, curto, destaque, extra = '') => ({ prefixo, curto, titulo, destaque, falado: prefixo + ': ' + titulo + extra });
     switch (a && a.tipo) {
-      case 'agora': return { prefixo: 'Agora' + (a.fim ? ', até ' + a.fim : ''), curto: 'Agora', titulo, destaque: true, falado: 'Agora: ' + titulo + (a.fim ? ', até as ' + a.fim : '') };
-      case 'em': {
-        const p = 'Em ' + a.min + ' min';
-        return Object.assign({ prefixo: p, curto: p, titulo, destaque: true }, hoje(', em ' + a.min + (a.min === 1 ? ' minuto' : ' minutos')));
-      }
-      case 'proximo': return Object.assign({ prefixo: 'Próximo, ' + a.hora, curto: a.hora, titulo, destaque: false }, hoje(''));
-      case 'amanha': {
-        const p = a.hora ? 'Amanhã, ' + a.hora : 'Amanhã';
-        return { prefixo: p, curto: p, titulo, destaque: false, falado: 'A seguir: ' + titulo + (a.hora ? ', amanhã às ' + a.hora : ', amanhã, sem horário') };
-      }
-      default: return { prefixo: 'Amanhã está livre', curto: 'Amanhã está livre', titulo: '', destaque: false, falado: 'A seguir: amanhã está livre' };
+      case 'agora': return texto('Agora' + (a.fim ? ', até ' + a.fim : ''), 'Agora', true);
+      case 'em': return texto('Em ' + a.min + ' min', 'Em ' + a.min + ' min', true, ', hoje às ' + a.hora);
+      case 'proximo': return texto('Próximo, ' + a.hora, a.hora, false);
+      case 'amanha': return a.hora ? texto('Amanhã, ' + a.hora, 'Amanhã, ' + a.hora, false) : texto('Amanhã', 'Amanhã', false, ', sem horário');
+      default: return { prefixo: 'Amanhã está livre', curto: 'Amanhã está livre', titulo: '', destaque: false, falado: 'Amanhã está livre' };
     }
   }
   // U14: o texto da faixa de um dia na Linha, dos compromissos de `tarefas` que são de `iso` (fora da lixeira):
@@ -4509,6 +4578,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   const LISTA_REPETICAO = (dia) => '(?<![\\p{L}\\p{N}])tod[ao]s?\\s+(?:[ao]s?\\s+)?' + PERIODO_REPETICAO + '(?:' + ITEM_REPETICAO + ELO_REPETICAO(dia) + ')*';
   const RE_REPETICAO = new RegExp(LISTA_REPETICAO(false) + '$', 'u');
   const RE_REPETICAO_DIA = new RegExp(LISTA_REPETICAO(true) + '$', 'u');
+  const RE_TODA_ORDINAL = /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?(?:mes\s+n[ao]\s+)?(?:primeir|terceir|ultim|penultim)[ao]s?\s+$/u;
   function ehRepeticao(n, ini, dia = false) {
     return (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
   }
@@ -4655,6 +4725,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     };
     varrer(RE_SEMANA, (m, ini, fim) => {
       if (ehRepeticao(n, ini, true)) return null;
+      if (RE_TODA_ORDINAL.test(n.slice(0, ini))) return NADA; // "toda última sexta do mês": não é a próxima sexta
       const nome = m[1];
       const iNome = n.indexOf(nome, ini);
       if (!m[2] && nome !== 'sabado' && nome !== 'domingo') {
@@ -4811,6 +4882,177 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       s = s[0].toUpperCase() + s.slice(1);
     }
     return s;
+  }
+
+  // ---- P4: a repetição escrita na frase ("Ensaio toda quarta às 19h", "Pilates toda ter e qui 18h", "Aluguel todo dia 10") ----
+  // lerFrase não lê a lista de "toda…" como data (ehRepeticao) e a deixa no título; aqui ela vira repetição. Fica como texto
+  // o que não é repetição ou o que o "Repete" não sabe fazer: "todo dia 5 e 20", "toda quarta de janeiro", "toda primeira
+  // segunda", "todo dia menos domingo", "quase todo dia", "em 3 dias úteis", "todo dia de feira", "toda sexta-feira santa".
+  const DIAS_3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
+  const DIA_DITO = '(?:(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?)s?(?:[-\\s]feiras?)?|(?:sab(?:ado)?|dom(?:ingo)?)s?)\\.?';
+  const DIA_PLURAL = '(?:(?:segundas|tercas|quartas|quintas|sextas)(?:[-\\s]feiras)?|domingos|sabados)';
+  const TODO = FB_E + '(?:(?:em|para|pra|de|n[ao]s?)\\s+)?tod[ao]s?\\s+';
+  const RE_DIA_REPETIDO = new RegExp(FB_E + DIA_DITO + FB_D, 'gu');
+  const RE_ABRE_LISTA = new RegExp(TODO + '(?:[ao]s?\\s+)?(' + PERIODO_REPETICAO + ')$', 'u');
+  const RE_LIGA_NO_FIM = /(?:\s*[,;/&+]\s*(?:(?:e|ou)\s+)?|\s+(?:e\s*\/?\s*ou|e|ou)\s+|\s+)(?:tambem\s+)?(?:(?:n?[ao]s?|tod[ao]s?)\s+)?$/u;
+  const RE_DIA_LOGO = new RegExp('^\\s+' + DIA_DITO + FB_D, 'u');
+  const RE_ATE_O_DIA = new RegExp('^\\.?\\s*(?:a|ate(?:\\s+a)?|-|–)\\s*(?:a\\s+)?(?=' + DIA_DITO + FB_D + ')', 'u');
+  const RE_AOS_DIAS = new RegExp(FB_E + '(?:as|aos|nas|nos)\\s+' + DIA_PLURAL + '(?:(?:\\s*[,;/]\\s*(?:e\\s+)?|\\s+e\\s+)(?:(?:as|aos|nas|nos)\\s+)?' + DIA_PLURAL + ')*' + FB_D, 'gu');
+  const RE_MES_NO_DIA = new RegExp(TODO + '(?:os?\\s+)?(?:(mes(?:es)?)(?:\\s*,)?\\s+(?:(?:n?os?|em|ate\\s+o)\\s+)?)?dias?\\s+(\\d{1,2})(?![\\p{L}\\p{N}/:]|[.,]\\d)', 'gu');
+  const RE_DIAS_UTEIS = new RegExp(TODO + '(?:os\\s+)?dias?\\s+(?:ute?is|util|de\\s+semana)' + FB_D + '|' + FB_E + '(?:(?:nos|em|de)\\s+)?dias\\s+ute?is' + FB_D
+    + '|' + FB_E + '(?:(?:de|tod[ao]s?(?:\\s+as?)?)\\s+)?seg(?:unda)?(?:[-\\s]feira)?\\.?\\s*(?:a|ate|-|–)\\s*(?:a\\s+)?sex(?:ta)?(?:[-\\s]feira)?' + FB_D, 'gu');
+  const RE_DUAS_SEMANAS = new RegExp(FB_E + '(?:a\\s+cada\\s+(?:2|duas)\\s+semanas|de\\s+(?:2|duas)\\s+em\\s+(?:2|duas)\\s+semanas|a\\s+cada\\s+(?:15|quinze)\\s+dias|de\\s+(?:15|quinze)\\s+em\\s+(?:15|quinze)\\s+dias'
+    + '|quinzenal(?:mente)?|tod[ao]s?\\s+(?:as\\s+)?quinzenas?|semana\\s+sim\\s*,?\\s*(?:e\\s+)?(?:outra|semana)\\s+nao)' + FB_D, 'gu');
+  const RE_TODO_DIA = new RegExp(TODO + '(?:os\\s+)?(?:santo\\s+)?dias?' + FB_D + '|' + FB_E + 'diariamente' + FB_D, 'gu');
+  const RE_TODO_PERIODO = new RegExp(TODO + '(?:[ao]s\\s+)?(semana|mes|ano)(?:s|es)?' + FB_D + '|' + FB_E + '(semanal|mensal|anual)mente' + FB_D, 'gu');
+  // O que vem depois e muda o sentido: a exceção ("menos domingo", "sexta sim, sexta não"), o pedaço de tempo ("de
+  // janeiro", "do mês") e o "de…" que faz de "todo dia" outra coisa ("todo dia de feira"; "de manhã" é só o período).
+  const RE_EXCECAO = /^\s*,?\s*(?:menos|exceto|fora|salvo|tirando|sim)(?![\p{L}\p{N}])/u;
+  const RE_SO_NO_PERIODO = new RegExp('^\\s+(?:d[eo]|em|no|deste|desse|neste|nesse)\\s+(?:mes|ano|semestre|trimestre|' + Object.keys(MES_NOME).join('|') + ')' + FB_D, 'u');
+  const RE_DE_OUTRA_COISA = /^\s+(?:d[eao]s?\s+(?!(?:manha|tarde|noite|madrugada|mei[ao])(?![\p{L}])|\d)|(?:que|quando|em\s+que|se|santa)(?![\p{L}]))/u;
+  const RE_QUASE = /(?<![\p{L}\p{N}])(?:quase|nem|nao)\s+$/u;
+  const RE_ORDINAL_DO_MES = new RegExp(FB_E + '(?:primeir|terceir|ultim|penultim)[ao]\\s+(?:' + DIA_DITO + ')' + FB_D, 'u');
+  const RE_NUMERO_ANTES = /(?<![\p{L}\p{N}])(?:\d+|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|alguns|poucos|proximos|primeiros|ultimos)\s+(?:em\s+|de\s+)?$/u;
+  // "Todo dia 2 comprimidos", "todo dia 1 hora de leitura": o número é uma quantidade, não o dia do mês.
+  const QUANTIDADES = new Set(['comprimido', 'capsula', 'pilula', 'gota', 'dose', 'ampola', 'sache', 'copo', 'colher', 'xicara', 'hora', 'minuto', 'min', 'litro', 'ml', 'kg', 'km', 'quilo', 'pagina', 'capitulo', 'vez', 'x']);
+  const RE_OUTRO_DIA_N = /^\s*(?:,|e|ou|\/)\s*(?:(?:n?os?|todo)\s+)?(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:]|\s*(?:h|hs|horas?)(?![\p{L}]))/u;
+
+  // "Toda segunda via", "toda quarta parte": o ordinal. A lista é menor que ORDINAL_ANTES_DE: "toda terça aula de zabumba" é o dia.
+  const ORDINAL_DEPOIS_DE_TODA = new Set(['via', 'vez', 'vezes', 'parte', 'serie', 'edicao', 'etapa', 'fase', 'dose', 'chamada', 'opcao', 'semana', 'quinzena']);
+  // Os dias da lista que começa em "toda": { tipo, dias, trechos, vaos }, { recusa: true } ou null. `vaos`: o que ficou
+  // entre dois dias ("toda ter 18h e qui"); só pode ser a hora lida (ver lerCompromisso).
+  function listaDeDias(n, orig) {
+    const itens = [];
+    for (const m of n.matchAll(RE_DIA_REPETIDO)) {
+      const ini = m.index, fim = ini + m[0].length, ult = itens[itens.length - 1], depois = n.slice(fim);
+      const naLista = ehRepeticao(n, ini, true) || (ult && RE_ATE_O_DIA.test(n.slice(ult.fim)) && !/[\p{L}\p{N}]/u.test(n.slice(ult.fim, ini).replace(RE_ATE_O_DIA, '')) && n.slice(ult.fim).replace(RE_ATE_O_DIA, '').startsWith(m[0]));
+      const outraCoisa = (/^(?:segunda|terca|quarta|quinta|sexta)s?$/.test(m[0]) && ORDINAL_DEPOIS_DE_TODA.has(palavraDepois(n, fim)))
+        || (/^dom$/.test(m[0]) && /^\s+\p{Lu}/u.test(orig.slice(fim)))
+        // "toda segunda ter reunião": o verbo, depois de só um espaço e antes de outra palavra
+        || (/^ter$/.test(m[0]) && ult && !n.slice(ult.fim, ini).trim() && /^\s+(?!(?:e|ou|as?|das?|ate|de|n[ao]s?|ao|pelas?|cedo)(?![\p{L}]))\p{L}/u.test(depois) && !RE_DIA_LOGO.test(depois));
+      if (naLista && !outraCoisa) itens.push({ dia: DIAS_3.indexOf(m[0].slice(0, 3)), ini, fim });
+      else if (ult) break;
+    }
+    const abre = itens.length ? RE_ABRE_LISTA.exec(n.slice(0, itens[0].ini)) : null;
+    if (!abre) return null;
+    const dias = new Set([itens[0].dia]), trechos = [{ ini: abre.index, fim: itens[0].fim }], vaos = [];
+    for (let i = 1; i < itens.length; i++) {
+      const a = itens[i - 1], b = itens[i], entre = n.slice(a.fim, b.ini), ultimo = trechos[trechos.length - 1];
+      if (RE_ATE_O_DIA.test(n.slice(a.fim))) { for (let d = a.dia; d !== b.dia;) { d = (d + 1) % 7; dias.add(d); } ultimo.fim = b.fim; continue; } // "segunda a quinta"
+      const liga = RE_LIGA_NO_FIM.exec(entre), corte = a.fim + (liga ? liga.index : 0);
+      if (corte > a.fim) { vaos.push([a.fim, corte]); trechos.push({ ini: corte, fim: b.fim }); } else ultimo.fim = b.fim;
+      dias.add(b.dia);
+    }
+    const depois = n.slice(itens[itens.length - 1].fim);
+    if (/mes/.test(abre[1]) || RE_QUASE.test(n.slice(0, abre.index)) || RE_FESTA_DEPOIS.test(depois) || RE_EXCECAO.test(depois) || RE_SO_NO_PERIODO.test(depois)) return { recusa: true };
+    return { tipo: /quinzena/.test(abre[1]) ? 'semana2' : 'semana', dias: [...dias].sort(), trechos, vaos };
+  }
+  // O que a frase diz da repetição: { tipo, dias, diaN, trechos, vaos }, ou null. Duas repetições diferentes não leem nenhuma;
+  // "a cada 2 semanas" e "toda sexta" são uma só.
+  function repeteNaFrase(texto) {
+    const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig), achados = [];
+    let recusa = RE_ORDINAL_DO_MES.test(n) && /(?<![\p{L}\p{N}])(?:tod[ao]s?|mensalmente)(?![\p{L}\p{N}])/u.test(n);
+    const livre = (a, b) => achados.every((x) => x.trechos.every((t) => b <= t.ini || a >= t.fim));
+    const por = (x) => {
+      if (!x || !x.trechos.every((t) => livre(t.ini, t.fim))) return;
+      achados.push(Object.assign({ dias: null, diaN: null, vaos: [] }, x));
+    };
+    const varrer = (re, ler) => {
+      for (const m of n.matchAll(re)) {
+        const ini = m.index, fim = ini + m[0].length, antes = n.slice(0, ini), depois = n.slice(fim);
+        if (!livre(ini, fim)) continue;
+        const x = ler(m, depois, antes);
+        if (!x) continue;
+        if (RE_QUASE.test(antes) || RE_EXCECAO.test(depois) || RE_SO_NO_PERIODO.test(depois)) { recusa = true; continue; }
+        por(Object.assign(x, { trechos: [{ ini, fim }] }));
+      }
+    };
+    varrer(RE_MES_NO_DIA, (m, depois) => {
+      const d = Number(m[2]), prox = palavraDepois(m[0] + depois, m[0].length);
+      if (/^\s*(?:h|hs|hrs?|horas?|[-–]\s*\d)(?![\p{L}])/u.test(depois) || (!m[1] && prox && !DEPOIS_DA_HORA.has(prox) && (QUANTIDADES.has(prox) || (prox.length > 3 && prox.endsWith('s'))))) return null; // é "todo dia"
+      if (d < 1 || d > 31 || RE_OUTRO_DIA_N.test(depois)) { recusa = true; return null; }
+      return { tipo: 'mes', diaN: d };
+    });
+    varrer(RE_DIAS_UTEIS, (m, depois, antes) => {
+      if (RE_NUMERO_ANTES.test(antes) || /(?<![\p{L}])da\s+$/u.test(antes) || /^\s+(?:que\s+vem|(?:d[ae]|n[ao]|dess[ae]|dest[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) { recusa = true; return null; }
+      return { tipo: 'diasUteis' };
+    });
+    const lista = listaDeDias(n, orig); // antes das quinzenas: "toda quinzena na sexta"
+    if (lista && lista.recusa) recusa = true;
+    else por(lista);
+    varrer(RE_DUAS_SEMANAS, () => ({ tipo: 'semana2' }));
+    varrer(RE_AOS_DIAS, (m, depois) => {
+      if (ORDINAL_ANTES_DE.has((palavraDepois(m[0] + depois, m[0].length) || '').replace(/s$/, ''))) return null;
+      return { tipo: 'semana', dias: DIAS_3.map((d, i) => [d, i]).filter(([d]) => new RegExp(FB_E + d, 'u').test(m[0])).map(([, i]) => i) };
+    });
+    varrer(RE_TODO_DIA, (m, depois, antes) => {
+      const nome = /\p{Lu}\p{Ll}+$/u.test(orig.slice(antes.length, antes.length + m[0].length)) && /^\s+\p{Lu}\p{Ll}/u.test(orig.slice(antes.length + m[0].length)); // "Todo Dia Café"
+      if (nome || RE_DE_OUTRA_COISA.test(depois) || /^de\s/.test(m[0]) || /^\s+\d{1,2}(?:\s*,\s*|\s+e\s+)(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:])/u.test(depois)) return null;
+      return { tipo: 'dia' };
+    });
+    varrer(RE_TODO_PERIODO, (m, depois) => {
+      if (RE_DE_OUTRA_COISA.test(depois)) return null;
+      return { tipo: { semana: 'semana', semanal: 'semana', mes: 'mes', mensal: 'mes', ano: 'ano', anual: 'ano' }[m[1] || m[2]] };
+    });
+    if (recusa || !achados.length) return null;
+    if (achados.length === 1) return achados[0];
+    const comDias = achados.filter((x) => x.dias);
+    if (achados.length > 2 || comDias.length > 1 || !achados.every((x) => x.tipo === 'semana' || x.tipo === 'semana2')) return null;
+    return Object.assign({}, achados[0], comDias[0] || {}, { tipo: achados.some((x) => x.tipo === 'semana2') ? 'semana2' : 'semana', trechos: achados.flatMap((x) => x.trechos) });
+  }
+  // "…até 30/06", "até domingo", "até junho" (o último dia do mês): { data, ini, fim }, ou null.
+  const RE_ATE_MES = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+de\\s+)?(' + Object.keys(MES_NOME).join('|') + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'u');
+  function ateNaFrase(texto, hojeIso) {
+    const n = dobrar(texto);
+    for (const m of n.matchAll(/(?<![\p{L}\p{N}])ate(?=\s)/gu)) {
+      const r = lerFrase(texto.slice(m.index), hojeIso), t = r.data && r.trechos.find((x) => x.tipo === 'data' && x.ini === 0);
+      if (t) return { data: r.data, ini: m.index, fim: m.index + t.fim };
+      const mes = RE_ATE_MES.exec(n.slice(m.index));
+      if (!mes) continue;
+      const h = deIso(hojeIso), k = MES_NOME[mes[1]], ano = mes[2] ? Number(mes[2]) : h.getFullYear() + (k <= h.getMonth() ? 1 : 0);
+      return { data: isoDia(new Date(ano, k, 0)), ini: m.index, fim: m.index + mes[0].length };
+    }
+    return null;
+  }
+  // A frase inteira do compromisso novo: a de lerFrase, mais `repete`: { tipo, dias, diaN, fim } ou null. O que diz a
+  // repetição vira trecho do tipo 'rep' e sai do título como os outros; "até 30/06" é onde ela termina, e a data que
+  // sobra ("a partir de 10/01") é o dia a partir do qual ela começa.
+  const TAPADO = '\uE001'; // de uso privado, no lugar do que já foi lido: não é letra, número, espaço nem vírgula
+  function lerCompromisso(texto, hojeIso) {
+    const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig);
+    const tapar = (s, t) => s.slice(0, t.ini) + TAPADO.repeat(t.fim - t.ini) + s.slice(t.fim);
+    let p = repeteNaFrase(orig), resto = orig, ate = null, r = null;
+    if (p) {
+      resto = p.trechos.reduce(tapar, orig);
+      ate = ateNaFrase(resto, hojeIso);
+      if (ate) resto = tapar(resto, ate);
+      r = lerFrase(resto, hojeIso);
+      const semHoras = r.trechos.filter((t) => t.tipo === 'hora').reduce(tapar, resto);
+      // o que ficou entre dois dias da lista só pode ser a hora lida; e "sexta e toda quarta" são dois pedidos, não um começo
+      if (p.vaos.some(([a, b]) => /[\p{L}\p{N}]/u.test(semHoras.slice(a, b))) || (r.data && p.trechos.some((t) => /\se\s+$/.test(n.slice(0, t.ini))))) p = null;
+    }
+    if (!p) r = lerFrase(orig, hojeIso);
+    for (const t of r.trechos) { // "a partir de 10/01": sem repetição, fica no título (sem o "de 10/01" sobraria "a partir")
+      const m = t.tipo === 'data' ? /(?<![\p{L}\p{N}])a\s+partir\s+$/u.exec(n.slice(0, t.ini)) : null;
+      if (m) { t.ini = m.index; if (!p) t.fica = true; }
+    }
+    if (p) for (const t of p.trechos.concat(ate || [])) r.trechos.push({ ini: t.ini, fim: t.fim, tipo: 'rep' });
+    r.trechos.sort((a, b) => a.ini - b.ini);
+    return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete: p ? { tipo: p.tipo, dias: p.dias, diaN: p.diaN, fim: ate ? ate.data : null } : null });
+  }
+  // O formulário do "Repete" para o que a frase disse. O dia de "todo dia 10" vai pela âncora: o dia escolhido na folha não
+  // muda, e a série começa no 1º dia 10 a partir dele.
+  function formularioDaFrase(repete, hojeIso) {
+    const f = Object.assign(formularioVazio(), { tipo: repete.tipo, dias: repete.dias ? repete.dias.slice() : null });
+    if (repete.diaN) f.ancora = { tipo: 'mes', data: diaNAdiante(repete.diaN, hojeIso), usar: true };
+    if (repete.fim) Object.assign(f.fim, { tipo: 'data', data: repete.fim });
+    return f;
+  }
+  // O formulário ainda diz o que a frase disse? O término só conta se ela falou dele.
+  function formularioDiz(f, repete) {
+    if (!ehObj(f) || !ehObj(repete) || f.tipo !== repete.tipo || String(f.dias || '') !== String(repete.dias || '')) return false;
+    if (repete.diaN && (f.ultimoDia || !ehObj(f.ancora) || f.ancora.usar === false || deIso(f.ancora.data).getDate() !== repete.diaN)) return false;
+    return !repete.fim || (f.fim.tipo === 'data' && f.fim.data === repete.fim);
   }
 
   // ---- C1: texto recebido (o "Compartilhar" do WhatsApp com a Agenda, ou o "Colar" da folha nova) ----
@@ -5233,6 +5475,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   const MSG_AVISOS = Object.freeze({
     convite: 'Falta liberar este aparelho. Assim que ele for liberado, os avisos começam sozinhos.',
     bloqueado: 'As notificações da Agenda estão bloqueadas. Toque e segure o ícone dela › Informações do app › Notificações › Permitir.',
+    bloqueadoIos: 'As notificações da Agenda estão bloqueadas. Abra Ajustes › Notificações › Agenda › Permitir Notificações.',
+    bloqueadoMesa: 'As notificações da Agenda estão bloqueadas neste navegador. Clique no ícone ao lado do endereço e permita as notificações.',
     negado: 'Faltou permitir. Toque de novo e escolha Permitir.',
     semPermissao: 'Falta a permissão para notificar. Desligue, ligue de novo e toque em Permitir.',
     invalido: 'O servidor recusou os dados dos avisos. Tento de novo na próxima vez.',
@@ -5248,7 +5492,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     push: 'Não consegui preparar este aparelho para receber avisos. Confira a internet e tente de novo.',
     sw: 'O app ainda está terminando de instalar. Feche e abra de novo.',
     banco: 'Não deu para guardar os avisos neste aparelho.',
-    prazo: 'O celular não respondeu a tempo. Tente de novo.',
+    prazo: 'O aparelho não respondeu a tempo. Tente de novo.',
   });
   function textoErroAvisos(codigo, status) {
     if (Object.prototype.hasOwnProperty.call(MSG_AVISOS, codigo)) return MSG_AVISOS[codigo];
@@ -5376,9 +5620,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       [/CriOS\/(\d+)/, 'Chrome'], [/Chrome\/(\d+)/, 'Chrome'], [/Version\/(\d+)[\d.]*(?: Mobile\/\S+)? Safari/, 'Safari']];
     for (const [re, nome] of tabela) { const v = achar(re); if (v) { nav = nome + ' ' + v; break; } }
     let so = '', tipo = 'outro';
-    const ios = achar(/(?:iPhone|iPad|iPod)[^)]* OS (\d+)/);
+    const ios = achar(/(?:iPhone|iPad|iPod)[^)]* OS (\d+)/), ipad = /Macintosh/.test(u) && x.toques > 1; // o iPad se apresenta como Mac: só o toque o entrega
     if (/Android/.test(u)) { tipo = 'android'; so = 'Android' + (x.versaoSo || achar(/Android (\d+)/) ? ' ' + (x.versaoSo || achar(/Android (\d+)/)) : ''); }
-    else if (ios) { tipo = 'ios'; so = 'iOS ' + ios; }
+    else if (ios || ipad) { tipo = 'ios'; so = ios ? 'iOS ' + ios : 'iPadOS'; }
     else if (/Windows NT/.test(u)) so = 'Windows';
     else if (/Mac OS X/.test(u)) so = 'macOS';
     else if (/Linux/.test(u)) so = 'Linux';
@@ -5412,10 +5656,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     // 3. a permissão
     if (x.permissao === 'granted') add('permissao', 'Permissão de notificar', 'ok', 'Permitida');
     else if (x.permissao === 'denied') add('permissao', 'Permissão de notificar', 'falha', 'Bloqueada', x.so === 'ios' ? 'No iPhone: Ajustes › Notificações › Agenda › Permitir Notificações.' : DICA_PERMISSAO);
-    else add('permissao', 'Permissão de notificar', x.ativo ? 'falha' : 'info', 'Ainda não pedida', 'Ligue "Avisar antes dos compromissos" e toque em Permitir.');
+    else add('permissao', 'Permissão de notificar', x.ativo ? 'falha' : 'info', 'Ainda não pedida', 'Ligue “Avisar antes dos compromissos” e toque em Permitir.');
     // 4. a inscrição no serviço de push
     const ins = x.inscricao;
-    if (ehObj(ins) && ins.erro) add('inscricao', 'Inscrição de push', 'falha', String(ins.erro), 'Desligue e ligue os avisos. Se continuar, o celular pode estar sem os serviços do Google ou sem internet.');
+    if (ehObj(ins) && ins.erro) add('inscricao', 'Inscrição de push', 'falha', String(ins.erro), 'Desligue e ligue os avisos. Se continuar, o aparelho pode estar sem os serviços do Google ou sem internet.');
     else if (ehObj(ins) && ins.host) {
       if (ins.chaveCerta === false) add('inscricao', 'Inscrição de push', 'falha', 'Feita com outra chave do servidor', 'Desligue e ligue os avisos.');
       else add('inscricao', 'Inscrição de push', 'ok', 'Serviço de push ' + (donoDoPush(ins.host) || ins.host));
@@ -5438,7 +5682,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       const n = Number.isInteger(reg.total) ? reg.total : 0;
       add('registro', 'Este aparelho no serviço', 'ok', 'Registrado · ' + n + (n === 1 ? ' horário' : ' horários') +
         (Number.isFinite(reg.proximo) ? ' · próximo ' + diaRelativo(isoDia(new Date(reg.proximo)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(reg.proximo) : ''));
-    } else if (reg && reg.erro === 'sem_registro') add('registro', 'Este aparelho no serviço', 'falha', 'Não registrado', 'Toque em "Testar agora": o app registra este aparelho de novo.');
+    } else if (reg && reg.erro === 'sem_registro') add('registro', 'Este aparelho no serviço', 'falha', 'Não registrado', 'Toque em “Testar agora”: o app registra este aparelho de novo.');
     else if (reg && reg.erro === 'chave') add('registro', 'Este aparelho no serviço', 'falha', 'O serviço não reconhece este aparelho', 'Desligue e ligue os avisos.');
     else if (reg) add('registro', 'Este aparelho no serviço', 'falha', textoErroAvisos(reg.erro, reg.status));
     else add('registro', 'Este aparelho no serviço', 'falha', 'Ainda não registrado', srv && srv.ok ? 'Desligue e ligue os avisos, com internet.' : '');
@@ -6010,26 +6254,15 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     const series = new Set();
     return ordem.filter((t) => { const s = ehObj(t.serie) ? t.serie.id : null; if (!s) return true; if (series.has(s)) return false; series.add(s); return true; });
   }
-  const DIAS_FALADOS = ['domingo', 'segunda', 'terca', 'quarta', 'quinta', 'sexta', 'sabado'];
-  // "toda quarta às 19h", "todo dia", "de segunda a sexta", "todo dia 10", "a cada 15 dias": { rep: { tipo, dias }, data: o
-  // primeiro dia (de hoje em diante), texto: sem esse trecho }, ou null.
+  // "toda quarta às 19h", "todo dia", "de segunda a sexta", "todo dia 10", "a cada 15 dias", pela mesma leitura da folha
+  // (lerCompromisso): { rep: { tipo, dias, fim }, data: o primeiro dia (de hoje em diante), texto: sem esse trecho }, ou null.
   function lerRepeticao(texto, hoje) {
-    const n = dobrar(texto), D = '(?:' + DIAS_FALADOS.join('|') + ')s?(?:[- ]feiras?)?';
-    const tirar = (m) => (texto.slice(0, m.index) + ' ' + texto.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
-    const acha = (fonte) => new RegExp('(?<![a-z])(?:' + fonte + ')(?![a-z])').exec(n);
-    const primeiro = (serve) => { for (let i = 0; i < 800; i++) { const d = somaDias(hoje, i); if (serve(deIso(d))) return d; } return hoje; };
-    let m;
-    if ((m = acha('(?:todo|todos os) (?:mes(?:es)?,? )?(?:no )?dias? (\\d{1,2})')) && Number(m[1]) >= 1 && Number(m[1]) <= 31) return { rep: { tipo: 'mes', dias: null }, data: primeiro((d) => d.getDate() === Number(m[1])), texto: tirar(m) };
-    if ((m = acha('(?:de )?segunda a sexta(?:[- ]feira)?|(?:todo|todos os|nos|em) dias? ute?is|dias uteis'))) return { rep: { tipo: 'diasUteis', dias: null }, data: primeiro((d) => d.getDay() > 0 && d.getDay() < 6), texto: tirar(m) };
-    const DS = '(?:domingos|segundas|tercas|quartas|quintas|sextas|sabados)(?:[- ]feiras)?';
-    if ((m = acha('(?:toda|todo|todas|todos)(?: as| os)? ' + D + '(?:(?:,| e|, e)(?: toda| todo| as| os| a| o)? ' + D + ')*') || acha('(?:as|aos|nas|nos) ' + DS + '(?:(?:,| e|, e)(?: as| aos| nas| nos)? ' + DS + ')*'))) {
-      const dias = DIAS_FALADOS.map((d, i) => [d, i]).filter(([d]) => new RegExp('(?<![a-z])' + d).test(m[0])).map(([, i]) => i);
-      return { rep: { tipo: 'semana', dias }, data: primeiro((d) => dias.includes(d.getDay())), texto: tirar(m) };
-    }
-    if ((m = acha('a cada (?:15|quinze) dias|de (?:15|quinze) em (?:15|quinze) dias|quinzenalmente|a cada (?:2|duas) semanas|semana sim,? semana nao'))) return { rep: { tipo: 'semana2', dias: null }, data: null, texto: tirar(m) };
-    if ((m = acha('todos os dias|todo dia|todo santo dia|diariamente'))) return { rep: { tipo: 'dia', dias: null }, data: hoje, texto: tirar(m) };
-    for (const [tipo, fonte] of [['semana', 'toda semana|todas as semanas|semanalmente'], ['mes', 'todo mes|todos os meses|mensalmente'], ['ano', 'todo ano|todos os anos|anualmente']]) if ((m = acha(fonte))) return { rep: { tipo, dias: null }, data: null, texto: tirar(m) };
-    return null;
+    const r = lerCompromisso(texto, hoje), p = r.repete;
+    if (!p) return null;
+    const resto = r.trechos.filter((t) => t.tipo === 'rep').reduceRight((s, t) => s.slice(0, t.ini) + ' ' + s.slice(t.fim), texto).replace(/\s+/g, ' ').trim();
+    const comDia = p.tipo === 'dia' || p.tipo === 'diasUteis' || p.dias || p.diaN;
+    const data = comDia ? inicioDaSerieNova(regraDoFormulario(formularioDaFrase(p, hoje), hoje), hoje) : null;
+    return { rep: Object.assign({ tipo: p.tipo, dias: p.dias }, p.fim ? { fim: p.fim } : {}), data, texto: resto };
   }
   // O período perguntado: { de, ate, rotulo, periodo }, ou null se a frase não diz nenhum.
   function periodoDito(t, hoje) {
@@ -6646,20 +6879,22 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     const sid = (t) => (ehObj(t.serie) ? t.serie.id : null), la = new Set(vivas.filter((t) => t.data === para).map(sid).filter(Boolean));
     return { dia: d, para, ficaram, ainda, vem: doDia(para), passar: ficaram.filter((t) => !la.has(sid(t))).map((t) => t.id) };
   }
-  // O que o secretário diz ao abrir: o que falta hoje, o próximo e como está amanhã.
+  // O que o secretário diz ao abrir: o que falta hoje, o próximo, o que ficou em aberto (a faixa do dia o conta entre os
+  // pendentes: sem isto, os dois números não batiam) e como está amanhã.
   function recadoDeAgora(tarefas, agora) {
     const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
     const doDia = (d) => ordenarDia((tarefas || []).filter((t) => t.data === d && estadoDe(t) === 'aberto' && !naLixeira(t)));
-    const h = doDia(hoje).filter((t) => !t.hora || t.hora > agoraH), a = doDia(somaDias(hoje, 1)), comHora = h.find((t) => t.hora);
+    const h = doDia(hoje).filter((t) => !t.hora || t.hora > agoraH), ficou = doDia(hoje).filter((t) => t.hora && t.hora <= agoraH && !acontecendo(t, hoje, agoraH)), a = doDia(somaDias(hoje, 1)), comHora = h.find((t) => t.hora);
     const em = (tarefas || []).filter((t) => acontecendo(t, hoje, agoraH)).sort((x, y) => (x.data + x.hora < y.data + y.hora ? 1 : -1))[0];
     const deAgora = em ? 'Agora: ' + numaLinha(em.titulo) + (duracaoDe(em) === null ? '' : ', até ' + em.fim) + '. ' : '';
-    const deHoje = !h.length ? 'Nada mais para hoje.' : h.length === 1 ? 'Hoje ainda tem ' + (h[0].hora ? h[0].hora + ' ' : '') + numaLinha(h[0].titulo) + '.'
-      : 'Hoje ainda tem ' + h.length + (comHora ? '; o próximo é ' + comHora.hora + ' ' + numaLinha(comHora.titulo) : '') + '.';
+    const deHoje = (!h.length ? 'Nada mais para hoje' : h.length === 1 ? 'Hoje ainda tem ' + numaLinha(h[0].titulo) + (h[0].hora ? ', às ' + h[0].hora : '')
+      : 'Hoje ainda tem ' + h.length + (comHora ? '; o próximo é ' + numaLinha(comHora.titulo) + ', às ' + comHora.hora : '')) + '.' +
+      (!ficou.length ? '' : ficou.length === 1 ? ' ' + numaLinha(ficou[0].titulo) + ', das ' + ficou[0].hora + ', ficou em aberto.' : ' ' + ficou.length + ' ficaram em aberto.');
     const primeira = a.find((t) => t.hora);
     return deAgora + deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
   }
 
-  globalThis.Nucleo = { gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, separarFinalidade, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -6689,7 +6924,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista,
     contaLista, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, SUGESTOES_DE_TITULO, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, ordenarItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
-    entenderPedido, normalizarFala, lerRepeticao, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
+    entenderPedido, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -7166,7 +7401,7 @@ function marcarTema() {
   for (const b of sec.querySelectorAll('[data-escolha]')) b.setAttribute('aria-pressed', b.dataset.escolha === pref ? 'true' : 'false');
   const nota = sec.querySelector('.aj-tema-nota');
   nota.hidden = pref !== 'auto';
-  nota.textContent = pref === 'auto' ? 'Segue o tema do celular: agora, ' + ROTULO_TEMA[temaDaTela()] + '.' : '';
+  nota.textContent = pref === 'auto' ? 'Segue o tema do aparelho: agora, ' + ROTULO_TEMA[temaDaTela()] + '.' : '';
 }
 aplicarTema();
 if (mqEscuro) {
@@ -7499,6 +7734,8 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = fals
   const botoes = acoes || (acao ? [{ rotulo, acao }] : []);
   // comAcao: um "Desfazer" ou "Recuperar" que vence (o aviso de fora espera por ele); cede: o sem prazo, que volta depois
   const meu = { aoExpirar, comAcao: !semPrazo && botoes.length > 0, cede: semPrazo };
+  // antes de trocar o que está escrito: tirar um botão com o foco já dispara o focusout, que recomeça a contagem
+  meu.contar = () => { clearTimeout(meu.timer); meu.timer = semPrazo ? 0 : setTimeout(() => { if (toastAtual === meu) fecharToast(); }, meu.comAcao ? Math.max(ms, 8000) : ms); };
   toastAtual = meu;
   $toast.replaceChildren(el('span', 'msg', msg));
   for (const a of botoes) {
@@ -7514,8 +7751,11 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = fals
   }
   $toast.classList.add('visivel');
   posicionarToast();
-  meu.timer = semPrazo ? 0 : setTimeout(() => { if (toastAtual === meu) fecharToast(); }, ms);
+  meu.contar();
 }
+// Com o mouse ou o foco nele, o aviso espera: ninguém perde o "Desfazer" por ler devagar. Saiu, o prazo recomeça.
+for (const ev of ['pointerenter', 'focusin']) $toast.addEventListener(ev, () => { if (toastAtual) clearTimeout(toastAtual.timer); });
+for (const ev of ['pointerleave', 'focusout']) $toast.addEventListener(ev, () => { if (toastAtual) toastAtual.contar(); });
 function fecharToast() {
   if (!toastAtual) return;
   const t = toastAtual;
@@ -7812,10 +8052,10 @@ function elNovaNoDia(iso) {
   return bt;
 }
 
-// Agenda sem nenhum compromisso: o que fazer, e o arrastar para apagar.
+// Agenda sem nenhum compromisso: o que fazer, com um exemplo do que ela entende.
 function elBoasVindas() {
   const caixa = el('div', 'sem-nada');
-  caixa.append(icone('agenda', ''), el('b', '', 'Sua agenda está vazia'), el('p', '', 'Diga ou escreva aqui embaixo o que precisa marcar, ou toque no +.'), el('p', '', 'Para apagar um compromisso, arraste-o para a esquerda.'));
+  caixa.append(icone('agenda', ''), el('b', '', 'Sua agenda está vazia'), el('p', '', 'Diga ou escreva do seu jeito, como “dentista quinta às 15h”, ou toque no +.'));
   return caixa;
 }
 
@@ -7958,8 +8198,7 @@ function elDiaAtrasado(item) {
   bt.type = 'button';
   bt.dataset.data = item.data;
   const d = Nucleo.deIso(item.data);
-  bt.setAttribute('aria-label', DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ': ' +
-    (item.n === 1 ? '1 compromisso atrasado' : item.n + ' compromissos atrasados') + '. Ver em Atrasados');
+  bt.setAttribute('aria-label', DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ': ' + r.texto + '. Ver em Atrasados');
   bt.addEventListener('click', () => irParaAtrasadosDe(item.data));
   return bt;
 }
@@ -8447,7 +8686,7 @@ function renderLinha() {
 // No celular, sete faixas, uma por dia, com tudo à vista de uma vez; numa tela larga, sete colunas lado a lado. A semana da
 // tela começa hoje (P5), e as outras vão de 7 em 7.
 const semanaEmColunas = () => matchMedia('(min-width:900px),(min-width:700px) and (max-height:480px)').matches; // como no CSS
-const mesEscrito = () => matchMedia('(min-width:700px) and (min-height:600px)').matches; // idem: os títulos nas células
+const mesEscrito = () => matchMedia('(min-width:700px) and (max-width:1023px) and (min-height:600px),(min-width:1280px) and (min-height:600px)').matches; // idem: os títulos nas células
 function blocoDaSemana(iso) { return Nucleo.somaDias(diaAtual, 7 * Math.floor(Nucleo.diasEntre(diaAtual, iso) / 7)); }
 // Um compromisso da Semana: o texto abre a ficha e o círculo marca feito (como na agenda). Segurar em qualquer ponto
 // dele, inclusive no círculo, levanta para mover; o clique que vem depois de levantar é engolido.
@@ -8537,6 +8776,7 @@ function elSemanaEmHoras(dias, inicio) {
       for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas']) m.style.setProperty('--' + k, b[k]);
       area.append(m);
     }
+    for (const lado of ['cima', 'baixo']) area.append(elAlem(lado));
     area.addEventListener('click', (e) => {
       if (e.target !== area || painel) return;
       const min = g.de * 60 + Math.floor((e.offsetY / area.offsetHeight) * (g.ate - g.de) * 2) * 30;
@@ -8548,6 +8788,42 @@ function elSemanaEmHoras(dias, inicio) {
   });
   alturasDaGrade(s);
   return s;
+}
+// O que a rolagem escondeu: sem isto, um dia com compromisso às 8 parecia livre às 20. Preso na borda de cima e na de baixo de
+// cada dia, diz quantos há para lá dela; tocado, os traz. É só para os olhos e o mouse: quem usa o teclado ou um leitor de tela já
+// chega a cada compromisso, à vista ou não.
+function elAlem(lado) {
+  const b = el('button', 'alem ' + lado);
+  b.type = 'button';
+  b.hidden = true;
+  b.tabIndex = -1;
+  b.setAttribute('aria-hidden', 'true');
+  b.append(el('span'), icone('cima', 'p'));
+  b.addEventListener('mousedown', (e) => e.preventDefault()); // o foco fica onde estava: daqui a pouco este botão some
+  b.addEventListener('click', () => {
+    const blocos = [...b.parentElement.querySelectorAll('.bloco')], alvo = lado === 'cima' ? blocos[0] : blocos.reduce((a, x) => (x.offsetTop + x.offsetHeight > a.offsetTop + a.offsetHeight ? x : a));
+    rolagemDoCodigo();
+    alvo.scrollIntoView({ block: lado === 'cima' ? 'start' : 'end', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+  });
+  return b;
+}
+const LINHA_A_VISTA = 20; // px: com menos que isso de um bloco à vista, não dá para ler nem a hora dele
+let alemPendente = false;
+function verAlemDaVista() {
+  alemPendente = false;
+  const s = $corpo.querySelector('.week.horas');
+  if (!s) return;
+  const areas = [...s.querySelectorAll('.col-horas')], rc = $corpo.getBoundingClientRect(), y = areas[0].getBoundingClientRect().top;
+  const alto = rc.top + parseFloat($corpo.style.scrollPaddingTop) - y, baixo = rc.bottom - parseFloat(getComputedStyle($corpo).scrollPaddingBottom) - y;
+  const lidas = areas.map((area) => [area, [...area.querySelectorAll('.bloco')].map((b) => [b.offsetTop, b.offsetTop + b.offsetHeight])]); // lê todos e só depois escreve
+  for (const [area, blocos] of lidas) {
+    for (const [lado, conta] of [['cima', (vao) => blocos.filter(([, fim]) => fim < alto + vao).length], ['baixo', (vao) => blocos.filter(([ini]) => ini > baixo - vao).length]]) {
+      const n = conta(LINHA_A_VISTA) && conta(LINHA_A_VISTA + 24), b = area.querySelector('.alem.' + lado); // com o sinal à vista, ele também cobre 24 px
+      b.hidden = !n;
+      area.classList.toggle('com-' + lado, n > 0);
+      if (n) b.firstChild.textContent = n + (lado === 'cima' ? ' antes' : ' depois');
+    }
+  }
 }
 const minutosAgora = () => { const [a, b] = horaAgora().split(':').map(Number); return a * 60 + b; };
 // A linha de agora na grade: atravessa a coluna de hoje, com a hora na régua. Anda com o relógio.
@@ -8587,6 +8863,7 @@ function folgarGrade(s) {
   const altura = Math.ceil(parseFloat(getComputedStyle(preso).top) + preso.offsetHeight) + 'px';
   $corpo.style.scrollPaddingTop = altura;
   s.style.setProperty('--preso', altura); // o nome de um bloco cortado pelo alto para logo abaixo do que está preso
+  verAlemDaVista();
 }
 // De novo, quando a janela muda ou quando a letra de verdade chega depois da de reserva.
 function medirGrade() {
@@ -8653,7 +8930,7 @@ function renderSemana() {
   estadosDaSemana();
   $corpo.scrollTop = y;
   if (emHoras) folgarGrade(semanaEl);
-  if (emHoras && !(mesma && y)) mostrarAgoraNaGrade();
+  if (emHoras && !(mesma && y)) { mostrarAgoraNaGrade(); verAlemDaVista(); }
   if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste
 }
 
@@ -8669,7 +8946,7 @@ function elPontos(p) {
     if (e !== 'naoRolou') pintarCor(ponto, cor); // o anel do não rolou é cinza, sem a cor da categoria
     pts.append(ponto);
   });
-  if (p.mais) pts.append(el('b', '', '+'));
+  if (p.mais) pts.append(el('b'));
   return pts;
 }
 // ---- dicas de primeiro uso (Semana e Mês) ----
@@ -9167,7 +9444,7 @@ function mostrarListaDoDia() {
 // A célula do dia no Mês. U18 (Onda 4): os pontos dizem o estado (elPontos) e o nome falado vem do núcleo ("Quarta, 16
 // de dezembro: 3 compromissos, 1 feito, 2 atrasados"), sem barra nova e sem esmaecer o número. P9: o número de um
 // feriado é sublinhado em pontilhado (o ponto facultativo e a data da festa, não), e o nome falado diz o feriado.
-function elCelula(c, hoje) {
+function elCelula(c, hoje, linhas) {
   const doDia = estado.tarefas.filter((t) => t.data === c.data);
   const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje, horaAgora())).length;
   const fer = Nucleo.feriadoDe(c.data);
@@ -9181,23 +9458,25 @@ function elCelula(c, hoje) {
   const b = el('button', cls.join(' '));
   b.type = 'button';
   b.dataset.data = c.data;
-  b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje));
+  b.tabIndex = c.data === diaSel ? 0 : -1; // o Tab passa pela grade num passo só; dentro dela, as setas
+  b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje, { hoje: c.data === hoje }));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
-  if (c.data === hoje) b.setAttribute('aria-current', 'date');
   // no mês escrito, os números ficam em coluna, unidade embaixo de unidade (o espaço tem a largura de um algarismo)
   const num = String(Nucleo.deIso(c.data).getDate());
   b.append(el('span', 'dn', mesEscrito() ? num.padStart(2, '\u2007') : num));
   const p = Nucleo.pontosDia(doDia, c.data, estado.cats);
   if (p.cores.length) b.append(elPontos(p));
-  if (doDia.length && mesEscrito()) b.append(elEscritos(doDia, hoje));
+  if (doDia.length && linhas) b.append(elEscritos(doDia, hoje, linhas));
   b.addEventListener('click', () => selecionarDia(c.data));
   return b;
 }
-// Numa tela larga, os compromissos escritos na célula: até 3, e quantos sobram. (O nome falado da célula já os conta.)
-function elEscritos(doDia, hoje) {
-  const g = el('span', 'cm'), lista = Nucleo.ordenarDia(doDia), cabem = lista.length > 3 ? 2 : 3;
+// Numa tela larga, os compromissos escritos na célula: os que cabem nas linhas dela, e quantos sobram. Se sobram, ficam à vista os
+// que ainda estão por fazer. (O nome falado da célula já conta todos.)
+function elEscritos(doDia, hoje, linhas) {
+  const g = el('span', 'cm'), lista = Nucleo.ordenarDia(doDia), cabem = lista.length > linhas ? linhas - 1 : linhas;
+  const ficam = new Set(lista.filter((t) => Nucleo.estadoDe(t) === 'aberto').concat(lista.filter((t) => Nucleo.estadoDe(t) !== 'aberto')).slice(0, cabem));
   g.setAttribute('aria-hidden', 'true');
-  for (const t of lista.slice(0, cabem)) {
+  for (const t of lista.filter((x) => ficam.has(x))) {
     const s = el('span', Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : '', );
     if (t.hora) s.append(el('span', 'cm-h', t.hora + ' ')); // (nas telas médias, só o nome)
     s.append(t.titulo);
@@ -9206,6 +9485,27 @@ function elEscritos(doDia, hoje) {
   }
   if (lista.length > cabem) g.append(el('b', '', 'mais ' + (lista.length - cabem)));
   return g;
+}
+// Quantas linhas de nome cabem numa célula do mês escrito: a altura que o CSS dá a ela, menos o número, os respiros e o fio.
+function linhasDaCelula(semanas) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), altura = telaDeMesa() ? Math.max(96, (innerHeight - 216) / semanas) : 96;
+  return Math.max(3, Math.floor((altura - Math.max(28, 1.8 * rem) - 11) / (rem + 2)));
+}
+// As linhas que sobram numa célula vão para os nomes cortados, um de cada vez, até 3 por nome. Lê todos e só depois escreve.
+function nomesDoMes(grade, linhas) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), dar = [];
+  for (const g of grade.querySelectorAll('.cm')) {
+    const nomes = [...g.children].filter((x) => x.localName === 'span').map((x) => ({ x, tem: 1, quer: Math.min(3, Math.round(x.scrollHeight / rem)) }));
+    let sobra = linhas - g.children.length;
+    while (sobra > 0) {
+      const n = nomes.filter((x) => x.quer > x.tem).sort((a, b) => a.tem - b.tem)[0];
+      if (!n) break;
+      n.tem++;
+      sobra--;
+    }
+    dar.push(...nomes.filter((n) => n.quer > 1));
+  }
+  for (const n of dar) if (n.tem > 1) n.x.style.setProperty('--linhas', n.tem); else n.x.classList.add('corta'); // numa linha só, corta na letra, e não na palavra
 }
 // Arrastar a grade na horizontal (>60px) troca de mês; a vertical fica com o navegador (touch-action: pan-y).
 function arrastarMes(grade) {
@@ -9250,6 +9550,7 @@ function elListaDia(iso) {
   sec.append(lista);
   return sec;
 }
+let linhasDoMes = 0; // as linhas de nome de cada célula no último desenho; 0: o mês com pontos
 function renderMes() {
   if (mesIso === null) { mesIso = primeiroDoMes(diaAtual); diaSel = diaAtual; }
   const antes = $corpo.querySelector('.grid');
@@ -9267,13 +9568,27 @@ function renderMes() {
     w.setAttribute('aria-hidden', 'true');
     grade.append(w);
   });
-  celulas.forEach((c) => grade.append(elCelula(c, diaAtual)));
+  linhasDoMes = mesEscrito() ? linhasDaCelula(celulas.length / 7) : 0;
+  celulas.forEach((c) => grade.append(elCelula(c, diaAtual, linhasDoMes)));
+  // as setas escolhem o dia (o que há nele aparece ao lado, ou embaixo), como no calendário das folhas
+  grade.addEventListener('keydown', (e) => {
+    const para = !comAtalho(e) && e.target.dataset.data && Nucleo.andarNoCalendario(e.target.dataset.data, e.key, { shift: e.shiftKey });
+    if (!para) return;
+    e.preventDefault();
+    selecionarDia(para);
+    $corpo.querySelector('.cell[aria-pressed="true"]').focus({ preventScroll: true });
+  });
   arrastarMes(grade);
   // numa tela de computador, a grade (com as setas) e o dia ficam lado a lado; no celular, um embaixo do outro
   const vista = el('div', 'mes-vista'), lado = el('div', 'mes-grade'), dica = elDicaAba('mes');
+  const comFoco = !!antes && antes.contains(document.activeElement); // a grade é refeita: o foco que estava nela continua no dia
   lado.append(barra, grade);
   vista.append(...[dica, lado, elListaDia(diaSel)].filter(Boolean));
   $corpo.replaceChildren(vista);
+  const parada = grade.querySelector('[tabindex="0"]') || grade.querySelector('.cell:not(.out)');
+  parada.tabIndex = 0;
+  if (comFoco) parada.focus({ preventScroll: true });
+  if (linhasDoMes) nomesDoMes(grade, linhasDoMes);
   fixarGradeMes();
   $corpo.scrollTop = y;
 }
@@ -9319,7 +9634,7 @@ function atualizarCabecalho() {
 // que tem algo em aberto. Um toque leva a tela até o dia; as setas do teclado andam entre os dias. As setas do alto só trocam o
 // mês pequeno, que volta a acompanhar a tela quando ela muda de mês.
 const $ladoMes = document.getElementById('lado-mes');
-const comLadoMes = () => aba !== 'mes' && matchMedia('(min-width:1024px) and (min-height:720px)').matches; // no Mês, a grade já é a tela
+const comLadoMes = () => aba !== 'mes' && matchMedia('(min-width:1024px) and (min-height:736px)').matches; // no Mês, a grade já é a tela; com menos altura, um mês de 6 semanas cobriria os Ajustes
 let ladoMesIso = null, ladoMesChave = '', ladoMesDaTela = '', ladoMesDias = null; // ladoMesDias: os dias com algo em aberto (null: contar de novo)
 function desenharLadoMes() {
   $ladoMes.hidden = !comLadoMes();
@@ -9342,9 +9657,9 @@ function desenharLadoMes() {
     b.type = 'button';
     b.dataset.data = c.data;
     b.tabIndex = c.data === (foco || dia) ? 0 : -1;
-    b.setAttribute('aria-label', Nucleo.rotuloDoDiaDito(c.data, diaAtual) + (fer ? ', ' + fer.nome : '') + (comAberto.has(c.data) ? ', com compromissos' : ''));
-    if (c.data === diaAtual) b.setAttribute('aria-current', 'date');
-    b.append(el('span', '', String(Nucleo.deIso(c.data).getDate())));
+    const dito = Nucleo.rotuloDoDiaDito(c.data, diaAtual), n = String(Nucleo.deIso(c.data).getDate());
+    b.setAttribute('aria-label', dito + (dito.includes(n) ? '' : ', dia ' + n) + (fer ? ', ' + fer.nome : '') + (comAberto.has(c.data) ? ', com compromissos' : ''));
+    b.append(el('span', '', n));
     b.addEventListener('click', () => irPeloLadoMes(c.data));
     grade.append(b);
   });
@@ -9357,6 +9672,7 @@ function irPeloLadoMes(iso) {
   desenharLadoMes();
 }
 $ladoMes.addEventListener('keydown', (e) => {
+  if (comAtalho(e)) return;
   const passo = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key], atual = e.target.dataset && e.target.dataset.data;
   if (!passo || !atual) return;
   e.preventDefault();
@@ -9513,7 +9829,7 @@ function render() {
   if (arraste && !trocandoSemana) cancelarArraste(); // redesenho de fora (meia-noite, outra janela): o cartão some
   diaAtual = hojeIso();
   if (compactasDia !== diaAtual) recalcularCompactas(); // abertura e virada do dia
-  document.querySelectorAll('.tabs button').forEach((b) => {
+  document.querySelectorAll('.tabs [data-aba]').forEach((b) => {
     if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   fixoMes = 0;
@@ -10453,8 +10769,27 @@ function desenharListaFicha(t) {
   g.setAttribute('aria-label', 'Lista');
   const nova = chipLista('', criarListaNoCompromisso, ' com-i');
   nova.append(icone('lista'), el('span', '', 'Lista de coisas'));
-  g.append(nova, ...livres.map((x) => chipLista('Usar a lista ' + x.nome, () => { const tf = tarefaDaFicha(); if (tf) { usarLista(x, tf); render(); } })));
+  g.append(nova);
   $fiListaSec.replaceChildren(g);
+  if (!livres.length) return;
+  // com listas livres, o botão pergunta qual: uma nova ou uma delas
+  const quais = el('div', 'chips li-quais');
+  quais.hidden = true;
+  quais.setAttribute('role', 'group');
+  quais.setAttribute('aria-label', 'Qual lista');
+  quais.append(chipLista('Lista nova', criarListaNoCompromisso), ...livres.map((x) => {
+    const b = chipLista(x.nome, () => { const tf = tarefaDaFicha(); if (tf) { usarLista(x, tf); render(); } });
+    b.setAttribute('aria-label', 'Usar a lista ' + x.nome);
+    return b;
+  }));
+  $fiListaSec.append(quais);
+  nova.removeEventListener('click', criarListaNoCompromisso);
+  nova.setAttribute('aria-expanded', 'false');
+  nova.addEventListener('click', () => {
+    quais.hidden = !quais.hidden;
+    nova.setAttribute('aria-expanded', quais.hidden ? 'false' : 'true');
+    if (!quais.hidden) quais.scrollIntoView({ block: 'nearest' });
+  });
 }
 function criarListaNoCompromisso() {
   const t = tarefaDaFicha();
@@ -10785,7 +11120,7 @@ function responder({ frase, nota = '', corpo = [], dias = [], acoes = [], desfaz
     if (d.livres) {
       if (!d.livres.length) { nos.push(el('p', 'fa-nota', 'Sem 1 hora livre.')); continue; }
       const g = el('div', 'chips fa-livres');
-      g.append(...d.livres.map(([a, b]) => { const c = chipLista(a + ' às ' + b, () => daFala(() => abrirFolhaCom({ titulo: '', data: d.data, hora: a }))); c.setAttribute('aria-label', 'Marcar às ' + a + ', ' + d.rotulo); return c; }));
+      g.append(...d.livres.map(([a, b]) => { const c = chipLista(a + ' às ' + b, () => daFala(() => abrirFolhaCom({ titulo: '', data: d.data, hora: a }))); c.setAttribute('aria-label', a + ' às ' + b + ', ' + d.rotulo + ': marcar às ' + a); return c; }));
       nos.push(g);
     }
   }
@@ -10897,7 +11232,7 @@ const FAZER = {
     const trazer = Nucleo.idsATrazer(estado.tarefas, hojeIso()).size;
     const limpa = (modo, frase) => () => { limparAtrasadosAgora(modo); responder({ frase }); };
     responder({ frase: n === 1 ? 'Ficou 1 para trás.' : 'Ficaram ' + n + ' para trás.', dias: [{ itens: itens.slice(0, 8), comDia: true }], nota: n > 8 ? 'Mostro os 8 mais recentes.' : '',
-      acoes: [trazer ? { rotulo: trazer === 1 ? 'Trazer para hoje' : 'Trazer ' + trazer + ' para hoje', acao: limpa('hoje', 'Pronto, está tudo em hoje.'), principal: true } : null, { rotulo: n === 1 ? 'Já fiz' : 'Já fiz todos', acao: limpa('feitos', 'Pronto, marquei como feito.') }].filter(Boolean) });
+      acoes: [trazer ? { rotulo: trazer === 1 ? 'Trazer para hoje' : 'Trazer os ' + trazer + ' para hoje', acao: limpa('hoje', 'Pronto, está tudo em hoje.'), principal: true } : null, { rotulo: n === 1 ? 'Já fiz' : 'Já fiz todos', acao: limpa('feitos', 'Pronto, marquei como feito.') }].filter(Boolean) });
   },
   achar(p) {
     const itens = p.itens.map((id) => estado.tarefas.find((t) => t.id === id)).filter(Boolean), t = itens[0];
@@ -10964,7 +11299,7 @@ const FAZER = {
       frase: n ? de + (n === 1 ? ' ficou 1 em aberto.' : ' ficaram ' + n + ' em aberto.') : itens.length ? 'Tudo certo, nada ficou em aberto.' : de + ', nada ficou em aberto.',
       nota: n ? 'Marque o círculo do que você já fez.' : '',
       dias: [
-        itens.length ? { itens, aoMarcar, acoes: np ? [{ rotulo: 'Passar ' + (np === 1 ? '1' : np) + ' para ' + para, principal: true, acao: passar }] : [] } : null,
+        itens.length ? { itens, aoMarcar, acoes: np ? [{ rotulo: (para === 'hoje' ? 'Trazer ' : 'Passar ') + (np === 1 ? '1' : 'os ' + np) + ' para ' + para, principal: true, acao: passar }] : [] } : null,
         r.ainda.length ? { rotulo: 'Ainda hoje', itens: r.ainda } : null,
         queVem(),
       ].filter(Boolean),
@@ -11104,7 +11439,7 @@ function conferirPedido(p, manter = false) {
 // A regra de repetição dita ("toda quarta"), no formato da folha; null se não repete.
 function regraDoPedido(q) {
   if (!q.rep) return null;
-  try { return Nucleo.regraDoFormulario(Object.assign(Nucleo.formularioVazio(), { tipo: q.rep.tipo, dias: q.rep.dias }), q.data); } catch (e) { return null; }
+  try { return Nucleo.regraDoFormulario(Nucleo.formularioDaFrase(q.rep, hojeIso()), q.data); } catch (e) { return null; }
 }
 // O aviso dito ("me avisa 30 minutos antes"), ou o "me lembra" (na hora); null é o padrão dos Ajustes.
 function avisoDoPedido(q) { return q.aviso !== undefined && q.aviso !== null ? q.aviso : q.lembrete ? 0 : null; }
@@ -11218,7 +11553,7 @@ function abrirFolhaCom(p) {
     id: null, base: null, copia: false, sobreFicha: null,
     aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: hoje, hora: null, cat, feito: false, fotos: [] },
     titulo: p.titulo || '', onde: p.onde || '', nota: p.nota || '', data, avulsa: data, hora: p.hora || null, dur: Nucleo.duracaoDe(p), cat, feito: false, aviso: avisoDoPedido(p),
-    horaTocada: !!p.hora, catTocada: !!p.cat, leitura: null, rep: p.rep ? Object.assign(Nucleo.formularioVazio(), { tipo: p.rep.tipo, dias: p.rep.dias }) : null, repAberto: false, fotos: [],
+    horaTocada: !!p.hora, catTocada: !!p.cat, leitura: null, rep: p.rep ? Nucleo.formularioDaFrase(p.rep, hoje) : null, repAberto: false, fotos: [],
   });
   if (!folha) return;
   if (p.itens) folha.itens = p.itens;
@@ -11292,8 +11627,7 @@ const $form = document.getElementById('folha-form');
 const $titulo = document.getElementById('f-titulo');
 const $erroTitulo = document.getElementById('f-erro');
 const $dias = document.getElementById('f-dias');
-const $outra = document.getElementById('f-outra');
-const $data = document.getElementById('f-data');
+const $outraBt = document.getElementById('f-outra-bt');
 const $semHora = document.getElementById('f-sem-hora');
 const $horas = document.getElementById('f-horas');
 const $outraHoraBt = document.getElementById('f-outra-hora-bt');
@@ -11333,7 +11667,6 @@ const $repDiaN2 = document.getElementById('f-rep-dia-n2');
 const $repUltimo = document.getElementById('f-rep-ultimo');
 const $repFimSec = document.getElementById('f-rep-fim-sec');
 const $repFim = document.getElementById('f-rep-fim');
-const $repAte = document.getElementById('f-rep-ate');
 const $repAteBt = document.getElementById('f-rep-ate-bt');
 const $repVezesBt = document.getElementById('f-rep-vezes-bt');
 const $repVezesLinha = document.getElementById('f-rep-vezes-linha');
@@ -11420,14 +11753,15 @@ function desenharDias() {
   $dias.querySelectorAll('.chip-dia').forEach((b) => b.remove());
   opcoes.forEach((o, i) => {
     // o chip além dos dias à mão, tocado, fica como a data avulsa da folha (o do 1º dia da série inclusive)
-    const b = elChip(o.rotulo, o.iso === inicio, () => escolherDia(o.iso, i >= fixos));
+    const b = elChip(o.rotulo, o.iso === inicio, () => { fecharQuadroDe('f-outra-bt'); escolherDia(o.iso, i >= fixos); });
     b.classList.add('chip-dia');
     if (i >= fixos) b.classList.add('larga'); // "Seg 28 dez": duas colunas
     b.dataset.iso = o.iso;
-    if (L && L.data && o.iso === folha.data && inicio === folha.data) marcarLido(b);
-    $outra.before(b);
+    if (L && o.iso === inicio && (inicio === folha.data ? L.data : L.rep)) marcarLido(b); // o dia lido, ou o 1º do padrão lido
+    $outraBt.before(b);
     if (o.iso === focado) b.focus();
   });
+  calendarioAcompanha('f-outra-bt', inicio);
   folha.repErro = null; // o dia pode ter mudado: o aviso da data final é refeito no próximo Salvar
   desenharRepete();     // "No dia N" e o dia da semana marcado acompanham o dia
   desenharEstadoFolha(); // o "Não rolou" só aparece com o dia em hoje ou antes
@@ -11507,7 +11841,7 @@ function desenharDuracao() {
   $outroFimBt.textContent = avulsa ? 'Até ' + fim : 'Até…';
   $outroFimBt.classList.toggle('lido', avulsa && lida);
   $outroFimBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
-  $outroFimBt.setAttribute('aria-label', avulsa ? 'Até ' + fim + (lida ? ', lido do texto' : '') : 'Escolher a hora em que termina');
+  $outroFimBt.setAttribute('aria-label', avulsa ? 'Até ' + fim + (lida ? ', lido do texto' : '') : 'Até… escolher a hora em que termina');
   if (folha.hora) quadroAcompanha('f-outro-fim-bt', fim); else fecharQuadroDe('f-outro-fim-bt');
 }
 $outroFimBt.addEventListener('click', () => {
@@ -11532,8 +11866,23 @@ function desenharConflito() {
 // No lugar do relógio do aparelho, uma janela do Android que o app não alinha (aparecia com o "Definir" cortado na borda). Abre
 // embaixo das opções de quem pediu (o botão tocado de novo o fecha), e cada toque já vale, como em toda opção da folha: a hora,
 // os minutos de 5 em 5, e o minuto exato no − e no +. É um só no app. O Voltar e o Esc fecham primeiro ele.
-let quadro = null;         // { id, hora, inicio, escolher } com ele aberto: o botão, o que ele mostra, e quem recebe a escolha
+let quadro = null;         // { id, caixa, hora, inicio, escolher } com ele aberto: o botão, a caixa (esta ou a do calendário), o que ele mostra, e quem recebe a escolha
 let entradaQuadro = false; // o quadro tem uma entrada nossa no histórico, acima da da folha
+const comAtalho = (e) => e.altKey || e.ctrlKey || e.metaKey; // Alt+← e os outros são do navegador
+const travar = (b, sim) => { if (sim) b.setAttribute('aria-disabled', 'true'); else b.removeAttribute('aria-disabled'); }; // não disabled: chegando ao limite, o foco fica nele
+// As setas andam entre os botões de uma grade; o Tab passa por ela num passo só.
+function setasNaGrade(grade) {
+  grade.addEventListener('keydown', (e) => {
+    if (comAtalho(e)) return;
+    const bs = [...grade.children], i = bs.indexOf(e.target), cols = getComputedStyle(grade).gridTemplateColumns.split(' ').length;
+    const b = bs[{ ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols, Home: 0, End: bs.length - 1 }[e.key]];
+    if (!b) return;
+    e.preventDefault();
+    if (b.disabled) return;
+    for (const x of bs) x.tabIndex = x === b ? 0 : -1;
+    b.focus();
+  });
+}
 const $quadro = el('div', 'quadro'), $qValor = el('span', 'q-valor'), $qMenos = el('button', 'bt-ic'), $qMais = el('button', 'bt-ic');
 const [$qHoras, $qMin] = [['Horas', 'h', 24, 1, 'hora'], ['Minutos', 'm', 12, 5, 'minuto']].map(([nome, tipo, n, cada, dito]) => {
   const caixa = el('div', tipo === 'h' ? 'q-horas' : 'q-min'), grade = el('div', 'q-grade');
@@ -11545,16 +11894,7 @@ const [$qHoras, $qMin] = [['Horas', 'h', 24, 1, 'hora'], ['Minutos', 'm', 12, 5,
     b.setAttribute('aria-label', b.textContent + ' ' + dito + (v === 1 ? '' : 's'));
     grade.append(b);
   }
-  // as setas andam entre os números; o Tab passa pela grade num passo só
-  grade.addEventListener('keydown', (e) => {
-    const bs = [...grade.children], i = bs.indexOf(e.target), cols = getComputedStyle(grade).gridTemplateColumns.split(' ').length;
-    const b = bs[{ ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols, Home: 0, End: bs.length - 1 }[e.key]];
-    if (!b) return;
-    e.preventDefault();
-    if (b.disabled) return;
-    for (const x of bs) x.tabIndex = x === b ? 0 : -1;
-    b.focus();
-  });
+  setasNaGrade(grade);
   caixa.append(el('div', 'lbl', nome), grade);
   $quadro.append(caixa);
   return grade;
@@ -11591,9 +11931,11 @@ function pintarQuadro() {
     const parada = grade.contains(document.activeElement) ? document.activeElement : grade.querySelector('[aria-pressed="true"]') || grade.querySelector(':enabled');
     if (parada) parada.tabIndex = 0; // onde o Tab entra na grade
   }
-  $qMenos.disabled = !horaDoToque({ passo: -1 });
-  $qMais.disabled = !horaDoToque({ passo: 1 });
-  if ($qValor.textContent !== (quadro.hora || '–')) $qValor.textContent = quadro.hora || '–'; // o leitor de tela diz a hora só quando ela muda
+  travar($qMenos, !horaDoToque({ passo: -1 }));
+  travar($qMais, !horaDoToque({ passo: 1 }));
+  const valor = quadro.hora || 'Sem hora';
+  if ($qValor.textContent !== valor) $qValor.textContent = valor; // o leitor de tela diz a hora só quando ela muda
+  $qValor.classList.toggle('sem-valor', !quadro.hora);
 }
 function tocarNoQuadro(toque) {
   const nova = quadro && horaDoToque(toque);
@@ -11603,38 +11945,160 @@ function tocarNoQuadro(toque) {
   quadro.escolher(nova);
 }
 function abrirQuadro(bt, { nome, hora, inicio, escolher }) {
+  abrirNoQuadro(bt, nome, { caixa: $quadro, hora: hora || null, inicio, escolher }, pintarQuadro);
+}
+// O que os dois quadros (o de horas e o calendário) têm em comum: um só aberto, embaixo das opções de quem pediu.
+function abrirNoQuadro(bt, nome, novo, pintar) {
   if (quadro && quadro.id === bt.id) { fecharQuadro(); return; }
   const rolo = bt.closest('.folha-campos'), y = bt.getBoundingClientRect().top;
   const herdou = !!quadro && entradaQuadro; // o de outro botão estava aberto: a entrada no histórico passa para este
   if (quadro) fecharQuadro(false, false);
-  quadro = { id: bt.id, hora: hora || null, inicio, escolher };
-  $quadro.setAttribute('aria-label', nome);
+  quadro = { id: bt.id, ...novo };
+  quadro.caixa.setAttribute('aria-label', nome);
   porQuadro(bt);
-  pintarQuadro();
-  rolo.scrollTop += bt.getBoundingClientRect().top - y; // fechou o de cima: o botão tocado continua debaixo do dedo
+  pintar();
+  if (bt.closest('.fi-mover')) posicionarToast(); // depois de pintado: é a altura dele que empurra o aviso
+  if (rolo) rolo.scrollTop += bt.getBoundingClientRect().top - y; // fechou o de cima: o botão tocado continua debaixo do dedo
   if (herdou) entradaQuadro = true; else if (!voltando) entradaQuadro = empilharHistorico({ quadro: 1 });
-  $quadro.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+  quadro.caixa.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
 }
 function porQuadro(bt) {
+  const atalhos = bt.closest('.fi-mover');
   bt.setAttribute('aria-expanded', 'true');
-  bt.closest('.grade').after($quadro);
+  if (!atalhos) { bt.closest('.chips').after(quadro.caixa); return; }
+  atalhos.append(quadro.caixa); // Mover e Duplicar: o calendário toma o lugar dos atalhos, e as ações ficam mais altas
 }
 // viaInterface: fechado por um botão (desfaz a entrada dele no histórico); false: o Voltar, ou a folha inteira, já a levou.
 function fecharQuadro(viaInterface = true, devolverFoco = true) {
   if (!quadro) return false;
-  const bt = document.getElementById(quadro.id);
+  const bt = document.getElementById(quadro.id), caixa = quadro.caixa;
   quadro = null;
-  $quadro.remove();
+  caixa.remove();
   if (bt) bt.setAttribute('aria-expanded', 'false');
   if (viaInterface && entradaQuadro) voltarHistorico(1);
   entradaQuadro = false;
   if (bt && devolverFoco) { bt.focus({ preventScroll: true }); bt.scrollIntoView({ block: 'nearest' }); }
+  if (bt && bt.closest('.fi-mover')) posicionarToast();
   return true;
 }
 // Uma opção pronta do mesmo grupo foi tocada: a escolha está feita.
 function fecharQuadroDe(id) { if (quadro && quadro.id === id) fecharQuadro(true, false); }
 // A hora mudou por outro caminho (o texto do título, um horário livre, o começo que leva o término): o quadro aberto a mostra.
 function quadroAcompanha(id, hora) { if (quadro && quadro.id === id) { quadro.hora = hora; pintarQuadro(); } }
+
+// ---- o calendário ----
+// No lugar do calendário do aparelho, pela mesma razão do quadro de horas; e mostra o que o do aparelho não sabe: os dias que já
+// têm compromisso (os pontos do Mês), os feriados e hoje. Um toque num dia escolhe e fecha. O nome do mês abre os 12 meses, e as
+// setas passam a andar de ano em ano. No quadro aberto: dia (o escolhido, ou null: abrir não escolhe nada), mes (o que está à
+// vista), meses (true: os 12), parado (o dia onde as setas do teclado pararam), hoje (o do último desenho) e min (de que dia em
+// diante vale).
+const $calendario = el('div', 'calendario'), $calNome = el('button', 'cal-nome'), $calDias = el('div', 'cal-dias'), $calMeses = el('div', 'cal-meses');
+const [$calAntes, $calDepois] = [['esquerda', -1], ['direita', 1]].map(([qual, n]) => {
+  const b = el('button', 'bt-ic');
+  b.type = 'button';
+  b.id = 'cal-' + (n < 0 ? 'antes' : 'depois');
+  b.append(icone(qual));
+  b.addEventListener('click', () => { if (!b.hasAttribute('aria-disabled')) andarCalendario(n); });
+  return b;
+});
+function andarCalendario(n) { quadro.mes = primeiroDoMes(Nucleo.somaMeses(quadro.mes, n * (quadro.meses ? 12 : 1))); pintarCalendario(); }
+(() => {
+  const cab = el('div', 'cal-cab'), corpo = el('div', 'cal-corpo'), nome = el('span'), seta = el('i', 'rep-seta');
+  nome.setAttribute('aria-live', 'polite');
+  seta.setAttribute('aria-hidden', 'true');
+  $calNome.type = 'button';
+  $calNome.id = 'cal-nome';
+  $calNome.append(nome, seta);
+  $calNome.addEventListener('click', () => { quadro.meses = !quadro.meses; pintarCalendario(); });
+  DIAS_CURTOS.forEach((n) => { const w = el('span', '', n.toLowerCase()); w.setAttribute('aria-hidden', 'true'); $calDias.append(w); });
+  MESES_LONGOS.forEach((n, i) => {
+    const b = el('button', '', n.slice(0, 3));
+    b.type = 'button';
+    b.addEventListener('click', () => { quadro.mes = Nucleo.isoDia(new Date(Nucleo.deIso(quadro.mes).getFullYear(), i, 1)); quadro.meses = false; pintarCalendario(); $calNome.focus({ preventScroll: true }); });
+    $calMeses.append(b);
+  });
+  setasNaGrade($calMeses);
+  $calendario.addEventListener('keydown', (e) => { // nos 12 meses, o PageUp e o PageDown são o ano
+    const n = { PageUp: -1, PageDown: 1 }[e.key];
+    if (!n || !quadro.meses || comAtalho(e)) return;
+    e.preventDefault();
+    (n < 0 ? $calAntes : $calDepois).click();
+  });
+  $calDias.addEventListener('keydown', (e) => {
+    if (comAtalho(e)) return;
+    const para = e.target.dataset.data && Nucleo.andarNoCalendario(e.target.dataset.data, e.key, { shift: e.shiftKey, min: minDoCalendario() });
+    if (!para) return;
+    e.preventDefault();
+    quadro.parado = para;
+    quadro.mes = primeiroDoMes(para);
+    pintarCalendario();
+    $calDias.querySelector('[tabindex="0"]').focus();
+  });
+  $calendario.setAttribute('role', 'group');
+  cab.append($calAntes, $calNome, $calDepois);
+  corpo.append($calDias, $calMeses);
+  $calendario.append(cab, corpo);
+})();
+const minDoCalendario = () => (quadro.min ? quadro.min() : null);
+// dia: o que já está escolhido (null: nenhum); abreEm: onde ele abre, quando não é no escolhido.
+function abrirCalendario(bt, { nome, dia, abreEm = dia, min, escolher }) {
+  abrirNoQuadro(bt, nome, { caixa: $calendario, dia, mes: primeiroDoMes(abreEm), meses: false, parado: abreEm, min, escolher }, pintarCalendario);
+  if (quadro && quadro.id === bt.id && !bt.offsetParent) $calDias.querySelector('[tabindex="0"]').focus({ preventScroll: true }); // o botão deu lugar a ele
+}
+// O dia mudou por outro caminho (o texto do título, o "Repete", um Desfazer, a meia-noite): o calendário aberto o mostra.
+function calendarioAcompanha(id, dia) {
+  if (!quadro || quadro.caixa !== $calendario) return;
+  const outroDia = quadro.id === id && quadro.dia !== dia;
+  if (outroDia) Object.assign(quadro, { dia, parado: dia, mes: primeiroDoMes(dia), meses: false });
+  if (outroDia || quadro.hoje !== hojeIso()) pintarCalendario();
+}
+// Dos 12 meses, o Esc volta aos dias; dos dias, fecha o calendário.
+function sairDosMeses() {
+  if (!quadro || !quadro.meses) return false;
+  quadro.meses = false;
+  pintarCalendario();
+  $calNome.focus({ preventScroll: true });
+  return true;
+}
+function pintarCalendario() {
+  const hoje = quadro.hoje = hojeIso(), min = minDoCalendario();
+  if (min && quadro.mes < primeiroDoMes(min)) quadro.mes = primeiroDoMes(min); // voltar um ano, pelos 12 meses, passaria do primeiro dia que vale
+  const d = Nucleo.deIso(quadro.mes), ano = d.getFullYear(), porDia = new Map();
+  for (const t of estado.tarefas) { if (!porDia.has(t.data)) porDia.set(t.data, []); porDia.get(t.data).push(t); }
+  const nome = quadro.meses ? String(ano) : nomeMes(quadro.mes), passo = quadro.meses ? 'ano' : 'mês';
+  if ($calNome.firstChild.textContent !== nome) $calNome.firstChild.textContent = nome; // o leitor de tela diz o mês só quando ele muda
+  $calNome.setAttribute('aria-expanded', quadro.meses ? 'true' : 'false');
+  $calAntes.setAttribute('aria-label', passo === 'ano' ? 'Ano anterior' : 'Mês anterior');
+  $calDepois.setAttribute('aria-label', passo === 'ano' ? 'Próximo ano' : 'Próximo mês');
+  travar($calAntes, !!min && (quadro.meses ? ano + '-01-01' : quadro.mes) <= min);
+  $calDias.inert = quadro.meses;
+  $calMeses.inert = !quadro.meses;
+  [...$calMeses.children].forEach((b, i) => {
+    const m = Nucleo.isoDia(new Date(ano, i, 1));
+    b.setAttribute('aria-label', MESES_LONGOS[i] + ' de ' + ano);
+    b.setAttribute('aria-pressed', quadro.dia && m === primeiroDoMes(quadro.dia) ? 'true' : 'false');
+    b.disabled = !!min && Nucleo.somaMeses(m, 1) <= min;
+    b.tabIndex = i === d.getMonth() ? 0 : -1;
+  });
+  const dias = Nucleo.gradeMes(ano, d.getMonth(), 6).map((c) => {
+    const doDia = porDia.get(c.data) || [], fer = Nucleo.feriadoDe(c.data), p = Nucleo.pontosDia(doDia, c.data, estado.cats);
+    const b = el('button', [c.data === hoje ? 'hoje' : !c.doMes ? 'out' : c.data < hoje ? 'passado' : '', fer && fer.tipo === 'feriado' ? 'fer' : ''].filter(Boolean).join(' '));
+    b.type = 'button';
+    b.dataset.data = c.data;
+    b.tabIndex = -1;
+    b.disabled = !!min && c.data < min;
+    b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje, { hoje: c.data === hoje }));
+    b.setAttribute('aria-pressed', c.data === quadro.dia ? 'true' : 'false');
+    b.append(el('span', 'n', String(Nucleo.deIso(c.data).getDate())));
+    if (p.cores.length) b.append(elPontos(p));
+    b.addEventListener('click', () => { const q = quadro; fecharQuadro(); q.escolher(c.data); });
+    return b;
+  });
+  const qual = (iso) => dias.find((b) => b.dataset.data === iso && !b.disabled && primeiroDoMes(iso) === quadro.mes);
+  (qual(quadro.parado) || qual(quadro.dia) || qual(hoje) || dias.find((b) => !b.disabled && b.dataset.data >= quadro.mes)).tabIndex = 0; // onde o Tab entra
+  $calDias.querySelectorAll('button').forEach((b) => b.remove());
+  $calDias.append(...dias);
+}
 
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
@@ -11703,14 +12167,15 @@ function porDiaLido(iso) {
 // folha.leitura (null na edição):
 //   diaEscolhido/horaEscolhida: escolhidos antes de a frase dizer algo ("+" de um dia, ou tocados): ela só sugere;
 //   data/hora: { base } enquanto a frase manda no campo (base é o que volta se o trecho sair do título);
-//   cala.data/cala.hora: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
+//   rep: { base, chave }, o mesmo para o "Repete" ("toda quarta", P4); repEscolhido: mexido à mão, a frase não o liga;
+//   cala.data/cala.hora/cala.rep: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
 //   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
 //   sug.duvida: o sug.data é a data na dúvida (pode ser nome; chip "Talvez: sáb 12?"): aceitar só escolhe o dia;
 //   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
 const ESPERA_LEITURA = 250; // ms depois da última tecla
 let leituraTimer = 0;
 function novaLeitura(diaEscolhido) {
-  return { diaEscolhido, horaEscolhida: false, data: null, hora: null, cala: { data: null, hora: null }, sug: { data: null, hora: null, duvida: false }, manter: false, r: null, texto: '', chave: { data: null, hora: null } };
+  return { diaEscolhido, horaEscolhida: false, repEscolhido: false, data: null, hora: null, rep: null, cala: { data: null, hora: null, rep: null }, sug: { data: null, hora: null, duvida: false }, manter: false, r: null, texto: '', chave: { data: null, hora: null, rep: null } };
 }
 function agendarLeitura() {
   clearTimeout(leituraTimer);
@@ -11722,7 +12187,7 @@ function lerTitulo() {
   const L = folha && !folha.id ? folha.leitura : null;
   if (!L || folha.salvando) return;
   const texto = $titulo.value;
-  const r = Nucleo.lerFrase(texto, hojeIso());
+  const r = Nucleo.lerCompromisso(texto, hojeIso());
   const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
   L.r = r;
   L.texto = texto;
@@ -11730,7 +12195,15 @@ function lerTitulo() {
     const a = Nucleo.assuntoDe(r.tituloLimpo || texto, '', { cats: estado.cats, tarefas: estado.tarefas });
     if (a.certeza !== 'baixa' && a.cat !== folha.cat) { folha.cat = a.cat; marcarCat(); }
   }
-  L.chave = { data: chave('data', r.data), hora: chave('hora', r.hora) };
+  L.chave = { data: chave('data', r.data), hora: chave('hora', r.hora), rep: chave('rep', r.repete && JSON.stringify(r.repete)) };
+  // repetição (P4), antes do dia: o chip aceso é o 1º dia do padrão. Sem o trecho, o "Repete" volta ao que era.
+  if (L.cala.rep && L.cala.rep !== L.chave.rep) L.cala.rep = null;
+  const rep = L.cala.rep ? null : r.repete;
+  if (L.rep && (!rep || L.rep.chave !== L.chave.rep)) { folha.rep = L.rep.base; L.rep = null; }
+  if (rep && !L.rep) {
+    if (L.repEscolhido && Nucleo.formularioDiz(folha.rep, rep)) L.rep = { base: folha.rep, chave: L.chave.rep }; // já estava escolhido assim
+    else if (!L.repEscolhido) { L.rep = { base: folha.rep, chave: L.chave.rep }; folha.rep = Nucleo.formularioDaFrase(rep, hojeIso()); }
+  }
   // dia
   if (L.cala.data && L.cala.data !== L.chave.data) L.cala.data = null; // o trecho mudou: a frase volta a valer
   const dia = L.cala.data ? null : r.data;
@@ -11763,10 +12236,10 @@ function lerTitulo() {
   desenharLeitura();
   atualizarSugestoes();
 }
-// Os trechos que a frase aplicou (dia e/ou hora em vigor), na leitura mais recente.
+// Os trechos que a frase aplicou (dia, hora e repetição em vigor), na leitura mais recente.
 function trechosAplicados(L) {
   if (!L || !L.r) return [];
-  return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora));
+  return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora) || (t.tipo === 'rep' && L.rep));
 }
 // Faixa abaixo do título (só no compromisso novo; sem nada lido, não ocupa lugar): o que foi lido e se sai do
 // título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos), "Talvez: ter 7 set
@@ -11828,9 +12301,9 @@ $manter.addEventListener('click', () => {
 function tituloParaSalvar(minha) {
   const texto = $titulo.value;
   const L = minha.leitura;
-  if (!L || L.manter || (!L.data && !L.hora)) return texto.trim();
-  const r = Nucleo.lerFrase(texto, hojeIso());
-  const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora));
+  if (!L || L.manter || (!L.data && !L.hora && !L.rep)) return texto.trim();
+  const r = Nucleo.lerCompromisso(texto, hojeIso());
+  const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora) || (t.tipo === 'rep' && L.rep && Nucleo.formularioDiz(minha.rep, r.repete)));
   return tirar.length ? Nucleo.tirarTrechos(texto, tirar) : texto.trim();
 }
 // C8: um chip por categoria (todas, até as 30 que um backup pode trazer), quebrando em linhas; um nome longo corta com
@@ -11914,8 +12387,11 @@ function desenharRepete() {
   const f = folha.rep;
   const ligado = f.tipo !== 'nao';
   const resumo = textoRepete();
-  $repCurto.textContent = resumo;
+  const lida = !!(folha.leitura && folha.leitura.rep); // "toda quarta" no título (P4)
+  const [regra, fim] = resumo.split(' · ');
+  $repCurto.replaceChildren(regra, ...(fim ? [el('span', 'so-leitor', ' · '), el('span', 'rep-fim', fim)] : []), ...(lida ? [el('span', 'so-leitor', ', lido do texto')] : []));
   $repBt.classList.toggle('ligada', ligado);
+  $repBt.classList.toggle('lido', lida);
   $repBt.setAttribute('aria-expanded', folha.repAberto ? 'true' : 'false');
   $repCorpo.hidden = !folha.repAberto;
   $repTipos.querySelectorAll('[data-rep]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rep === f.tipo ? 'true' : 'false'));
@@ -11951,11 +12427,18 @@ function desenharRepete() {
   const comeca = inicio !== folha.data ? Nucleo.diaRelativo(inicio, hojeIso()) : '';
   $repComeca.hidden = !comeca;
   if ($repComeca.textContent !== (comeca ? 'Começa ' + comeca : '')) $repComeca.replaceChildren(...(comeca ? ['Começa ', el('strong', '', comeca)] : []));
+  // o calendário do "Até…" acompanha o começo da série, e sai com as escolhas que o abriram
+  if (quadro && quadro.id === 'f-rep-ate-bt') { if (ligado && folha.repAberto) pintarCalendario(); else fecharQuadro(true, false); }
 }
 // A regra mudou: o Dia também é redesenhado (numa série nova, o chip aceso é o 1º dia do padrão), e ele redesenha a
-// linha "Repete".
+// linha "Repete". Se a frase mandava nele e a escolha é outra, o trecho fica no título até mudar; se a escolha não desdiz a
+// frase (o término), ou se ninguém mandava, o "Repete" passa a ser escolhido.
 function mudouRepete() {
+  const L = folha.leitura;
+  if (L && L.rep && !Nucleo.formularioDiz(folha.rep, L.r && L.r.repete)) { L.cala.rep = L.chave.rep; L.rep = null; }
+  else if (L) { if (L.rep) L.rep.base = JSON.parse(JSON.stringify(folha.rep)); L.repEscolhido = true; }
   desenharDias();
+  desenharLeitura();
   limparFalha();
 }
 // Erro no Salvar: abre as escolhas, mostra o aviso e põe o foco no "Até…".
@@ -12002,20 +12485,14 @@ $repFim.addEventListener('click', (e) => {
   const b = e.target.closest('[data-fim]');
   if (!b || !folha) return;
   if (b.dataset.fim === 'data') {
-    // o calendário do aparelho; só vira "Até …" quando uma data é escolhida. Começa no dia em que a série começa (D1).
-    const inicio = inicioDaFolha();
-    $repAte.min = inicio;
-    $repAte.value = folha.rep.fim.data && folha.rep.fim.data >= inicio ? folha.rep.fim.data : Nucleo.somaDias(inicio, 30);
-    try { $repAte.showPicker(); } catch (err) { $repAte.focus(); $repAte.click(); }
+    // só vira "Até …" quando uma data é escolhida. Começa no dia em que a série começa (D1).
+    const inicio = inicioDaFolha(), ate = folha.rep.fim.data;
+    abrirCalendario($repAteBt, { nome: 'Repete até', dia: folha.rep.fim.tipo === 'data' && ate >= inicio ? ate : null, abreEm: ate && ate >= inicio ? ate : Nucleo.somaDias(inicio, 30), min: inicioDaFolha,
+      escolher: (iso) => { if (!folha) return; folha.rep.fim.tipo = 'data'; folha.rep.fim.data = iso; mudouRepete(); } });
     return;
   }
+  fecharQuadroDe('f-rep-ate-bt');
   folha.rep.fim.tipo = b.dataset.fim;
-  mudouRepete();
-});
-$repAte.addEventListener('change', () => {
-  if (!folha || !ISO_DIA.test($repAte.value)) return;
-  folha.rep.fim.tipo = 'data';
-  folha.rep.fim.data = $repAte.value;
   mudouRepete();
 });
 // Quantas vezes: enquanto digita, só vale um número de 1 a 999; ao sair do campo, volta ao que vale.
@@ -12079,7 +12556,7 @@ $avisoBt.addEventListener('click', () => {
 // mão nem do "Onde" escrito à mão.
 // O texto procurado é o título sem o dia e a hora da frase ("amanhã 15h dent" procura "dent").
 function atualizarSugestoes() {
-  const texto = folha && folha.leitura ? Nucleo.lerFrase($titulo.value, hojeIso()).tituloLimpo : $titulo.value;
+  const texto = folha && folha.leitura ? Nucleo.lerCompromisso($titulo.value, hojeIso()).tituloLimpo : $titulo.value;
   const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, texto, 3, estado.cats, hojeIso(), Nucleo.sugestoesTiradas(dadosListas, Nucleo.SUGESTOES_DE_TITULO)) : [];
   $sugestoes.replaceChildren(...lista.map(elSugestao));
   $sugestoes.hidden = !lista.length;
@@ -12117,7 +12594,7 @@ function usarSugestao(s) {
   if (!folha || folha.salvando) return;
   const L = folha.leitura;
   if (L && leituraTimer) lerTitulo();
-  const r = L ? Nucleo.lerFrase($titulo.value, hojeIso()) : null;
+  const r = L ? Nucleo.lerCompromisso($titulo.value, hojeIso()) : null;
   const frase = r ? r.trechos.map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
   $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
@@ -12147,7 +12624,7 @@ function avancarParaDia() {
 
 // ---- falha ao gravar: a folha fica aberta com o aviso acima do Salvar ----
 const MSG_FALHA_FOLHA = MSG_FALHA + ' O que você escreveu continua aqui.';
-const MSG_LEITURA_FALHOU = 'Não consegui ler a agenda deste celular, então nada pode ser gravado agora. Copie o texto e feche e abra o app de novo.';
+const MSG_LEITURA_FALHOU = 'Não consegui ler a agenda deste aparelho, então nada pode ser gravado agora. Copie o texto e feche e abra o app de novo.';
 function mostrarFalhaFolha() {
   $falha.hidden = false;
   $falha.textContent = leituraFalhou ? MSG_LEITURA_FALHOU : MSG_FALHA_FOLHA;
@@ -13003,7 +13480,7 @@ addEventListener('popstate', () => {
     fecharPergunta(false);
     return;
   }
-  if (quadro) { // primeiro só o quadro de horas; a folha fica como está
+  if (quadro) { // primeiro só o quadro de horas, ou o calendário; a folha fica como está
     if (entradaQuadro) entradaQuadro = false;
     else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
     fecharQuadro(false);
@@ -13511,6 +13988,9 @@ function largarFocoDoBotao(e) {
   folha.focoVoltaAoBotao = false;
 }
 document.addEventListener('focusin', largarFocoDoBotao);
+// O calendário do Mover e do Duplicar fica preso no pé da folha: quem volta a escrever nela precisa do lugar (com o teclado
+// aberto, o campo ficava escondido atrás dele).
+$folha.addEventListener('focusin', (e) => { if (quadro && quadro.caixa.closest('.fi-mover') && e.target.matches('input,textarea')) fecharQuadro(true, false); });
 document.addEventListener('input', largarFocoDoBotao);
 document.addEventListener('pointerdown', largarFocoDoBotao);
 // Nas tiras que rolam de lado, o navegador não traz inteiro o botão que já aparece pela beirada: com o foco do teclado, ele vem.
@@ -13559,14 +14039,11 @@ $naoRolou.addEventListener('click', () => {
   mudouEstadoFolha();
 });
 $outraHoraBt.addEventListener('click', () => { if (folha) abrirQuadro($outraHoraBt, { nome: 'Escolher outra hora', hora: folha.hora, escolher: escolherHora }); });
-document.getElementById('f-outra-bt').addEventListener('click', () => {
-  $data.value = folha.data;
-  try { $data.showPicker(); } catch (err) { $data.focus(); $data.click(); }
-});
-$data.addEventListener('change', () => {
-  if (!folha || !ISO_DIA.test($data.value)) return;
-  escolherDia($data.value, true);
-});
+$outraBt.addEventListener('click', () => { if (folha) abrirCalendario($outraBt, { nome: 'Escolher outra data', dia: inicioDaFolha(), escolher: (iso) => {
+  escolherDia(iso, true);
+  const b = $dias.querySelector('[aria-pressed="true"]'); // o foco vai para o dia escolhido, que o leitor de tela diz
+  if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest' }); }
+} }); });
 $btApagar.addEventListener('click', () => {
   const id = folha && folha.id;
   if (!id || folha.salvando || folha.pergunta) return;
@@ -13592,19 +14069,28 @@ function fecharCamadaDosAjustes() {
   return false;
 }
 $veu.addEventListener('click', () => { if (!fecharPergunta() && !fecharCamadaDosAjustes()) fecharPainel({ descartar: true }); });
+// O bloco estreito da Semana, aberto pelo mouse ou pelo foco, tampa o vizinho: o Esc o recolhe, sem ser preciso sair dele.
+function recolherBloco() {
+  const b = $corpo.querySelector('.horas .bloco:is(:hover,:focus-within):not(.sem-abrir)');
+  if (!b) return;
+  b.classList.add('sem-abrir');
+  const saiu = new AbortController();
+  for (const saida of ['pointerleave', 'focusout']) b.addEventListener(saida, () => { saiu.abort(); b.classList.remove('sem-abrir'); }, { signal: saiu.signal });
+}
 document.addEventListener('keydown', (e) => {
   if (visor) { teclaNoVisor(e); return; } // Esc fecha só o visualizador; ←/→ trocam de foto
+  if (e.key === 'Escape' && !painel) recolherBloco();
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
   if (fecharPergunta()) return; // primeiro só a pergunta "Só este / Este e os próximos"
-  if (fecharQuadro()) return;
+  if (sairDosMeses() || fecharQuadro()) return;
   if (fecharCamadaDosAjustes()) return;
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
   fecharPainel({ descartar: true });
 });
 // O fechar (×) no canto de toda folha: como o véu, mas leva a folha inteira (nos Apagados, também os Ajustes).
 document.querySelectorAll('[data-fecha]').forEach((b) => b.addEventListener('click', () => { if (painel && !fecharPergunta()) fecharPainel({ descartar: true }); }));
-const telaDeMesa = () => matchMedia('(min-width:1024px)').matches;
+const telaDeMesa = () => mqMesa.matches;
 // Arrastar o topo da folha (alça e título) para baixo além de 80px fecha.
 let alca = null;
 function ligarAlca(topo, elFolha) {
@@ -13667,7 +14153,6 @@ const $fiAcoes = document.querySelector('#ficha .fi-acoes');
 const $fiHoje = document.getElementById('fi-hoje');
 const $fiAmanha = document.getElementById('fi-amanha');
 const $fiSemana = document.getElementById('fi-semana');
-const $fiData = document.getElementById('fi-data');
 // { id, fotos: [{ id, url }], chaveFotos, nota, urls, quemAbriu, porBaixo, entrada, focoVolta } com a ficha aberta.
 // focoVolta: botão que recebe o foco quando a folha por cima fecha (null: "Editar").
 // porBaixo: a folha de edição está aberta no lugar dela; entrada: a entrada da ficha no histórico enquanto isso.
@@ -13709,6 +14194,7 @@ function desenharFicha() {
   const t = estado.tarefas.find((x) => x.id === ficha.id);
   if (!t) { if (painel === $ficha) fecharPainel(); return; }
   const hoje = hojeIso();
+  calendarioAcompanha('fi-escolher', t.data);
   const atr = Nucleo.ehAtrasado(t, hoje, horaAgora());
   const est = Nucleo.estadoDe(t);
   $fiTitulo.textContent = t.titulo;
@@ -13752,6 +14238,7 @@ function desenharFicha() {
   // Texto puro (quebras de linha ficam, pre-wrap), menos os links de mapa (C9), que viram links de verdade.
   if (nota !== ficha.nota) { ficha.nota = nota; $fiNota.replaceChildren(...elNotaComLinks(nota)); }
   $fiFeito.textContent = est === 'feito' ? 'Desfazer feito' : 'Feito';
+  $fiFeito.className = est === 'aberto' && t.data <= hoje ? 'btn' : 'btn-sec'; // o principal só quando há o que fazer
   // C4: "Não rolou" só em hoje e no passado; um "não rolou" (mesmo que outro app o tenha levado para o futuro) sempre
   // mostra o "Rolou, sim", para dar para desfazer.
   const comNaoRolou = est === 'naoRolou' || Nucleo.aceitaNaoRolou(t.data, hoje);
@@ -13883,6 +14370,7 @@ $fiNaoRolou.addEventListener('click', () => {
 
 // Um grupo de atalhos (Mover, Duplicar) acima dos botões. Fechando com o foco dentro, ele volta ao botão.
 function mostrarAtalhos(grupo, botao, abrir) {
+  if (!abrir && quadro && grupo.contains(quadro.caixa)) fecharQuadro(true, false);
   if (!abrir && grupo.contains(document.activeElement)) botao.focus({ preventScroll: true });
   grupo.hidden = !abrir;
   botao.setAttribute('aria-expanded', abrir ? 'true' : 'false');
@@ -13919,13 +14407,7 @@ function moverDaFicha(destino) {
 $fiHoje.addEventListener('click', () => { const t = tarefaDaFicha(); const d = t && Nucleo.destinosMover(t.data, hojeIso()).hoje; if (d) moverDaFicha(d); });
 $fiAmanha.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).amanha); });
 $fiSemana.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).semana); });
-document.getElementById('fi-escolher').addEventListener('click', () => {
-  const t = tarefaDaFicha();
-  if (!t) return;
-  $fiData.value = t.data;
-  try { $fiData.showPicker(); } catch (err) { $fiData.focus(); $fiData.click(); }
-});
-$fiData.addEventListener('change', () => { if (ISO_DIA.test($fiData.value)) moverDaFicha($fiData.value); });
+document.getElementById('fi-escolher').addEventListener('click', (e) => { const t = tarefaDaFicha(); if (t) abrirCalendario(e.currentTarget, { nome: 'Mover para', dia: t.data, escolher: moverDaFicha }); });
 ligarAlca(document.getElementById('ficha-topo'), $ficha);
 
 // ---- U7 (Onda 4): a busca ----
@@ -14043,11 +14525,17 @@ function pararRestoBusca() {
   clearTimeout(restoBusca.timer);
   restoBusca = { quadro: 0, timer: 0 };
 }
-// As listas em que o texto aparece ("Mercado · Leite"), acima dos compromissos: o toque fecha a busca e abre a lista.
-function desenharListasDaBusca(achadas) {
-  $buListas.replaceChildren(...achadas.slice(0, 4).map((x) => {
-    const b = chipLista('', () => { fecharPainel(); abrirLista(x.id); }, ' com-i');
-    b.append(icone('lista'), el('span', '', (x.nome || 'Lista sem nome') + (x.itens.length ? ' · ' + x.itens.slice(0, 3).join(', ') : '')));
+// As listas em que o texto aparece (o nome e, embaixo, os itens achados), acima dos compromissos e na forma deles: o toque fecha a
+// busca e abre a lista.
+function desenharListasDaBusca(achadas, q) {
+  $buListas.replaceChildren(...achadas.slice(0, 3).map((x) => {
+    const b = el('button', 'bu-item de-lista'), tx = el('span', 'bu-tx'), tit = el('span', 'bu-tit');
+    b.type = 'button';
+    tit.append(...elRealce(x.nome || 'Lista sem nome', q));
+    tx.append(tit);
+    if (x.itens.length) { const tr = el('span', 'bu-tr'); tr.append(...elRealce(x.itens.slice(0, 3).join(', '), q)); tx.append(tr); }
+    b.append(icone('lista'), tx);
+    b.addEventListener('click', () => { fecharPainel(); abrirLista(x.id); });
     return b;
   }));
   $buListas.hidden = !$buListas.firstChild;
@@ -14063,7 +14551,7 @@ function desenharBusca({ doTopo = false } = {}) {
   const nomes = cats.map((id) => { const c = estado.cats.find((x) => x.id === id); return c ? c.nome : 'Sem categoria'; });
   const status = Nucleo.textoBusca(q, nomes, r);
   if ($buStatus.textContent !== status) $buStatus.textContent = status; // o mesmo texto não é anunciado de novo
-  desenharListasDaBusca(cats.length ? [] : Nucleo.buscarListas(dadosListas.listas, q));
+  desenharListasDaBusca(cats.length ? [] : Nucleo.buscarListas(dadosListas.listas, q), q);
   const ativo = $buLista.contains(document.activeElement) ? document.activeElement : null;
   const focoId = ativo ? ativo.dataset.id || (ativo.classList.contains('bu-mais') ? '+' : null) : null;
   const blocos = blocosDaBusca(r, hoje);
@@ -14494,10 +14982,8 @@ function rascunhosDaSessao() {
 // Na folha de edição, só duplica o que está salvo: com alterações não salvas, pede para salvar antes.
 const $fiDupBt = document.getElementById('fi-dup-bt');
 const $fiDup = document.getElementById('fi-dup');
-const $fiDupData = document.getElementById('fi-dup-data');
 const $fDupBt = document.getElementById('f-dup-bt');
 const $fDup = document.getElementById('f-dup');
-const $fDupData = document.getElementById('f-dup-data');
 const MSG_SALVE_ANTES = 'Salve as alterações antes de duplicar';
 $fiDupBt.prepend(icone('duplicar', ''));
 
@@ -14514,10 +15000,9 @@ function rascunhoDaCopia(t, destino, sobreFicha) {
   };
 }
 // Primeiro dia oferecido no calendário do "Escolher data…": o do compromisso, ou hoje se ele já passou.
-function abrirCalendarioCopia(input, t) {
+function abrirCalendarioCopia(bt, t, escolher) {
   const hoje = hojeIso();
-  input.value = t.data < hoje ? hoje : t.data;
-  try { input.showPicker(); } catch (err) { input.focus(); input.click(); }
+  abrirCalendario(bt, { nome: 'Duplicar para', dia: null, abreEm: t.data < hoje ? hoje : t.data, escolher });
 }
 
 // Ficha
@@ -14534,8 +15019,7 @@ $fiDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click',
   const t = tarefaDaFicha();
   if (t) duplicarDaFicha(Nucleo.destinosDuplicar(t.data, hojeIso(), Nucleo.estadoDe(t) !== 'aberto')[b.dataset.dup]);
 }));
-document.getElementById('fi-dup-escolher').addEventListener('click', () => { const t = tarefaDaFicha(); if (t) abrirCalendarioCopia($fiDupData, t); });
-$fiDupData.addEventListener('change', () => { if (ISO_DIA.test($fiDupData.value)) duplicarDaFicha($fiDupData.value); });
+document.getElementById('fi-dup-escolher').addEventListener('click', (e) => { const t = tarefaDaFicha(); if (t) abrirCalendarioCopia(e.currentTarget, t, duplicarDaFicha); });
 
 // Folha de edição
 function fecharDupFolha() {
@@ -14578,8 +15062,7 @@ $fDup.querySelectorAll('[data-dup]').forEach((b) => b.addEventListener('click', 
   const t = tarefaDaFolha();
   if (t) duplicarDaFolha(Nucleo.destinosDuplicar(t.data, hojeIso(), Nucleo.estadoDe(t) !== 'aberto')[b.dataset.dup]);
 }));
-document.getElementById('f-dup-escolher').addEventListener('click', () => { const t = tarefaDaFolha(); if (t) abrirCalendarioCopia($fDupData, t); });
-$fDupData.addEventListener('change', () => { if (ISO_DIA.test($fDupData.value)) duplicarDaFolha($fDupData.value); });
+document.getElementById('f-dup-escolher').addEventListener('click', (e) => { const t = tarefaDaFolha(); if (t) abrirCalendarioCopia(e.currentTarget, t, duplicarDaFolha); });
 
 // ---- ajustes: categorias e backup ----
 const CHAVE_BACKUP = 'agenda.ultimoBackup';
@@ -15094,7 +15577,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v25';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v26';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15273,7 +15756,7 @@ let refazerAssinatura = false; // o serviço de push disse que a assinatura morr
 // assinatura, faz uma (a permissão de notificar já foi dada). { sub, nova }.
 let ultimoErroPush = ''; // o último erro do pushManager, nome e mensagem (o diagnóstico mostra)
 function descreverErroPush(e) {
-  if (e && e.message === 'prazo') return 'O celular não respondeu a tempo';
+  if (e && e.message === 'prazo') return 'O aparelho não respondeu a tempo';
   return ((e && e.name ? e.name + ': ' : '') + String(e && e.message ? e.message : e)).slice(0, 160);
 }
 async function assinaturaPush(criar) {
@@ -15833,7 +16316,7 @@ async function dadosDoNavegador() {
       if (v && v.model) extra.modelo = v.model;
     }
   } catch (e) { /* sem os detalhes do sistema */ }
-  return Nucleo.resumoNavegador(navigator.userAgent, extra);
+  return Nucleo.resumoNavegador(navigator.userAgent, Object.assign({ toques: navigator.maxTouchPoints }, extra));
 }
 async function coletarDiagnostico() {
   const nav = await dadosDoNavegador();
@@ -16017,7 +16500,7 @@ function usarConvite() {
 function estadoDosAvisos() {
   if (avisosOcupado === 'ligando') return { texto: 'Ligando…' };
   if (avisosOcupado === 'desligando') return { texto: 'Desligando…' };
-  if (permissaoAvisos() === 'denied') return { texto: Nucleo.textoErroAvisos('bloqueado'), alerta: true };
+  if (permissaoAvisos() === 'denied') return { texto: Nucleo.textoErroAvisos({ android: 'bloqueado', ios: 'bloqueadoIos' }[Nucleo.resumoNavegador(navigator.userAgent, { toques: navigator.maxTouchPoints }).so] || 'bloqueadoMesa'), alerta: true };
   if (!cfgAv.ativo) return erroLigar ? { texto: Nucleo.textoErroAvisos(erroLigar), alerta: true } : { texto: '' };
   const s = lerSincAvisos();
   if (s.erro) return { texto: Nucleo.textoErroAvisos(s.erro, s.status), alerta: true };
@@ -16086,7 +16569,7 @@ function elSecaoAvisos() {
   const chave = elChave('aj-av-chave', 'Avisar antes dos compromissos', ligado, () => {
     if (avisosOcupado) return;
     if (cfgAv.ativo) desligarAvisos(); else ligarAvisos();
-  }, ligado ? '' : 'O celular toca na hora certa, mesmo com o app fechado');
+  }, ligado ? '' : 'O aviso chega na hora certa, mesmo com o app fechado');
   if (avisosOcupado) chave.setAttribute('aria-disabled', 'true');
   const est = estadoDosAvisos();
   const linha = el('p', 'aj-estado' + (est.alerta ? ' alerta' : ''), est.texto);
@@ -16113,13 +16596,11 @@ function elSecaoAvisos() {
   if (ligado) {
     const lAnt = el('span', 'aj-sublbl', 'Antecedência padrão');
     lAnt.id = 'aj-lbl-ant';
-    const ant = el('div', 'chips grade aj-av-ant');
+    const ant = el('div', 'segmentos cinco aj-av-ant');
     ant.setAttribute('role', 'group');
     ant.setAttribute('aria-labelledby', lAnt.id);
     for (const m of Nucleo.ANTECEDENCIAS) {
-      const b = elChipAj('aj-av-ant-' + m, Nucleo.rotuloAntecedencia(m), m === cfgAv.antecedencia, () => escolherAntecedencia(m));
-      if (b.textContent.length > 8) b.classList.add('larga'); // "1 dia antes"
-      ant.append(b);
+      ant.append(elChipAj('aj-av-ant-' + m, Nucleo.rotuloAntecedencia(m).replace(' antes', ''), m === cfgAv.antecedencia, () => escolherAntecedencia(m)));
     }
     const resumo = elChave('aj-av-resumo', 'Resumo do dia', cfgAv.resumo.ativo, alternarResumo, 'Os compromissos do dia num aviso só');
     sec.append(lAnt, ant, resumo);
@@ -16205,7 +16686,7 @@ function elConviteAvisos() {
   usar.addEventListener('click', usarConvite);
   linha.append(campo, usar);
   // o erro "convite" do servidor já está na linha de estado, logo acima
-  const dica = el('p', 'aj-bk' + (erroConvite ? ' alerta' : ''), erroConvite || 'Abra o link de convite neste celular ou cole o código aqui.');
+  const dica = el('p', 'aj-bk' + (erroConvite ? ' alerta' : ''), erroConvite || 'Abra o link de convite neste aparelho ou cole o código aqui.');
   dica.id = 'aj-convite-dica';
   campo.setAttribute('aria-describedby', dica.id);
   caixa.append(lbl, linha, dica);
@@ -16641,7 +17122,7 @@ async function exportarBackup(botao) {
     const b = await prepararBackup();
     baixarArquivo(b.nome, b.conteudo, 'application/json');
     marcarBackupFeito();
-    resultadoBackup('Backup salvo no celular: ' + b.nome + ' · ' + b.contagem);
+    resultadoBackup('Backup salvo no aparelho: ' + b.nome + ' · ' + b.contagem);
   } catch (e) {
     console.warn('Agenda: backup não preparado', e);
     resultadoBackup('Não foi possível preparar o backup.', 'alerta');
@@ -16680,7 +17161,7 @@ async function enviarBackup(botao) {
       if (!podeCompartilhar(arquivo)) {
         baixarArquivo(nome, conteudo, 'application/json');
         marcarBackupFeito();
-        resultadoBackup('Este celular não abriu o compartilhar. Backup salvo no celular: ' + nome + ' · ' + contagem, 'alerta');
+        resultadoBackup('Este aparelho não abriu o compartilhar. Backup salvo no aparelho: ' + nome + ' · ' + contagem, 'alerta');
         return;
       }
       pronto = { arquivo, nome, conteudo, contagem };
@@ -16705,7 +17186,7 @@ async function enviarBackup(botao) {
     } else {
       baixarArquivo(pronto.nome, pronto.conteudo, 'application/json');
       marcarBackupFeito();
-      resultadoBackup('Não deu para compartilhar. Backup salvo no celular: ' + pronto.nome + ' · ' + pronto.contagem, 'alerta');
+      resultadoBackup('Não deu para compartilhar. Backup salvo no aparelho: ' + pronto.nome + ' · ' + pronto.contagem, 'alerta');
     }
   } catch (e) {
     console.warn('Agenda: backup não preparado', e);
@@ -16740,8 +17221,8 @@ function pedirConfirmacao(backup) {
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
   // C8: juntar daria mais de 30 categorias (as daqui com as do arquivo): só "Substituir tudo"
   const semJuntar = Nucleo.catsJuntadas(estado.cats, backup.cats).length > Nucleo.LIMITE_CATS_ARQUIVO;
-  const aviso = el('small', '', '"Substituir tudo" apaga os compromissos ' + (nListas ? 'e as listas atuais' : 'atuais') + '. "Juntar" mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
-    (semJuntar ? ' Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias: apague algumas antes ou use "Substituir tudo".' : ''));
+  const aviso = el('small', '', '“Substituir tudo” apaga os compromissos ' + (nListas ? 'e as listas atuais' : 'atuais') + '. “Juntar” mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
+    (semJuntar ? ' Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias: apague algumas antes ou use “Substituir tudo”.' : ''));
   const bSub = el('button', 'bt-apagar', 'Substituir tudo');
   bSub.type = 'button';
   const bJun = el('button', 'btn', 'Juntar');
@@ -16950,7 +17431,20 @@ function agendarMinuto() {
 }
 
 // ---- início ----
-document.querySelectorAll('.tabs button').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
+document.querySelectorAll('.tabs [data-aba]').forEach((b) => b.addEventListener('click', () => trocarAba(b.dataset.aba)));
+// No computador, Buscar e Ajustes moram na coluna das abas, com o nome escrito: no alto, eles andavam de lado a cada troca de aba,
+// com a largura do que ela mostra. E a coluna, que está à esquerda, vem antes da agenda também para o teclado e o leitor de tela:
+// no fim, só se chegava a ela depois de passar por todos os compromissos.
+const mqMesa = matchMedia('(min-width:1024px)');
+function porColunaNoLugar() {
+  const app = document.getElementById('app'), mesa = mqMesa.matches, coluna = ['.dock', '.tabs', '.lado-mes'].map((x) => app.querySelector(x)), foco = document.activeElement;
+  coluna[0][mesa ? 'prepend' : 'append'](document.getElementById('bt-novo')); // na coluna, o "Novo compromisso" fica em cima do campo
+  app.querySelector(mesa ? '.tabs' : '.top-acoes').append(document.getElementById('bt-buscar'), document.getElementById('bt-ajustes'));
+  if (mesa) app.prepend(...coluna); else app.append(...coluna);
+  if (foco && foco !== document.activeElement && app.contains(foco)) foco.focus({ preventScroll: true });
+}
+mqMesa.addEventListener('change', porColunaNoLugar);
+if (mqMesa.matches) porColunaNoLugar(); // no celular, já está tudo no lugar
 document.getElementById('bt-hoje').addEventListener('click', () => { if (aba === 'listas') trocarAba('linha'); else irParaHoje(true); });
 $aSeguir.addEventListener('click', irParaASeguir); // U13
 document.getElementById('bt-buscar').addEventListener('click', () => abrirBusca()); // U7 (Onda 4)
@@ -16969,6 +17463,11 @@ $corpo.addEventListener('scroll', () => {
   });
 }, { passive: true });
 $corpo.addEventListener('scroll', rolouCorpo, { passive: true });
+$corpo.addEventListener('scroll', () => {
+  if (aba !== 'semana' || alemPendente) return;
+  alemPendente = true;
+  requestAnimationFrame(verAlemDaVista);
+}, { passive: true });
 // Gesto de rolagem: o dedo andando e a roda. O toque parado (touchstart) não conta: um toque num botão logo depois de
 // uma rolagem do código (o "Mostrar mais semanas" posto à vista) faria aquela rolagem carregar mais Linha.
 for (const tipo of ['touchmove', 'wheel']) $corpo.addEventListener(tipo, () => { gestoEm = Date.now(); }, { passive: true });
@@ -16979,7 +17478,7 @@ $corpo.addEventListener('keydown', () => { gestoEm = Date.now(); });
 let escrito = mesEscrito(), emHorasAntes = semanaEmHoras();
 addEventListener('resize', () => {
   if (aba === 'linha') ajustarFim();
-  else if (aba === 'mes') { if (escrito !== mesEscrito()) render(); else fixarGradeMes(); }
+  else if (aba === 'mes') { if (escrito !== mesEscrito() || (linhasDoMes && linhasDoMes !== linhasDaCelula(Number($corpo.querySelector('.grid').style.getPropertyValue('--sem'))))) render(); else fixarGradeMes(); }
   else if (aba === 'semana') { if (emHorasAntes !== semanaEmHoras()) render(); else medirGrade(); } // a grade de horas só existe com largura e altura
   escrito = mesEscrito();
   emHorasAntes = semanaEmHoras();

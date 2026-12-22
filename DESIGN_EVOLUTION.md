@@ -1,0 +1,195 @@
+# A evolução do desenho da Agenda
+
+Ler antes de propor uma rodada nova: aqui está o que já foi achado, medido, mudado, tentado e largado. Como o desenho **é** hoje está em
+`DESIGN_SYSTEM.md`; este arquivo diz como ele chegou aqui e por quê. Cada rodada acrescenta uma entrada no alto e não reescreve as de baixo.
+
+O ciclo de uma rodada: auditar, escolher o que mais vale, implementar, testar, contestar (outra leitura, feita para achar erro),
+reproduzir cada achado antes de corrigir, corrigir, medir de novo, documentar. Ela acaba quando não há defeito conhecido que valha a mudança;
+gosto, sozinho, não abre rodada.
+
+## Maturidade
+
+Notas de 0 a 10. **0 a 4**: atrapalha o uso. **5 a 6**: defeito que se vê todo dia. **7**: bom, com defeitos conhecidos do dia a dia. **8**: muito
+bom, com defeito só em caso raro. **9**: conferido em todos os tamanhos e extremos, sem defeito relevante conhecido. **10** fica guardado
+para o que tiver prova de fora (pessoas usando, aparelhos de verdade). O que depende de uma pessoa ou de um aparelho que não dá para testar
+aqui para no 8. **M**: medido. **J**: julgamento de quem olhou as imagens. A nota "antes" é a da v25, dada em 22/12/2026 com as evidências
+daquela versão: as rodadas anteriores não registraram nota.
+
+| Dimensão | | v25 | v26 | Por quê |
+|---|---|---|---|---|
+| Identidade visual | J | 7 | 8 | O calendário era o do Android, fora do tema; agora é do app |
+| Composição visual | J | 7 | 8,5 | No computador o título pulava de lugar a cada aba (até 428 px); a semana à noite parecia vazia |
+| Alinhamento | M | 7 | 9 | Títulos, círculos e setas na mesma margem em todas as telas auditadas |
+| Geometria | J | 7,5 | 8,5 | Uma forma só para "escolhido"; nenhuma grade com buraco |
+| Proporção | J | 7 | 8 | Pontos do mês junto do número deles; célula estreita não recebe mais nome de duas letras |
+| Tipografia | J | 8 | 8,5 | Nome de opção não se confunde mais com nome de grupo; no mês, o nome desce até 3 linhas |
+| Harmonia cromática | M | 8 | 9 | Nenhum texto abaixo de 4,5:1; o anel das listas passou de quase invisível a 3:1 |
+| Hierarquia visual | J | 7,5 | 8,5 | "Feito" só é o botão principal quando é a hora dele; anel só no que foi escolhido |
+| Iconografia | M | 9 | 9 | Já era uma família só, conferida por teste |
+| Espaçamento | M | 8 | 9 | A régua já era conferida por teste; faltava a proximidade nos calendários |
+| Consistência | M | 7 | 8,5 | Três calendários com as mesmas marcas; a mesma frase vale no formulário e no secretário |
+| Arquitetura da informação | J | 8 | 8,5 | Buscar e Ajustes com lugar fixo no computador; a lista achada na busca é resultado, não filtro |
+| Usabilidade | J | 7 | 8 | Marcar uma repetição inteira escrevendo; ver o que já há no dia antes de escolher |
+| Intuitividade | J | 7,5 | 8 | A agenda vazia ensina com um exemplo; a semana diz o que está fora da vista |
+| Ergonomia | M | 7,5 | 8 | Alvos de 44 px ou mais (exceções na lista de limites); faltam mãos num celular de verdade |
+| Acessibilidade | M | 7 | 8 | O Mês é uma parada do Tab, e não até 42; nome falado igual ao escrito; aviso com tempo. Falta ouvir um leitor de tela |
+| Responsividade | M | 8 | 9 | Nenhum achado novo em 19 combinações de tamanho e letra (ver em Evidências o que falta repetir) |
+| Visualização de dados | J | 6,5 | 8,5 | A grade de horas escondia compromissos sem avisar; o anel da lista não se lia |
+| Desempenho | M | 8 | 8 | Igual ao da v25, dentro do limite; nada ficou mais rápido nesta rodada |
+| Estabilidade visual | M | 9 | 9 | Quase nada se mexe ao abrir; o calendário não muda de altura ao trocar de mês |
+| Prevenção de erros | J | 7 | 8,5 | "Toda quarta" escrito no formulário virava um compromisso só, calado |
+| Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
+| Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
+
+## v26, 22/12/2026: terceira rodada
+
+**De onde partiu.** Um pedido de auditoria profunda, com a condição de preservar tudo. A conclusão da auditoria foi que o desenho das duas
+rodadas anteriores estava certo e não pedia outro: pedia acabar o que ficou pela metade. Por isso, nenhuma tela mudou de estrutura.
+
+**O que ficou como estava, de propósito:** os dois eixos, a paleta e os papéis das cores, a letra, a superfície única do presente, o dock, a
+ordem das abas, a ficha, as listas, o quadro de horas, a grade de horas.
+
+### Problemas e mudanças
+
+| Problema | O que mudou | Por quê |
+|---|---|---|
+| Escolher um dia abria o calendário do Android: fora do tema, sem mostrar o que já estava marcado | O calendário do app, nos cinco lugares | Quem escolhe um dia quer saber se ele está livre |
+| "Ensaio toda quarta 19h" no formulário marcava um dia só; no secretário, a série | A repetição escrita acende a linha "Repete" | A mesma frase tem de valer a mesma coisa |
+| Semana em horas: às 20h, um dia com compromisso às 8 parecia livre | "1 antes ↑", "2 depois ↓" na borda de cada dia | Era a tela mentindo sobre o dado |
+| No computador, o título e os botões de Buscar e Ajustes mudavam de lugar a cada aba: 151 px em 1366, 428 em 1920 | Buscar e Ajustes na coluna da esquerda, com nome; título e horas no mesmo lugar nas quatro abas (e nos iPads) | Memória de lugar; e, com o painel aberto, sobra mais agenda à vista |
+| No Mês, uma parada do Tab por dia (até 42), e o Enter perdia o foco | Uma parada; setas, PageUp e PageDown; o foco fica no dia | Teclado e leitor de tela |
+| Mês entre 1024 e 1279 px: nomes de duas letras em células de 43 px | Os pontos do celular, ao lado do dia | Um nome que não se lê é ruído |
+| Mês no computador: nome cortado com linha vazia embaixo, e o que faltava fazer escondido em "mais 2" | Até 3 linhas por nome; o que está por fazer tem a vez | |
+| Pontos dos calendários a meio caminho entre duas semanas | Linhas de 52 px (44 em tela baixa), ponto a 2 px do número | Proximidade |
+| O secretário dizia "Hoje ainda tem 2" com "3 de 4 pendentes" na tela | Ele diz também o que ficou em aberto | Dois números diferentes tiram a confiança dos dois |
+| O aviso com "Desfazer" sumia em 4 a 6 s | 8 s, e espera com o mouse ou o foco nele | Tempo para ler e decidir |
+| O nome falado não era o escrito ("Próximo, 19:00" dizia "A seguir") | O nome começa pelo que se lê | Comando por voz (WCAG 2.5.3) |
+| "Feito" era o botão cheio também no que é da semana que vem | Principal só no que é de hoje ou já passou | Um principal por tela, e na hora dele |
+| Grades de opções com um buraco no fim | A que desliga ocupa a fila inteira | |
+| Uma lista achada na busca parecia mais um filtro de categoria | Linha de resultado, nos dois eixos | |
+| Anel de progresso das listas quase invisível | Trilho com o contorno dos círculos da agenda | |
+| Agenda vazia só dizia que estava vazia | Ensina com um exemplo | |
+| iPad: a ajuda dos avisos bloqueados era a do computador | A do iPad (ele se apresenta como um Mac) | |
+| "Toda semana (qua) · até 31/0…": a linha "Repete" cortava a data final; com a letra grande, a categoria virava "Torrefa…" | O término tem uma linha só dele; categoria e sugestão de título aparecem inteiras | O corte caía no que decide |
+
+Também: o dia escolhido com a mesma forma em todo lugar; círculos da Semana e setas encostados na margem (estavam 2 px para dentro); botão no
+limite não perde o foco; o calendário aberto acompanha o Desfazer e a virada do dia; Alt+seta voltou a ser do navegador; as 1.121 frases do
+app relidas, com os avisos num tom só.
+
+### A contestação
+
+Três leituras independentes, só de leitura e sem conhecer umas às outras (direção de arte e geometria; uso e acessibilidade; código, dados
+e regressões), feitas para achar erro nesta rodada. Os defeitos apontados foram reproduzidos no navegador **antes** da correção: 19 falhas no
+celular e 19 no computador. Depois: nenhuma, em 27 conferências no celular e 33 no computador, em cinco tamanhos. Alguns eram desta própria
+rodada: o anel de "escolhido" em datas que ninguém escolheu, por exemplo.
+
+As conferências do fim, com a rodada já dada por pronta, ainda acharam quatro:
+
+- Um aviso que entrava no lugar de outro com o foco no "Desfazer" dava erro (`toastAtual.contar is not a function`). Virou teste.
+- O calendário não cabia inteiro num celular de 320 × 568 depois que as linhas cresceram.
+- O título parado no computador estava escrito neste arquivo como feito, e não estava: só os botões tinham mudado. Quem mostrou foi medir de novo,
+  não reler. **Lição: o que este arquivo afirma se confere no app, na versão final.**
+- A data final da repetição cortada só apareceu na foto do antes e depois: a auditoria automática não olhava texto que acaba em "…". Agora olha,
+  nos botões, rótulos e valores.
+
+Contestado e recusado, com motivo:
+
+- *A cor do Forró, no Papel, é parecida com o âmbar de atrasado.* A barra é sempre a categoria, a hora é sempre o estado, e a cor é escolha da pessoa.
+- *O "+" ao lado de "seg", na Semana do celular, parece somar com a hora.* Junto do número leria "21 +", que é pior.
+- *Os sinais "1 antes" deviam ser lidos pelo leitor de tela.* Ele já passa por todos os compromissos, à vista ou não.
+
+Tentado e largado:
+
+- **Um exemplo no campo do título** ("Ex.: ensaio amanhã 19h"). Na v23, um exemplo em cinza tinha parecido já escrito, e a pessoa tentou
+  apagá-lo. A pergunta "O que é o compromisso?" ficou.
+- **Encolher a linha "Lido" do formulário** e **cortar o nome das listas na palavra**: mexiam em tudo para ganhar quase nada.
+- **Ganhar tempo com 900 compromissos**: pediria trocar o jeito de montar a agenda, e ninguém sentiria a diferença.
+- Os sinais da Semana foram, primeiro, pastilhas cheias: competiam com os compromissos. Ficaram só o texto e a seta.
+
+### Evidências
+
+Conferido na versão final, em 22/12/2026:
+
+- **Testes:** 790 do app e 102 do servidor, todos passando (na v25, 768 e 102). Três arquivos novos: calendário, repetição escrita e aviso.
+- **Na tela:** 78 roteiros no navegador, com toque, mouse, teclado e dados de verdade: 2.794 conferências, nenhuma falha. Um deles só passou na
+  segunda vez: na primeira, a página não carregou a tempo com a máquina ocupada.
+- **Auditoria:** na versão final, 876 telas (celulares de 320 a 430, deitado, e tablet de 768, nos dois temas), sem erro de script e só com o que já
+  era aceito: área de toque maior que o desenho, a linha que se arrasta por cima das outras e os dias de 40 px em 320. O computador, o tablet de 820
+  e a letra grande passaram na volta completa anterior (1.782 telas), antes dos últimos acertos de estilo: **falta repetir essa parte.**
+- **Título parado:** no máximo 1 px de diferença entre as quatro abas em 768, 820, 834, 1024, 1093, 1366, 1440 e 1920 (na v25, 25 px em 834, 151 em 1366,
+  188 em 1440 e 428 em 1920).
+- **Dados:** as mesmas 24 chaves de armazenamento, o mesmo banco de fotos e nenhuma função do núcleo removida. A passagem das versões 12, 18 e 21
+  a 25 para esta conserva compromissos, listas, fotos e preferências.
+- **Movimento:** dez transições filmadas quadro a quadro (abrir e fechar a folha, o calendário, a ficha, apagar, desfazer, trocar de aba): nos
+  quadros olhados, sem salto e sem quadro vazio.
+
+Toques por tarefa, contados na tela: marcar escrevendo tudo, 2; marcar o que se repete, 2 (na v25 a frase marcava um dia só); num dia do mês que vem, 5;
+repetir pelos botões, 4; concluir, 1; passar para amanhã, 3; passar para um dia qualquer, 4; apagar, 2; desfazer, 1; achar pelo nome e abrir, 2; pôr um
+item numa lista, 2.
+
+Tempo de processador por ação, com 900 compromissos (mediana de 4, v25 → v26, em ms). É o tempo gasto pela própria página: a máquina estava
+ocupada com outros trabalhos, e o tempo de relógio não servia para comparar.
+
+| | Celular (393) | Computador (1366) |
+|---|---|---|
+| Abrir o app | 125 → 119 | |
+| Salvar | 71 → 72 | 75 → 72 |
+| Riscar | 23 → 23 | 54 → 46 |
+| Abrir o formulário | 47 → 56 | 44 → 49 |
+| Escrever o título | 40 → 43 | 35 → 38 |
+| Ir para a Agenda | 57 → 60 | 65 → 68 |
+| Ir para a Semana | 55 → 59 | 103 → 113 |
+| Ir para o Mês | 34 → 35 | 36 → 42 |
+
+Mudança de lugar ao abrir (CLS): 0,0006 no celular, igual; no computador, 0,0041 → 0,0004. Página: 320 → 332 KB comprimida.
+
+### Limites aceitos
+
+- Quatro compromissos na mesma hora: o nome não cabe em repouso; abre com o mouse ou o foco.
+- Blocos curtos seguidos cortam o nome, e uma palavra comprida pode se partir sem hífen em coluna muito estreita.
+- Entre 865 e 1023 px (janela estreita, zoom de 150%), a Agenda ainda começa até 80 px depois da Semana: a leitura fica centrada.
+- Dias do calendário com 40 px de largura numa tela de 320 (a altura é 44); os sinais da Semana em horas têm 24 px (só com mouse).
+- Na letra máxima do aparelho, alguns nomes encurtam; deitado, o calendário pede um pouco de rolagem.
+- "Todo dia 8 às 10h" é lido como dia 8, às 10:00.
+
+### O que não dá para conferir aqui
+
+O toque num celular de verdade, o teclado e os avisos do aparelho, o Safari do iPhone e do iPad, e a leitura em voz alta de um leitor de tela.
+Tudo isso foi testado só no navegador do computador, imitando tela, toque, letra e lentidão.
+
+### Pendências e oportunidades
+
+- Aprovado em 12/12 e ainda não feito: "Enviar" na ficha (mandar um compromisso pelo WhatsApp), os lugares já usados no "Onde" e o lembrete
+  de backup à vista.
+- Entender mais jeitos de repetir: "2ª feira", "por 3 meses", "por 8 semanas", "a cada 10 dias", "toda última sexta do mês"; e avisar quando não entendeu.
+- Mudar um item de uma lista para outra.
+- Os atalhos do computador (N para novo, / para buscar, 1 a 4 para as abas), se o uso no computador crescer.
+- Um teste com três pessoas que nunca viram o app: é a prova que falta para qualquer nota acima de 8 em uso.
+
+## v23 a v25, 22/12/2026: listas e hora
+
+**Problemas.** Palavras sugeridas nas listas não se apagavam, e editar uma lista escondia o campo de adicionar. O urgente ficava preso no fim da
+lista. O relógio do Android aparecia cortado ao marcar a hora.
+**Mudanças.** Toda sugestão tem o seu ×; editar é a mesma tela; a alça muda a ordem; a hora se escolhe num quadro do app, em dois toques.
+**Provas.** 768 testes do app e 102 do servidor; 60 roteiros de tela; 1.652 telas auditadas sem erro de script.
+
+## v19 a v22, 21 e 22/12/2026: segunda rodada
+
+**Problemas.** Um minuto depois de começar, o compromisso virava atrasado. A semana, no computador, era uma lista em colunas. O foco do teclado
+sumia atrás do que fica preso. Com o teclado do celular aberto, o campo sumia; com a letra no máximo, as ações da ficha saíam da tela. Sem
+internet, a letra do app falhava.
+**Mudanças.** "Acontecendo agora", término e duração; grade de horas; mês pequeno na lateral; foco sempre inteiro; campo sempre à vista;
+app inteiro com a letra a 200%.
+
+## v17 e v18, 20 e 21/12/2026: o secretário
+
+**Problemas.** Ele marcava sem conferir, com o título do jeito falado, e fechava a escuta na primeira pausa.
+**Mudanças.** Confere antes de marcar, enxuga o título, acha a categoria pelo assunto, espera a pausa, aceita correção ("às 3, não, às 4").
+
+## v13 a v16, 20/12/2026: primeira rodada, o redesenho
+
+**Problemas, medidos na v12.** 19 tamanhos de letra, 5 pesos, 2 famílias; 17 raios de canto; 229 de 411 espaços fora de qualquer escala; a
+mesma cor para atrasado, apagar e categoria; dois botões flutuantes cobrindo compromissos; a Semana mostrava menos de 3 dos 7 dias; o
+Mês eram 31 caixas; o formulário, 18 cápsulas.
+**Mudanças.** Dois eixos (quando, o quê), um papel por cor, uma família de letra com 12 estilos, tokens, e o teste que recusa valor solto.
+**Provas.** 815 testes na época; 456 telas auditadas. Cópia de antes: a marca `v12-antes-do-redesenho` no repositório.

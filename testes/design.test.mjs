@@ -107,6 +107,15 @@ test('foco do teclado: quem rola com algo preso por cima tem scroll-padding, e a
   for (const sel of ['.task .abrir', '.mini .abrir']) assert.ok(de(sel, 'padding').length, sel + ' sem folga para o anel');
 });
 
+test('o título não anda de uma aba para a outra: no computador e nos iPads, a leitura começa na margem da Semana e do Mês', () => {
+  // v26: com a coluna de leitura centrada, o título e as horas pulavam 151 px em 1366, 428 em 1920 e 25 no iPad de 834.
+  const mesa = CSS.slice(CSS.indexOf('@media (min-width:1024px){\n  #app{'));
+  assert.match(mesa, /\.corpo:is\(\[data-vista="linha"\],\[data-vista="listas"\]\)\{--m-esq:var\(--margem\);/);
+  assert.doesNotMatch(mesa, /\.top:has\([^{]*data-vista="linha"/);
+  assert.match(CSS, /@media \(min-width:768px\)\{:root\{--margem:32px\}\}/);
+  for (const largura of [768, 820, 834]) assert.ok((largura - parseFloat(TOKENS['--med-leitura'])) / 2 <= 32, `${largura}: a leitura começaria depois da margem`);
+});
+
 test('teclado do celular aberto: a página encolhe, e o campo em que se escreve volta à vista', () => {
   assert.match(HTML, /<meta name="viewport"[^>]*interactive-widget=resizes-content/, 'sem isto o teclado cobre a folha em vez de encolher a página');
   assert.ok(REGRAS.some(([s, ds]) => s === '.folha-campos' && ds.some(([p]) => p === 'scroll-padding-block')), 'o anel do campo fica cortado na borda de quem rola');
@@ -116,7 +125,9 @@ test('teclado do celular aberto: a página encolhe, e o campo em que se escreve 
 test('Semana em horas: sem término dito, o nome desce no espaço livre; com o mouse ou o teclado, todo nome aparece inteiro', () => {
   const livre = REGRAS.find(([s]) => s === '.bloco.sem-fim:not(.curto)');
   assert.ok(livre && /var\(--cabe\)/.test(livre[1].find(([p]) => p === 'height')[1]), 'o bloco sem término não cresce, ou cresce por cima do de baixo');
-  const aberto = REGRAS.find(([s]) => s === '.horas .bloco.bloco.bloco:is(:hover,:focus-within) .ti');
+  // v26: o seletor ganhou o ":not(.sem-abrir)", porque o Esc recolhe o bloco aberto (WCAG 1.4.13); a exigência é a mesma
+  const aberto = REGRAS.find(([s]) => s === '.horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .ti');
+  assert.ok(!REGRAS.some(([s]) => /\.bloco\.bloco\.bloco/.test(s) && !/:not\(\.sem-abrir\)/.test(s)), 'uma parte do bloco continuaria aberta depois do Esc');
   assert.ok(aberto && aberto[1].some(([p, v]) => p === 'line-clamp' && v === 'none') && aberto[1].some(([p, v]) => p === 'white-space' && v === 'normal'));
   assert.match(UI, /document\.fonts\.addEventListener\('loadingdone', medirGrade\)/, 'com a letra chegando depois, um nome no limite da linha ficaria cortado');
 });
@@ -130,6 +141,17 @@ test('letra muito grande: o modo empilhado vale para a tela estreita (o zoom do 
   // um título enorme rola dentro da folha: as ações nunca saem da tela
   assert.ok(REGRAS.some(([s, ds]) => s === '#ficha h2' && ds.some(([p, v]) => p === 'max-height' && v === '40dvh') && ds.some(([p, v]) => p === 'overflow-y' && v === 'auto')));
   assert.ok(REGRAS.some(([s, ds]) => s === '.folha' && ds.some(([p, v]) => p === 'container' && v === 'painel/inline-size')));
+});
+
+test('o que se escolhe aparece inteiro: a data em que a repetição termina e o nome da categoria não acabam em "…"', () => {
+  // (22/12/2026: "Toda semana (qua) · até 31/0…" não dizia até quando)
+  const valor = REGRAS.filter(([s]) => s === '.rep-txt>:last-child').flatMap(([, ds]) => ds);
+  assert.ok(valor.length && !valor.some(([p, v]) => p === 'text-overflow' || p === 'overflow' || (p === 'white-space' && v === 'nowrap')));
+  const linha = UI.match(/function desenharRepete\(\) \{[\s\S]*?\n\}/)[0];
+  assert.ok(linha.includes("'rep-fim'") && REGRAS.some(([s, ds]) => s === '.rep-fim' && ds.some(([p, v]) => p === 'display' && v === 'block')), 'o término tem uma linha só dele');
+  assert.ok(REGRAS.some(([s, ds]) => s === '.grade-2 .cn' && ds.some(([p, v]) => p === 'white-space' && v === 'normal')));
+  const grande = CSS.match(/@container folha \(\(max-width:266px\) or \(max-width:22ch\)\)\{([\s\S]*?)\n\}/)[1];
+  for (const sel of ['.rep-txt', '.cats', '.fa-conf-cats', '.st']) assert.ok(grande.includes(sel), 'com a letra grande, ' + sel);
 });
 
 test('listas: editar não esconde o "Adicionar item", e tudo o que o app sugere tem o × dela', () => {

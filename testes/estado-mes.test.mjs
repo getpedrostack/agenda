@@ -76,15 +76,17 @@ test('falaDoDia: a Semana diz "hoje" logo depois da data; conta só os do dia, f
 test('falaDoDia: o feriado e a data da festa entram depois da data, e não contam como compromisso (P9)', () => {
   assert.equal(N.falaDoDia('2026-12-25', [t('a', '2026-12-25', { hora: '20:00' })], HOJE), 'Sexta, 25 de dezembro, Natal, feriado: 1 compromisso');
   assert.equal(N.falaDoDia('2026-12-25', [], HOJE), 'Sexta, 25 de dezembro, Natal, feriado: nenhum compromisso');
-  assert.equal(N.falaDoDia('2027-02-08', [], HOJE, { hoje: true }), 'Segunda, 8 de fevereiro, hoje, Carnaval, ponto facultativo: nenhum compromisso');
-  assert.equal(N.falaDoDia('2027-06-13', [], HOJE), 'Domingo, 13 de junho, Santo Antônio: nenhum compromisso');
+  // v26: num ano que não é o de hoje, a frase diz o ano. Nos calendários, 22 de dezembro de 2026 e de 2027 soavam iguais.
+  assert.equal(N.falaDoDia('2027-02-08', [], HOJE, { hoje: true }), 'Segunda, 8 de fevereiro de 2027, hoje, Carnaval, ponto facultativo: nenhum compromisso');
+  assert.equal(N.falaDoDia('2027-06-13', [], HOJE), 'Domingo, 13 de junho de 2027, Santo Antônio: nenhum compromisso');
 });
 
 // ---------- a tela ----------
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
 test('a tela usa o núcleo: a célula do Mês e o dia da Semana falam por falaDoDia, e os pontos vêm dos estados (anel .vazado e .vazado.nr)', () => {
-  assert.match(UI, /b\.setAttribute\('aria-label', Nucleo\.falaDoDia\(c\.data, doDia, hoje\)\)/);
+  // v26: no Mês e nos calendários o dia de hoje diz "hoje" do mesmo jeito que na Semana (antes, só o aria-current, que nem todo leitor fala)
+  assert.equal(UI.match(/b\.setAttribute\('aria-label', Nucleo\.falaDoDia\(c\.data, doDia, hoje, \{ hoje: c\.data === hoje \}\)\)/g).length, 2);
   assert.match(UI, /col\.setAttribute\('aria-label', Nucleo\.falaDoDia\(dia\.data, dia\.tarefas, hoje, \{ hoje: dia\.data === hoje \}\)\)/);
   assert.match(UI, /e === 'feito' \? 'vazado' : e === 'naoRolou' \? 'vazado nr' : undefined/);
   assert.doesNotMatch(UI, /function rotuloCelula/);

@@ -255,6 +255,9 @@ test('respostaAgenda e recadoDeAgora: o que aparece e o que é dito', () => {
   const l = plano(N.respostaAgenda(TAREFAS, pede('estou livre segunda?'), AGORA));
   assert.deepEqual([l.titulo, l.dias[0].livres, l.fala], ['Segunda, 21 de dezembro: seus horários livres', [['08:00', '10:00'], ['11:00', '20:00']], 'Segunda, 21 de dezembro: livre das 08:00 às 10:00 e das 11:00 às 20:00']);
   assert.equal(N.recadoDeAgora(TAREFAS, AGORA), 'Nada mais para hoje. Amanhã: 1 compromisso, a partir das 19:00.');
-  assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00')], AGORA), 'Hoje ainda tem 21:00 Baile. Amanhã está livre.');
-  assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00'), tar('y', 'Ligar', HOJE), tar('w', 'Cedo', HOJE, '08:00')], AGORA), 'Hoje ainda tem 2; o próximo é 21:00 Baile. Amanhã está livre.');
+  assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00')], AGORA), 'Hoje ainda tem Baile, às 21:00. Amanhã está livre.');
+  assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00'), tar('y', 'Ligar', HOJE), tar('w', 'Cedo', HOJE, '08:00')], AGORA), 'Hoje ainda tem 2; o próximo é Baile, às 21:00. Cedo, das 08:00, ficou em aberto. Amanhã está livre.'); // v26: a frase é lida em voz alta; "é 21:00 Baile" era de telegrama
+  // v26: e diz o que ficou em aberto. A faixa do dia mostra "3 de 3 pendentes"; sem isto o secretário dizia 2, e a pessoa ficava sem saber qual dos dois errou
+  assert.equal(N.recadoDeAgora([tar('w', 'Cedo', HOJE, '08:00'), tar('z', 'Banco', HOJE, '10:00')], AGORA), 'Nada mais para hoje. 2 ficaram em aberto. Amanhã está livre.');
+  assert.equal(N.recadoDeAgora([Object.assign(tar('w', 'Cedo', HOJE, '08:00'), { feito: true })], AGORA), 'Nada mais para hoje. Amanhã está livre.');
 });

@@ -9,6 +9,9 @@ tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos). Código, 
 os componentes que já existem. `testes/design.test.mjs` falha com valor solto, ícone fora da família ou token sem documentação; a
 saída é usar o token certo (ou criar e documentar um), nunca afrouxar o teste.
 
+Antes de uma rodada de desenho, ler `DESIGN_EVOLUTION.md`: o que já foi achado, medido, mudado, tentado e largado, os limites aceitos e o que
+ficou pendente. No fim da rodada, acrescentar a entrada dela.
+
 ## Regras que não mudam
 
 - Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências.

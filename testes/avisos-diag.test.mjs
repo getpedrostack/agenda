@@ -146,6 +146,10 @@ test('resumoNavegador: Chrome do Android (user agent reduzido + a versão de ver
   const win = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36';
   assert.deepEqual(plano(N.resumoNavegador(win)), { texto: 'Chrome 159 · Windows', so: 'outro' });
   assert.deepEqual(plano(N.resumoNavegador('')), { texto: 'Navegador desconhecido', so: 'outro' });
+  // v26: o iPad se apresenta como um Mac; só o toque o distingue, e a ajuda dos avisos é a do iPad
+  const ipad = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Safari/605.1.15';
+  assert.deepEqual(plano(N.resumoNavegador(ipad, { toques: 5 })), { texto: 'Safari 17 · iPadOS', so: 'ios' });
+  assert.equal(N.resumoNavegador(ipad, { toques: 0 }).so, 'outro');
 });
 
 // ---------- o diagnóstico ----------

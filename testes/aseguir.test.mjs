@@ -136,21 +136,23 @@ test('aSeguir: não muda a lista de entrada', () => {
 });
 
 // ---------- textoASeguir ----------
+// v26: o nome falado passou a começar pelo que está escrito no botão. Antes a tela dizia "Próximo, 19:00 Ensaio de xote" e o leitor de
+// tela, "A seguir: Ensaio de xote, hoje às 19:00": quem comanda o celular por voz e diz o que lê não era atendido (WCAG 2.5.3).
 test('textoASeguir: os seis rótulos do pedido, com o nome falado por extenso', () => {
   const x = (o) => plano(N.textoASeguir(o));
   assert.deepEqual(x({ tipo: 'proximo', id: 'a', data: HOJE, hora: '19:00', titulo: 'Ensaio de xote', min: 50 }),
-    { prefixo: 'Próximo, 19:00', curto: '19:00', titulo: 'Ensaio de xote', destaque: false, falado: 'A seguir: Ensaio de xote, hoje às 19:00' });
+    { prefixo: 'Próximo, 19:00', curto: '19:00', titulo: 'Ensaio de xote', destaque: false, falado: 'Próximo, 19:00: Ensaio de xote' });
   assert.deepEqual(x({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 43 }),
-    { prefixo: 'Em 43 min', curto: 'Em 43 min', titulo: 'Dentista', destaque: true, falado: 'A seguir: Dentista, hoje às 15:00, em 43 minutos' });
-  assert.equal(N.textoASeguir({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 }).falado, 'A seguir: Dentista, hoje às 15:00, em 1 minuto');
+    { prefixo: 'Em 43 min', curto: 'Em 43 min', titulo: 'Dentista', destaque: true, falado: 'Em 43 min: Dentista, hoje às 15:00' });
+  assert.equal(N.textoASeguir({ tipo: 'em', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 1 }).falado, 'Em 1 min: Dentista, hoje às 15:00');
   assert.deepEqual(x({ tipo: 'agora', id: 'a', data: HOJE, hora: '15:00', titulo: 'Dentista', min: 0 }),
     { prefixo: 'Agora', curto: 'Agora', titulo: 'Dentista', destaque: true, falado: 'Agora: Dentista' });
   assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: '08:00', titulo: 'Torra', min: null }),
-    { prefixo: 'Amanhã, 08:00', curto: 'Amanhã, 08:00', titulo: 'Torra', destaque: false, falado: 'A seguir: Torra, amanhã às 08:00' });
+    { prefixo: 'Amanhã, 08:00', curto: 'Amanhã, 08:00', titulo: 'Torra', destaque: false, falado: 'Amanhã, 08:00: Torra' });
   assert.deepEqual(x({ tipo: 'amanha', id: 'a', data: AMANHA, hora: null, titulo: 'Pagar DAS', min: null }),
-    { prefixo: 'Amanhã', curto: 'Amanhã', titulo: 'Pagar DAS', destaque: false, falado: 'A seguir: Pagar DAS, amanhã, sem horário' });
+    { prefixo: 'Amanhã', curto: 'Amanhã', titulo: 'Pagar DAS', destaque: false, falado: 'Amanhã: Pagar DAS, sem horário' });
   assert.deepEqual(x({ tipo: 'amanhaLivre', id: null, data: AMANHA, hora: null, titulo: null, min: null }),
-    { prefixo: 'Amanhã está livre', curto: 'Amanhã está livre', titulo: '', destaque: false, falado: 'A seguir: amanhã está livre' });
+    { prefixo: 'Amanhã está livre', curto: 'Amanhã está livre', titulo: '', destaque: false, falado: 'Amanhã está livre' });
 });
 
 test('textoASeguir: o título fica numa linha; o que o aSeguir devolve vira texto sem falhar em nenhum tipo', () => {
@@ -158,7 +160,7 @@ test('textoASeguir: o título fica numa linha; o que o aSeguir devolve vira text
   const lista = [t('Agora', HOJE, '10:00'), t('Em', HOJE, '10:20'), t('Prox', HOJE, '12:00'), t('Amanhã', AMANHA, '09:00')];
   for (const h of ['10:00', '10:01', '10:30', '12:01', '00:00']) {
     const tx = N.textoASeguir(N.aSeguir(lista, HOJE, h));
-    assert.ok(tx.prefixo && /^(?:A seguir|Agora): /.test(tx.falado), h);
+    assert.ok(tx.prefixo && tx.falado.startsWith(tx.prefixo + ': ' + tx.titulo), h);
   }
 });
 

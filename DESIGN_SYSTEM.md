@@ -5,6 +5,9 @@ Vale para toda tela, hoje e daqui em diante. Os valores moram num lugar só: os 
 parte e token sem documentação aqui. Para uma necessidade nova de verdade, a ordem é: criar o token, documentar nesta
 página, e só então usar.
 
+Esta página diz como o desenho **é**. Como ele chegou aqui, o que foi medido, o que se tentou e se largou e o que ficou para depois
+está em `DESIGN_EVOLUTION.md`: ler antes de propor uma rodada nova, para não refazer o que já foi decidido.
+
 ## A ideia: um eixo só
 
 Uma agenda responde duas perguntas: **quando** e **o quê**. A tela inteira se organiza em torno delas.
@@ -92,7 +95,8 @@ desenhar mede de novo quando a letra chega (`loadingdone`).
 ### Escrita
 
 Português do dia a dia, frase em caixa normal, verbo no botão ("Salvar", "Trazer os 2 para hoje"). Dias e meses em minúscula
-no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem hora" nas opções.
+no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem hora" nas opções
+e no quadro de horas. Um campo diz o que se escreve nele; um exemplo em cinza parece já escrito.
 
 ## Espaço
 
@@ -109,7 +113,7 @@ no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem h
 | `--abas`, `--dock` | As alturas fixas do pé da tela |
 | `--lado`, `--lado-alto` | A coluna da esquerda no computador |
 | `--regua`, `--hora-min`, `--hora-max`, `--hora-topo`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), a altura de cada hora, entre 48 e 64, e o que fica acima da grade (264). O script põe a `--hora-h`: a altura da tela, menos o topo, dividida pelas horas à vista |
-| `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler, 520 para uma folha, 440 para o painel do computador |
+| `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler no computador e 800 no tablet (com menos, num iPad, a Agenda começava 25 px depois da Semana), 520 para uma folha, 440 para o painel do computador |
 
 ## Cantos, traços e altura
 
@@ -117,7 +121,8 @@ no meio da frase. Horas sempre "21:00". Sem horário é "–" na coluna e "Sem h
   campo, linha tocada), `--r4` 16 (o presente, a pergunta, o painel), `--r5` 24 (a folha), `--rc` círculo. Dentro de outro, o
   canto de dentro é o de fora menos o recuo: 12 − 4 = 8.
 - Traços: `--fio` 1, `--traco` 1,5 (círculos, anéis), `--barra` 3 (categoria).
-- Altura: `--sombra-1` só no presente (e só no Papel: no escuro, a superfície mais clara basta); `--sombra-2` no que flutua.
+- Altura: `--sombra-1` no presente (e só no Papel: no escuro, a superfície mais clara basta) e no aviso do pé da tela, que é pequeno e
+  fica em cima de botões: com a sombra grande, o botão de baixo parecia sujo. `--sombra-2` no que flutua: folhas e o que foi levantado.
 
 ## Ícones
 
@@ -145,7 +150,16 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
   volta dele (`.task .abrir`, `.mini .abrir`), e nos botões de ícone, nas células e nos círculos o anel vai por dentro do alvo.
 - Quem recebe o foco aparece inteiro: todo lugar que rola com algo preso por cima (faixa do dia, dock, campo da lista) tem
   `scroll-padding` do tamanho do que está preso; nas tiras que rolam de lado, o botão com foco vem para dentro da tela.
-- O que abre ao passar o mouse abre também ao chegar com o teclado (o bloco estreito da Semana).
+- O que abre ao passar o mouse abre também ao chegar com o teclado (o bloco estreito da Semana), e o Esc recolhe sem ser preciso
+  sair de cima.
+- Um botão que chegou ao limite (a seta do mês, o − e o + da hora) fica apagado com `aria-disabled`, nunca com `disabled`: quem está
+  nele com o teclado continua nele.
+- Uma grade é uma parada só do Tab; dentro dela, as setas andam. No Mês, andar já escolhe o dia, e PageUp e PageDown trocam de mês. Seta
+  com Alt, Ctrl ou Cmd é do navegador, e o app não toca nela.
+- O nome falado de um botão começa pelo que está escrito nele, na mesma ordem: quem comanda o celular por voz diz o que lê. O dia de
+  hoje diz "hoje" no próprio nome, e um dia de outro ano diz o ano.
+- A ordem do teclado é a que se vê. No computador, a coluna da esquerda vem antes da agenda também no documento: o script põe no lugar
+  quando a tela passa de 1024 px (`porColunaNoLugar`).
 - Com o teclado do celular aberto, o campo em que se escreve fica à vista, acima do "Salvar": o app rola até ele quando a tela
   encolhe, sem contar com o navegador. Com menos de 300 px de altura (deitado e com o teclado), o cabeçalho da folha sai e volta
   quando o teclado fecha.
@@ -156,7 +170,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
   continua servindo para arrastar e fechar. Quando os nomes das quatro ações não cabem lado a lado, elas viram duas filas.
 - Uma medida de tempo não se parte no fim da linha: "1 h 30" e "55 min" descem inteiros (`semPartir`).
 - Com a letra do aparelho aumentada, a folha rola e nada encolhe. O que a pessoa precisa conferir (o que foi lido do texto, a hora, o
-  conflito) quebra a linha; reticência só em nome comprido, que se lê inteiro com um toque.
+  conflito) quebra a linha; reticência só em nome comprido, que se lê inteiro com um toque. O que se
+  escolhe (a categoria, a data final, a hora) nunca acaba em "…": é a informação que decide.
 
 ## Componentes
 
@@ -169,25 +184,27 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Hora de agora | `.agora` | Hora no eixo A, anel sobre a vertical das barras, fio até a margem |
 | Dia sem faixa | `.dia-resumo`, `.vazio` | O passado recolhido, os dias livres, o "1 atrasado": uma linha de 44 nos mesmos eixos |
 | Dock | `.dock` | O campo "Fale ou escreva", o microfone e o "+". Nunca cobre um compromisso; rolando para baixo, sai |
-| Abas | `.tabs` | 4 destinos, ícone e nome; a atual tem cor, traço e `aria-current` |
-| Botões | `.btn`, `.btn-sec`, `.bt-apagar` | Um principal por tela. Apagar é vermelho e nunca fica escondido atrás de "Editar" |
+| Abas | `.tabs` | 4 destinos, ícone e nome; a atual tem cor, traço e `aria-current`. No computador, a coluna leva também Buscar e Ajustes, com o nome escrito: no alto da agenda, eles mudavam de lugar a cada aba |
+| Botões | `.btn`, `.btn-sec`, `.bt-apagar` | Um principal por tela, e só quando é a hora dele: na ficha, "Feito" é o principal no que é de hoje ou já passou; no que ainda vem, é secundário. Apagar é vermelho e nunca fica escondido atrás de "Editar" |
 | Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
 | Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4. Com a letra muito grande, duas filas de 2 |
-| Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas; em tela estreita ou com a letra grande, só as que couberem com "Amanhã" inteiro. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
+| Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas; em tela estreita ou com a letra grande, só as que couberem com "Amanhã" inteiro. Escolhida: fundo, contorno e peso. Ação não usa esse visual. Grade não tem buraco: com número ímpar, a que desliga ("Não repete", "Nunca") ocupa a fila inteira (`.larga`) |
 | Quadro de horas | `.quadro`, `.q-grade`, `.q-passo` | Onde se escolhe uma hora fora das prontas ("Outra hora…", "Até…", a hora do resumo). Nunca o relógio do aparelho, que o app não alinha. Abre embaixo das opções, entre as mesmas margens, no trilho dos segmentos, um só por vez. As 24 horas em 4 filas de 6, uma para cada parte do dia; os minutos de 5 em 5; o minuto exato no − e no +. Com largura, horas e minutos ficam lado a lado, da mesma altura, e o rodapé segue as duas colunas. Cada toque já vale, e nada se mexe debaixo do dedo; "Pronto", o Voltar, o Esc ou uma opção pronta fecham. O que não dá fica apagado: os minutos antes da hora e, no término, o que não vem depois do começo |
-| O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
-| Um de três | `.segmentos` | Lado a lado num trilho |
+| Calendário das folhas | `.calendario`, `.cal-dias`, `.cal-meses` | Onde se escolhe um dia fora dos prontos ("Outra data…", "Até uma data…", Mover, Duplicar). Nunca o do aparelho: o do app mostra o que já está marcado e os feriados. Mora no mesmo lugar e no mesmo trilho do quadro de horas, um só por vez. Um toque escolhe e fecha. Sempre 6 semanas, para nada mudar de altura ao trocar de mês; a linha tem 52 px, e 44 em tela de até 640 px de altura, para ele e os botões da folha caberem juntos. O nome do mês abre os 12 meses, e aí as setas andam de ano em ano. O dia tem o mesmo desenho do Mês: hoje é o disco de cobre, o escolhido é o anel de petróleo, pontos embaixo. Teclado: setas, Home e End na semana, PageUp e PageDown no mês (com Shift, no ano). Data que não vale (antes do começo, em "Até…") fica apagada. O anel é só do que a pessoa escolheu: "Até uma data…" e "Duplicar" abrem sem nenhum. Nos 12 meses, o Esc volta aos dias. Aberto, ele acompanha o que muda por fora (o título, um Desfazer, a virada do dia), e o foco vai para a opção que ele acendeu. O do Mover e do Duplicar fecha quando se volta a escrever num campo |
+| O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. A repetição escrita ("toda quarta às 19h até março") acende a linha "Repete", com o mesmo ponto; mudar a linha com a mão vale mais que o texto. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
+| Um de poucos | `.segmentos` (`.cinco`) | De três a cinco, lado a lado num trilho. Nunca uma opção sozinha na segunda fila |
 | Campo | `.fld` | Fundo, sem contorno; com foco, anel de 2. O título do compromisso é o campo grande, só com o fio |
-| Linha que abre | `.rep-linha`, `.aj-linha`, `.aj-cat`, `.aj-chave` | Ícone ou cor, nome, valor à direita, seta |
-| Folha | `.folha` | Cabeça com alça, título e o × sempre no mesmo canto; corpo que rola; rodapé só quando há o que decidir |
-| Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
-| Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
+| Linha que abre | `.rep-linha`, `.aj-linha`, `.aj-cat`, `.aj-chave` | Ícone ou cor, nome, valor à direita, seta. O valor nunca é cortado: ele quebra a linha, e o término da repetição (`.rep-fim`) tem a dele. Com a letra grande, desce para baixo do nome |
+| Folha | `.folha` | Cabeça com alça, título e o × sempre no mesmo canto; corpo que rola; rodapé só quando há o que decidir. A folha inteira para a 16 px do alto da tela: com mais, sobrava uma tira do título da agenda, cortado ao meio |
+| Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só. Para pôr uma lista no compromisso há um botão só, "Lista de coisas"; as listas soltas aparecem depois do toque |
+| Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia, mais perto do número deles que do de baixo, e um risco âmbar sob os pontos quando algo ficou em aberto. Com os nomes na célula, o escolhido é a célula inteira, como toda opção escolhida; o nome cortado desce até 3 linhas se há lugar, e o que não cabe dá a vez ao que está por fazer. O feriado é o número em vermelho e sublinhado, igual nos três calendários (Mês, mês pequeno, folhas); sendo hoje, só o sublinhado |
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
-| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo e a altura não promete nada: quando o nome não cabe numa linha, ele desce até 3 enquanto o dia estiver livre; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre com o mouse ou o foco, com o nome inteiro |
+| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo e a altura não promete nada: quando o nome não cabe numa linha, ele desce até 3 enquanto o dia estiver livre; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre com o mouse ou o foco, com o nome inteiro. O que a rolagem esconde de um dia fica dito na borda dele (`.alem`, "1 antes ↑", "2 depois ↓") e vem com um toque: sem isso, um dia com compromisso às 8 parecia livre às 20 |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
-| Lista | `.lista`, `.li-anel`, `.li-item`, `.li-edita` | O anel diz quanto já foi; o item inteiro é o botão de riscar. Editar não troca de tela: os mesmos grupos, na mesma ordem, o círculo no mesmo lugar; o texto vira campo e ganha um ×, e o "Adicionar item" continua ali. A alça (`.li-alca`), ao lado do ×, muda o item de lugar: arrastada, para onde for solto; tocada, para o começo; com as setas, um passo. Num grupo de um item só, e nos prontos, ela não aparece. Os prontos se limpam ou recomeçam de uma vez. O que entra acende e vem para a vista |
+| Lista | `.lista`, `.li-anel`, `.li-item`, `.li-edita` | O anel diz quanto já foi, sobre um trilho com o contorno dos círculos da agenda; o item inteiro é o botão de riscar. Editar não troca de tela: os mesmos grupos, na mesma ordem, o círculo no mesmo lugar; o texto vira campo e ganha um ×, e o "Adicionar item" continua ali. A alça (`.li-alca`), ao lado do ×, muda o item de lugar: arrastada, para onde for solto; tocada, para o começo; com as setas, um passo. Num grupo de um item só, e nos prontos, ela não aparece. Os prontos se limpam ou recomeçam de uma vez. O que entra acende e vem para a vista |
 | Sugestão | `.sugestao` em `.li-sug` (`.em-grade` ou em fila) | O "+" põe, o × tira de vez, "Tirar todas" tira o resto. Em grade quando a lista abre vazia: a que foi posta fica no lugar, com um ✓, e as outras não fogem do dedo. Depois, uma fila só, embaixo do campo, com o "Tirar todas" no fim. A tirada não é trocada por outra naquela abertura, e só volta se a pessoa escrever o item ou tocar em "Trazer de volta", no fim da edição. No título do compromisso, a mesma peça: a cor da categoria no lugar do "+", a hora e o ×; na letra máxima do celular, a hora dá o lugar ao título |
-| Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
+| Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou. Com ação, fica 8 s, e espera enquanto o mouse ou o foco está nele |
+| Resultado da busca | `.bu-item` (`.de-lista`) | Uma linha nos dois eixos. A lista achada tem a mesma forma, com o ícone no lugar do dia, e vem antes dos compromissos; opção arredondada, na busca, é só filtro |
 | Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba |
 | Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
 | Conferência | `.fa-conf`, `.fa-btn` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar, anotação), as categorias para trocar num toque e o "Marcar" largo |
@@ -197,10 +214,12 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 - **Celular** (até 599): dock e abas embaixo, folhas que sobem do pé. Com menos de 300 px (o zoom do aparelho), a hora vai para
   cima do título.
 - **Celular deitado**: abas e dock numa coluna à esquerda; a semana em colunas.
-- **Tablet** (600 a 1023): a mesma casca, leitura com 720 px no máximo, com o título e o dock na mesma coluna dela; a partir de 700, o mês tem os títulos na célula; a partir
+- **Tablet** (600 a 1023): a mesma casca, leitura com 800 px no máximo, com o título e o dock na mesma coluna dela; a partir de 700, o mês tem os títulos na célula; a partir
   de 900, a semana vai em colunas.
-- **Computador** (1024 ou mais): ações e abas à esquerda, agenda no meio, dia do Mês ao lado da grade, e as folhas num painel à
-  direita, com a agenda ainda à vista.
+- **Computador** (1024 ou mais): ações, abas, Buscar e Ajustes à esquerda, agenda no meio, dia do Mês ao lado da grade, e as folhas
+  num painel à direita, com a agenda ainda à vista. O título e o eixo A ficam no mesmo lugar nas quatro abas, por isso a coluna de
+  leitura encosta à esquerda: o vazio que sobra à direita é o lugar do painel. O mês tem os nomes na célula a partir de 1280 px; entre 1024 e 1279, a célula tem 43 px
+  e ele fica com os pontos, ao lado do dia. No Mês, a hora entra na célula a partir de 1600 px; antes disso, o lugar é do nome.
 
 As opções contam o espaço da folha, não da tela, e a letra de fato: com o texto do celular a 200%, cabem menos por linha e nada
 passa por cima de nada.
@@ -209,7 +228,7 @@ passa por cima de nada.
 
 1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
 2. Abrir a tela mudada em 320, 360 e 412 px, com letra grande (206 e 277 px; 360 com a letra a 200%), em tablet (820 e 1024) e
-   computador, nos dois temas, e **olhar** a imagem.
+   computador (1280 e 1366), nos dois temas, e **olhar** a imagem. Na Semana em horas, olhar também rolada até o começo e até o fim. Mexeu num dos calendários ou no quadro de horas: olhar os outros.
 3. Conferir: os textos nos dois eixos; um destaque só; nada cortado; alvo de toque com 44 px; agenda vazia, com 15 compromissos
    e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
 4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
@@ -218,6 +237,11 @@ passa por cima de nada.
 
 ## Decisões
 
+- **22/12/2026, v26**: terceira rodada do desenho, pequena de propósito: o que já estava bom ficou. O dia também se escolhe no app: o
+  calendário do Android não mostrava o que já estava marcado, saía do tema e tinha outra cara em cada aparelho. No computador, Buscar e
+  Ajustes ganharam lugar fixo, e o título parou de andar de uma aba para a outra. As grades perderam os buracos, e os três calendários passaram a dizer as mesmas coisas do mesmo jeito. A
+  repetição escrita no título vale também no formulário, como já valia com o secretário. A Semana em horas diz o que a rolagem escondeu.
+  Uma revisão feita para contestar a rodada achou 19 defeitos que ela tinha deixado ou criado; todos foram reproduzidos antes de corrigidos.
 - **22/12/2026, v25**: a hora se escolhe no app. O relógio do Android passava da própria janela e cortava o "Definir", e é uma janela
   do sistema, que o app não tem como acertar. Entrou o quadro de horas nos três lugares que pediam o relógio: dois toques, alvos de um
   dedo, a hora escolhida sempre à vista. Ficaram de fora a roda, que briga com a rolagem da folha, e o mostrador redondo, de alvos
