@@ -144,7 +144,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 /* ---------- 3. a casca ---------- */
 #app{position:fixed;inset:0;display:grid;grid-template:"topo" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
 .top{grid-area:topo;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:calc(var(--e2) + env(safe-area-inset-top)) var(--m-dir) var(--e2) var(--m-esq)}
-.top-titulo{font:var(--t-tela);letter-spacing:var(--junto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top-titulo{margin-bottom:calc(-1*var(--e0));padding-bottom:var(--e0);font:var(--t-tela);letter-spacing:var(--junto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* a folga é da perna do g de Agosto e da cedilha de Março, com a letra grande */
 .top-acoes{position:relative;z-index:1;display:flex;align-items:center;margin-right:var(--enc-ajustes)}
 /* O que vem a seguir, em todas as telas: uma linha, que leva ao compromisso. A área de toque passa do desenho. */
 .a-seguir{position:relative;grid-column:1/-1;justify-self:start;display:block;max-width:100%;padding:var(--e1) 0;font:var(--t-hora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -188,7 +188,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .ba[aria-expanded="true"]{background:var(--sup-2)}
 /* As opções: retângulos iguais numa grade de 4 colunas (2, nas que têm nome comprido), nunca uma nuvem de cápsulas. */
 .chips{display:flex;flex-wrap:wrap;gap:var(--e2)}
-.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(25% - 6px,5.4ch + 8px),1fr))} /* 4; com a letra muito grande, as que couberem */
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(max(25% - 6px,6.4ch + 10px),1fr))} /* 4; com a letra grande, as que couberem com "Amanhã" inteiro */
 .grade-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 .chip{position:relative;min-height:var(--toque);padding:var(--e2) var(--e3);border-radius:var(--r3);background:var(--sup-2);font:var(--t-hora);color:var(--texto);text-align:center}
 .grade .chip{padding:var(--e2) var(--e1)}
@@ -399,7 +399,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 calc(-1*var(--e2));touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--fundo)}
 .grid .wd{font:var(--t-legenda);color:var(--texto-3);text-align:center;padding:var(--e1) 0 var(--e2)}
 .cell{position:relative;min-width:0;min-height:var(--botao);display:flex;flex-direction:column;align-items:center;padding-top:var(--e1);font:var(--t-hora);border-radius:var(--r3)}
-.cell .dn{display:flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:var(--rc)}
+.cell .dn{display:flex;align-items:center;justify-content:center;width:max(28px,2ch + 10px);height:max(28px,2ch + 10px);border-radius:var(--rc)} /* o disco cresce com a letra do aparelho */
 .cell.passado{color:var(--texto-2)}
 .cell.out{color:var(--texto-3)}
 /* hoje é um disco de cobre; o dia escolhido, um anel de petróleo. Os dois juntos continuam se lendo. */

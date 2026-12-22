@@ -196,9 +196,10 @@ const regra = (sel) => {
 };
 
 test('a linha em grade, nos dois eixos: a hora | a barra da categoria | o título; e o círculo com 44 px de toque', () => {
-  // o eixo dos textos sai da letra da hora de fato (64 px, ou mais com a letra grande), numa conta só, herdada em px
+  // o eixo dos textos sai da letra da hora de fato (64 px, ou mais com a letra grande), numa conta só, herdada em px;
+  // 5,2 letras: com o texto a 200%, "dom 20" (em negrito, nos atrasados) ainda fica a 6 px da barra da categoria
   assert.match(CSS, /@property --eixo\{syntax:'<length>';inherits:true;initial-value:64px\}/);
-  assert.ok(regra('.corpo,.folha').includes('--eixo:max(64px,4.4ch + 24px)') && regra('.corpo,.folha').includes('font:var(--t-hora)'));
+  assert.ok(regra('.corpo,.folha').includes('--eixo:max(64px,5.2ch + 16px)') && regra('.corpo,.folha').includes('font:var(--t-hora)'));
   assert.ok(regra('.task .abrir').includes('grid-template-columns:calc(var(--eixo) - 12px) 12px minmax(0,1fr)'));
   assert.ok(regra('.task .t').includes('grid-area:1/1') && regra('.task .ti').includes('grid-area:1/3'));
   const barra = regra('.task .abrir::before');
