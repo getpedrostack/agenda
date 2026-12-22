@@ -246,6 +246,6 @@ test('o toque, o foco e a animação: a superfície sobe um tom, o anel por dent
   assert.ok(regra(':focus-visible').includes('outline:2px solid var(--acao)'));
   assert.ok(regra('.ck.marcou i').includes('animation:marcar var(--lento) var(--curva)'));
   const reduz = css.match(/@media \(prefers-reduced-motion:reduce\)\{([\s\S]*?\})\s*\}/)[1];
-  assert.match(reduz, /\*,::before,::after\{transition-duration:\.01ms!important;transition-delay:0s!important;animation:none!important\}/);
+  assert.match(reduz, /\*,::before,::after\{transition:none!important;animation:none!important\}/); // nenhuma: com uma de .01ms, quem mede a tela logo depois lê a medida velha
   assert.match(reduz, /\.realce\{background-color:var\(--acao-suave\)/); // "Ver" continua dizendo aonde a tela foi
 });

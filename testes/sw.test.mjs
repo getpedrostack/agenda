@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { carregarSW, ESCOPO } from './sw.mjs';
 import { carregarNucleo } from './nucleo.mjs';
 
@@ -98,8 +99,8 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v21 (o novo desenho dos compromissos), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v21');
+test('sw.js: CACHE agenda-shell-v22 (o novo desenho dos compromissos), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v22');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
@@ -548,6 +549,95 @@ test('install: PUT, POST e DELETE direto para a rede (addRoutes), sem derrubar a
   assert.equal(d.esperas.length, 1, 'sem a API, só o cache');
 });
 
+// ---------- a letra (v22) ----------
+// O Google responde à mesma folha de estilo ora com um arquivo, ora com outro. Buscada de novo a cada abertura, a folha trocava de
+// arquivo sem o app perceber, e sem internet ele abria com a letra do sistema.
+const FOLHA_A = '/* latin-ext */\n@font-face {\n  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/ext.woff2) format(\'woff2\');\n  unicode-range: U+0100-02BA;\n}\n/* latin */\n@font-face {\n  src: url(https://fonts.gstatic.com/s/ibmplexsans/v23/latina.woff2) format(\'woff2\');\n  unicode-range: U+0000-00FF, U+0131;\n}\n';
+const FOLHA_B = FOLHA_A.replace('s/ibmplexsans/v23/ext.woff2', 'l/font?kit=ext&v=v23').replace('s/ibmplexsans/v23/latina.woff2', 'l/font?kit=latina&v=v23');
+const ARQ_A = 'https://fonts.gstatic.com/s/ibmplexsans/v23/latina.woff2', ARQ_B = 'https://fonts.gstatic.com/l/font?kit=latina&v=v23';
+function swComLetra({ guardado = {}, rede, extra = {} }) {
+  const caches = new Map(Object.entries(guardado).map(([k, v]) => [k, new Map(Object.entries(v))]));
+  const pedidos = [];
+  const abrir = (k) => {
+    if (!caches.has(k)) caches.set(k, new Map());
+    const c = caches.get(k), url = (r) => (typeof r === 'string' ? r : r.url);
+    return { addAll: async () => {}, match: async (r) => c.get(url(r)), put: async (r, v) => { c.set(url(r), v); }, keys: async () => [...c.keys()].map((u) => ({ url: u })) };
+  };
+  const sw = carregarSW({
+    ...extra,
+    caches: { open: async (k) => abrir(k), keys: async () => [...caches.keys()], delete: async (k) => caches.delete(k) },
+    clients: { claim: async () => {} },
+    Request: function Request(u, o) { this.url = u; this.opcoes = o; },
+    Response: { error: () => 'erro' },
+    fetch: async (r) => { const u = typeof r === 'string' ? r : r.url; pedidos.push(u); return rede(u); },
+  });
+  const passar = async (tipo, extra = {}) => {
+    const esperas = []; let dada;
+    sw.ouvintes[tipo][0](Object.assign({ waitUntil: (p) => esperas.push(p), respondWith: (p) => { dada = p; } }, extra));
+    await Promise.all(esperas); return dada;
+  };
+  const LETRA = sw.valor("typeof LETRA === 'undefined' ? null : LETRA"), CACHE = sw.valor('CACHE');
+  const pedir = (url) => passar('fetch', { request: { url, method: 'GET', mode: 'no-cors', destination: '' } });
+  return { passar, pedir, pedidos, LETRA, CACHE, chaves: () => [...(caches.get(CACHE) || new Map()).keys()].sort(), caches: () => [...caches.keys()].sort() };
+}
+const texto = (corpo, extra = {}) => Object.assign({ ok: true, status: 200, type: 'cors', corpo, text: async () => corpo, clone() { return this; } }, extra);
+
+test('a letra: a instalação guarda a folha do Google e o arquivo que ela pede, juntos, seja qual for o arquivo', async () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [folha, arquivo] of [[FOLHA_A, ARQ_A], [FOLHA_B, ARQ_B]]) {
+    const s = swComLetra({ rede: (u) => texto(u.includes('googleapis') ? folha : 'letra') });
+    assert.ok(s.LETRA && html.includes('<link href="' + s.LETRA + '" rel="stylesheet">'), 'a mesma folha que a página pede');
+    await s.passar('install');
+    assert.deepEqual(s.chaves(), [arquivo, s.LETRA].sort());
+  }
+});
+
+test('a letra: guardada, não é buscada de novo; sem ela, vem da rede e fica', async () => {
+  let folha = FOLHA_A;
+  const s = swComLetra({ rede: (u) => texto(u.includes('googleapis') ? folha : 'letra') });
+  await s.passar('install');
+  s.pedidos.length = 0; folha = FOLHA_B; // o Google passou a mandar a outra
+  assert.equal((await s.pedir(s.LETRA)).corpo, FOLHA_A);
+  assert.equal((await s.pedir(ARQ_A)).corpo, 'letra');
+  assert.deepEqual(s.pedidos, [], 'nada foi à rede');
+  assert.deepEqual(s.chaves(), [ARQ_A, s.LETRA].sort());
+  const EXT = 'https://fonts.gstatic.com/s/ibmplexsans/v23/ext.woff2'; // um nome com uma letra de fora do português
+  assert.equal((await s.pedir(EXT)).corpo, 'letra');
+  assert.deepEqual(s.pedidos, [EXT]);
+  assert.ok(s.chaves().includes(EXT));
+});
+
+test('a letra: sem o Google na instalação, nada trava, e a da versão de antes vem junto (com qualquer dos endereços)', async () => {
+  for (const [folha, arquivo] of [[FOLHA_A, ARQ_A], [FOLHA_B, ARQ_B]]) {
+    const s0 = swComLetra({ rede: () => { throw new TypeError('sem rede'); } });
+    const s = swComLetra({
+      guardado: { 'agenda-shell-v1': { [s0.LETRA]: texto(folha), [arquivo]: texto('letra'), 'https://fonts.gstatic.com/s/outra/v1/x.woff2': texto('outra') }, 'brew-shell-v9': {} },
+      rede: () => { throw new TypeError('sem rede'); },
+    });
+    await assert.doesNotReject(s.passar('install'));
+    await s.passar('activate');
+    assert.deepEqual(s.chaves(), [arquivo, s.LETRA].sort());
+    assert.deepEqual(s.caches(), ['brew-shell-v9', s.CACHE].sort(), 'só o cache velho da Agenda saiu');
+  }
+  // com o par novo já guardado, o velho não vem junto
+  const s = swComLetra({ guardado: { 'agenda-shell-v1': { [ARQ_B]: texto('velha') } }, rede: (u) => texto(u.includes('googleapis') ? FOLHA_A : 'letra') });
+  await s.passar('install'); await s.passar('activate');
+  assert.deepEqual(s.chaves(), [ARQ_A, s.LETRA].sort());
+});
+
+test('a letra: o Google que não responde não segura a instalação', async () => {
+  const prazos = [];
+  const s = swComLetra({ rede: () => new Promise(() => {}), extra: { setTimeout: (f, ms) => { prazos.push(ms); return setTimeout(f, 1); } } });
+  await s.passar('install');
+  assert.deepEqual(prazos, [8000]);
+});
+
+test('a letra: um arquivo que não vem não deixa a folha sozinha no cache', async () => {
+  const s = swComLetra({ rede: (u) => (u.includes('googleapis') ? texto(FOLHA_A) : texto('', { ok: false, status: 503 })) });
+  await s.passar('install');
+  assert.deepEqual(s.chaves(), []);
+});
+
 // ---------- correção dos avisos (18/12/2026): o recibo, a versão, a troca de assinatura e o teste agendado ----------
 test('tratarPush: com algo mostrado, devolve os tipos e a chave do teste (o recibo os usa)', async () => {
   const reg = registroFalso();
@@ -641,7 +731,7 @@ test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta
   ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
   ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
   ouvintes.message[0]({ data: null, ports: [porta] });
-  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v21' }], ['fonte', { versao: 'agenda-shell-v21' }]]);
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v22' }], ['fonte', { versao: 'agenda-shell-v22' }]]);
 });
 
 test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {

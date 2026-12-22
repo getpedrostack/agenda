@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v21';
+const CACHE = PREFIXO + 'v22';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -17,6 +17,11 @@ const ASSETS = [
   './badge-96.png'
 ];
 const FONTES = ['fonts.googleapis.com', 'fonts.gstatic.com'];
+// A folha de estilo da letra, a mesma do <link> da página. O Google responde a ela ora com um arquivo, ora com outro (é a mesma
+// letra): a folha nova junto do arquivo velho deixava o app sem ela fora da internet. Por isso a folha e o arquivo que ela pede
+// entram juntos no cache, na instalação, e não são buscados de novo enquanto durar a versão.
+const LETRA = 'https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400..600&display=swap';
+const ESPERA_LETRA = 8000; // a instalação não fica presa a ela
 
 self.addEventListener('install', e => {
   // Correção final da Onda 3: o que não é GET (os pedidos ao servidor de avisos) nem passa por este service worker; o
@@ -31,7 +36,7 @@ self.addEventListener('install', e => {
   // cache:'reload' para não instalar uma cópia velha vinda do cache HTTP
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))))
+      .then(c => Promise.all([c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' }))), comPrazo(guardarLetra(c), ESPERA_LETRA)]))
       .then(() => self.skipWaiting())
   );
 });
@@ -48,14 +53,33 @@ self.addEventListener('activate', e => {
   );
 });
 
-// A letra do app (a IBM Plex Sans, do Google Fonts) já baixada passa para o cache novo: sem isto, a primeira abertura sem
-// internet depois de uma atualização sairia com a letra do sistema.
+// Espera `p` até `ms`; a falha e a demora não derrubam quem espera.
+function comPrazo(p, ms) {
+  let relogio;
+  return Promise.race([p.catch(() => {}), new Promise(r => { relogio = setTimeout(r, ms); })]).finally(() => clearTimeout(relogio));
+}
+
+// A folha e o arquivo com o alfabeto do português (os outros vêm quando um texto precisar deles). Primeiro o arquivo: a folha
+// nunca fica guardada sem ele.
+async function guardarLetra(cache) {
+  const folha = await fetch(LETRA);
+  const latina = folha.ok && (await folha.clone().text()).split('@font-face').find(b => /U\+0000-00FF/i.test(b));
+  const endereco = latina && (latina.match(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^)"']+)/) || [])[1];
+  const arquivo = endereco && await fetch(endereco);
+  if (!arquivo || !arquivo.ok) return;
+  await cache.put(endereco, arquivo);
+  await cache.put(LETRA, folha);
+}
+
+// Sem o Google na instalação, a letra já baixada passa do cache velho para o novo: sem isto, a primeira abertura sem internet
+// depois de uma atualização sairia com a letra do sistema.
 async function levarFonte(velhos) {
   const novo = await caches.open(CACHE);
+  if (await novo.match(LETRA)) return;
   for (const k of velhos) {
     const velho = await caches.open(k);
     for (const req of await velho.keys()) {
-      if (!FONTES.includes(new URL(req.url).hostname) || !/ibm\+?plex\+?sans/i.test(req.url) || await novo.match(req)) continue;
+      if (!FONTES.includes(new URL(req.url).hostname) || !/ibm\+?plex\+?sans|\/l\/font\?/i.test(req.url) || await novo.match(req)) continue;
       const r = await velho.match(req);
       if (r) await novo.put(req, r);
     }
@@ -115,9 +139,17 @@ self.addEventListener('fetch', e => {
     return;
   }
 
-  // demais GET (mesma origem + Google Fonts): stale-while-revalidate.
-  // Mesma origem só com 200; fontes cross-origin podem vir opacas (status 0).
-  const { resp, fim } = buscar(req, req, r => r.status === 200 || (!mesmaOrigem && r.type === 'opaque'));
+  // A letra: a guardada, sem buscar de novo (LETRA); sem ela, a rede, e fica. Pode vir opaca (status 0).
+  if (!mesmaOrigem) {
+    const achado = caches.open(CACHE).then(c => c.match(req, { ignoreVary: true }))
+      .then(hit => hit ? { resp: hit } : buscar(req, req, r => r.status === 200 || r.type === 'opaque'));
+    e.waitUntil(achado.then(a => a.fim));
+    e.respondWith(achado.then(a => a.resp).catch(() => Response.error()));
+    return;
+  }
+
+  // demais GET da mesma origem: stale-while-revalidate, só com 200.
+  const { resp, fim } = buscar(req, req, r => r.status === 200);
   e.waitUntil(fim);
   e.respondWith(doCache(req).then(hit => hit || resp.catch(() => Response.error())));
 });

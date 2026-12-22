@@ -175,6 +175,15 @@ test('a grade da semana: posição é hora, altura é duração, coincidentes la
   assert.deepEqual(plano(N.gradeDaSemana([{ data: H, tarefas: [] }], 23 * 60 + 40)).ate, 24);
 });
 
+test('a grade da semana: sem término, o bloco pode descer até o próximo começo do dia; com término, a altura é a duração', () => {
+  const cabe = (tarefas, agora = null) => Object.fromEntries(plano(N.gradeDaSemana([{ data: H, tarefas }], agora)).dias[0].blocos.map((x) => [x.t.id, x.cabe]));
+  assert.deepEqual(cabe([t('a', '09:00'), t('b', '11:30', '12:30'), t('c', '14:00')]), { a: 2.5, b: 1, c: 8 }); // o último vai até o pé da grade, às 22:00
+  assert.deepEqual(cabe([t('a', '09:00'), t('b', '10:00')]).a, 1);                                               // consecutivo: nem um pouco a mais
+  assert.deepEqual(cabe([t('a', '09:00'), t('b', '09:30'), t('c', '10:15')]), { a: 1.25, b: 12.5, c: 11.75 });   // ao lado não conta, embaixo sim
+  assert.deepEqual(cabe([t('a', '23:30')]).a, 0.5);                                                              // nada passa da meia-noite
+  assert.deepEqual(cabe([t('a', '09:00', '09:15'), t('b', '12:00')]).a, 0.5);                                    // com término, só a altura que se lê
+});
+
 test('o intervalo escrito: "das 14h às 16h", "19:00-22:00"; e o que não é intervalo', () => {
   const l = (x) => { const r = N.lerFrase(x, H); return [r.data, r.hora, r.termina || null, r.tituloLimpo]; };
   assert.deepEqual(l('Reunião amanhã das 14h às 16h'), [AMANHA, '14:00', '16:00', 'Reunião']);

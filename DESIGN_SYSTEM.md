@@ -67,6 +67,11 @@ Uma família, a **IBM Plex Sans**: desenho técnico e humano, acentos claros em 
 mesma largura (os horários se alinham sem esforço). Três pesos: 400, 500 e 600. Tamanhos em rem, linhas em múltiplos de 4.
 `--fonte` é a família; a reserva tem a largura dela, para a tela não saltar quando a fonte chega.
 
+Ela vem do Google Fonts, e o `sw.js` guarda na instalação a folha de estilo e o arquivo que ela pede, juntos e uma vez por
+versão: o Google alterna entre dois endereços da mesma letra, e a folha de um com o arquivo do outro deixa o app sem ela fora da
+internet. Para trocar a letra ou os pesos, mudar juntos o `<link>` da página e a `LETRA` do `sw.js`. O que mede texto para se
+desenhar mede de novo quando a letra chega (`loadingdone`).
+
 | Token | Tamanho/linha, peso | Uso |
 |---|---|---|
 | `--t-tela` | 28/32, 600 | O título da tela e o número do dia |
@@ -126,7 +131,8 @@ de 1,75 px em todos. Nenhum "+", "×", "›" ou emoji no lugar de um ícone.
 
 `--rapido` 120 ms (setas, chaves), `--medio` 180 ms (linhas, dock, avisos), `--lento` 240 ms (folhas), todos com a `--curva`, que
 chega sem frear demais. O toque responde na hora: a superfície sobe um tom, sem transição. Nada espera uma animação, e com a
-redução de movimento do sistema ligada nada se mexe.
+redução de movimento do sistema ligada nada se mexe: transição nenhuma, nem de .01ms, porque com ela quem mede a tela logo depois de uma
+mudança lê a medida de antes.
 `--espera` é a pausa que o secretário espera antes de entender (3 s; o app troca pelo valor de Ajustes › Secretário): a
 linha que enche embaixo do que foi ouvido dura isso, sem curva, porque é um relógio.
 
@@ -176,7 +182,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Fato da ficha | `.fato` | Um por linha: ícone na margem, texto num eixo só |
 | Calendário | `.grid`, `.cell` | Sem caixas. Hoje é um disco de cobre; o dia escolhido, um anel de petróleo; pontos para o que há no dia |
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
-| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre por inteiro com o mouse ou o foco |
+| Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo e a altura não promete nada: quando o nome não cabe numa linha, ele desce até 3 enquanto o dia estiver livre; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre com o mouse ou o foco, com o nome inteiro |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
 | Lista | `.lista`, `.li-anel`, `.li-item` | O anel diz quanto já foi; o item inteiro é o botão de riscar |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
@@ -214,12 +220,14 @@ passa por cima de nada.
   compromissos), a segunda família de letra nos horários, a caixa-alta com letras afastadas, as cápsulas, o traço de caneta em
   volta do número do dia, a régua da Semana (os 7 dias agora cabem) e a mesma cor para atrasado, apagar e categoria. A Semana
   passou a começar hoje.
-- **22/12/2026, v19 a v21**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
+- **22/12/2026, v19 a v22**: segunda rodada do desenho. O presente é o que está **acontecendo**: antes, um minuto depois de começar o
   compromisso virava atrasado, justo quando a pessoa estava nele. Entrou a hora de término (opcional), e com ela a duração, o
   andamento, o conflito pelos intervalos e o que atravessa a meia-noite. No computador, a Semana virou uma grade de horas e a
   coluna da esquerda ganhou o mês pequeno. Uma ação principal só é sempre um botão largo. O foco do teclado, que podia ficar atrás da
   faixa do dia e do dock, agora aparece sempre inteiro. Com o teclado do celular aberto, o campo fica à vista; com a letra do celular
-  no máximo, tudo se lê e todo botão se alcança (antes, um título enorme empurrava as ações da ficha para fora da tela).
+  no máximo, tudo se lê e todo botão se alcança (antes, um título enorme empurrava as ações da ficha para fora da tela). Na Semana
+  em horas, o compromisso sem término não corta mais o nome quando há espaço embaixo dele. E a letra do app não some mais ao abrir
+  sem internet.
 - **21/12/2026, v18**: a escuta entende como se fala. "às 3, não, às 4" e "quinta, quer dizer, sexta": vale o que veio
   depois; "quinze pras quatro" é 15:45; "noitinha", "tardezinha", "depois do almoço", "fim de semana". O aviso dito ("me avisa
   30 minutos antes") e o endereço ("na Rua do Futuro 120") saem do título e vão para os campos deles. "Pronto" dito encerra

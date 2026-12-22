@@ -61,7 +61,7 @@ test('cantos, camadas, sombras e tempos: só pelos tokens', () => {
 
 test('todo token usado existe, e todo token da escala é usado', () => {
   // postos pelo script, por elemento: a cor da categoria, o andamento, e o lugar de cada bloco na grade de horas da semana
-  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem', '--preso']);
+  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--cabe', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem', '--preso']);
   for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
   const lidoPeloScript = (t) => UI.includes("px('" + t + "')"); // as medidas da grade de horas, que o script lê para dividir a tela
   for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || lidoPeloScript(t) || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
@@ -111,6 +111,14 @@ test('teclado do celular aberto: a página encolhe, e o campo em que se escreve 
   assert.match(HTML, /<meta name="viewport"[^>]*interactive-widget=resizes-content/, 'sem isto o teclado cobre a folha em vez de encolher a página');
   assert.ok(REGRAS.some(([s, ds]) => s === '.folha-campos' && ds.some(([p]) => p === 'scroll-padding-block')), 'o anel do campo fica cortado na borda de quem rola');
   assert.match(UI.match(/function acompanharTeclado\(\) \{[\s\S]*?\n\}/)[0], /requestAnimationFrame\(\(\) => campo\.scrollIntoView\(\{ block: 'nearest' \}\)\)/);
+});
+
+test('Semana em horas: sem término dito, o nome desce no espaço livre; com o mouse ou o teclado, todo nome aparece inteiro', () => {
+  const livre = REGRAS.find(([s]) => s === '.bloco.sem-fim:not(.curto)');
+  assert.ok(livre && /var\(--cabe\)/.test(livre[1].find(([p]) => p === 'height')[1]), 'o bloco sem término não cresce, ou cresce por cima do de baixo');
+  const aberto = REGRAS.find(([s]) => s === '.horas .bloco.bloco.bloco:is(:hover,:focus-within) .ti');
+  assert.ok(aberto && aberto[1].some(([p, v]) => p === 'line-clamp' && v === 'none') && aberto[1].some(([p, v]) => p === 'white-space' && v === 'normal'));
+  assert.match(UI, /document\.fonts\.addEventListener\('loadingdone', medirGrade\)/, 'com a letra chegando depois, um nome no limite da linha ficaria cortado');
 });
 
 test('letra muito grande: o modo empilhado vale para a tela estreita (o zoom do Android) e para a letra que cresce sozinha', () => {

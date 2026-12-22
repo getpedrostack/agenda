@@ -801,7 +801,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
 .ck.marcou i{animation:marcar var(--lento) var(--curva)}
 @keyframes pulso{0%{transform:scale(.94)}70%,100%{transform:scale(1.2);border-color:transparent}}
 @media (prefers-reduced-motion:reduce){
-  *,::before,::after{transition-duration:.01ms!important;transition-delay:0s!important;animation:none!important}
+  /* nenhuma, em vez de uma de .01ms: com ela, toda medida muda por transição, e quem mede logo depois lê a margem da aba de antes */
+  *,::before,::after{transition:none!important;animation:none!important}
   .realce{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}
 }
 
@@ -947,26 +948,30 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
   /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
-  .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start}
-  .bloco .ti{hyphens:manual;overflow-wrap:anywhere;-webkit-line-clamp:var(--linhas);line-clamp:var(--linhas)} /* as linhas que cabem na altura do bloco (alturasDaGrade) */
+  .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start;max-height:calc(var(--linhas)*1rem + var(--e0));overflow:clip} /* a marca de anotação só aparece se sobra uma linha inteira para ela */
+  .bloco .ti{hyphens:auto;hyphenate-limit-chars:12 4 4;overflow-wrap:anywhere;-webkit-line-clamp:var(--linhas);line-clamp:var(--linhas)} /* as linhas que cabem na altura do bloco (alturasDaGrade) */
   .bloco .t{overflow:hidden;white-space:nowrap}
   .bloco.curto .abrir{grid-template-columns:var(--e2) auto minmax(0,1fr);grid-template-rows:auto;column-gap:0;align-content:center;padding:0 var(--e6) 0 var(--e2)}
   .bloco.curto .abrir::before,.bloco.curto.feito .abrir::before,.bloco.curto.nao-rolou .abrir::before{grid-area:1/1}
   .bloco.curto .t{grid-area:1/2;padding-right:var(--e2)}
   .bloco.curto .lin{grid-area:1/3;padding:0}
   .bloco.curto .ti{display:block;white-space:nowrap;text-overflow:ellipsis}
+  .bloco.curto .mk{display:none}
   .bloco:not(.curto) .hf-mini{display:inline}
   .bloco .ck{width:var(--e6);height:min(var(--e6),100%)}
   /* bloco estreito: some o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o que fica */
   @container (max-width:111px){.bloco:not(.curto) .hf-mini{display:none}.bloco.curto .t{display:none}}
-  @container (max-width:79px){.bloco .abrir{padding-right:var(--e0)}.bloco .ck{display:none}.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}}
-  @container (max-height:59px){.bloco .mk{display:none}}
-  @container (max-width:55px){.bloco .t{display:none}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
+  @container (max-width:79px){.bloco .abrir{padding-right:var(--e0)}.bloco .ck{display:none}.bloco .ti{hyphenate-limit-chars:8 3 3}}
+  @container (max-width:55px){.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}.bloco .t{display:none}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
   @container (max-width:55px){.bloco .lin{grid-row:1}}
   @container (max-width:31px){.bloco .lin{visibility:hidden}} /* uma letra solta não diz nada: ficam a barra e o lugar, e o nome abre com o mouse ou o teclado */
   @media (hover:hover){
-    /* passar por cima (ou chegar com o teclado) abre o bloco estreito por inteiro; no último dia, para dentro da tela */
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
+    /* passar por cima (ou chegar com o teclado) abre o bloco e mostra o nome inteiro; no último dia, para dentro da tela */
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within){z-index:1;min-width:12rem;overflow:visible;background:none;box-shadow:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within)>.abrir{align-self:flex-start;height:auto;min-height:100%;padding-block:var(--e1);border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
+    .horas .bloco.bloco.bloco:is(.acontece,.proximo):is(:hover,:focus-within)>.abrir{background:var(--bloco-presente)}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within) .lin{max-height:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within) .ti{white-space:normal;-webkit-line-clamp:none;line-clamp:none}
     .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
   }
   .horas .col-itens .lin{padding-right:var(--e6)}
@@ -980,12 +985,14 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
     .horas .col-itens .lin{padding-right:var(--e5)}
     .horas .col-itens .ck{right:calc(-1*var(--e0))}
   }
-  .bloco.sem-fim{background:linear-gradient(var(--bloco) 75%,transparent);border-bottom-left-radius:0;border-bottom-right-radius:0}
+  .bloco.sem-fim{background:linear-gradient(var(--bloco) calc(100% - var(--e2)),transparent);border-bottom-left-radius:0;border-bottom-right-radius:0}
+  /* a altura do nome (nomesDaGrade), porque sem término ela não promete nada: opaca atrás dele, e desfeita só embaixo */
+  .bloco.sem-fim:not(.curto){height:max(calc(var(--dura)*var(--hora-h) - var(--e0)),min(calc(var(--cabe)*var(--hora-h) - var(--e0)),calc((var(--linhas) + 1)*1rem + 3*var(--e1) + var(--e0))))}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
   /* o que está acontecendo: a altura já percorrida, tingida de cobre (um fio por cima do nome pareceria um risco de feito) */
   .horas .bloco.bloco.acontece:not(.sem-fim){background:linear-gradient(color-mix(in srgb,var(--agora) 18%,var(--bloco-presente)) calc(var(--p)*100%),var(--bloco-presente) calc(var(--p)*100%))}
-  .horas .bloco.bloco.sem-fim:is(.acontece,.proximo){border-bottom-left-radius:0;border-bottom-right-radius:0;background:linear-gradient(var(--bloco-presente) 75%,transparent);box-shadow:none}
+  .horas .bloco.bloco.sem-fim:is(.acontece,.proximo){border-bottom-left-radius:0;border-bottom-right-radius:0;background:linear-gradient(var(--bloco-presente) calc(100% - var(--e2)),transparent);box-shadow:none}
   .agora-h{position:absolute;left:0;right:0;top:calc(var(--de)*var(--hora-h));height:var(--traco);margin-top:calc(var(--traco)/-2);background:var(--agora);pointer-events:none}
   .agora-p{position:absolute;z-index:1;left:0;top:calc(var(--de)*var(--hora-h));transform:translate(-50%,-50%);width:9px;height:9px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--fundo);pointer-events:none} /* o anel na frente, o fio atrás */
   /* o que não tem hora fica preso embaixo do dia enquanto as horas rolam (até 3; com mais, rola junto) */
@@ -6450,9 +6457,11 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
   }
 
   // v19: a semana numa grade de horas (telas largas): a posição diz a hora, e a altura, a duração. dias: os de semana().
-  // { de, ate, dias: [{ data, semHora: [tarefa], blocos: [{ t, de, dura, faixa, faixas, curto, semFim, atravessa }] }] }:
+  // { de, ate, dias: [{ data, semHora: [tarefa], blocos: [{ t, de, dura, cabe, faixa, faixas, curto, semFim, atravessa }] }] }:
   //  - de e ate: as horas da grade, das 7 às 22 no mínimo, abrindo para o que passa disso (e para a hora de agora, `minAgora`);
   //  - de e dura de um bloco, em horas a partir do começo da grade (no mínimo meia hora, a altura que se lê);
+  //  - cabe: quantas horas o bloco pode ocupar sem encostar em ninguém. Com término, a própria duração; sem ele, a altura não
+  //    promete nada, e o nome pode descer até o próximo começo do dia ou o pé da grade;
   //  - faixa e faixas: os que coincidem ficam lado a lado; curto: cabe numa linha só; semFim: ninguém disse quando termina;
   //    atravessa: passa da meia-noite, e o bloco vai até o pé da grade.
   function gradeDaSemana(dias, minAgora = null) {
@@ -6477,7 +6486,8 @@ div.li-item .fld:focus{box-shadow:inset 0 -2px 0 var(--acao)}
         fimDoGrupo = Math.max(fimDoGrupo, b.ate);
       }
       fechar();
-      return { data: d.data, semHora: d.tarefas.filter((t) => !comHora(t)), blocos: blocos.map((b) => ({ t: b.t, de: (b.ini - de * 60) / 60, dura: (b.ate - b.ini) / 60, faixa: b.faixa, faixas: b.faixas, curto: b.ate - b.ini < 50, semFim: b.semFim, atravessa: b.atravessa })) };
+      const livreAte = (b) => Math.min(ate * 60, (blocos.find((x) => x.ini >= b.ate) || { ini: 1440 }).ini);
+      return { data: d.data, semHora: d.tarefas.filter((t) => !comHora(t)), blocos: blocos.map((b) => ({ t: b.t, de: (b.ini - de * 60) / 60, dura: (b.ate - b.ini) / 60, cabe: ((b.semFim ? livreAte(b) : b.ate) - b.ini) / 60, faixa: b.faixa, faixas: b.faixas, curto: b.ate - b.ini < 50, semFim: b.semFim, atravessa: b.atravessa })) };
     });
     return { de, ate, dias: colunas };
   }
@@ -8414,7 +8424,7 @@ function elSemanaEmHoras(dias, inicio) {
       m.classList.toggle('curto', b.curto);
       m.classList.toggle('sem-fim', b.semFim);
       m.classList.toggle('atravessa', b.atravessa);
-      for (const k of ['de', 'dura', 'faixa', 'faixas']) m.style.setProperty('--' + k, b[k]);
+      for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas']) m.style.setProperty('--' + k, b[k]);
       area.append(m);
     }
     area.addEventListener('click', (e) => {
@@ -8445,18 +8455,33 @@ function porAgoraNaGrade() {
 }
 // A altura de cada hora (a tela dividida pelas horas à vista, entre os limites do sistema) e quantas linhas do nome cabem em cada
 // bloco: a altura dele, menos a linha da hora e os respiros. Feito antes de a grade entrar na tela, sem medir nada nela.
+const linhasDoNome = (b, k, hora, rem) => Math.max(1, Math.floor((Number(b.style.getPropertyValue(k)) * hora - 2 - 8 - 2 - rem) / rem));
 function alturasDaGrade(s) {
   const raiz = getComputedStyle(document.documentElement), px = (nome) => parseFloat(raiz.getPropertyValue(nome)), rem = parseFloat(raiz.fontSize);
   const hora = Math.min(px('--hora-max'), Math.max(px('--hora-min'), (innerHeight - px('--hora-topo')) / Number(s.dataset.horas)));
   s.style.setProperty('--hora-h', hora + 'px');
-  s.querySelectorAll('.bloco').forEach((b) => b.style.setProperty('--linhas', Math.max(1, Math.floor((Number(b.style.getPropertyValue('--dura')) * hora - 2 - 8 - 2 - rem) / rem))));
+  s.querySelectorAll('.bloco').forEach((b) => b.style.setProperty('--linhas', linhasDoNome(b, '--dura', hora, rem)));
+}
+// Sem término dito, o bloco cujo nome não coube cresce até 3 linhas, enquanto o dia estiver livre embaixo dele (`cabe`). Com a
+// grade já na tela: lê todos e só depois escreve.
+function nomesDaGrade(s) {
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hora = parseFloat(s.style.getPropertyValue('--hora-h'));
+  const cortados = [...s.querySelectorAll('.bloco.sem-fim:not(.curto)')].map((b) => [b, b.querySelector('.ti')]).filter(([, ti]) => ti.scrollHeight > ti.clientHeight + 1)
+    .map(([b, ti]) => [b, Math.min(3, Math.round(ti.scrollHeight / rem), linhasDoNome(b, '--cabe', hora, rem))]);
+  for (const [b, linhas] of cortados) b.style.setProperty('--linhas', linhas);
 }
 // O que fica preso no alto (a barra, os dias e, com até 3, o que não tem hora) não cobre o que recebe o foco nem o que é trazido à vista.
 function folgarGrade(s) {
+  nomesDaGrade(s);
   const preso = s.querySelector(s.classList.contains('poucos') ? '.col-itens' : '.colh');
   const altura = Math.ceil(parseFloat(getComputedStyle(preso).top) + preso.offsetHeight) + 'px';
   $corpo.style.scrollPaddingTop = altura;
   s.style.setProperty('--preso', altura); // o nome de um bloco cortado pelo alto para logo abaixo do que está preso
+}
+// De novo, quando a janela muda ou quando a letra de verdade chega depois da de reserva.
+function medirGrade() {
+  const s = $corpo.querySelector('.week.horas');
+  if (s) { alturasDaGrade(s); folgarGrade(s); }
 }
 // Ao abrir a semana, a hora de agora fica à vista, com 1 h antes e 2 h depois dela; numa semana sem hoje, o primeiro compromisso.
 function mostrarAgoraNaGrade() {
@@ -14577,7 +14602,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v21';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v22';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -16470,7 +16495,7 @@ let escrito = mesEscrito(), emHorasAntes = semanaEmHoras();
 addEventListener('resize', () => {
   if (aba === 'linha') ajustarFim();
   else if (aba === 'mes') { if (escrito !== mesEscrito()) render(); else fixarGradeMes(); }
-  else if (aba === 'semana') { const s = $corpo.querySelector('.week.horas'); if (emHorasAntes !== semanaEmHoras()) render(); else if (s) { alturasDaGrade(s); folgarGrade(s); } } // a grade de horas só existe com largura e altura
+  else if (aba === 'semana') { if (emHorasAntes !== semanaEmHoras()) render(); else medirGrade(); } // a grade de horas só existe com largura e altura
   escrito = mesEscrito();
   emHorasAntes = semanaEmHoras();
   mostrarBtHoje();
@@ -16480,6 +16505,7 @@ addEventListener('resize', () => {
 // U13: a fonte chega depois da primeira pintura (display=swap) e muda a largura do texto: o "a seguir" se encaixa de novo,
 // e a primeira tela também (reencaixarHoje)
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { encaixarASeguir(true); reencaixarHoje(); }).catch(() => { /* sem a fonte, fica a de reserva */ });
+if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', medirGrade); // o `ready` pode se cumprir antes de a letra começar a chegar
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') { avisosParaOFundo(); return; } // o app pode ser encerrado no fundo
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
@@ -16640,17 +16666,6 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (alvo) tratarEntrada(alvo);
   });
   try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }
-  // Na primeira abertura, a letra chega antes do service worker e ele não a guarda. Pedida outra vez, já por ele, o app abre sem
-  // internet com a letra certa desde a segunda abertura. Numa rede lenta, ele pode assumir antes de a letra chegar: por isso a
-  // espera pela página inteira e pelo arquivo da letra.
-  if (!navigator.serviceWorker.controller) {
-    const guardarLetra = () => document.fonts.load('1em "IBM Plex Sans"').catch(() => {}).then(() => {
-      for (const r of performance.getEntriesByType('resource')) if (/^https:\/\/fonts\.(googleapis|gstatic)\.com\//.test(r.name)) fetch(r.name).catch(() => {});
-    });
-    navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (document.readyState === 'complete') guardarLetra(); else addEventListener('load', guardarLetra, { once: true });
-    }, { once: true });
-  }
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
 }
 function doNossoServiceWorker(fonte) {
