@@ -140,4 +140,16 @@ test('listas: editar não esconde o "Adicionar item", e tudo o que o app sugere 
   const quem = [...UI.matchAll(/Nucleo\.sugerir(?:Itens|Nomes)\(/g)].map((m) => UI.lastIndexOf('\nfunction ', m.index)).map((i) => /function (\w+)/.exec(UI.slice(i))[1]);
   assert.deepEqual([...new Set(quem)].sort(), ['desenharNomes', 'desenharSugestoesLista'], 'sugestão de lista só pelo componente que tem o ×');
   assert.ok(/semSugerir/.test(UI) && UI.includes("'Trazer de volta '"), 'e o caminho de volta');
+  const titulo = UI.match(/function elSugestao\(s\) \{[\s\S]*?\n\}/)[0]; // a do título do compromisso também se apaga
+  assert.ok(titulo.includes("'Não sugerir mais '") && titulo.includes('tirarSugestoes('));
+});
+
+test('listas: a ordem se muda com o dedo, com um toque e com o teclado, e a alça tem o tamanho de um dedo', () => {
+  // arrastar nunca é o único caminho (WCAG 2.5.7): o toque leva para o começo, as setas levam um passo
+  const alca = UI.match(/function elAlcaDoItem\(l, i, grupo\) \{[\s\S]*?\n\}/)[0];
+  for (const x of ["'click'", "'ArrowUp'", "'ArrowDown'", 'comDesfazerLista(', 'arrastarItem(', "'aria-label'"]) assert.ok(alca.includes(x), x);
+  const ds = new Map(REGRAS.find(([sel]) => sel === '.li-alca')[1]);
+  assert.equal(ds.get('width'), 'var(--toque)');
+  assert.equal(ds.get('min-height'), 'var(--toque)');
+  assert.equal(ds.get('touch-action'), 'none', 'sem isto, arrastar a alça rolaria a folha');
 });

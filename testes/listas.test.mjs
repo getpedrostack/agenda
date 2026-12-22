@@ -185,6 +185,49 @@ test('tirarProntos: só os riscados saem; os outros ficam na ordem', () => {
   assert.deepEqual([textos(l), l.mudadaEm], [['Arroz', 'Ovos'], AGORA + 9]);
 });
 
+test('ordenarItens: a ordem é da pessoa; só os pedidos mudam de lugar, entre os lugares deles', () => {
+  const l = N.novaLista('A fazer', 1);
+  l.itens = ['a', 'b', 'c', 'd', 'e'].map((id) => ({ id, texto: id.toUpperCase(), feito: id === 'c' }));
+  const ordem = () => l.itens.map((i) => i.id).join('');
+  assert.equal(N.ordenarItens(l, ['e', 'a', 'b', 'd'], 5), true); // o pronto (c) fica onde estava
+  assert.equal(ordem(), 'eacbd');
+  assert.equal(l.mudadaEm, 5);
+  assert.equal(N.ordenarItens(l, ['d', 'b'], 6), true); // só dois: trocam entre si
+  assert.equal(ordem(), 'eacdb');
+  assert.equal(N.ordenarItens(l, ['e', 'a'], 7), false); // já estava assim: nada muda
+  assert.equal(N.ordenarItens(l, ['x', 'b', 'b', 'e'], 8), true); // um que não existe e um repetido não estragam nada
+  assert.equal(ordem(), 'bacde');
+  assert.equal(l.itens.length, 5);
+  assert.equal(l.itens[2].feito, true);
+  assert.deepEqual(plano(N.lerListas(JSON.stringify({ versao: 1, listas: [l] })).dados.listas[0].itens.map((i) => i.id)), ['b', 'a', 'c', 'd', 'e']);
+});
+
+test('ordenar numa lista de mercado: o item anda no corredor dele, e os corredores ficam na ordem de sempre', () => {
+  const l = N.novaLista('Mercado', 1), dados = N.listasVazias();
+  N.porItens(dados, l, ['Arroz', 'Banana', 'Feijão', 'Tomate', 'Café', 'Leite'], 2);
+  const grupos = () => plano(N.gruposDaLista(l).map((g) => [g.nome, g.itens.map((i) => i.texto).join(' ')]));
+  assert.deepEqual(grupos(), [['Hortifruti', 'Banana Tomate'], ['Frios e laticínios', 'Leite'], ['Mercearia', 'Arroz Feijão Café']]);
+  const id = (t) => l.itens.find((i) => i.texto === t).id;
+  N.ordenarItens(l, ['Café', 'Arroz', 'Feijão'].map(id), 3);
+  assert.deepEqual(grupos(), [['Hortifruti', 'Banana Tomate'], ['Frios e laticínios', 'Leite'], ['Mercearia', 'Café Arroz Feijão']]);
+});
+
+test('o título tirado das sugestões: some só ele, some de vez, e volta quando a pessoa o usa de novo', () => {
+  const T = (id, titulo, data) => ({ id, titulo, data, hora: '08:00', cat: 'pessoal', feito: false }), dados = N.listasVazias(), tipo = N.SUGESTOES_DE_TITULO;
+  const ts = [T('1', 'Torra do lote 14', '2026-12-10'), T('2', 'Torra do lote 15', '2026-12-11'), T('3', 'Tórrido', '2026-12-12')];
+  const sug = () => plano(N.sugerirTitulos(ts, 'torr', 3, [], '2026-12-22', N.sugestoesTiradas(dados, tipo)).map((s) => s.titulo));
+  assert.deepEqual(sug(), ['Tórrido', 'Torra do lote 15', 'Torra do lote 14']);
+  N.naoSugerir(dados, tipo, ['Torra do lote 15']);
+  assert.deepEqual(sug(), ['Tórrido', 'Torra do lote 14']); // a 14 é outro título: fica
+  const longo = 'Torra ' + 'do lote especial '.repeat(12).trim();
+  N.naoSugerir(dados, tipo, [longo]);
+  const lidos = N.lerListas(JSON.stringify(dados)).dados;
+  assert.equal(N.sugestoesTiradas(lidos, tipo).length, 2); // um título comprido também fica guardado
+  assert.deepEqual(plano(N.sugerirItens(dados, N.novaLista('Feira', 1), '', 3)), ['Arroz', 'Feijão', 'Café']); // e não mexe nas listas
+  N.voltarASugerir(dados, tipo, ['torra do LOTE 15']);
+  assert.deepEqual(sug(), ['Tórrido', 'Torra do lote 15', 'Torra do lote 14']);
+});
+
 test('sugerirItens em "A fazer": só o que se repete (ou o que se começa a digitar)', () => {
   const { d, l } = com('A fazer', 'Ligar pro banco', 'Regar as plantas');
   l.itens = [];

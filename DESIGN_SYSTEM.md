@@ -173,7 +173,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Botões | `.btn`, `.btn-sec`, `.bt-apagar` | Um principal por tela. Apagar é vermelho e nunca fica escondido atrás de "Editar" |
 | Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
 | Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4. Com a letra muito grande, duas filas de 2 |
-| Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
+| Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas; em tela estreita ou com a letra grande, só as que couberem com "Amanhã" inteiro. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
 | O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
 | Um de três | `.segmentos` | Lado a lado num trilho |
 | Campo | `.fld` | Fundo, sem contorno; com foco, anel de 2. O título do compromisso é o campo grande, só com o fio |
@@ -184,8 +184,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Semana | `.week`, `.col`, `.mini` | No celular, 7 faixas, a partir de hoje, sem rolar de lado; com largura, 7 colunas. A hora com as cores da agenda: âmbar no que passou, cobre no próximo |
 | Grade de horas | `.horas`, `.regua`, `.bloco` | A Semana com largura e altura (900 × 600): a posição diz a hora, e a altura, a duração. Coincidentes lado a lado; sem término dito, o bloco se desfaz embaixo e a altura não promete nada: quando o nome não cabe numa linha, ele desce até 3 enquanto o dia estiver livre; o que está acontecendo fica tingido de cobre até a hora de agora (o fio passa por trás: por cima do nome, pareceria um risco de feito); o que não tem hora, em cima. O nome acompanha a rolagem dentro do bloco: um compromisso longo nunca vira uma caixa sem nome. Tocar num vazio marca ali. Bloco estreito perde primeiro o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o último a sair, e o bloco se abre com o mouse ou o foco, com o nome inteiro |
 | Mês pequeno | `.lado-mes`, `.lm-dia` | No pé da coluna do computador: hoje é o disco de cobre, o que está na tela é a faixa, um ponto no dia com algo em aberto. Um toque leva até o dia |
-| Lista | `.lista`, `.li-anel`, `.li-item`, `.li-edita` | O anel diz quanto já foi; o item inteiro é o botão de riscar. Editar não troca de tela: os mesmos grupos, na mesma ordem, o círculo no mesmo lugar; o texto vira campo e ganha um ×, e o "Adicionar item" continua ali. Os prontos se limpam ou recomeçam de uma vez. O que entra acende e vem para a vista |
-| Sugestão | `.sugestao` em `.li-sug` (`.em-grade` ou em fila) | O "+" põe, o × tira de vez, "Tirar todas" tira o resto. Em grade quando a lista abre vazia: a que foi posta fica no lugar, com um ✓, e as outras não fogem do dedo. Depois, uma fila só, embaixo do campo, com o "Tirar todas" no fim. A tirada não é trocada por outra naquela abertura, e só volta se a pessoa escrever o item ou tocar em "Trazer de volta", no fim da edição |
+| Lista | `.lista`, `.li-anel`, `.li-item`, `.li-edita` | O anel diz quanto já foi; o item inteiro é o botão de riscar. Editar não troca de tela: os mesmos grupos, na mesma ordem, o círculo no mesmo lugar; o texto vira campo e ganha um ×, e o "Adicionar item" continua ali. A alça (`.li-alca`), ao lado do ×, muda o item de lugar: arrastada, para onde for solto; tocada, para o começo; com as setas, um passo. Num grupo de um item só, e nos prontos, ela não aparece. Os prontos se limpam ou recomeçam de uma vez. O que entra acende e vem para a vista |
+| Sugestão | `.sugestao` em `.li-sug` (`.em-grade` ou em fila) | O "+" põe, o × tira de vez, "Tirar todas" tira o resto. Em grade quando a lista abre vazia: a que foi posta fica no lugar, com um ✓, e as outras não fogem do dedo. Depois, uma fila só, embaixo do campo, com o "Tirar todas" no fim. A tirada não é trocada por outra naquela abertura, e só volta se a pessoa escrever o item ou tocar em "Trazer de volta", no fim da edição. No título do compromisso, a mesma peça: a cor da categoria no lugar do "+", a hora e o ×; na letra máxima do celular, a hora dá o lugar ao título |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou |
 | Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba |
 | Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
@@ -217,6 +217,10 @@ passa por cima de nada.
 
 ## Decisões
 
+- **22/12/2026, v24**: a ordem é da pessoa. Em "A fazer", o urgente ficava preso no fim da lista. Entrou a alça, só na edição, para a
+  leitura continuar limpa; arrastar nunca é o único caminho. Na lista de mercado, o item anda dentro do corredor dele: quem põe os
+  corredores em ordem é o app. O título de compromisso sugerido também se apaga (era a única sugestão que ainda não saía), e
+  escrever o nome de uma lista que já existe oferece abri-la, sem impedir de criar outra.
 - **22/12/2026, v23**: as listas. Nada que o app sugere é permanente: cada palavra sugerida, de item ou de nome, tem o × dela, e a
   escolha fica guardada por tipo de lista (tirar "Sabonete" do mercado não o tira da farmácia). Editar deixou de ser outra tela, sem
   o campo de adicionar e sem os grupos. O campo diz o que faz ("Adicionar item"); antes, um exemplo em cinza parecia já escrito. A
