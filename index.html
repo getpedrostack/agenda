@@ -206,6 +206,23 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .cn,.st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .outra{position:relative}
 .outra input{position:absolute;left:0;bottom:0;width:1px;height:1px;opacity:0;pointer-events:none;border:0}
+/* o quadro de horas: as 24 horas, uma fila para cada parte do dia, e os minutos de 5 em 5, num trilho entre as mesmas margens das
+   opções de cima; embaixo, a hora escolhida, com o minuto exato nas pontas */
+.chip[aria-expanded="true"]:not([aria-pressed="true"]){background:var(--sup-3)}
+.quadro{display:grid;gap:var(--e3);margin-top:var(--e3)}
+.q-horas .lbl{display:none}
+.q-grade{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));padding:var(--e1);border-radius:var(--r3);background:var(--sup-2)}
+.q-grade .chip{padding:0;border-radius:var(--r2);background:none}
+.q-grade .chip[aria-pressed="true"]{background:var(--acao-suave)}
+.q-grade .chip:focus-visible{outline-offset:-2px}
+.q-pe{display:flex;flex-wrap:wrap;gap:var(--e2)}
+.q-pe>*{flex:1 1 7rem;min-width:max-content} /* metade e metade; com a letra grande, uma linha para cada */
+.q-passo{display:flex;align-items:center;justify-content:space-between;border-radius:var(--r3);background:var(--sup-2)}
+.q-passo :disabled{opacity:.45}
+.q-valor{font:var(--t-folha)}
+@container folha (max-width:16.9rem){.q-grade{grid-template-columns:repeat(4,minmax(0,1fr))}}
+/* com largura, lado a lado e da mesma altura: 4 filas de horas e 4 de minutos (00, 15, 30 e 45 na primeira coluna) */
+@container folha (min-width:28rem){.quadro{grid-template-columns:2fr 1fr}.q-horas .lbl{display:block}.q-min .q-grade{grid-template-columns:repeat(3,minmax(0,1fr))}.q-pe{display:contents}}
 .chip.lido::after{content:"";position:absolute;top:var(--e2);right:var(--e2);width:6px;height:6px;border-radius:var(--rc);background:var(--agora)}
 /* um de três, lado a lado: o trilho tem canto 12, o segmento, 8 (12 menos os 4 do recuo) */
 .segmentos{display:flex;flex-wrap:wrap;gap:0;padding:var(--e1);border-radius:var(--r3);background:var(--sup-2)}
@@ -753,7 +770,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .aj-sublbl{margin:var(--e4) 0 var(--e2)}
 .aj-av-ant{margin-bottom:var(--e3)}
 .aj-av-horas,.aj-av-tenho{margin:var(--e1) 0 var(--e3)}
-.aj-av-horas>.outra{grid-column:auto}
+.aj-sec .quadro{margin-bottom:var(--e3)}
 .aj-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:var(--e2)}
 .aj-av-testes,.aj-diag-botoes{margin-bottom:var(--e2)}
 .aj-av-etapas .et,.aj-diag .dg{display:flex;align-items:flex-start;gap:var(--e3);padding:var(--e1) 0;font:var(--t-apoio)}
@@ -812,12 +829,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 /* ---------- 16. tocar, passar por cima e chegar ---------- */
 /* apertado: a superfície sobe um tom, na hora. Com o mouse, um tom mais leve antes disso. */
 .task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-marca:active,.li-alca:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active{background-color:var(--sup-2)}
-.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active{background-color:var(--sup-3)}
+.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active,.q-passo .bt-ic:enabled:active{background-color:var(--sup-3)}
 .btn:active,.dock-mais:active,.fa-mic:active,.bt-apagar:active{filter:brightness(.92)}
 @media (hover:hover){
   .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.ver:hover,.day .mais:hover,.gap:hover,.cell:hover,.tabs button:hover{background-color:var(--sup-1)}
   .folha :is(.bt-ic,.bt-texto,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-alca,.li-dia,.cor):hover{background-color:var(--sup-2)}
-  .chip:not([aria-pressed="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
+  .chip:enabled:not([aria-pressed="true"]):hover,.q-passo .bt-ic:enabled:hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
 }
 /* "Ver": para onde a tela foi */
 @keyframes realce{0%,50%{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}100%{box-shadow:inset 0 0 0 2px transparent}}
@@ -837,7 +854,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
 @media (forced-colors:active){
   .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts i,.chip i,.sug i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
-  .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button{border:1px solid ButtonText}
+  .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button,.q-passo{border:1px solid ButtonText}
   .li-edita .fld,#f-titulo,.onde-campo .fld{border-width:0 0 1px}
   .li-slot.no-ar{outline:2px solid Highlight}
   .fld:focus,.tit-linha:focus-within,.onde-campo:focus-within{outline:2px solid Highlight;outline-offset:-2px} /* aqui a sombra, que faz o anel, não aparece */
@@ -1116,6 +1133,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
 <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></symbol>
 <symbol id="i-mais" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+<symbol id="i-menos" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
 <symbol id="i-fechar" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
 <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
 <symbol id="i-esquerda" viewBox="0 0 24 24"><path d="m15 18-6-6 6-6"/></symbol>
@@ -1227,12 +1245,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
         <div class="lbl" id="lbl-hora">Hora</div>
         <div class="chips grade" id="f-horas" role="group" aria-labelledby="lbl-hora">
           <button type="button" class="chip" id="f-sem-hora">Sem hora</button>
-          <span class="outra" id="f-outra-hora"><button type="button" class="chip" id="f-outra-hora-bt" aria-label="Escolher outra hora">Outra hora…</button><input type="time" id="f-hora" tabindex="-1" aria-hidden="true"></span>
+          <button type="button" class="chip larga" id="f-outra-hora-bt" aria-expanded="false" aria-label="Escolher outra hora">Outra hora…</button>
         </div>
         <div class="f-dura" id="f-dura" hidden>
           <div class="lbl" id="lbl-dura">Duração<span class="lbl-valor" id="f-dura-ate"></span></div>
           <div class="chips grade" id="f-duras" role="group" aria-labelledby="lbl-dura">
-            <span class="outra" id="f-outro-fim"><button type="button" class="chip" id="f-outro-fim-bt" aria-label="Escolher a hora em que termina">Até…</button><input type="time" id="f-fim" tabindex="-1" aria-hidden="true"></span>
+            <button type="button" class="chip larga" id="f-outro-fim-bt" aria-expanded="false" aria-label="Escolher a hora em que termina">Até…</button>
           </div>
         </div>
         <p class="f-conflito" id="f-conflito" role="status" hidden></p>
@@ -1958,6 +1976,20 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   function textoDuracao(min) {
     const h = Math.floor(min / 60), m = min % 60;
     return h ? h + ' h' + (m ? ' ' + p2(m) : '') : m + ' min';
+  }
+  // Um toque no quadro de horas, sobre a hora que ele mostrava: na hora (h), nos minutos (m), ou um minuto a mais ou a menos
+  // (passo). Outra hora guarda os minutos. null: o toque não vale, e o botão fica apagado (os minutos, antes da hora; e, ao
+  // escolher o término, o que não vem depois do começo na própria hora dele). `inicio` é a hora em que o compromisso começa:
+  // às 14:30, tocar no 14 quer dizer "ainda nessa hora" (14:45), e não as 14:00 do dia seguinte.
+  function mexerHora(antes, { h, m, passo }, inicio = null) {
+    const a = minutosDe(antes), i = minutosDe(inicio);
+    const vale = (x) => (i !== null && x <= i && x >= i - i % 60 ? null : relogio(x));
+    if (h !== undefined) {
+      const nova = vale(h * 60 + (a === null ? 0 : a % 60));
+      const depois = nova ? 0 : [15, 5, 1].map((p) => (Math.floor(i % 60 / p) + 1) * p).find((x) => x < 60);
+      return nova || (depois ? relogio(h * 60 + depois) : null);
+    }
+    return a === null ? null : vale(m !== undefined ? a - a % 60 + m : (a + passo + 1440) % 1440);
   }
   // A hora nova com a mesma duração: { hora, fim }.
   function moverHora(t, hora) { const d = duracaoDe(t); return { hora: hora || null, fim: hora && d !== null ? fimDepoisDe(hora, d) : null }; }
@@ -3363,7 +3395,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   }
 
   // ---- Folha de lançar: horas, sugestões, gravação e rascunho ----
-  const HORAS_PADRAO = ['08:00', '15:00', '19:00', '21:00'];
+  const HORAS_PADRAO = ['08:00', '15:00', '19:00', '21:00', '10:00']; // 5, para a folha nunca ficar com um vão na fila das horas
   const HORA_OK = /^\d{2}:\d{2}$/;
   const JANELA_HORAS = 120; // dias para trás (por t.data) contados nas horas frequentes
 
@@ -6627,7 +6659,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return deAgora + deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
   }
 
-  globalThis.Nucleo = { gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, separarFinalidade, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -11263,9 +11295,7 @@ const $dias = document.getElementById('f-dias');
 const $outra = document.getElementById('f-outra');
 const $data = document.getElementById('f-data');
 const $semHora = document.getElementById('f-sem-hora');
-const $hora = document.getElementById('f-hora');
 const $horas = document.getElementById('f-horas');
-const $outraHora = document.getElementById('f-outra-hora');
 const $outraHoraBt = document.getElementById('f-outra-hora-bt');
 const $sugestoes = document.getElementById('f-sugestoes');
 const $falha = document.getElementById('f-falha');
@@ -11427,7 +11457,7 @@ function marcarLido(b) {
   b.append(el('span', 'so-leitor', ', lido do texto'));
 }
 // "Sem hora", as 5 horas mais usadas (calculadas ao abrir a folha, para não trocarem de lugar debaixo do dedo)
-// e "Outra hora…", que abre o relógio. Uma hora fora da lista aparece nele mesmo, marcado.
+// e "Outra hora…", que abre o quadro de horas. Uma hora fora da lista aparece nele mesmo, marcado.
 function desenharHora() {
   $semHora.setAttribute('aria-pressed', folha.hora ? 'false' : 'true');
   const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
@@ -11435,11 +11465,11 @@ function desenharHora() {
   const lida = !!(L && L.hora);
   $horas.querySelectorAll('.chip-hora').forEach((b) => b.remove());
   for (const h of folha.horas) {
-    const b = elChip(h, folha.hora === h, () => escolherHora(h));
+    const b = elChip(h, folha.hora === h, () => { fecharQuadroDe('f-outra-hora-bt'); escolherHora(h); });
     b.classList.add('chip-hora');
     b.dataset.hora = h;
     if (lida && folha.hora === h) marcarLido(b);
-    $outraHora.before(b);
+    $outraHoraBt.before(b);
     if (h === focada) b.focus();
   }
   const avulsa = !!folha.hora && !folha.horas.includes(folha.hora);
@@ -11447,6 +11477,7 @@ function desenharHora() {
   $outraHoraBt.classList.toggle('lido', avulsa && lida);
   $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
   $outraHoraBt.setAttribute('aria-label', avulsa ? 'Outra hora: ' + folha.hora + (lida ? ', lido do texto' : '') : 'Escolher outra hora');
+  quadroAcompanha('f-outra-hora-bt', folha.hora);
   desenharAvisoFolha(); // T8: a linha "Avisar" só existe com hora
   desenharDuracao();
   desenharConflito();
@@ -11455,7 +11486,7 @@ function desenharHora() {
 // guarda os minutos (folha.dur): mudar a hora leva o término junto.
 const DURACOES = [30, 60, 90, 120, 180, 240];
 const $dura = document.getElementById('f-dura'), $duras = document.getElementById('f-duras'), $duraAte = document.getElementById('f-dura-ate');
-const $outroFim = document.getElementById('f-outro-fim'), $outroFimBt = document.getElementById('f-outro-fim-bt'), $fim = document.getElementById('f-fim');
+const $outroFimBt = document.getElementById('f-outro-fim-bt');
 function fimDaFolha() { return folha && folha.hora && folha.dur ? Nucleo.fimDepoisDe(folha.hora, folha.dur) : null; }
 function escolherDuracao(min) { if (!folha) return; folha.dur = min || null; folha.duraTocada = true; desenharDuracao(); desenharConflito(); }
 function desenharDuracao() {
@@ -11464,11 +11495,11 @@ function desenharDuracao() {
   const lida = !!(folha.leitura && folha.leitura.durLida && !folha.duraTocada);
   $duras.querySelectorAll('.chip-dura').forEach((b) => b.remove());
   for (const min of DURACOES) {
-    const b = elChip(Nucleo.textoDuracao(min), folha.dur === min, () => escolherDuracao(folha.dur === min ? null : min));
+    const b = elChip(Nucleo.textoDuracao(min), folha.dur === min, () => { fecharQuadroDe('f-outro-fim-bt'); escolherDuracao(folha.dur === min ? null : min); });
     b.classList.add('chip-dura');
     b.dataset.min = min;
     if (lida && folha.dur === min) marcarLido(b);
-    $outroFim.before(b);
+    $outroFimBt.before(b);
     if (String(min) === focada) b.focus();
   }
   const fim = fimDaFolha(), avulsa = !!folha.dur && !DURACOES.includes(folha.dur);
@@ -11477,18 +11508,12 @@ function desenharDuracao() {
   $outroFimBt.classList.toggle('lido', avulsa && lida);
   $outroFimBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
   $outroFimBt.setAttribute('aria-label', avulsa ? 'Até ' + fim + (lida ? ', lido do texto' : '') : 'Escolher a hora em que termina');
-}
-function lerFim() {
-  if (!folha || !folha.hora || !/^\d{2}:\d{2}/.test($fim.value)) return;
-  escolherDuracao(Nucleo.duracaoDe({ hora: folha.hora, fim: $fim.value.slice(0, 5) }));
+  if (folha.hora) quadroAcompanha('f-outro-fim-bt', fim); else fecharQuadroDe('f-outro-fim-bt');
 }
 $outroFimBt.addEventListener('click', () => {
   if (!folha || !folha.hora) return;
-  $fim.value = fimDaFolha() || Nucleo.fimDepoisDe(folha.hora, Nucleo.DURACAO_PADRAO);
-  try { $fim.showPicker(); } catch (err) { $fim.focus(); $fim.click(); }
+  abrirQuadro($outroFimBt, { nome: 'Hora em que termina', hora: fimDaFolha(), inicio: () => folha.hora, escolher: (h) => escolherDuracao(Nucleo.duracaoDe({ hora: folha.hora, fim: h })) });
 });
-$fim.addEventListener('input', lerFim);
-$fim.addEventListener('change', lerFim);
 // Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
 const $conflito = document.getElementById('f-conflito'), $livres = document.getElementById('f-livres');
 function desenharConflito() {
@@ -11503,6 +11528,114 @@ function desenharConflito() {
   })));
   $livres.hidden = !horas.length;
 }
+// ---- o quadro de horas ----
+// No lugar do relógio do aparelho, uma janela do Android que o app não alinha (aparecia com o "Definir" cortado na borda). Abre
+// embaixo das opções de quem pediu (o botão tocado de novo o fecha), e cada toque já vale, como em toda opção da folha: a hora,
+// os minutos de 5 em 5, e o minuto exato no − e no +. É um só no app. O Voltar e o Esc fecham primeiro ele.
+let quadro = null;         // { id, hora, inicio, escolher } com ele aberto: o botão, o que ele mostra, e quem recebe a escolha
+let entradaQuadro = false; // o quadro tem uma entrada nossa no histórico, acima da da folha
+const $quadro = el('div', 'quadro'), $qValor = el('span', 'q-valor'), $qMenos = el('button', 'bt-ic'), $qMais = el('button', 'bt-ic');
+const [$qHoras, $qMin] = [['Horas', 'h', 24, 1, 'hora'], ['Minutos', 'm', 12, 5, 'minuto']].map(([nome, tipo, n, cada, dito]) => {
+  const caixa = el('div', tipo === 'h' ? 'q-horas' : 'q-min'), grade = el('div', 'q-grade');
+  grade.setAttribute('role', 'group');
+  grade.setAttribute('aria-label', nome);
+  for (let i = 0; i < n; i++) {
+    const v = i * cada, b = elChip(tipo === 'h' ? String(v) : String(v).padStart(2, '0'), false, () => tocarNoQuadro({ [tipo]: v }));
+    b.id = 'q-' + tipo + v;
+    b.setAttribute('aria-label', b.textContent + ' ' + dito + (v === 1 ? '' : 's'));
+    grade.append(b);
+  }
+  // as setas andam entre os números; o Tab passa pela grade num passo só
+  grade.addEventListener('keydown', (e) => {
+    const bs = [...grade.children], i = bs.indexOf(e.target), cols = getComputedStyle(grade).gridTemplateColumns.split(' ').length;
+    const b = bs[{ ArrowLeft: i - 1, ArrowRight: i + 1, ArrowUp: i - cols, ArrowDown: i + cols, Home: 0, End: bs.length - 1 }[e.key]];
+    if (!b) return;
+    e.preventDefault();
+    if (b.disabled) return;
+    for (const x of bs) x.tabIndex = x === b ? 0 : -1;
+    b.focus();
+  });
+  caixa.append(el('div', 'lbl', nome), grade);
+  $quadro.append(caixa);
+  return grade;
+});
+(() => {
+  const pe = el('div', 'q-pe'), passo = el('div', 'q-passo'), pronto = el('button', 'btn-sec', 'Pronto');
+  for (const [b, id, ic, dito, n] of [[$qMenos, 'q-menos', 'menos', 'Um minuto a menos', -1], [$qMais, 'q-mais', 'mais', 'Um minuto a mais', 1]]) {
+    b.type = 'button';
+    b.id = id;
+    b.setAttribute('aria-label', dito);
+    b.append(icone(ic));
+    b.addEventListener('click', () => tocarNoQuadro({ passo: n }));
+  }
+  $qValor.setAttribute('role', 'status');
+  pronto.type = 'button';
+  pronto.id = 'q-pronto';
+  pronto.addEventListener('click', () => fecharQuadro());
+  passo.append($qMenos, $qValor, $qMais);
+  pe.append(passo, pronto);
+  $quadro.id = 'quadro';
+  $quadro.setAttribute('role', 'group');
+  $quadro.append(pe);
+})();
+const horaDoToque = (toque) => Nucleo.mexerHora(quadro.hora, toque, quadro.inicio ? quadro.inicio() : null);
+function pintarQuadro() {
+  const [h, m] = quadro.hora ? quadro.hora.split(':').map(Number) : [];
+  for (const [grade, tipo, valor] of [[$qHoras, 'h', h], [$qMin, 'm', m]]) { // às 13:34, nenhum dos minutos fica marcado
+    for (const b of grade.children) {
+      const v = Number(b.textContent);
+      b.setAttribute('aria-pressed', v === valor ? 'true' : 'false');
+      b.disabled = !horaDoToque({ [tipo]: v });
+      b.tabIndex = -1;
+    }
+    const parada = grade.contains(document.activeElement) ? document.activeElement : grade.querySelector('[aria-pressed="true"]') || grade.querySelector(':enabled');
+    if (parada) parada.tabIndex = 0; // onde o Tab entra na grade
+  }
+  $qMenos.disabled = !horaDoToque({ passo: -1 });
+  $qMais.disabled = !horaDoToque({ passo: 1 });
+  if ($qValor.textContent !== (quadro.hora || '–')) $qValor.textContent = quadro.hora || '–'; // o leitor de tela diz a hora só quando ela muda
+}
+function tocarNoQuadro(toque) {
+  const nova = quadro && horaDoToque(toque);
+  if (!nova) return;
+  quadro.hora = nova;
+  pintarQuadro();
+  quadro.escolher(nova);
+}
+function abrirQuadro(bt, { nome, hora, inicio, escolher }) {
+  if (quadro && quadro.id === bt.id) { fecharQuadro(); return; }
+  const rolo = bt.closest('.folha-campos'), y = bt.getBoundingClientRect().top;
+  const herdou = !!quadro && entradaQuadro; // o de outro botão estava aberto: a entrada no histórico passa para este
+  if (quadro) fecharQuadro(false, false);
+  quadro = { id: bt.id, hora: hora || null, inicio, escolher };
+  $quadro.setAttribute('aria-label', nome);
+  porQuadro(bt);
+  pintarQuadro();
+  rolo.scrollTop += bt.getBoundingClientRect().top - y; // fechou o de cima: o botão tocado continua debaixo do dedo
+  if (herdou) entradaQuadro = true; else if (!voltando) entradaQuadro = empilharHistorico({ quadro: 1 });
+  $quadro.scrollIntoView({ block: 'nearest', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+}
+function porQuadro(bt) {
+  bt.setAttribute('aria-expanded', 'true');
+  bt.closest('.grade').after($quadro);
+}
+// viaInterface: fechado por um botão (desfaz a entrada dele no histórico); false: o Voltar, ou a folha inteira, já a levou.
+function fecharQuadro(viaInterface = true, devolverFoco = true) {
+  if (!quadro) return false;
+  const bt = document.getElementById(quadro.id);
+  quadro = null;
+  $quadro.remove();
+  if (bt) bt.setAttribute('aria-expanded', 'false');
+  if (viaInterface && entradaQuadro) voltarHistorico(1);
+  entradaQuadro = false;
+  if (bt && devolverFoco) { bt.focus({ preventScroll: true }); bt.scrollIntoView({ block: 'nearest' }); }
+  return true;
+}
+// Uma opção pronta do mesmo grupo foi tocada: a escolha está feita.
+function fecharQuadroDe(id) { if (quadro && quadro.id === id) fecharQuadro(true, false); }
+// A hora mudou por outro caminho (o texto do título, um horário livre, o começo que leva o término): o quadro aberto a mostra.
+function quadroAcompanha(id, hora) { if (quadro && quadro.id === id) { quadro.hora = hora; pintarQuadro(); } }
+
 // Hora tocada (chip, "sem hora", "Outra…"). Se a frase mandava na hora e a escolha é outra, a frase deixa de
 // mandar nela até aquele trecho do título mudar; se ninguém mandava, a hora passa a ser "escolhida" e a frase
 // só sugere. Tocar a própria hora acesa a fixa: o trecho ainda sai do título, mas apagá-lo não devolve a hora
@@ -11520,7 +11653,6 @@ function escolherHora(h) {
   }
   folha.hora = h;
   folha.horaTocada = true;
-  $hora.value = h || '';
   desenharHora();
   desenharLeitura();
 }
@@ -11626,7 +11758,6 @@ function lerTitulo() {
     const dura = r.termina && L.hora && folha.hora === r.hora ? Nucleo.duracaoDe({ hora: r.hora, fim: r.termina }) : null;
     if (dura !== null) { folha.dur = dura; L.durLida = true; } else if (L.durLida) { folha.dur = null; L.durLida = false; }
   }
-  $hora.value = folha.hora || '';
   desenharDias();
   desenharHora();
   desenharLeitura();
@@ -11990,7 +12121,7 @@ function usarSugestao(s) {
   const frase = r ? r.trechos.map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
   $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
-  if (!folha.horaTocada && !(L && (L.hora || L.sug.hora))) { folha.hora = s.hora; $hora.value = s.hora || ''; if (!folha.duraTocada) folha.dur = Nucleo.duracaoDe({ hora: s.hora, fim: s.fim }); desenharHora(); }
+  if (!folha.horaTocada && !(L && (L.hora || L.sug.hora))) { folha.hora = s.hora; if (!folha.duraTocada) folha.dur = Nucleo.duracaoDe({ hora: s.hora, fim: s.fim }); desenharHora(); }
   if (!folha.ondeTocado) $onde.value = s.onde || ''; // sem lugar na original, sai o que outra sugestão tinha posto
   if (L) lerTitulo();
   atualizarSalvar();
@@ -12558,7 +12689,6 @@ function abrirFolha(alvo, rascunho = null) {
   erroTitulo(false);
   limparFalha();
   $nota.value = r ? r.nota : edicao && typeof edicao.nota === 'string' ? edicao.nota : '';
-  $hora.value = folha.hora || '';
   $btApagar.hidden = !edicao;
   $fDupBt.hidden = !edicao;
   $colar.hidden = !PODE_COLAR || !!edicao || folha.copia; // C1: só na folha nova (a cópia do Duplicar já vem escrita)
@@ -12796,8 +12926,8 @@ function voltarHistorico(n) {
 // Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto (e a dos Apagados ou a da edição de uma
 // categoria, nos Ajustes).
 function desempilharPainel() {
-  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0) + (entradaCategoria ? 1 : 0);
-  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = entradaCategoria = false;
+  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0) + (entradaCategoria ? 1 : 0) + (entradaQuadro ? 1 : 0);
+  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = entradaCategoria = entradaQuadro = false;
   voltarHistorico(n);
 }
 function desempilharVisor() {
@@ -12850,6 +12980,7 @@ addEventListener('popstate', () => {
     if (painel && !entradaPainel) empilharPainel();
     if (painel === $ajustes && lixeiraAberta && !entradaApagados) entradaApagados = empilharHistorico({ apagados: 1 });
     if (painel === $ajustes && catEd && !entradaCategoria) entradaCategoria = empilharHistorico({ categoria: 1 });
+    if (quadro && !entradaQuadro) entradaQuadro = empilharHistorico({ quadro: 1 });
     if (visor && !entradaVisor) empilharVisor();
     if (pergunta && !entradaPergunta) entradaPergunta = empilharHistorico({ pergunta: 1 });
     if (arraste && arraste.levantado && !entradaArraste) entradaArraste = empilharHistorico({ arraste: 1 });
@@ -12870,6 +13001,12 @@ addEventListener('popstate', () => {
     if (entradaPergunta) entradaPergunta = false;
     else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
     fecharPergunta(false);
+    return;
+  }
+  if (quadro) { // primeiro só o quadro de horas; a folha fica como está
+    if (entradaQuadro) entradaQuadro = false;
+    else { entradaPainel = false; empilharPainel(); } // sem entrada própria, o Voltar levou a da folha
+    fecharQuadro(false);
     return;
   }
   if (painel === $ajustes && lixeiraAberta) { // C10: primeiro a confirmação aberta, depois só os Apagados
@@ -12921,6 +13058,7 @@ function fecharCamada() {
   const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
+  fecharQuadro(false, false);
   if (fechada === $ajustes) { sairDosApagados(); sairDaCategoria(); } // C10/C8: a entrada deles saiu junto (desempilharPainel)
   const voltaLista = fechada === $folha && folha ? folha.voltaLista : null; // veio do calendário de um item de "A fazer"
   descartarFolha();
@@ -13406,7 +13544,7 @@ $arquivoFoto.addEventListener('change', () => {
   $arquivoFoto.value = ''; // a mesma foto pode ser escolhida de novo
   adicionarFotos(arquivos);
 });
-$semHora.addEventListener('click', () => escolherHora(null));
+$semHora.addEventListener('click', () => { fecharQuadroDe('f-outra-hora-bt'); escolherHora(null); });
 // "Marcar como feito" e "Não rolou" se excluem: ligar um desliga o outro. Valem ao salvar.
 $feito.addEventListener('click', () => {
   if (!folha || !folha.id) return;
@@ -13420,18 +13558,7 @@ $naoRolou.addEventListener('click', () => {
   if (folha.naoRolou) folha.feito = false;
   mudouEstadoFolha();
 });
-const lerHora = () => {
-  if (!folha) return;
-  escolherHora(/^\d{2}:\d{2}/.test($hora.value) ? $hora.value.slice(0, 5) : null);
-};
-// "Outra…": o relógio do aparelho, como o "Outra data…".
-$outraHoraBt.addEventListener('click', () => {
-  if (!folha) return;
-  $hora.value = folha.hora || '';
-  try { $hora.showPicker(); } catch (err) { $hora.focus(); $hora.click(); }
-});
-$hora.addEventListener('input', lerHora);
-$hora.addEventListener('change', lerHora);
+$outraHoraBt.addEventListener('click', () => { if (folha) abrirQuadro($outraHoraBt, { nome: 'Escolher outra hora', hora: folha.hora, escolher: escolherHora }); });
 document.getElementById('f-outra-bt').addEventListener('click', () => {
   $data.value = folha.data;
   try { $data.showPicker(); } catch (err) { $data.focus(); $data.click(); }
@@ -13470,6 +13597,7 @@ document.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || !painel) return;
   e.preventDefault();
   if (fecharPergunta()) return; // primeiro só a pergunta "Só este / Este e os próximos"
+  if (fecharQuadro()) return;
   if (fecharCamadaDosAjustes()) return;
   if (painel === $ajustes && fecharConfirmacao()) return; // Esc cancela primeiro a confirmação
   fecharPainel({ descartar: true });
@@ -14603,6 +14731,7 @@ function abrirCategoria(id) {
   if (painel !== $ajustes || lixeiraAberta || catEd) return;
   const cat = id === null ? null : estado.cats.find((c) => c.id === id) || null;
   if ((id !== null && !cat) || (id === null && estado.cats.length >= Nucleo.LIMITE_CATS)) return;
+  fecharQuadro(true, false);
   fecharConfirmacao(false);
   const cor = cat ? cat.cor.toLowerCase() : Nucleo.corLivre(estado.cats);
   catEd = { id, nome: cat ? cat.nome : '', cor, corAntes: cor, pergunta: false };
@@ -14965,7 +15094,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v24';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v25';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15953,6 +16082,7 @@ function elSecaoAvisos() {
   if (!avisosConfigurados()) { sec.append(el('p', 'aj-bk', 'Avisos: ainda não configurados neste app.')); return sec; }
   if (!avisosDisponiveis()) { sec.append(el('p', 'aj-bk', 'Avisos: indisponível aqui.'), elDiagnostico()); return sec; }
   const ligado = cfgAv.ativo;
+  if (!ligado || !cfgAv.resumo.ativo) fecharQuadroDe('aj-av-hora-outra'); // a hora do resumo saiu da tela
   const chave = elChave('aj-av-chave', 'Avisar antes dos compromissos', ligado, () => {
     if (avisosOcupado) return;
     if (cfgAv.ativo) desligarAvisos(); else ligarAvisos();
@@ -15998,17 +16128,15 @@ function elSecaoAvisos() {
       horas.setAttribute('role', 'group');
       horas.setAttribute('aria-label', 'Hora do resumo do dia');
       const h = cfgAv.resumo.hora;
-      for (const x of Nucleo.HORAS_RESUMO) horas.append(elChipAj('aj-av-hora-' + x.replace(':', ''), x, x === h, () => escolherHoraResumo(x)));
+      for (const x of Nucleo.HORAS_RESUMO) horas.append(elChipAj('aj-av-hora-' + x.replace(':', ''), x, x === h, () => { fecharQuadroDe('aj-av-hora-outra'); escolherHoraResumo(x); }));
       const avulsa = !Nucleo.HORAS_RESUMO.includes(h);
-      const outra = el('span', 'outra');
-      const bOutra = elChipAj('aj-av-hora-outra', avulsa ? h : 'Outra…', avulsa, () => {
-        $horaResumo.value = cfgAv.resumo.hora;
-        try { $horaResumo.showPicker(); } catch (err) { $horaResumo.focus(); $horaResumo.click(); }
-      });
+      const bOutra = elChipAj('aj-av-hora-outra', avulsa ? h : 'Outra…', avulsa, () => abrirQuadro(bOutra, { nome: 'Hora do resumo do dia', hora: cfgAv.resumo.hora, escolher: escolherHoraResumo }));
       bOutra.setAttribute('aria-label', avulsa ? 'Outra hora: ' + h : 'Escolher outra hora');
-      outra.append(bOutra, $horaResumo);
-      horas.append(outra);
+      bOutra.setAttribute('aria-expanded', 'false');
+      horas.append(bOutra);
       sec.append(horas);
+      if (quadro && quadro.id === bOutra.id) porQuadro(bOutra); // a seção é refeita a cada escolha, e ele continua aberto
+      quadroAcompanha(bOutra.id, h);
     }
     // a véspera (19/12): à noite, o que vem amanhã e o que ficou de hoje
     sec.append(elChave('aj-av-vespera', 'Resumo da noite', cfgAv.vespera.ativo, () => mudarVespera({ ativo: !cfgAv.vespera.ativo }), 'O que vem amanhã e o que ficou de hoje'));
@@ -16088,13 +16216,6 @@ function elConviteAvisos() {
   }
   return caixa;
 }
-// A hora do resumo em "Outra…": o relógio do aparelho, como o "Outra…" da folha (o campo fica escondido e é o mesmo
-// em cada redesenho).
-const $horaResumo = el('input');
-$horaResumo.type = 'time';
-$horaResumo.tabIndex = -1;
-$horaResumo.setAttribute('aria-hidden', 'true');
-$horaResumo.addEventListener('change', () => { if (/^\d{2}:\d{2}/.test($horaResumo.value)) escolherHoraResumo($horaResumo.value.slice(0, 5)); });
 function escolherAntecedencia(m) {
   if (m === cfgAv.antecedencia) return;
   gravarCfgAvisos(Object.assign({}, cfgAv, { antecedencia: m }));
@@ -16241,6 +16362,7 @@ function tirarDaLixeira(ids) {
 // Abre os Apagados por cima da vista principal dos Ajustes, com a entrada deles no histórico.
 function abrirApagados() {
   if (painel !== $ajustes || lixeiraAberta || catEd) return;
+  fecharQuadro(true, false);
   fecharConfirmacao(false);
   limparLixeira();
   lixeiraAberta = true;

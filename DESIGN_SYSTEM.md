@@ -174,6 +174,7 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Botão de texto, de ícone | `.bt-texto`, `.bt-discreto`, `.bt-ic` | Ações discretas; todo botão só de ícone tem `aria-label` |
 | Barra de ações | `.ba` em `.barra-acoes` ou `.fi-acoes` | Ícone em cima, nome embaixo; até 4. Com a letra muito grande, duas filas de 2 |
 | Opções | `.chip` em `.grade`, `.grade-2` ou `.chips` | Retângulos iguais numa grade de 4 (ou 2) colunas; em tela estreita ou com a letra grande, só as que couberem com "Amanhã" inteiro. Escolhida: fundo, contorno e peso. Ação não usa esse visual |
+| Quadro de horas | `.quadro`, `.q-grade`, `.q-passo` | Onde se escolhe uma hora fora das prontas ("Outra hora…", "Até…", a hora do resumo). Nunca o relógio do aparelho, que o app não alinha. Abre embaixo das opções, entre as mesmas margens, no trilho dos segmentos, um só por vez. As 24 horas em 4 filas de 6, uma para cada parte do dia; os minutos de 5 em 5; o minuto exato no − e no +. Com largura, horas e minutos ficam lado a lado, da mesma altura, e o rodapé segue as duas colunas. Cada toque já vale, e nada se mexe debaixo do dedo; "Pronto", o Voltar, o Esc ou uma opção pronta fecham. O que não dá fica apagado: os minutos antes da hora e, no término, o que não vem depois do começo |
 | O que foi lido | `.leitura`, `.chip.lido` | O que o app entendeu do título ("quinta", "das 14h às 16h30") e o botão de desfazer; um ponto de cobre em cada opção que veio do texto: o dia, a hora, a duração. O intervalo escrito e o falado seguem a mesma regra (`parDeHoras`), e na dúvida não há intervalo |
 | Um de três | `.segmentos` | Lado a lado num trilho |
 | Campo | `.fld` | Fundo, sem contorno; com foco, anel de 2. O título do compromisso é o campo grande, só com o fio |
@@ -217,6 +218,10 @@ passa por cima de nada.
 
 ## Decisões
 
+- **22/12/2026, v25**: a hora se escolhe no app. O relógio do Android passava da própria janela e cortava o "Definir", e é uma janela
+  do sistema, que o app não tem como acertar. Entrou o quadro de horas nos três lugares que pediam o relógio: dois toques, alvos de um
+  dedo, a hora escolhida sempre à vista. Ficaram de fora a roda, que briga com a rolagem da folha, e o mostrador redondo, de alvos
+  pequenos e que pede arrastar.
 - **22/12/2026, v24**: a ordem é da pessoa. Em "A fazer", o urgente ficava preso no fim da lista. Entrou a alça, só na edição, para a
   leitura continuar limpa; arrastar nunca é o único caminho. Na lista de mercado, o item anda dentro do corredor dele: quem põe os
   corredores em ordem é o app. O título de compromisso sugerido também se apaga (era a única sugestão que ainda não saía), e
