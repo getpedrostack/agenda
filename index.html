@@ -440,7 +440,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 calc(-1*var(--e2));touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--fundo)}
 .grid .wd{font:var(--t-legenda);color:var(--texto-3);text-align:center;padding:var(--e1) 0 var(--e2)}
 .cell{position:relative;min-width:0;min-height:calc(var(--botao) + var(--e1));display:flex;flex-direction:column;align-items:center;padding-top:var(--e1);font:var(--t-hora);border-radius:var(--r3)}
-.cell .dn,.cal-dias .n{display:flex;align-items:center;justify-content:center;width:max(28px,2ch + 10px);height:max(28px,2ch + 10px);border-radius:var(--rc)} /* o disco cresce com a letra do aparelho */
+.cell .dn,.cal-dias .n{display:flex;align-items:center;justify-content:center;width:min(100% - var(--e1),max(28px,2ch + 10px));min-height:0;aspect-ratio:1;border-radius:var(--rc)} /* o disco cresce com a letra do aparelho até a largura da casa: maior que ela, cobria o começo do número vizinho */
 .cell.passado{color:var(--texto-2)}
 .cell.out{color:var(--texto-3)}
 /* hoje é um disco de cobre; o dia escolhido, um anel de petróleo. Os dois juntos continuam se lendo. */
@@ -451,11 +451,11 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .cell.fer-feriado:not(.hoje,.out) .dn,.cal-dias .fer:not(.hoje,.out) .n{color:var(--perigo)}
 .cell:focus-visible,.bt-ic:focus-visible{outline-offset:-2px}
 /* os pontos: cheio, em aberto; anel, feito; anel cinza, não rolou */
-.pts{display:flex;align-items:center;gap:var(--e1);height:6px;margin-top:calc(var(--e1) + var(--e0))}
+.pts{--mais:linear-gradient(var(--texto-3) 0 0) center/100% var(--traco) no-repeat,linear-gradient(var(--texto-3) 0 0) center/var(--traco) 100% no-repeat;display:flex;align-items:center;gap:var(--e1);height:6px;margin-top:calc(var(--e1) + var(--e0))}
 .pts i{width:6px;height:6px;border-radius:var(--rc);background:var(--c,var(--contorno))}
 .pts i.vazado{background:none;box-shadow:inset 0 0 0 var(--traco) var(--c,var(--contorno))}
 .pts i.vazado.nr{box-shadow:inset 0 0 0 var(--traco) var(--texto-3)}
-.pts b{width:6px;height:6px;background:linear-gradient(var(--texto-3) 0 0) center/100% var(--traco) no-repeat,linear-gradient(var(--texto-3) 0 0) center/var(--traco) 100% no-repeat} /* o "+", do tamanho deles também com a letra grande */
+.pts b{width:6px;height:6px;background:var(--mais)} /* o "+", do tamanho deles também com a letra grande */
 .cell.out .pts i:not(.vazado){background:var(--c-esm,var(--contorno))}
 .cell.out .pts i.vazado:not(.nr){box-shadow:inset 0 0 0 var(--traco) var(--c-esm,var(--contorno))}
 /* ficou algo em aberto num dia que já passou: o risco âmbar, uma forma que os pontos não têm, logo embaixo deles */
@@ -565,9 +565,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .bt-foto{display:inline-flex;align-items:center;gap:var(--e2)}
 .preparando{min-height:var(--toque);display:flex;align-items:center;font:var(--t-meta);color:var(--texto-2)}
 /* o que ficou guardado e o que não deu para gravar */
-.guardado{display:flex;align-items:center;gap:var(--e2);margin-bottom:var(--e2);padding-left:var(--e4);border-radius:var(--r3);background:var(--sup-2);font:var(--t-apoio)}
-.guardado p{flex:1;min-width:0}
-.guardado .chip{background:none;color:var(--acao);font:var(--t-botao)}
+.guardado{display:flex;flex-wrap:wrap;align-items:center;margin-bottom:var(--e2);padding-left:var(--e4);border-radius:var(--r3);background:var(--sup-2);font:var(--t-apoio)}
+.guardado p{flex:1;min-width:min-content;padding:var(--e2) var(--e2) var(--e2) 0} /* a palavra mais comprida não cabe ao lado do botão: ele desce */
+.guardado .chip{margin-left:auto;background:none;color:var(--acao);font:var(--t-botao)}
 .falha-folha{flex:none;margin:var(--e2) var(--margem) 0;padding:var(--e3) var(--e4);border-radius:var(--r3);background:var(--perigo-suave);color:var(--perigo);font:var(--t-apoio)}
 /* a pergunta no lugar dos botões */
 .aj-conf{padding:var(--e4);border-radius:var(--r4);background:var(--sup-2)}
@@ -967,7 +967,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   #fi-onde{flex-wrap:wrap;row-gap:0}.fi-onde-txt{flex-basis:50%}.bt-mapa{margin-left:calc(var(--i-m) + var(--e3))} /* "Abrir no mapa" desce quando o lugar não cabe ao lado */
 }
 @container painel ((max-width:299px) or (max-width:23ch)){:is(.folha,#ficha,#lista) h2{font:var(--t-secao);hyphens:auto}.calendario{padding-inline:0}.cal-dias>span{font-size:0}.cal-dias>span::first-letter{font:var(--t-legenda);font-weight:400}} /* d s t q q s s, como no Mês */
-@container painel (max-width:239px){.cal-dias .pts{gap:var(--e0)}.cal-dias .pts b{display:none}}
+/* casa estreita: os pontos de um dia ficam mais juntos entre si do que dos do vizinho. Com lugar para dois, três ou mais viram o primeiro e o "+".
+   Pela tela, e não pela folha: o mesmo calendário sai igual no formulário e na ficha */
+@media (max-width:347px){.pts{gap:var(--e0)}}
+@media (max-width:239px){.pts>:nth-child(n+3){display:none}:is(.cell,.cal-dias) .pts>i:nth-child(2):not(:last-child){border-radius:0;background:var(--mais);box-shadow:none}.cal-nome{gap:var(--e1)}}
 @container painel (max-width:20ch){
   .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}.fi-acoes>.ba{grid-row:auto;grid-column:span 2} /* as quatro ações, em duas filas */
   .fa-frase,.fa-ouvido{font:var(--t-secao);hyphens:auto}
@@ -6802,6 +6805,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   // v19: a semana numa grade de horas (telas largas): a posição diz a hora, e a altura, a duração. dias: os de semana().
   // { de, ate, dias: [{ data, semHora: [tarefa], blocos: [{ t, de, dura, cabe, faixa, faixas, curto, semFim, atravessa }] }] }:
   //  - de e ate: as horas da grade, das 7 às 22 no mínimo, abrindo para o que passa disso (e para a hora de agora, `minAgora`);
+  //    sem término, com mais uma hora embaixo: é onde o nome do último da noite desce;
   //  - de e dura de um bloco, em horas a partir do começo da grade (no mínimo meia hora, a altura que se lê);
   //  - cabe: quantas horas o bloco pode ocupar sem encostar em ninguém. Com término, a própria duração; sem ele, a altura não
   //    promete nada, e o nome pode descer até o próximo começo do dia ou o pé da grade;
@@ -6810,7 +6814,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   function gradeDaSemana(dias, minAgora = null) {
     const comHora = (t) => minutosDe(t.hora) !== null, fimDe = (t) => minutosDe(t.hora) + duracaoUsada(t);
     let de = 7, ate = 22;
-    for (const d of dias) for (const t of d.tarefas) if (comHora(t)) { de = Math.min(de, Math.floor(minutosDe(t.hora) / 60)); ate = Math.max(ate, Math.min(24, Math.ceil(fimDe(t) / 60))); }
+    for (const d of dias) for (const t of d.tarefas) if (comHora(t)) { de = Math.min(de, Math.floor(minutosDe(t.hora) / 60)); ate = Math.max(ate, Math.min(24, Math.ceil((fimDe(t) + (duracaoDe(t) === null ? 60 : 0)) / 60))); }
     if (minAgora !== null) { de = Math.min(de, Math.floor(minAgora / 60)); ate = Math.max(ate, Math.min(24, Math.floor(minAgora / 60) + 1)); }
     const colunas = dias.map((d) => {
       const blocos = d.tarefas.filter(comHora).map((t) => {
@@ -8878,9 +8882,10 @@ function mostrarAgoraNaGrade() {
   const pe = y + 2 * hora - rc.bottom, topo = y - hora - (rc.top + parseFloat($corpo.style.scrollPaddingTop));
   if (pe <= 0) return;
   let d = Math.round(Math.min(pe, Math.max(0, topo)));
-  // o primeiro rótulo de hora aparece inteiro ou não aparece: 10 px é a metade dele, com 2 de folga
-  const falta = (((s.querySelector('.col-horas').getBoundingClientRect().top - d - rc.top - parseFloat($corpo.style.scrollPaddingTop) + 10) % hora) + hora) % hora;
-  if (falta < 20) d += Math.ceil(falta);
+  // o primeiro rótulo de hora aparece inteiro ou não aparece, com 2 px de folga (o do alto da régua fica abaixo da linha dele, e não no meio)
+  const lim = rc.top + parseFloat($corpo.style.scrollPaddingTop) + d;
+  const cortado = [...s.querySelectorAll('.regua-horas span:not(.ag)')].map((e) => e.getBoundingClientRect()).find((r) => r.top < lim + 2 && r.bottom > lim - 2);
+  if (cortado) d += Math.ceil(cortado.bottom + 2 - lim);
   rolagemDoCodigo();
   $corpo.scrollTop += d;
 }
@@ -15577,7 +15582,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v26';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v27';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

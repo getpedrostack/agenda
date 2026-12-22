@@ -130,6 +130,8 @@ test('Semana em horas: sem término dito, o nome desce no espaço livre; com o m
   assert.ok(!REGRAS.some(([s]) => /\.bloco\.bloco\.bloco/.test(s) && !/:not\(\.sem-abrir\)/.test(s)), 'uma parte do bloco continuaria aberta depois do Esc');
   assert.ok(aberto && aberto[1].some(([p, v]) => p === 'line-clamp' && v === 'none') && aberto[1].some(([p, v]) => p === 'white-space' && v === 'normal'));
   assert.match(UI, /document\.fonts\.addEventListener\('loadingdone', medirGrade\)/, 'com a letra chegando depois, um nome no limite da linha ficaria cortado');
+  // v27: o rótulo do alto da régua fica abaixo da linha dele, e não no meio; a conta que os supunha todos no meio abria a semana com ele cortado
+  assert.match(UI.match(/function mostrarAgoraNaGrade\(\) \{[\s\S]*?\n\}/)[0], /'\.regua-horas span:not\(\.ag\)'\)\]\.map\(\(e\) => e\.getBoundingClientRect\(\)\)/, 'a semana pode abrir com o primeiro rótulo de hora cortado');
 });
 
 test('letra muito grande: o modo empilhado vale para a tela estreita (o zoom do Android) e para a letra que cresce sozinha', () => {
@@ -152,6 +154,20 @@ test('o que se escolhe aparece inteiro: a data em que a repetição termina e o 
   assert.ok(REGRAS.some(([s, ds]) => s === '.grade-2 .cn' && ds.some(([p, v]) => p === 'white-space' && v === 'normal')));
   const grande = CSS.match(/@container folha \(\(max-width:266px\) or \(max-width:22ch\)\)\{([\s\S]*?)\n\}/)[1];
   for (const sel of ['.rep-txt', '.cats', '.fa-conf-cats', '.st']) assert.ok(grande.includes(sel), 'com a letra grande, ' + sel);
+});
+
+test('calendários com letra grande ou tela estreita: o círculo de um dia não cobre o número vizinho, e os pontos de dois dias não se emendam', () => {
+  // (22/12/2026: com a letra em 200%, o círculo do 20 media 44 px mais o anel numa casa de 41, e o "21" perdia o começo)
+  assert.match(CSS, /\.cell \.dn,\.cal-dias \.n\{[^}]*;width:min\(100% - var\(--e1\),max\(28px,2ch \+ 10px\)\);min-height:0;aspect-ratio:1;/, 'o disco para na largura da casa, e continua redondo');
+  assert.ok(CSS.includes('@media (max-width:347px){.pts{gap:var(--e0)}}'), 'casa estreita: os pontos do mesmo dia mais juntos');
+  const dois = CSS.match(/@media \(max-width:239px\)\{(.*)\}\n/)[1];
+  assert.ok(dois.includes('.pts>:nth-child(n+3){display:none}') && dois.includes('i:nth-child(2):not(:last-child){border-radius:0;background:var(--mais);box-shadow:none}'), 'com lugar para dois, três ou mais são o primeiro e o "+"');
+});
+
+test('compromisso não salvo, com letra grande: o "Recuperar" desce em vez de cobrir o texto', () => {
+  // (22/12/2026: em 200%, "compromissos" passava por baixo do botão; nenhuma conferência olhava texto sobre texto)
+  assert.match(CSS, /\.guardado\{display:flex;flex-wrap:wrap;/, 'a linha pode quebrar');
+  assert.match(CSS, /\.guardado p\{flex:1;min-width:min-content;/, 'e quebra quando a palavra mais comprida não cabe ao lado');
 });
 
 test('listas: editar não esconde o "Adicionar item", e tudo o que o app sugere tem o × dela', () => {

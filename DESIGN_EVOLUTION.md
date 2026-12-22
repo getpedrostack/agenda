@@ -33,13 +33,53 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Intuitividade | J | 7,5 | 8 | A agenda vazia ensina com um exemplo; a semana diz o que está fora da vista |
 | Ergonomia | M | 7,5 | 8 | Alvos de 44 px ou mais (exceções na lista de limites); faltam mãos num celular de verdade |
 | Acessibilidade | M | 7 | 8 | O Mês é uma parada do Tab, e não até 42; nome falado igual ao escrito; aviso com tempo. Falta ouvir um leitor de tela |
-| Responsividade | M | 8 | 9 | Nenhum achado novo em 19 combinações de tamanho e letra (ver em Evidências o que falta repetir) |
+| Responsividade | M | 8 | 8,5 | Auditada em 19 combinações de tamanho e letra. A volta completa achou quatro casos; corrigidos, a v27 fica com 9 |
 | Visualização de dados | J | 6,5 | 8,5 | A grade de horas escondia compromissos sem avisar; o anel da lista não se lia |
 | Desempenho | M | 8 | 8 | Perto do da v25: alguns ms a mais ao abrir o formulário e a Semana, sem ganho nesta rodada |
 | Estabilidade visual | M | 9 | 9 | Quase nada se mexe ao abrir; o calendário não muda de altura ao trocar de mês |
 | Prevenção de erros | J | 7 | 8,5 | "Toda quarta" escrito no formulário virava um compromisso só, calado |
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
 | Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
+
+## v27, 22/12/2026: o fim da auditoria da terceira rodada
+
+**De onde partiu.** A v26 foi ao ar com a última auditoria pela metade: faltavam o computador, o tablet de 820 e a letra grande. Ela foi refeita
+inteira sobre a versão publicada e não acusou nada que parecesse defeito. Olhar as imagens mostrou quatro, e reler a saída de cada roteiro mostrou
+mais um.
+
+| Problema | O que mudou | Por quê |
+|---|---|---|
+| Semana em horas: o último da noite, sem término, virava "Baile no Clube da…" com o resto da noite livre (de 1024 a 1440 px) | A grade abre uma hora a mais embaixo dele, e o nome desce | A regra já era "enquanto o dia estiver livre"; a grade é que acabava antes, às 22:00 |
+| Letra em 200%: o círculo do dia escolhido, com o anel, tinha mais de 50 px numa casa de 41, e o "21" ao lado do 20 perdia o começo (Mês e calendário) | O círculo para na largura da casa, e continua redondo | O número vizinho é informação; o círculo, só uma marca |
+| Letra em 200%: o "Recuperar" do aviso "Você tinha 2 compromissos não salvos" ficava por cima do texto | O botão desce para a linha de baixo quando a palavra não cabe ao lado; com o texto em duas linhas, há folga em volta | O botão é a saída de quem perdeu um texto: tem de se ler |
+| Tela de até 347 px: os pontos de dois dias vizinhos se emendavam; na mais estreita, se cobriam | Os do mesmo dia ficam mais juntos; com lugar para dois, três ou mais viram o primeiro e o "+" | O que está junto se lê como do mesmo dia |
+| Semana em horas: conforme a hora do dia, abria com o primeiro rótulo ("07:00") cortado ao meio | A posição de abertura olha o rótulo como ele está na tela | O do alto da régua fica abaixo da linha dele, e a conta supunha todos no meio dela |
+
+**Por que passaram.** A auditoria aceitava qualquer reticência num bloco da Semana, sem perguntar se havia lugar; apontava o círculo como "3 px a mais
+que a casa", no meio de sobras sem efeito, e não comparava uma casa com a vizinha; e não olhava texto por cima de texto. Agora acusa os quatro. O
+quinto, um roteiro já anotava (1 em 24 aberturas), mas terminava como certo; agora ele reprova. Contra a v26, as conferências novas falham; contra a
+v27, passam. **Lição: um "limite aceito" vale para a causa, e não para a família inteira do achado.**
+
+**Expectativa de teste mudada:** nenhuma, fora o número da versão. Três testes novos e uma exigência a mais num que já existia, todos falhando
+no código da v26.
+
+### Evidências
+
+- **Testes:** 793 do app e 102 do servidor, todos passando (na v26, 790 e 102).
+- **Na tela:** 81 roteiros no navegador, 2.859 conferências, nenhuma falha. São os 78 da v26 e mais três: dois levam para esta os dados de quem
+  está na v26 (compromissos, listas, fotos e preferências chegam inteiros), e um abre a Semana em mais três tamanhos de tela (48 aberturas ao todo). O da
+  ficha só passou na segunda vez: na primeira, a página não carregou a tempo com a máquina ocupada.
+- **Auditoria:** 2.418 telas, nas mesmas 19 combinações de tamanho e letra, já com as conferências novas: sem erro de script e só com o que já
+  era aceito. Com a letra em 200%, os achados caíram de 83 para 22; nos outros tamanhos, a contagem
+  é a mesma ou muda em um (o a mais é a mesma sugestão, medida com 1 px de diferença).
+- **Sem efeito fora do lugar:** num celular de 393 px, com a letra comum, oito telas (Agenda, Semana, Mês, Listas, os dois calendários, o formulário e
+  os Ajustes) são iguais às da v26, ponto a ponto.
+
+**Limite aceito:** num celular de 360 px com a letra do aparelho em 200% (180 px de tela), o "20" encosta na borda do círculo; em 393 (196 px), cabe. Nas
+doze telas auditadas nessas duas larguras, nenhum texto cobre outro, mas alguns encurtam mais ("Em 40 …", "Onde (opcio…").
+
+Nenhum dado, preferência ou regra de negócio mudou. Para voltar: etiqueta `v26-antes-do-fim-da-auditoria`. As notas são as da tabela, com
+Responsividade em 9.
 
 ## v26, 22/12/2026: terceira rodada
 
@@ -112,11 +152,10 @@ Conferido na versão final, em 22/12/2026:
 
 - **Testes:** 790 do app e 102 do servidor, todos passando (na v25, 768 e 102). Três arquivos novos: calendário, repetição escrita e aviso.
 - **Na tela:** 78 roteiros no navegador, com toque, mouse, teclado e dados de verdade: 2.794 conferências, nenhuma falha. Um deles só passou na
-  segunda vez: na primeira, a página não carregou a tempo com a máquina ocupada.
-- **Auditoria:** na versão final, 876 telas (celulares de 320 a 430 nos dois temas, deitado no escuro e tablet de 768 no claro), sem erro de script
-  e só com o que já era aceito: área de toque maior que o desenho, o anel do microfone, a linha que se arrasta por cima das outras e os dias de 40 px
-  em 320. A volta foi interrompida aí. O computador, o tablet de 820 e a letra grande passaram na volta completa feita antes do último acerto de
-  estilo (a data final e os nomes sem corte), que não teve o total guardado: **falta repetir essa parte na versão final.**
+  segunda vez: na primeira, a página não carregou a tempo com a máquina ocupada. Outro anotou a Semana abrindo com um rótulo de hora cortado e
+  terminou como certo: isso só foi visto, e corrigido, na v27.
+- **Auditoria:** terminada depois de publicada, sobre a mesma versão: 2.418 telas, em 19 combinações de tamanho e letra, sem erro de script. Achou
+  quatro casos, corrigidos na v27.
 - **Título parado:** no máximo 1 px de diferença entre as quatro abas em 768, 820, 834, 1024, 1093, 1366, 1440 e 1920 (na v25, 25 px em 834, 151 em 1366,
   188 em 1440 e 428 em 1920).
 - **Dados:** as mesmas 24 chaves de armazenamento, o mesmo banco de fotos e nenhuma função do núcleo removida. A passagem das versões 12, 18 e 21

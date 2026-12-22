@@ -184,6 +184,15 @@ test('a grade da semana: sem término, o bloco pode descer até o próximo come�
   assert.deepEqual(cabe([t('a', '09:00', '09:15'), t('b', '12:00')]).a, 0.5);                                    // com término, só a altura que se lê
 });
 
+test('a grade da semana: o último da noite, sem término, tem onde descer o nome', () => {
+  const g = (...x) => { const r = plano(N.gradeDaSemana([{ data: H, tarefas: [t('a', ...x)] }])); return [r.ate, r.dias[0].blocos[0].cabe]; };
+  assert.deepEqual(g('21:00'), [23, 2]);            // a grade acabava às 22:00 e o nome virava "Baile no Clube da…", com a noite livre
+  assert.deepEqual(g('20:30'), [23, 2.5]);
+  assert.deepEqual(g('20:00'), [22, 2]);            // já havia espaço: a grade não cresce
+  assert.deepEqual(g('21:00', '22:00'), [22, 1]);   // com término, a altura é a duração: nada a abrir
+  assert.deepEqual(g('23:00'), [24, 1]);            // nada passa da meia-noite
+});
+
 test('o intervalo escrito: "das 14h às 16h", "19:00-22:00"; e o que não é intervalo', () => {
   const l = (x) => { const r = N.lerFrase(x, H); return [r.data, r.hora, r.termina || null, r.tituloLimpo]; };
   assert.deepEqual(l('Reunião amanhã das 14h às 16h'), [AMANHA, '14:00', '16:00', 'Reunião']);
