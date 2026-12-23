@@ -9130,6 +9130,13 @@ Ela aparece aqui sozinha.</p></div>
     p.sobram = [...la].filter((n) => !citados.has(n));
     return p;
   }
+  // A próxima a viajar: a que está na tela; depois, a que falhou menos; depois, a mais nova. A que falhou espera a vez dela (tropecos:
+  // Map id → { vezes, depois }) sem segurar as outras: uma que o servidor nunca aceite não pode parar a fila. null: nenhuma, por agora.
+  function proximaFoto(ids, tropecos, agora, naTela = () => false) {
+    const vezes = (id) => (tropecos.has(id) ? tropecos.get(id).vezes : 0);
+    const prontas = ids.filter((id) => !tropecos.has(id) || tropecos.get(id).depois <= agora).sort((a, b) => vezes(a) - vezes(b) || (a < b ? 1 : -1));
+    return prontas.find(naTela) || prontas[0] || null;
+  }
 
   // O código que liga um aparelho: 10 letras e números em dois grupos, sem as que se confundem (I, L, O e U). Quem lê aceita
   // minúsculas, espaços, traços, o O pelo zero e o I e o L pelo 1. null: não é um código.
@@ -9213,7 +9220,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -19768,21 +19775,25 @@ const TENTAR_CHEIO_MS = 30 * 60000;       // o servidor sem espaço: não se man
 const LIMITE_APAGAR_FOTOS = 500;          // o do servidor, por pedido
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']; // o primeiro byte da foto trancada diz qual; nunca o que veio escrito
 // { de: a ligação, la: { seq, vale, nomes } (o que há no servidor, na última vez que se olhou), nomes: Map id → nome, semJeito: as que
-// não abrem ou não cabem, visto: a ida em que tudo ficou acertado, falhas, depois, cheioAte, estado: { vao, vem, esperam, erro } }
+// não abrem ou não cabem, tropecos: Map id → { vezes, depois } (a que falhou e quando tentar de novo), visto: a ida em que tudo ficou
+// acertado, parou: a ida em que algo falhou, falhas, depois, cheioAte, estado: { vao, vem, esperam, erro } }
 let fotosSinc = null;
+const esperaFotos = (vezes) => performance.now() + Math.min(5000 * 4 ** vezes, 10 * 60000);
 const estadoDasFotos = () => (fotosSinc && fotosSinc.de === ligacao ? fotosSinc.estado : null);
 async function acertarFotos() {
   if (!ligacao || !emDia) return;
-  if (!fotosSinc || fotosSinc.de !== ligacao) fotosSinc = { de: ligacao, la: null, nomes: new Map(), semJeito: new Set(), visto: null, falhas: 0, depois: 0, cheioAte: 0, estado: null, andando: false };
-  const x = fotosSinc;
-  if (x.andando || performance.now() < x.depois || (x.visto && x.visto.registros === emDia.registros && x.visto.seq === emDia.seq)) return;
+  if (!fotosSinc || fotosSinc.de !== ligacao) fotosSinc = { de: ligacao, la: null, nomes: new Map(), semJeito: new Set(), tropecos: new Map(), visto: null, parou: null, falhas: 0, depois: 0, cheioAte: 0, estado: null, andando: false };
+  const x = fotosSinc, ida = { registros: emDia.registros, seq: emDia.seq }, foi = (v) => !!v && v.registros === ida.registros && v.seq === ida.seq;
+  // depois de uma falha, espera; mas, se algo mudou desde então, a rede voltou e pode haver uma foto nova
+  if (x.andando || foi(x.visto) || (foi(x.parou) && performance.now() < x.depois)) return;
   x.andando = true;
   try {
     await mostrarAsQueChegaram(); // outra janela pode ter trazido
     await naVez(() => levarFotos(x), 'agenda-fotos');
     x.falhas = 0;
   } catch (e) {
-    x.depois = performance.now() + Math.min(5000 * 4 ** x.falhas++, 10 * 60000);
+    x.depois = esperaFotos(x.falhas++);
+    x.parou = ida;
     if (e.codigo === 'aparelho') x.estado = Object.assign({}, x.estado, { erro: 'aparelho' });
     if (e.codigo !== 'rede') console.warn('Agenda: as fotos ficaram para depois (' + (e.codigo || e) + ')');
   } finally { x.andando = false; }
@@ -19790,7 +19801,7 @@ async function acertarFotos() {
 }
 // Um lugar marcado apareceu na tela: a foto dele é procurada já, mesmo depois de uma falha.
 function pedirFotosJa() {
-  if (fotosSinc) Object.assign(fotosSinc, { depois: 0, visto: null });
+  if (fotosSinc) Object.assign(fotosSinc, { depois: 0, visto: null, tropecos: new Map() });
   acertarFotos();
 }
 const faltaNaTela = (id) => (ficha ? ficha.fotos : []).concat(fotosFolha).some((f) => f.falta && f.id === id);
@@ -19817,12 +19828,23 @@ async function levarFotos(x) {
     const vao = cheio ? [] : p.vao.filter(comJeito), vem = p.vem.filter((id) => comJeito(id) && usadas.has(id));
     x.estado = { vao: vao.length, vem: vem.length, esperam: p.esperam.filter((id) => daAgenda.has(id)).length, erro: cheio && p.vao.length ? 'cheio' : null };
     atualizarSecaoSinc();
-    const id = vem.find(faltaNaTela) || vao.concat(vem).sort().pop(); // a que está na tela; depois, a mais nova
-    if (id) { await (vem.includes(id) ? trazerFoto(ch, x, id) : mandarFoto(ch, x, id)); vivaEm = performance.now(); continue; }
+    const id = Nucleo.proximaFoto(vao.concat(vem), x.tropecos, performance.now(), faltaNaTela);
+    if (id) {
+      try { await (vem.includes(id) ? trazerFoto(ch, x, id) : mandarFoto(ch, x, id)); } catch (e) {
+        const vezes = x.tropecos.has(id) ? x.tropecos.get(id).vezes : 0;
+        if (e.codigo !== 'aparelho') x.tropecos.set(id, { vezes: vezes + 1, depois: esperaFotos(vezes) }); // sem espaço aqui, a culpa não é dela
+        throw e;
+      }
+      x.tropecos.delete(id);
+      for (const t of x.tropecos.values()) t.depois = 0; // a rede está boa: as que falharam podem tentar de novo, depois das outras
+      x.falhas = 0;
+      vivaEm = performance.now();
+      continue;
+    }
     // só sai do servidor o que ninguém cita com este aparelho em dia; um registro que não abriu pode citar qualquer uma
     const tirar = em.naoAbriu ? [] : p.sobram;
     if (tirar.length && x.la.seq === em.seq) await olhar({ seq: em.seq, apagar: tirar.slice(0, LIMITE_APAGAR_FOTOS) });
-    else if (!tirar.length) x.visto = { registros: em.registros, seq: em.seq };
+    else if (!tirar.length && !vao.length && !vem.length) x.visto = { registros: em.registros, seq: em.seq };
     return;
   }
 }

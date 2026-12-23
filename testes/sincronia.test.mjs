@@ -92,6 +92,21 @@ test('fotos: o que mandar, o que buscar, o que esperar e o que sobra', () => {
   assert.deepEqual(plano(N.planoFotos([], new Set(['f1']), new Set(), new Map())), { vao: [], vem: [], esperam: [], sobram: [] });
 });
 
+test('uma foto que falha espera a vez dela, sem segurar as outras', () => {
+  const t = new Map(), prox = (ids, agora = T0, naTela) => N.proximaFoto(ids, t, agora, naTela);
+  assert.equal(prox(['f1', 'f3', 'f2']), 'f3', 'a mais nova primeiro');
+  assert.equal(prox([]), null);
+  assert.equal(prox(['f1', 'f3', 'f2'], T0, (id) => id === 'f1'), 'f1', 'a que está na tela passa na frente');
+  t.set('f3', { vezes: 1, depois: T0 + 5000 });
+  assert.equal(prox(['f1', 'f3', 'f2']), 'f2', 'a que falhou espera');
+  assert.equal(prox(['f1', 'f3', 'f2'], T0 + 5000), 'f2', 'e, passada a espera, as outras ainda vão antes');
+  assert.equal(prox(['f3']), null, 'só ela, e ainda esperando: nada a fazer agora');
+  assert.equal(prox(['f3'], T0, () => true), null, 'nem por estar na tela (abrir a ficha é que zera a espera)');
+  assert.equal(prox(['f3'], T0 + 5000), 'f3');
+  t.set('f2', { vezes: 3, depois: T0 });
+  assert.equal(prox(['f2', 'f3'], T0 + 5000), 'f3', 'das que falharam, a que falhou menos');
+});
+
 test('o que chegou e foi mexido em seguida vai de volta: o combinado não muda junto com a agenda', () => {
   const L = { id: 'l1', nome: 'Feira', itens: [{ id: 'i1', texto: 'Banana', feito: false }], vinculos: [], criadaEm: T0, mudadaEm: T0 }, serie = { id: 's1', regra: { freq: 'dia', intervalo: 1, inicio: '2026-12-28', fim: { tipo: 'nunca' } }, indice: 0 };
   const chegaram = [['l:l1', L], ['t:a', tarefa('a', { serie })], ['cats', N.estadoInicial().cats], ['ls', { 'categoria:cafe': ['leite'] }]].map(([k, d], i) => ({ k, v: i + 1, d: plano(d), em: T0 }));

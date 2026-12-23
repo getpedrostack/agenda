@@ -65,6 +65,9 @@ numa linha dos Ajustes que já existia.
 - **Um defeito da v28.** O que chegava do outro aparelho virava, na memória, o mesmo objeto do combinado. Riscar um item de uma lista recém-chegada,
   enquanto o resto ainda ia, mudava os dois juntos: o app achava que já tinha mandado, e o outro aparelho só via o risco depois de outra mudança
   ou de reabrir o app. Reproduzido na v29 com dois aparelhos e o servidor lento; cada registro agora entra como cópia.
+- **Uma foto que o servidor não aceitasse parava todas.** Medido já no servidor de verdade: receber uma foto gastava de 3 a 7 ms dos 10 que o plano
+  grátis dá por pedido, e uma de 2 MB, 17. Se um envio passasse disso, o app veria só "sem rede" e tentaria a mesma foto antes das outras, para
+  sempre. Agora a que falha espera a vez dela e as outras vão na frente; e o servidor (2.5.1) lê a foto de uma vez, em 1 a 3 ms.
 - Voltar uma foto com o "Desfazer" não funcionava num compromisso com mais de 6. O limite é para pôr, não para devolver.
 - A limpeza da abertura tirava do compromisso a foto sem imagem. Com outro aparelho ligado, ela pode estar a caminho, e fica.
 - A linha dos Ajustes contava também as fotos do que está nos Apagados. Conta só as da agenda.
@@ -78,21 +81,22 @@ numa linha dos Ajustes que já existia.
 | Um compromisso com 7 fotos era um arquivo estragado; agora abre com até 24, e com 25 não | Dois aparelhos sem rede podem pôr 6 cada um, e a agenda precisa abrir. Na tela, o limite para pôr continua em 6 |
 | "Cofre cheio" passou de 201 para 1.201 MB | O teto subiu de propósito, para caberem as fotos |
 | A simulação ao acaso também põe e tira fotos. Só aceita que falte a de um compromisso que alguém apagou de vez | Apagar de vez leva as fotos junto: é a regra de sempre |
-| No roteiro de dois aparelhos, a cena "fotos" deu lugar a 12 | Ela conferia o contrário: que a foto não saía |
-| As versões: app 30, servidor 2.5.0 | |
+| No roteiro de dois aparelhos, a cena "fotos" deu lugar a 13 | Ela conferia o contrário: que a foto não saía |
+| O atalho do roteiro que adianta o relógio adianta também a espera de cada foto que falhou | Essa espera nasceu com a correção da fila. O que se cobra é o mesmo |
+| As versões: app 30, servidor 2.5.1 | |
 
 ### Evidências
 
-- **Testes:** 863 do app e 121 do servidor, todos passando (na v29, 858 e 115). A simulação ao acaso entre dois aparelhos também põe e tira fotos.
-- **Dois aparelhos**, um celular e um computador simulados no navegador, contra o código do servidor: 23 cenas, 270 conferências, nenhuma falha. São
-  12 das fotos (chegar, tirar, apagar, sem rede, com o formulário aberto, o outro ainda na v29, atualizar da v29, erros, quedas no meio, parar,
-  backup, 60 de uma vez), as 10 da v28 repetidas e a do defeito achado, que na v29 falha. Do "Salvar" no celular à foto no computador, uns 3 s, sem
-  tocar em nada. Com 60 fotos (50 MB) na fila, um compromisso novo chegou em 0,3 s.
+- **Testes:** 864 do app e 121 do servidor, todos passando (na v29, 858 e 115). A simulação ao acaso entre dois aparelhos também põe e tira fotos.
+- **Dois aparelhos**, um celular e um computador simulados no navegador, contra o código do servidor: 24 cenas, 282 conferências, nenhuma falha. São
+  13 das fotos (chegar, tirar, apagar, sem rede, com o formulário aberto, o outro ainda na v29, atualizar da v29, erros, quedas no meio, uma que o
+  servidor sempre derruba, parar, backup, 60 de uma vez), as 10 da v28 repetidas e a do defeito dela, que na v29 falha. Do "Salvar" no celular à
+  foto no computador, uns 3 s, sem tocar em nada. Com 60 fotos (50 MB) na fila, um compromisso novo chegou em menos de 0,5 s.
 - **O que o servidor guarda:** procurados o id e o cabeçalho de um JPEG nos bytes guardados, nada apareceu. As fotos voltam iguais, byte a byte.
-- **No ambiente da Cloudflare, rodando nesta máquina:** 60 fotos de 0,5 MB, 38 ms para ir e 22 para voltar (mediana); uma de 3,6 MB, em pedaços;
+- **No ambiente da Cloudflare, rodando nesta máquina:** 60 fotos de 0,5 MB, 30 ms para ir e 20 para voltar (mediana); uma de 3,6 MB, em pedaços;
   uma de 9 MB, recusada sem segurar as outras.
-- **Na tela:** 87 roteiros, 2.925 conferências, nenhuma falha. Rodaram antes da correção do defeito da v28, que só alcança a sincronia; os testes, os
-  dois aparelhos e as telas novas foram repetidos depois dela. As 60 conversas por voz continuam certas.
+- **Na tela:** 87 roteiros, 2.925 conferências, nenhuma falha. Rodaram antes das duas primeiras correções acima, que só alcançam a sincronia; os
+  testes e os dois aparelhos foram repetidos depois delas. As 60 conversas por voz continuam certas.
 - **Olhadas uma a uma:** a miniatura, o visor, o formulário e as linhas dos Ajustes em 7 tamanhos, um deles com a letra em 200%, nos dois temas.
 - **Quem só atualiza:** abre na v30 os dados das versões 12, 18 e 21 a 29, sem perda.
 

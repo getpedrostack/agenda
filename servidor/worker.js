@@ -29,7 +29,7 @@ import { Cofre } from './cofre.js';
 
 export { Cofre };
 
-const VERSAO = '2.5.0';
+const VERSAO = '2.5.1';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -595,12 +595,18 @@ async function lerCorpo(request, limite) {
   }
 }
 
-// Lê no máximo `limite` bytes. Confere o Content-Length declarado e conta os bytes
-// do stream: o cabeçalho pode faltar (chunked) ou mentir. Tudo antes do parse.
+// Lê no máximo `limite` bytes. Confere o Content-Length declarado e conta os que vieram:
+// o cabeçalho pode faltar (chunked) ou mentir. Tudo antes do parse.
 async function lerBytes(request, limite) {
   const declarado = request.headers.get('Content-Length');
   if (declarado !== null && Number(declarado) > limite) throw erroTamanho(limite);
   if (!request.body) return new Uint8Array(0);
+  // Com o tamanho dito, lê de uma vez: pedaço por pedaço, uma foto gastava o tempo de CPU do plano grátis (10 ms).
+  if (declarado !== null) {
+    const inteiro = new Uint8Array(await request.arrayBuffer());
+    if (inteiro.byteLength > limite) throw erroTamanho(limite);
+    return inteiro;
+  }
 
   const leitor = request.body.getReader();
   const partes = [];

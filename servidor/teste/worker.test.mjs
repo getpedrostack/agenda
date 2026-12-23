@@ -1069,6 +1069,10 @@ describe('PUT /v1/dispositivo', () => {
     assert.equal(declarado.status, 413);
     assert.equal(declarado.json.erro, 'tamanho');
 
+    // Um Content-Length que mente: vale o que veio.
+    const mentiu = await put(env, ' '.repeat(64 * 1024 + 1), { cabecalhos: { 'content-length': '10' } });
+    assert.equal(mentiu.status, 413);
+
     // Sem Content-Length: conta os bytes do stream e para no primeiro que passa do limite.
     let entregues = 0;
     const stream = new ReadableStream({
@@ -1089,6 +1093,7 @@ describe('PUT /v1/dispositivo', () => {
     assert.equal((await put(env, `${exato} `)).status, 413);
     assert.equal(env.AVISOS.contagem.get, 0, 'nenhum 413 chegou ao KV');
     assert.equal((await put(env, exato)).status, 200);
+    assert.equal((await put(env, exato, { cabecalhos: { 'content-length': String(64 * 1024) } })).status, 200, 'com o tamanho dito, lê igual');
   });
 
   test('429 com 20 aparelhos; antes, o PUT libera a vaga de quem perdeu o registro há mais de 10 min de criado', async (t) => {
@@ -1398,7 +1403,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.5.0',
+      versao: '2.5.1',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -2017,11 +2022,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.5.0 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.5.1 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.5.0', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.5.1', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });

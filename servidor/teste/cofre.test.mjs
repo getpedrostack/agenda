@@ -250,10 +250,11 @@ test('cofre cheio recusa gravação nova, e a leitura continua', async (t) => {
 
 // ---- as fotos ----
 const bytesAoAcaso = (n) => { const b = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(b.subarray(i, i + 65536)); return b; };
-async function mandarFoto(env, k, n, bytes) {
-  const r = await worker.fetch(new Request(BASE + '/v1/cofre/foto', {
-    method: 'PUT', headers: { origin: ORIGEM, 'content-type': 'application/octet-stream' }, body: Buffer.concat([Buffer.from(k.cofre + k.acesso + n), bytes]),
-  }), env, { waitUntil() {} });
+// Como o navegador manda: com o tamanho dito. Sem ele (dizTamanho: false), o servidor conta os bytes enquanto chegam.
+async function mandarFoto(env, k, n, bytes, dizTamanho = true) {
+  const body = Buffer.concat([Buffer.from(k.cofre + k.acesso + n), bytes]);
+  const headers = { origin: ORIGEM, 'content-type': 'application/octet-stream', ...(dizTamanho ? { 'content-length': String(body.length) } : {}) };
+  const r = await worker.fetch(new Request(BASE + '/v1/cofre/foto', { method: 'PUT', headers, body }), env, { waitUntil() {} });
   return { status: r.status, ...(await r.json()) };
 }
 const pedirFoto = (env, k, n) => worker.fetch(new Request(BASE + '/v1/cofre/foto', {
@@ -267,7 +268,7 @@ test('uma foto vai e volta byte a byte, inclusive a que ocupa mais de um pedaço
   assert.deepEqual(await listarFotos(env, k), { status: 200, ok: true, seq: 0, fotos: [] });
   await sinc(0, [{ n: nome(1), v: 0, c: 'YQ' }]);
   const tamanhos = [1, 400 * 1024, 1024 * 1024, 1024 * 1024 + 1, 3 * 1024 * 1024 + 7], fotos = tamanhos.map(bytesAoAcaso);
-  for (const [i, f] of fotos.entries()) assert.deepEqual(await mandarFoto(env, k, nome(10 + i), f), { status: 200, ok: true, seq: 2 + i });
+  for (const [i, f] of fotos.entries()) assert.deepEqual(await mandarFoto(env, k, nome(10 + i), f, i !== 1), { status: 200, ok: true, seq: 2 + i }); // uma delas sem o tamanho dito
   for (const [i, f] of fotos.entries()) {
     const r = await pedirFoto(env, k, nome(10 + i));
     assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('access-control-allow-origin'), r.headers.get('cache-control')], [200, 'application/octet-stream', ORIGEM, 'no-store']);
