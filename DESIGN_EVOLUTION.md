@@ -41,6 +41,158 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
 | Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
 
+### O que a v31 passou a cobrar
+
+As notas de cima medem defeito, e nenhuma mudou na quarta rodada (Responsividade segue com 9, desde a v27). Ela mediu três coisas que a tabela não
+cobrava, e em que o app ia mal sem que a nota caísse. As três param no 8 pela regra de sempre: falta a prova num aparelho de verdade.
+
+| Dimensão | | v30 | v31 | Por quê |
+|---|---|---|---|---|
+| Do olho à mão, no computador | M | 5 | 8 | O compromisso abria na outra ponta da tela, com a agenda apagada; agora abre ao lado dele, com a agenda viva. Abaixo de 1256 px de largura, ainda tapa a ponta das linhas |
+| Abrir em qualquer rede | M | 6 | 8 | Com 5 s de demora por resposta, de 5,1 s para menos de meio segundo |
+| Falha à vista | M | 4 | 8 | Avisos parados, aparelhos sem se falar e agenda sem cópia agora se mostram sozinhos, com o botão que resolve |
+
+## v31, 23/12/2026: quarta rodada
+
+**De onde partiu.** A mesma auditoria das outras rodadas, feita na v30, não achou regressão nem defeito novo no celular, fora uns textos que
+terminavam com uma palavra sozinha. Repetir a régua daria nota alta sem melhorar o app. Esta rodada mediu o que as outras não mediram: a distância
+entre o olho e a mão num monitor de 1920 px, o tempo até os compromissos aparecerem com a internet ruim e o que falha sem ninguém ver. E fez os
+três itens aprovados em 12/12 que a v26 tinha deixado para depois.
+
+### Problemas e mudanças
+
+| Medido na v30 | O que mudou | Por quê |
+|---|---|---|
+| Em 1920 × 940, a ficha abria no canto, a 440 px da agenda, com 60% dela vazia e a agenda apagada atrás; no Mês, tapava 3 de 3 compromissos do dia. Ver três compromissos: 5 cliques | A ficha é um cartão ao lado do compromisso, da altura do que tem a dizer, com a agenda viva em volta; outro clique troca o cartão | Ler é a coisa que mais se faz, e não pede que o resto pare |
+| Arrastar com o mouse na Semana em horas não fazia nada, a não ser segurando 0,45 s; e então só mudava o dia, mesmo solto noutra hora | Arrastar sai na hora e muda o dia e a hora, com o lugar já desenhado | A posição diz a hora: soltar às 14 e continuar às 9 era a tela desmentindo a si mesma |
+| O app esperava a internet para abrir, com a página inteira guardada no aparelho: os compromissos levavam 1,5 s com uma rede de 1 s por resposta, e 5,1 s com uma de 5 s | Abre da cópia guardada; a versão nova chega por trás e entra quando ninguém está usando | Consultar a agenda na rua é o uso mais comum |
+| Avisos parados, aparelhos sem se falar e uma agenda sem cópia nenhuma só apareciam a quem abrisse os Ajustes | Um ponto na engrenagem, com o motivo e o botão que resolve no alto dos Ajustes; e, na ficha, "1 h antes" vira "Os avisos não estão chegando" | O app prometia avisar e não avisava. Falha calada é a pior |
+| Mandar um compromisso a alguém era copiar à mão | "Enviar", com o nome, o dia por extenso, a hora, o lugar e o mapa | Aprovado em 12/12. A anotação e as fotos não vão: são de quem escreveu |
+| O mesmo endereço, escrito de novo a cada vez | O "Onde" oferece os já usados | Aprovado em 12/12 |
+| Com o mouse, as sugestões que passavam da borda ficavam fora do alcance (a fila só rola com o dedo) | A fila quebra em linhas | |
+| 13 textos terminavam numa linha com uma palavra só | `text-wrap:pretty` nos textos corridos; o número não se separa do nome dele, nem o dia da semana do dia do mês | |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas separadas e procurando provas contra o próprio trabalho: não é uma revisão independente. Cada achado foi
+reproduzido antes de corrigido.
+
+- **O cartão tapava os círculos** da Agenda em 1366 px. Quem cedeu foi a coluna de leitura (de 720 a 540 px), e não o cartão.
+- **O círculo e o cartão discordavam**: marcar "feito" na agenda, com o cartão do mesmo compromisso aberto, deixava nele o botão de antes.
+- **O cinza do que já passou**, sobre o fundo do compromisso marcado, tinha 4,23:1. A primeira correção estava errada: na linha feita, os dois cinzas
+  passavam a apontar um para o outro, os dois se anulavam e o nome voltava à cor forte. Virou teste.
+- **No alto contraste do sistema, o ponto da engrenagem sumia**: ele era só fundo.
+- **Arrastar para uma hora fora da vista não tinha caminho.** A grade subia com o mouse sobre o nome do dia, que é onde se solta para mudar só o
+  dia, e ficava parada na borda das horas. Trocou de lugar.
+- **Arrastando para cedo, a hora sumia.** Com a dica do alto ainda aberta, a grade subia até mostrá-la, as horas desciam para longe do mouse e o
+  compromisso saía de baixo dele. Agora ela para na primeira hora. O roteiro tinha uma brecha que aceitava esse caso; ela foi fechada.
+- **O minuto virava no meio do que se escreve** na lista do cartão. O cartão, que agora pode ficar aberto por horas, só se redesenha com a tela calma.
+- **Na letra máxima com o "Mover" aberto**, as últimas ações da ficha ficavam fora do alcance. Agora elas rolam.
+- O nome do lugar encostava na borda direita da pastilha.
+- **O Esc levava o foco embora.** Com o Tab, o foco pode chegar a um botão da agenda que está debaixo do cartão. O Esc fechava o cartão e
+  mandava o foco para quem o tinha aberto; agora ele fica onde está, e o botão aparece.
+- **O bloco arrastado continuava aberto** no lugar de onde saiu, por cima do vizinho. E o bloco marcado, com o mouse em cima, se abria por baixo do
+  cartão.
+- **A duração caía sozinha para a linha de baixo**: "1 h 30" depois da data. No celular de 360 e 390 px já era assim na v30, e no cartão ficou
+  igual. Ela pertence à hora, e foi para o lado dela. Escapou por dois furos na conferência: os roteiros novos do cartão rodavam sem rede, e sem a
+  letra do app, que é mais larga que a do lugar dela; e a medida de palavras sozinhas contava "1 h 30" como três. Os dois foram tapados, e a lista de
+  conferência do `DESIGN_SYSTEM.md` agora pede a letra de verdade.
+- **"seg" e "28" se separavam** no botão "+1 semana · seg 28", em 320 e 360 px, desde outras versões. Foi a medida consertada que achou.
+- **No alto contraste**, o compromisso marcado perdia o fio de cima, e a ficha, a cor da categoria.
+
+Contestado e mantido, com motivo:
+
+- *O nome da sugestão passa 8 px da caixa do botão.* É de propósito: ele entra na folga do ×, ao lado. Nada é cortado.
+- *A versão nova recarrega a página.* Só antes do primeiro toque, com o app fora da vista ou depois de 5 minutos parado, e nunca com algo aberto,
+  escrito ou por desfazer.
+
+### Tentado e largado
+
+- **Um painel que empurra a agenda** em vez de cobri-la: o que a pessoa acabou de olhar sairia do lugar.
+- **O cartão acima ou abaixo do compromisso**, quando falta espaço dos lados: com a coluna que cede, nunca falta.
+- **Atalhos de uma letra** (N, /, 1 a 4): ninguém pediu, e a WCAG 2.1.4 exige um jeito de desligar. Continua como ideia.
+- **Esticar o bloco** para mudar a duração e **arrastar no vazio** para criar: o alvo teria poucos pixels num bloco de meia hora.
+- **Guardar uma marca do último backup**, para contar também o que foi editado: seria um dado novo só para um lembrete. Conta o que foi criado.
+- **O compromisso enviado numa linha só**: no WhatsApp, o mapa colava no texto. Ficou no formato das listas.
+
+### Expectativas de teste mudadas, e por quê
+
+- `sincronia.test.mjs`, duas: "sem internet não é defeito" usava uma última vez de 1970. Agora isso só vale por um dia; o exemplo passou a ser de
+  minutos antes, e o caso de mais de um dia tem teste próprio, com o resultado contrário.
+- `aseguir.test.mjs`, duas, e `busca.test.mjs`, uma: conferem o texto do código. O relógio do minuto e a ida ao fundo passaram a chamar também a troca de
+  versão, e `fecharCamada` ganhou um parâmetro. O que cada uma garante continua escrito nela.
+- `sw.test.mjs`: o número da versão.
+- `design.test.mjs`, uma: o seletor do bloco que se abre ganhou a exceção do bloco com o cartão ao lado, onde o nome já está inteiro. O que se cobra é o
+  mesmo, e agora das duas exceções em todas as partes da regra.
+- `tema.test.mjs`: nenhuma mudou de valor; entraram três pares de cor e a regra do compromisso marcado.
+- Fora do repositório, um roteiro contava 4 ações na barra da ficha: são 5, com "Enviar".
+
+### Evidências
+
+Computador: o caminho do mouse, em px, e o que some da agenda. Os mesmos dados e os mesmos passos nas duas versões.
+
+| | 1920 × 940, v30 → v31 | 1366 × 680, v30 → v31 |
+|---|---|---|
+| Ver três compromissos seguidos | 5 → 3 cliques | 5 → 3 cliques |
+| Marcar "feito" pela ficha | 1.636 → 1.195 | 1.043 → 1.080 |
+| Ir editar o título | 2.351 → 1.821 | 1.488 → 1.427 |
+| Mover para outro dia | 1.771 → 1.290 | 1.167 → 1.159 |
+| Marcar um novo, com dia e hora | 2.834 → 2.419 | 2.028 → 2.028 |
+| Abrir uma lista e riscar | 1.600 → 1.183 | 1.051 → 1.051 |
+| Parte vazia da ficha | 60% → 5% | 44% → 5% |
+| Compromissos tapados no Mês | 3 de 3 → nenhum | 3 de 3 → nenhum |
+| Agenda apagada atrás | sim → não | sim → não |
+
+Abrir o app já instalado, até os compromissos aparecerem (celular simulado, processador 4 vezes mais lento):
+
+| Demora de cada resposta da rede | v30 | v31 |
+|---|---|---|
+| Nenhuma | 0,49 s | 0,41 s |
+| 0,3 s | 0,76 s | 0,41 s |
+| 1 s | 1,54 s | 0,38 s |
+| 5 s | 5,12 s | 0,45 s |
+
+- **Testes:** 899 do app e 121 do servidor, todos passando (na v30, 864 e 121). As 60 conversas por voz continuam certas.
+- **Telas auditadas:** 2.728 na versão final e 616 na v30, com os mesmos 31 tipos de achado, todos já conhecidos: nenhum é novo.
+- **Roteiros no navegador:** 110, com 3.435 conferências. Depois do último acerto (arrastar para cedo), de novo os 17 que tocam o arrastar e o
+  cartão, com 607.
+- **Dois aparelhos ligados:** 24 cenas, com 282 conferências: a mesma agenda, as fotos e os avisos.
+- **Tropeços dos roteiros, e não do app**, cada um entendido antes de repetir: contava 4 ações na ficha; media a grade ainda rolando; e parava no
+  "Teste de aviso", que pode sair no mesmo instante e antes do aviso procurado.
+- **Quem só atualiza:** abre na v31 os dados das versões 12, 18 e 21 a 30, sem perda.
+- **Aberto por fora, sem internet:** os atalhos do ícone, o aviso tocado e o texto compartilhado do celular abrem a cópia guardada no lugar certo.
+- **Publicar com o app aberto:** a versão nova entra uma vez só, na mesma aba, e nunca com algo aberto ou escrito; sem internet, abre a guardada.
+  **Voltar à v30** também foi ensaiado: na primeira abertura, com o que foi escrito na v31.
+- **Textos que terminam com uma palavra sozinha**, em 74 cenas a 360 e 412 px, com a medida consertada: 13 na v30, 4 na v31. Duas são um dado inteiro
+  na linha dele ("3 listas", "seg 28"), uma é a data final da repetição, e a outra, o fim do que foi falado.
+- **Processador**, com 900 compromissos, em três medidas (celular e computador): cada ação ficou entre 8 ms a menos e 9 ms a mais, sem tendência, fora
+  abrir a ficha, que levou de 1 a 3 ms a mais nas três. Trocar de aba gasta até 120 ms.
+- **Página:** de 438 para 447 KB comprimida.
+
+### Limites aceitos
+
+- Em janelas de 1024 a 1255 px, a coluna de leitura já está no mínimo (540 px), e o cartão tapa a ponta das linhas da Agenda, com os círculos. O
+  "Feito" está no cartão, e um clique fora o fecha.
+- A 1366 px, o caminho do mouse quase não mudou (tabela acima): o painel antigo já ficava perto. Ali o ganho é ver a agenda e trocar de compromisso
+  com um clique.
+- No Mês, o cartão tapa parte da grade quando o dia está no meio dela. Um clique fora o fecha.
+- Com o dedo, arrastar na Semana em horas continua pedindo para segurar: sem isso, a agenda não rolaria.
+- Na primeira abertura depois de publicada uma versão, aparece a de antes por um instante.
+- O lembrete de backup conta compromissos e fotos criados, não os editados.
+- "Enviar", no computador, abre a janela de compartilhar do Windows, que o app não desenha.
+
+### O que não dá para conferir aqui
+
+O mesmo das outras rodadas: o toque num celular de verdade, o Safari do iPhone e do iPad e um leitor de tela falando. E, desta: a janela de
+compartilhar do Android e do Windows com o texto do compromisso, e quanto a abertura melhora na rede de verdade de quem usa.
+
+### Pendências
+
+- O teste com três pessoas que nunca viram o app. É a prova que falta para qualquer nota de uso acima de 8, e nenhuma medida daqui a substitui.
+- Entender mais jeitos de repetir ("2ª feira", "por 3 meses", "a cada 10 dias") e avisar quando não entendeu.
+- Mudar um item de uma lista para outra.
+- Para voltar à v30: a marca `v30-antes-da-quarta-rodada` no repositório.
+
 ## v30, 23/12/2026: as fotos nos dois aparelhos
 
 **De onde partiu.** A segunda parte da v28, com o sim da pessoa: a foto posta no celular aparece no computador, e a do computador, no celular.
