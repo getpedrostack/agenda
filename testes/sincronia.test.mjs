@@ -92,6 +92,21 @@ test('fotos: o que mandar, o que buscar, o que esperar e o que sobra', () => {
   assert.deepEqual(plano(N.planoFotos([], new Set(['f1']), new Set(), new Map())), { vao: [], vem: [], esperam: [], sobram: [] });
 });
 
+test('o que chegou e foi mexido em seguida vai de volta: o combinado não muda junto com a agenda', () => {
+  const L = { id: 'l1', nome: 'Feira', itens: [{ id: 'i1', texto: 'Banana', feito: false }], vinculos: [], criadaEm: T0, mudadaEm: T0 }, serie = { id: 's1', regra: { freq: 'dia', intervalo: 1, inicio: '2026-12-28', fim: { tipo: 'nunca' } }, indice: 0 };
+  const chegaram = [['l:l1', L], ['t:a', tarefa('a', { serie })], ['cats', N.estadoInicial().cats], ['ls', { 'categoria:cafe': ['leite'] }]].map(([k, d], i) => ({ k, v: i + 1, d: plano(d), em: T0 }));
+  const eu = { tarefas: [], cats: [], listas: N.listasVazias(), base: new Map(), notas: {} };
+  const y = N.aplicarIda(eu, { enviados: new Map(), aceitas: [], chegaram, voltam: [] }, T0 + MIN);
+  const falta = () => plano(N.paraEnviar(y.base, N.registrosDe(y.tarefas, y.cats, y.listas), {}, T0 + HORA, true).envio.map((e) => e.k).filter((k) => k !== 'lh')).sort();
+  assert.deepEqual(falta(), []);
+  // a tela muda no lugar: risca o item, passa a série para outro dia, troca a cor, tira uma sugestão
+  y.listas.listas[0].itens[0].feito = true;
+  y.tarefas[0].serie.indice = 3;
+  y.cats[0].cor = '#000000';
+  y.listas.semSugerir['categoria:cafe'].push('pão');
+  assert.deepEqual(falta(), ['cats', 'l:l1', 'ls', 't:a']);
+});
+
 test('apagado de um lado e mexido do outro: vale o que aconteceu por último', () => {
   const b = tarefa('a');
   const apagado = tarefa('a', { apagadoEm: T0 + 5 * MIN }), mexido = tarefa('a', { hora: '16:00' });

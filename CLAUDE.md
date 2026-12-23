@@ -24,6 +24,8 @@ o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfo
   trancados, e só se a pessoa ligar outro aparelho.
 - Campo novo num compromisso ou numa lista passa pela sincronização (`registrosDe` e `registroLido`, no núcleo), e o outro aparelho pode
   estar numa versão de antes: ele não pode apagar o que não entende. O que o app muda sozinho vai dentro de `porContaPropria`.
+- A foto viaja à parte (`levarFotos`): o registro leva os ids e vai **antes**; a imagem vai depois, trancada. Com outro aparelho ligado, um id
+  sem imagem é uma foto que ainda vem: nada o tira do compromisso por conta própria. Do servidor só sai a que nenhum registro cita (`planoFotos`).
 - Texto escrito pela pessoa entra na tela só por `textContent`.
 - Toda ação que muda ou apaga algo tem "Desfazer". Apagar nunca fica escondido atrás de "Editar".
 - Regra de negócio nova vai no núcleo, com teste; a tela só desenha.

@@ -41,6 +41,82 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
 | Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
 
+## v30, 23/12/2026: as fotos nos dois aparelhos
+
+**De onde partiu.** A segunda parte da v28, com o sim da pessoa: a foto posta no celular aparece no computador, e a do computador, no celular.
+Elas saem trancadas, com a mesma chave da agenda, para o servidor dela. De tela entrou pouco: o lugar da foto que ainda não chegou, e a contagem
+numa linha dos Ajustes que já existia.
+
+### O que foi escolhido, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| O compromisso vai na frente e leva só os ids das fotos | A foto dentro dele, ou antes dele | Um compromisso não espera por uma foto. E é o id que diz ao outro aparelho que há uma a caminho |
+| Uma foto por vez: primeiro a que está na tela, depois a mais nova | Várias ao mesmo tempo | Memória e rede de celular; o que se acabou de pôr é o que se vai procurar |
+| O lugar dela já marcado, com um ícone parado | Esconder até chegar; um ícone girando | Esconder parece que a foto sumiu. Girar promete um tempo que o app não sabe: o outro aparelho pode estar desligado |
+| Juntar soma: entram as que cada um pôs, saem as que um tirou | Valer o conjunto mais novo | Pôr uma no celular e outra no computador são duas mudanças, e as duas ficam |
+| Quem não fala de fotos não tira nenhuma | Ler a falta como "sem fotos" | O celular se atualiza num dia, e o computador, em outro. Uma versão de antes não pode apagar o que não entende |
+| Do servidor só sai a que nenhum registro cita, com o aparelho em dia, e se nada mudou nesse meio-tempo | Apagar lá junto com o × daqui | Um "Desfazer", ou um aparelho atrasado, não pode custar uma foto |
+| As fotos param em 1.000 MB; o cofre inteiro, em 1.200 | Um limite só | Cheio de fotos, ele ainda tem de receber um compromisso |
+| Bytes no caminho | Texto, como o resto | Um terço a menos de dados |
+
+### O que a revisão achou, antes de publicar
+
+- **Um defeito da v28.** O que chegava do outro aparelho virava, na memória, o mesmo objeto do combinado. Riscar um item de uma lista recém-chegada,
+  enquanto o resto ainda ia, mudava os dois juntos: o app achava que já tinha mandado, e o outro aparelho só via o risco depois de outra mudança
+  ou de reabrir o app. Reproduzido na v29 com dois aparelhos e o servidor lento; cada registro agora entra como cópia.
+- Voltar uma foto com o "Desfazer" não funcionava num compromisso com mais de 6. O limite é para pôr, não para devolver.
+- A limpeza da abertura tirava do compromisso a foto sem imagem. Com outro aparelho ligado, ela pode estar a caminho, e fica.
+- A linha dos Ajustes contava também as fotos do que está nos Apagados. Conta só as da agenda.
+- No visor, a segunda frase quebrava no meio. Uma frase por linha.
+
+### Expectativas de teste mudadas, e por quê
+
+| O que mudou | Por quê |
+|---|---|
+| "As fotos ficam no aparelho" virou "o compromisso leva os ids das fotos" | É o pedido |
+| Um compromisso com 7 fotos era um arquivo estragado; agora abre com até 24, e com 25 não | Dois aparelhos sem rede podem pôr 6 cada um, e a agenda precisa abrir. Na tela, o limite para pôr continua em 6 |
+| "Cofre cheio" passou de 201 para 1.201 MB | O teto subiu de propósito, para caberem as fotos |
+| A simulação ao acaso também põe e tira fotos. Só aceita que falte a de um compromisso que alguém apagou de vez | Apagar de vez leva as fotos junto: é a regra de sempre |
+| No roteiro de dois aparelhos, a cena "fotos" deu lugar a 12 | Ela conferia o contrário: que a foto não saía |
+| As versões: app 30, servidor 2.5.0 | |
+
+### Evidências
+
+- **Testes:** 863 do app e 121 do servidor, todos passando (na v29, 858 e 115). A simulação ao acaso entre dois aparelhos também põe e tira fotos.
+- **Dois aparelhos**, um celular e um computador simulados no navegador, contra o código do servidor: 23 cenas, 270 conferências, nenhuma falha. São
+  12 das fotos (chegar, tirar, apagar, sem rede, com o formulário aberto, o outro ainda na v29, atualizar da v29, erros, quedas no meio, parar,
+  backup, 60 de uma vez), as 10 da v28 repetidas e a do defeito achado, que na v29 falha. Do "Salvar" no celular à foto no computador, uns 3 s, sem
+  tocar em nada. Com 60 fotos (50 MB) na fila, um compromisso novo chegou em 0,3 s.
+- **O que o servidor guarda:** procurados o id e o cabeçalho de um JPEG nos bytes guardados, nada apareceu. As fotos voltam iguais, byte a byte.
+- **No ambiente da Cloudflare, rodando nesta máquina:** 60 fotos de 0,5 MB, 38 ms para ir e 22 para voltar (mediana); uma de 3,6 MB, em pedaços;
+  uma de 9 MB, recusada sem segurar as outras.
+- **Na tela:** 87 roteiros, 2.925 conferências, nenhuma falha. Rodaram antes da correção do defeito da v28, que só alcança a sincronia; os testes, os
+  dois aparelhos e as telas novas foram repetidos depois dela. As 60 conversas por voz continuam certas.
+- **Olhadas uma a uma:** a miniatura, o visor, o formulário e as linhas dos Ajustes em 7 tamanhos, um deles com a letra em 200%, nos dois temas.
+- **Quem só atualiza:** abre na v30 os dados das versões 12, 18 e 21 a 29, sem perda.
+
+### Limites aceitos
+
+- A primeira vez manda todas as fotos que já existiam, de 0,3 a 0,5 MB cada. São os dados do celular da pessoa: melhor com Wi-Fi.
+- Com o app fechado, nada vai nem vem. O que falta continua na próxima vez, de onde parou.
+- Tirar uma foto e salvar vale nos dois, sem volta depois de salvar. O "Desfazer" está no formulário, como sempre esteve.
+- Uma foto tirada de vez no aparelho em que estava, antes de ter ido, e devolvida no outro: fica o lugar sem imagem, que se tira em "Editar".
+- Desfazer a criação de um compromisso com foto pode deixar uma cópia nos Apagados dos dois. Na dúvida, o app guarda.
+- A sincronia continua não sendo um backup: quem perder todos os aparelhos perde a chave, e as fotos com ela.
+
+### O que não dá para conferir aqui
+
+O celular e o computador da pessoa, com a internet de verdade: quanto demora com os dados do celular, e quanto tempo o Android deixa o app
+mandando com a tela apagada. O Safari do iPhone e do iPad.
+
+Para voltar: etiqueta `v29-antes-das-fotos`. A v29 abre o que a v30 gravar, menos se um compromisso tiver mais de 6 fotos (dois aparelhos sem rede,
+cada um pondo as suas): ela lê a agenda como estragada, e guarda o original à parte. Antes de voltar, deixe até 6. O servidor aceita as duas.
+
+### Pendências
+
+- O lembrete de backup à vista, que agora vale também pelas fotos.
+
 ## v29, 23/12/2026: a conversa por voz
 
 **De onde partiu.** Um pedido longo da pessoa, com dois defeitos no centro: a fala inteira virava o título, e "pode marcar" às vezes abria outro

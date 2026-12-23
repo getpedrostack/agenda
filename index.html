@@ -902,7 +902,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .visor{position:fixed;inset:0;z-index:var(--z-visor);background:#000;color:var(--texto);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
 .visor-palco{position:absolute;inset:0;overflow:hidden}
 .visor-palco img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:transform;-webkit-user-drag:none}
-.visor-falta{position:absolute;inset:0;display:grid;place-content:center;padding:var(--e6);text-align:center;font:var(--t-campo);color:var(--texto-2)}
+.visor-falta{position:absolute;inset:0;display:grid;place-content:center;padding:var(--e6);text-align:center;white-space:pre-line;font:var(--t-campo);color:var(--texto-2)}
 .visor-falta[hidden]{display:none}
 .visor-palco img.anima{transition:transform var(--medio) var(--curva)}
 .visor-barra{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:calc(var(--e2) + env(safe-area-inset-top)) calc(var(--e3) + env(safe-area-inset-right)) var(--e5) calc(var(--e3) + env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0));pointer-events:none}
@@ -1493,7 +1493,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="bt-apagar" id="aj-cat-apagar" hidden>Apagar</button><button type="button" class="btn-sec" id="aj-cat-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="aj-cat-salvar" hidden>Salvar</button></div>
 </div>
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo visor-cont" hidden>
-  <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"><p class="visor-falta" id="visor-falta" hidden>Esta foto ainda não chegou do outro aparelho. Ela aparece aqui sozinha.</p></div>
+  <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"><p class="visor-falta" id="visor-falta" hidden>Esta foto ainda não chegou do outro aparelho.
+Ela aparece aqui sozinha.</p></div>
   <div class="visor-barra">
     <h2 class="so-leitor" id="visor-titulo">Foto</h2>
     <button type="button" id="visor-fechar" aria-label="Fechar foto">Fechar</button>
@@ -9005,7 +9006,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   }
   // A agenda com o que mudou. Um registro que não fala de fotos (de um app até a v29) deixa as daqui como estavam, e elas vão para
   // lá na volta; as listas novas entram pela data em que nasceram.
-  function aplicarRegistros(tarefas, cats, listas, mudam, copias = []) {
+  function aplicarRegistros(tarefas, cats, listas, chegou, copias = []) {
+    // cada um entra como cópia: a tela muda as coisas no lugar, e o combinado mudaria junto (o que a pessoa fez não iria para lá)
+    const mudam = new Map([...chegou].map(([k, d]) => [k, d && JSON.parse(JSON.stringify(d))]));
     const lista = [], vistos = new Set();
     for (const t of tarefas) {
       vistos.add('t:' + t.id);
