@@ -575,7 +575,7 @@ test('com a busca aberta, a agenda por baixo espera ela fechar; a meia-noite ref
   assert.match(render, /^function render\(\) \{\n(\s*\/\/.*\n)*\s*if \(busca\) \{\n\s*agendaPendente = true;\n\s*if \(ficha && painel === \$ficha\) desenharFicha\(\);\n\s*acompanharBusca\(\);\n\s*return;\n\s*\}\n\s*agendaPendente = false;/);
   assert.ok(render.indexOf('if (busca) {') < render.indexOf('renderLinha()'));
   // a busca fechou: a agenda é redesenhada antes do próximo quadro (a virada pendente já redesenha)
-  assert.match(trechoUI('function fecharCamada() {', 'function devolverFoco()'), /if \(viradaPendente\) \{\n\s*viradaPendente = false;\n\s*virar\(\);\n\s*\} else if \(agendaPendente\) \{[\s\S]*?requestAnimationFrame\(\(\) => \{ if \(agendaPendente\) render\(\); \}\);/);
+  assert.match(trechoUI('function fecharCamada(', 'function devolverFoco()'), /if \(viradaPendente\) \{\n\s*viradaPendente = false;\n\s*virar\(\);\n\s*\} else if \(agendaPendente\) \{[\s\S]*?requestAnimationFrame\(\(\) => \{ if \(agendaPendente\) render\(\); \}\);/);
   // o aviso do Feito / não rolou conta do hoje de verdade (com a busca aberta, diaAtual é o da agenda, que espera)
   assert.match(UI, /toast\(Nucleo\.textoEstado\(novo, antes, dia, hojeIso\(\)\)/);
   // a meia-noite: o tique só refaz a busca quando o dia dela mudou
