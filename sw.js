@@ -3,7 +3,6 @@
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
 const CACHE = PREFIXO + 'v30';
-const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
   './index.html',
@@ -105,16 +104,15 @@ function doCache(req) {
   return caches.open(CACHE).then(c => c.match(req));
 }
 
-// Documento: rede primeiro, com prazo. Rede lenta, falha ou resposta de erro (ex.: 404 durante
-// um deploy do Pages) → cópia em cache. Sem cópia em cache → a resposta da rede, seja qual for.
+// Documento: a cópia guardada, na hora; a rede, por trás, a renova (buscar) para a próxima abertura. Até a v30 a rede vinha
+// primeiro, com um prazo de 3 s: com sinal ruim, a tela ficava em branco até lá, com a página inteira já guardada aqui. Uma versão
+// nova chega pela instalação deste arquivo, e a página dá lugar a ela (trocarDeVersao, no index.html). Sem cópia → a resposta da
+// rede, seja qual for.
 async function documento(chave, rede) {
-  const prazo = new Promise(r => setTimeout(r, ESPERA_REDE, null));
-  const r = await Promise.race([rede.catch(() => null), prazo]);
-  if (r && r.ok) return r.redirected ? Response.redirect(r.url, 302) : r;
   const hit = (await doCache(chave)) || (await doCache('./index.html'));
   if (hit) return hit;
-  if (r) return r;
-  return rede.catch(() => Response.error());
+  const r = await rede.catch(() => Response.error());
+  return r.redirected ? Response.redirect(r.url, 302) : r;
 }
 
 self.addEventListener('fetch', e => {

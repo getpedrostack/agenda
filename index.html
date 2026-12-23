@@ -8648,6 +8648,13 @@ Ela aparece aqui sozinha.</p></div>
     return t;
   }
 
+  // ---- a versão nova do app ----
+  // Uma versão nova já está guardada no aparelho: esta página pode dar lugar a ela? Só se for outra, ainda não tentada nesta janela
+  // (tentada), com a tela calma, e sem ninguém no meio de nada: parada (ms desde o último toque; Infinity: ainda não houve nenhum)
+  // de 5 minutos, ou o app fora da vista.
+  const PARADA_PARA_TROCAR_MS = 5 * MIN_MS;
+  const trocaDeVersao = ({ pronta, atual, tentada, calma, visivel, parada }) => !!pronta && pronta !== atual && pronta !== tentada && calma && (!visivel || parada >= PARADA_PARA_TROCAR_MS);
+
   // ---- os horários livres ----
   // Cada compromisso ocupa do começo ao término (sem término dito, 1 h). Os intervalos livres de 1 h ou mais entre `de` e
   // `ate`, em 'HH:MM'; desde: nada antes disso (hoje, o que já passou).
@@ -9250,7 +9257,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista,
     contaLista, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, SUGESTOES_DE_TITULO, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, ordenarItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
-    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
+    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, trocaDeVersao, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -18170,7 +18177,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v30';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v30';                  // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -20815,6 +20822,8 @@ function agendarMinuto() {
     timerMinuto = 0;
     tique();
     atualizarASeguir();
+    conferirVersao();
+    trocarDeVersao();
     agendarMinuto();
   }, Math.max(1000, falta + 25));
 }
@@ -20880,12 +20889,13 @@ addEventListener('resize', () => {
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { encaixarASeguir(true); reencaixarHoje(); }).catch(() => { /* sem a fonte, fica a de reserva */ });
 if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', medirGrade); // o `ready` pode se cumprir antes de a letra começar a chegar
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible') { avisosParaOFundo(); return; } // o app pode ser encerrado no fundo
+  if (document.visibilityState !== 'visible') { avisosParaOFundo(); trocarDeVersao(); return; } // o app pode ser encerrado no fundo
   aplicarTema(); // C14: no Automático, o celular pode ter trocado de tema com o app no fundo
   if (hojeIso() === diaAtual) { recalcularCompactas(); aplicarCompactas(); } // voltou ao app: o que passou encolhe
   tique();
   atualizarASeguir(); // U13: o "a seguir" de agora, e o relógio da tela volta ao minuto cheio
   agendarMinuto();
+  conferirVersao();
   voltouAosAvisos(); // T8: mais de 6 h desde a última sincronização, ou horários novos
 });
 agendarMinuto(); // o relógio da tela (U13): o tique e o "a seguir" no minuto cheio
@@ -21046,7 +21056,34 @@ if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
     if (alvo) tratarEntrada(alvo);
   });
   try { navigator.serviceWorker.startMessages(); } catch (e) { /* o navegador começa a entregar sozinho */ }
+  navigator.serviceWorker.addEventListener('controllerchange', chegouVersao);
   navigator.serviceWorker.register('./sw.js').catch((e) => console.warn('Service worker não registrado:', e));
+}
+// ---- a versão nova ----
+// O app abre da cópia guardada, sem esperar a internet (documento, no sw.js), e a versão nova chega por trás. Quando ela está pronta,
+// esta página lhe dá lugar: na hora, se a pessoa ainda não tocou em nada; depois disso, só com o app fora da vista ou parado, e sem
+// nada aberto, escrito ou por desfazer (Nucleo.trocaDeVersao). A aba volta com a página (CHAVE_ABA). Uma vez por versão: se a cópia
+// guardada com ela ainda for a velha (o Pages no meio de uma publicação), a que chega por trás vale na abertura seguinte.
+const CONFERIR_VERSAO_MS = 3600000; // uma janela aberta há dias também pergunta se há versão nova
+const CHAVE_TROCA = 'agenda.troca'; // sessionStorage: a versão para a qual esta janela já recarregou
+let versaoPronta = null, tocouEm = -Infinity, conferiuVersaoEm = Date.now();
+for (const tipo of ['pointerdown', 'keydown', 'wheel']) addEventListener(tipo, () => { tocouEm = performance.now(); }, { capture: true, passive: true });
+async function chegouVersao() {
+  versaoPronta = await versaoDoSW(null);
+  trocarDeVersao();
+}
+function trocarDeVersao() {
+  try {
+    const calma = !painel && telaCalma(), parada = performance.now() - tocouEm;
+    if (!Nucleo.trocaDeVersao({ pronta: versaoPronta, atual: VERSAO_APP, tentada: sessionStorage.getItem(CHAVE_TROCA), calma, visivel: visivel(), parada })) return;
+    sessionStorage.setItem(CHAVE_TROCA, versaoPronta);
+  } catch (e) { return; } // sem o sessionStorage, nada impede uma volta sem fim: fica para a próxima abertura
+  location.reload();
+}
+function conferirVersao() {
+  if (!('serviceWorker' in navigator) || Date.now() - conferiuVersaoEm < CONFERIR_VERSAO_MS) return;
+  conferiuVersaoEm = Date.now();
+  navigator.serviceWorker.getRegistration().then((reg) => reg && reg.update()).catch(() => { /* sem internet: daqui a 1 h, de novo */ });
 }
 function doNossoServiceWorker(fonte) {
   try { return !!fonte && typeof fonte.scriptURL === 'string' && fonte.scriptURL === new URL('./sw.js', location.href).href; } catch (e) { return false; }
