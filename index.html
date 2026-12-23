@@ -435,6 +435,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .fantasma{position:fixed;z-index:var(--z-solto);margin:0;background:var(--sup-1);box-shadow:var(--sombra-2);pointer-events:none;will-change:transform}
 .fantasma.voltando{transition:transform var(--medio) var(--curva),opacity var(--medio) var(--curva)}
 body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
+body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 
 /* ---------- 7. o mês ---------- */
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 calc(-1*var(--e2));touch-action:pan-y;user-select:none;-webkit-user-select:none;background:var(--fundo)}
@@ -1137,6 +1138,10 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   /* a altura do nome (nomesDaGrade), porque sem término ela não promete nada: opaca atrás dele, e desfeita só embaixo */
   .bloco.sem-fim:not(.curto){height:max(calc(var(--dura)*var(--hora-h) - var(--e0)),min(calc(var(--cabe)*var(--hora-h) - var(--e0)),calc((var(--linhas) + 1)*1rem + 3*var(--e1) + var(--e0))))}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
+  /* o que se leva, já no lugar em que vai ficar: a hora nova aparece sempre, na cor do que se toca */
+  .bloco.encaixe{z-index:1;outline:var(--traco) solid var(--acao);box-shadow:var(--sombra-2);pointer-events:none}
+  .bloco.bloco.encaixe.encaixe .t{display:block;font-weight:600;color:var(--acao)}
+  @media (hover:hover){body.arrastando-mini .bloco{pointer-events:none}} /* os outros não se abrem à passagem do mouse */
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
   /* o que está acontecendo: a altura já percorrida, tingida de cobre (um fio por cima do nome pareceria um risco de feito) */
   .horas .bloco.bloco.acontece:not(.sem-fim){background:linear-gradient(color-mix(in srgb,var(--agora) 18%,var(--bloco-presente)) calc(var(--p)*100%),var(--bloco-presente) calc(var(--p)*100%))}
@@ -8718,6 +8723,13 @@ Ela aparece aqui sozinha.</p></div>
     });
     return { de, ate, dias: colunas };
   }
+  // v31: a hora em que cai um bloco levado na grade, de 15 em 15 minutos e sem sair dela. y: a borda de cima dele, em px, a partir do
+  // alto das horas, que têm `altura` px ao todo e vão de `de` a `ate`.
+  const PASSO_DA_GRADE = 15;
+  function horaNaGrade(y, altura, de, ate) {
+    const min = Math.round((de + (y / altura) * (ate - de)) * 60 / PASSO_DA_GRADE) * PASSO_DA_GRADE;
+    return relogio(Math.max(de * 60, Math.min(ate * 60 - PASSO_DA_GRADE, min)));
+  }
 
   // As horas a oferecer para um compromisso sem hora: as do período dito, ou as de costume, só as livres.
   const HORAS_DA_PARTE = { madrugada: ['05:00'], manha: ['08:00', '09:00', '10:00', '11:00'], tarde: ['14:00', '15:00', '16:00', '17:00'], noite: ['18:00', '19:00', '20:00', '21:00'] };
@@ -9257,7 +9269,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista,
     contaLista, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, SUGESTOES_DE_TITULO, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, ordenarItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
-    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, trocaDeVersao, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
+    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horaNaGrade, trocaDeVersao, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -11092,6 +11104,16 @@ function elColuna(dia, hoje) {
 // A semana numa grade de horas, nas telas com largura e altura (as contas são de Nucleo.gradeDaSemana). Tocar num vazio da
 // grade marca naquele dia e naquela hora, de meia em meia hora.
 const semanaEmHoras = () => matchMedia('(min-width:900px) and (min-height:600px)').matches && CSS.supports('grid-template-rows', 'subgrid'); // como no CSS
+// Um compromisso na grade: b é o bloco que Nucleo.gradeDaSemana calculou.
+function elBloco(b) {
+  const m = elMini(b.t);
+  m.classList.add('bloco');
+  m.classList.toggle('curto', b.curto);
+  m.classList.toggle('sem-fim', b.semFim);
+  m.classList.toggle('atravessa', b.atravessa);
+  for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas']) m.style.setProperty('--' + k, b[k]);
+  return m;
+}
 function elSemanaEmHoras(dias, inicio) {
   const temHoje = dias.some((d) => d.data === diaAtual), g = Nucleo.gradeDaSemana(dias, temHoje ? minutosAgora() : null);
   const s = el('div', 'week horas'), regua = el('div', 'regua'), horas = el('div', 'regua-horas');
@@ -11108,15 +11130,7 @@ function elSemanaEmHoras(dias, inicio) {
     const col = elColuna(Object.assign({}, dias[i], { tarefas: d.semHora }), diaAtual), area = el('div', 'col-horas');
     col.setAttribute('aria-label', Nucleo.falaDoDia(d.data, dias[i].tarefas, diaAtual, { hoje: d.data === diaAtual }));
     col.querySelectorAll('.col-livre').forEach((x) => x.remove()); // o vazio da grade já diz que está livre
-    for (const b of d.blocos) {
-      const m = elMini(b.t);
-      m.classList.add('bloco');
-      m.classList.toggle('curto', b.curto);
-      m.classList.toggle('sem-fim', b.semFim);
-      m.classList.toggle('atravessa', b.atravessa);
-      for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas']) m.style.setProperty('--' + k, b[k]);
-      area.append(m);
-    }
+    for (const b of d.blocos) area.append(elBloco(b));
     for (const lado of ['cima', 'baixo']) area.append(elAlem(lado));
     area.addEventListener('click', (e) => {
       if (e.target !== area || painel) return;
@@ -11268,7 +11282,7 @@ function renderSemana() {
   if (!emHoras) dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual)));
   const barra = elBarra(rotuloContagem(dias.reduce((n, d) => n + d.tarefas.length, 0)), 'Semana anterior', 'Próxima semana', mudarSemana);
   const mesma = !!antes && antes.dataset.inicio === semanaInicio;
-  $corpo.replaceChildren(...[barra, elDicaAba('semana'), semanaEl].filter(Boolean));
+  $corpo.replaceChildren(...[barra, elDicaAba(emHoras ? 'horas' : 'semana'), semanaEl].filter(Boolean));
   estadosDaSemana();
   $corpo.scrollTop = y;
   if (emHoras) folgarGrade(semanaEl);
@@ -11294,7 +11308,12 @@ function elPontos(p) {
 // ---- dicas de primeiro uso (Semana e Mês) ----
 // Aparecem até serem fechadas; fechada, a dica some para sempre (agenda.dicas). Sem armazenamento, some só nesta sessão.
 const CHAVE_DICAS = 'agenda.dicas';
-const DICAS = { semana: 'Segure um compromisso para mover para outro dia.', mes: 'Toque num dia para ver os compromissos.' };
+const comMouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
+const DICAS = {
+  semana: comMouse ? 'Arraste um compromisso para outro dia.' : 'Segure um compromisso para mover para outro dia.',
+  horas: comMouse ? 'Arraste um compromisso para mudar o dia ou a hora.' : 'Segure um compromisso e leve para outro dia ou outra hora.',
+  mes: 'Toque num dia para ver os compromissos.',
+};
 const dicasFechadas = (() => {
   try {
     const o = JSON.parse(lerArmazenado(CHAVE_DICAS) || '{}');
@@ -11325,9 +11344,10 @@ function fecharDica(qual, caixa) {
   if (alvo) alvo.focus({ preventScroll: true });
 }
 
-// ---- Semana: tocar e segurar para mover o compromisso para outro dia ----
-// Segurar ~450 ms num cartão o levanta: vibra, um fantasma segue o dedo e o original fica esmaecido.
-// Mover > 8 px antes disso desiste e deixa a faixa e a página rolarem; o toque curto continua editando.
+// ---- Semana: levar o compromisso para outro dia e, na grade de horas, para outra hora ----
+// Com o dedo ou a caneta, segurar ~450 ms num cartão o levanta: vibra, um fantasma segue o dedo e o original fica esmaecido.
+// Mover > 8 px antes disso desiste e deixa a faixa e a página rolarem; o toque curto continua editando. Com o mouse, arrastar não é
+// rolar: andar os 8 px já levanta (v31; até então ele também precisava segurar, e quem arrastava direto não movia nada).
 // Rolagem nativa: o touch-action continua "auto" (o Chrome não deixa trocar no meio do gesto); depois de
 // levantar, o touchmove não passivo do cartão chama preventDefault e o navegador nem começa a rolar.
 // Os pointermove/up/cancel são ouvidos na janela: o cartão pode ser redesenhado (troca de semana) no meio.
@@ -11338,8 +11358,9 @@ const VEL_AUTO_PX = 8;      // por quadro, com o dedo colado na borda (devagar a
 const ESPERA_AUTO_MS = 300; // o dedo fica esse tempo na zona antes de a faixa rolar: soltar num dia meio cortado na borda não rola
 const HISTERESE_PX = 12;    // para o alvo trocar de coluna, o dedo precisa estar 12 px para dentro da nova
 const SETA_MS = 600;        // parado em "‹ anterior / próxima ›" troca de semana
-// { pid, id, el, x0, y0, x, y, levantado, origem, rect, fantasma, sob, col, seta, naBorda, timer, timerSeta, raf }
-// sob: coluna sob o dedo (com histerese, pode ser a de origem); col: a coluna-alvo acesa (nunca a de origem).
+// { pid, id, el, x0, y0, x, y, levantado, origem, rect, fantasma, sob, hora, encaixe, col, seta, naBorda, timer, timerSeta, raf }
+// sob: coluna sob o dedo (com histerese, pode ser a de origem); hora: a da grade em que o que se leva vai ficar (null: só o dia
+// muda), e encaixe, o bloco já desenhado lá; col: a coluna-alvo acesa, quando só o dia muda (nunca a de origem).
 let arraste = null;
 let entradaArraste = false; // o arraste levantado tem entrada no histórico: Voltar cancela em vez de sair
 let trocandoSemana = false; // o próprio arraste está trocando de semana: esse redesenho não o cancela
@@ -11348,7 +11369,7 @@ let engolirCliqueAte = 0;   // o clique que vier logo depois de soltar não abre
 function tocarMini(e, b, id) {
   if (arraste || !e.isPrimary || aba !== 'semana' || (e.pointerType === 'mouse' && e.button !== 0)) return;
   arraste = { pid: e.pointerId, id, el: b, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, levantado: false };
-  arraste.timer = setTimeout(levantar, SEGURAR_MS);
+  if (e.pointerType !== 'mouse') arraste.timer = setTimeout(levantar, SEGURAR_MS);
   ouvirArraste(true);
 }
 const OUVINTES_ARRASTE = [
@@ -11371,6 +11392,7 @@ function levantar() {
   if (!t || !a.el.isConnected || aba !== 'semana' || painel) { cancelarArraste(); return; }
   a.levantado = true;
   a.origem = t.data;
+  a.hora = null;
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) { /* sem vibração */ }
   a.rect = a.el.getBoundingClientRect();
   const f = a.el.cloneNode(true);
@@ -11385,7 +11407,6 @@ function levantar() {
   $dock.classList.add('oculto');
   marcarArraste();
   if (!voltando) entradaArraste = empilharHistorico({ arraste: 1 });
-  posicionarFantasma();
   mirar();
   a.raf = requestAnimationFrame(autoRolar);
 }
@@ -11394,9 +11415,40 @@ function marcarArraste() {
   const m = $corpo.querySelector('.mini[data-id="' + CSS.escape(arraste.id) + '"]');
   if (m) m.classList.add('levantado');
 }
-function posicionarFantasma() {
-  const a = arraste;
+function posicionarFantasma(a) {
   a.fantasma.style.transform = 'translate(' + (a.x - a.x0) + 'px,' + (a.y - a.y0) + 'px) scale(1.03)';
+}
+// A hora da grade em que o que se leva cai: a da borda de cima dele. Acima das horas (o nome do dia, o que não tem hora), nenhuma.
+function horaDoAlvo(a) {
+  const area = a.sob && a.sob.querySelector('.col-horas');
+  if (!area) return null;
+  const r = area.getBoundingClientRect(), { de, horas } = area.closest('.week').dataset;
+  const alto = Math.max(r.top, $corpo.getBoundingClientRect().top + parseFloat($corpo.style.scrollPaddingTop)); // o que está preso no alto tampa as primeiras horas
+  return a.y < alto ? null : Nucleo.horaNaGrade(a.rect.top + a.y - a.y0 - r.top, r.height, Number(de), Number(de) + Number(horas));
+}
+// Na grade de horas, em vez do fantasma solto, o bloco já aparece no lugar em que vai ficar, com a hora nova escrita nele.
+function encaixar(a) {
+  const area = a.hora === null ? null : a.sob.querySelector('.col-horas'), lugar = area && a.sob.dataset.data + ' ' + a.hora;
+  if (a.encaixe && (!area || a.encaixe.parentElement !== area || a.encaixe.dataset.lugar !== lugar)) { a.encaixe.remove(); a.encaixe = null; }
+  if (area && !a.encaixe) {
+    a.encaixe = elEncaixe(a, area.closest('.week'));
+    a.encaixe.dataset.lugar = lugar;
+    area.append(a.encaixe);
+  }
+  a.fantasma.hidden = !!area;
+  if (!area) posicionarFantasma(a);
+}
+function elEncaixe(a, s) {
+  const data = a.sob.dataset.data, t = Nucleo.porHoraEm(Object.assign({}, estado.tarefas.find((x) => x.id === a.id), { data }), a.hora);
+  const g = Nucleo.gradeDaSemana([{ data, tarefas: [t] }]), b = g.dias[0].blocos[0];
+  b.de += g.de - Number(s.dataset.de); // a grade da tela pode começar mais cedo
+  const m = elBloco(b);
+  m.classList.add('encaixe');
+  m.removeAttribute('data-id');
+  m.setAttribute('aria-hidden', 'true');
+  m.inert = true;
+  m.style.setProperty('--linhas', linhasDoNome(m, '--dura', parseFloat(s.style.getPropertyValue('--hora-h')), parseFloat(getComputedStyle(document.documentElement).fontSize)));
+  return m;
 }
 function moverArraste(e) {
   const a = arraste;
@@ -11404,11 +11456,11 @@ function moverArraste(e) {
   if (e.pointerType === 'mouse' && e.buttons === 0) { cancelarArraste(); return; } // botão solto fora da janela
   a.x = e.clientX; a.y = e.clientY;
   if (!a.levantado) {
-    if (Math.hypot(a.x - a.x0, a.y - a.y0) > LIMIAR_LEVANTAR) cancelarArraste(); // é rolagem: o navegador cuida
+    if (Math.hypot(a.x - a.x0, a.y - a.y0) <= LIMIAR_LEVANTAR) return;
+    if (e.pointerType === 'mouse') levantar(); else cancelarArraste(); // com o dedo, é rolagem: o navegador cuida
     return;
   }
   e.preventDefault();
-  posicionarFantasma();
   mirar();
 }
 function soltarArraste(e) {
@@ -11430,14 +11482,16 @@ function colunaEm(x, y, atual = null) {
   const i = Nucleo.colunaComHisterese(faixas, lado ? x : y, atual ? cols.indexOf(atual) : null, HISTERESE_PX);
   return i === null ? null : cols[i];
 }
-// Atualiza a coluna-alvo (a do dia de origem não acende: soltar nela não muda nada) e a seta sob o dedo.
+// Atualiza a hora e a coluna-alvo (a do dia de origem não acende: soltar nela não muda nada) e a seta sob o dedo.
 function mirar() {
   const a = arraste;
   const sob = document.elementFromPoint(a.x, a.y);
   const naBarra = sob && $corpo.contains(sob) ? sob.closest('.wkbar') : null;
   const seta = naBarra ? sob.closest('button[data-passo]') : null;
   a.sob = naBarra ? null : colunaEm(a.x, a.y, a.sob);
-  const col = a.sob && a.sob.dataset.data !== a.origem ? a.sob : null;
+  a.hora = horaDoAlvo(a);
+  encaixar(a);
+  const col = a.sob && a.hora === null && a.sob.dataset.data !== a.origem ? a.sob : null;
   if (col !== a.col) {
     if (a.col) a.col.classList.remove('alvo');
     a.col = col;
@@ -11474,7 +11528,7 @@ function trocarSemanaArrastando() {
   const a = arraste;
   if (!a || !a.levantado || !a.seta) return;
   const passo = Number(a.seta.dataset.passo);
-  a.seta = a.col = a.sob = null; // os elementos serão redesenhados
+  a.seta = a.col = a.sob = a.hora = null; // os elementos serão redesenhados
   a.naBorda = 0;
   trocandoSemana = true;
   try { mudarSemana(passo); } finally { trocandoSemana = false; }
@@ -11497,43 +11551,57 @@ function terminarArraste(soltou) {
   if (a.col) a.col.classList.remove('alvo');
   if (a.seta) a.seta.classList.remove('alvo');
   if (entradaArraste) { entradaArraste = false; voltarHistorico(1); }
-  const destino = soltou && a.col && a.col.isConnected ? a.col.dataset.data : null;
-  if (destino && moverPara(a.id, a.origem, destino)) a.fantasma.remove();
-  else devolverFantasma(a);
+  if (a.encaixe) a.encaixe.remove();
+  const destino = soltou && a.sob && a.sob.isConnected ? a.sob.dataset.data : null;
+  if (destino && moverPara(a.id, a.origem, destino, a.hora)) a.fantasma.remove();
+  else {
+    a.fantasma.hidden = false;
+    posicionarFantasma(a);
+    a.fantasma.getBoundingClientRect(); // a volta parte daqui
+    devolverFantasma(a);
+  }
   mostrarDock();
 }
-// Só a data muda (id, hora, nota, fotos, categoria, feito e criadoEm ficam). Gravar falhou: volta e avisa.
+// Só o dia muda e, solto na grade de horas, a hora, com a mesma duração (id, nota, fotos, categoria, feito e criadoEm ficam).
+// Gravar falhou: volta e avisa.
 // Numa ocorrência de série, mover vale só para ela (nunca muda a série inteira): ela fica `solta`, e
 // "Este e os próximos" não a toca mais. Para mudar o dia da série, muda-se a regra na folha.
-// C4: mudar a data limpa o "não rolou" (ele vale para o dia em que não rolou); o Desfazer devolve os dois.
-function moverPara(id, origem, destino) {
+// C4: remarcar limpa o "não rolou" (ele vale para quando não rolou); o Desfazer devolve os dois.
+function voltarHora(t, antes) { t.hora = antes.hora; if (antes.fim) t.fim = antes.fim; else delete t.fim; }
+function moverPara(id, origem, destino, hora = null) {
   const t = estado.tarefas.find((x) => x.id === id);
-  if (!t || t.data !== origem || destino === origem) return false;
+  if (!t || t.data !== origem) return false;
+  const horaAntes = hora && hora !== t.hora ? { hora: t.hora, fim: t.fim } : null; // null: a hora fica
+  if (destino === origem && !horaAntes) return false;
   const serieAntes = t.serie;
   const estadoAntes = retratoEstado(t);
   const eraNaoRolou = Nucleo.estadoDe(t) === 'naoRolou';
   t.data = destino;
+  if (horaAntes) Nucleo.porHoraEm(t, hora); // o término anda junto
   if (serieAntes) t.serie = Object.assign({}, serieAntes, { solta: true });
   if (eraNaoRolou) Nucleo.aplicarEstado(t, 'aberto');
-  if (!salvar()) { t.data = origem; if (serieAntes) t.serie = serieAntes; voltarEstado(t, estadoAntes); toast(MSG_FALHA); return false; }
+  if (!salvar()) { t.data = origem; if (horaAntes) voltarHora(t, horaAntes); if (serieAntes) t.serie = serieAntes; voltarEstado(t, estadoAntes); toast(MSG_FALHA); return false; }
   abrirDiaPassado(t); // C3: um feito levado para um dia passado fica nele, com o dia aberto
   render();
-  avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null, eraNaoRolou);
+  avisarMovido(id, origem, destino, serieAntes ? { solta: serieAntes.solta } : null, eraNaoRolou, horaAntes && Object.assign({ nova: hora }, horaAntes));
   return true;
 }
 // "Movido para qua 9 dez · Desfazer" (arrastar na Semana, Mover da ficha, dia trocado na edição); numa ocorrência
-// de série, "Movido só este para qua 9 dez". Desfazer devolve só a data (e o `solta` de antes, e o "não rolou" que o
-// mover tirou: eraNaoRolou), e só se ela ainda é a do destino.
-function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false) {
-  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + rotuloDataAvulsa(destino).toLowerCase(), {
+// de série, "Movido só este para qua 9 dez"; levado para outra hora (horas: { nova, hora, fim }, os dois últimos de antes), "Movido
+// para qua 9 dez, 14:15" ou, no mesmo dia, "Movido para 14:15". Desfazer devolve só a data e a hora (e o `solta` de antes, e o "não
+// rolou" que o mover tirou: eraNaoRolou), e só se elas ainda são as do destino.
+function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, horas = null) {
+  const quando = [...(destino === origem ? [] : [rotuloDataAvulsa(destino).toLowerCase()]), ...(horas ? [horas.nova] : [])].join(', ');
+  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + quando, {
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
-      if (!x || x.data !== destino) return; // mudou depois (editado, outra janela): não mexe
-      const serieAgora = x.serie;
+      if (!x || x.data !== destino || (horas && x.hora !== horas.nova)) return; // mudou depois (editado, outra janela): não mexe
+      const serieAgora = x.serie, horaAgoraDele = { hora: x.hora, fim: x.fim };
       const estadoAgora = retratoEstado(x);
       x.data = origem;
+      if (horas) voltarHora(x, horas);
       if (daSerie && x.serie) {
         const s = Object.assign({}, x.serie);
         if (daSerie.solta === undefined) delete s.solta; else s.solta = daSerie.solta;
@@ -11542,7 +11610,7 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false) 
       // o não rolou volta junto, se ele ainda está em aberto (marcado feito depois disso, fica feito)
       const voltaNaoRolou = eraNaoRolou && Nucleo.estadoDe(x) === 'aberto';
       if (voltaNaoRolou) Nucleo.aplicarEstado(x, 'naoRolou');
-      if (!salvar()) { x.data = destino; x.serie = serieAgora; voltarEstado(x, estadoAgora); toast(MSG_FALHA); return; }
+      if (!salvar()) { x.data = destino; voltarHora(x, horaAgoraDele); x.serie = serieAgora; voltarEstado(x, estadoAgora); toast(MSG_FALHA); return; }
       // Na Semana, volta para a semana de origem (o cartão pode ter caído em outra) com a coluna à vista.
       if (aba === 'semana' && semanaInicio !== blocoDaSemana(origem)) {
         semanaInicio = blocoDaSemana(origem);
@@ -11551,6 +11619,7 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false) 
       render();
       if (aba === 'semana') mostrarColuna(origem);
       folhaAcompanha(x, 'data');
+      if (horas) folhaAcompanha(x, 'hora');
       if (voltaNaoRolou) folhaAcompanha(x, 'feito');
     },
   });
@@ -15842,7 +15911,9 @@ function folhaAcompanha(t, campo) {
   if (folha[campo] === folha.aoAbrir[campo]) {
     folha[campo] = novo;
     if (campo === 'data') { folha.avulsa = novo; desenharDias(); }
+    if (campo === 'hora') desenharHora();
   }
+  if (campo === 'hora') folha.aoAbrir.fim = t.fim;
   folha.aoAbrir[campo] = novo;
   folha.base = JSON.stringify(t);
 }

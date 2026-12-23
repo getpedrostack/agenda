@@ -88,3 +88,15 @@ test('colunaComHisterese: dedo parado e faixa rolando (A7) não pula para o vizi
   // começa na coluna 2 (260..382) e só passa para a 3 quando a esquerda dela (390 - rolado) fica a 12 px do dedo
   assert.deepEqual(trocas, [[0, 2], [62, 3]]);
 });
+
+test('horaNaGrade: a hora em que cai um bloco levado na grade, de 15 em 15 minutos, sem sair dela', () => {
+  const h = (y) => N.horaNaGrade(y, 720, 7, 22); // 48 px por hora
+  assert.equal(h(0), '07:00');
+  assert.equal(h(48 * 3), '10:00');
+  assert.equal(h(48 * 3 + 5), '10:00', 'o mais perto');
+  assert.equal(h(48 * 3 + 7), '10:15');
+  assert.equal(h(48 * 8.25), '15:15');
+  assert.equal(h(-30), '07:00', 'puxado para cima da grade, para no começo dela');
+  assert.equal(h(9999), '21:45', 'e, para baixo, no último quarto de hora');
+  assert.equal(N.horaNaGrade(24 * 40, 24 * 40, 0, 24), '23:45', 'a grade do dia inteiro nunca dá 24:00');
+});
