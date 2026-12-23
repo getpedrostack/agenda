@@ -99,6 +99,9 @@ numa linha dos Ajustes que já existia.
   testes e os dois aparelhos foram repetidos depois delas. As 60 conversas por voz continuam certas.
 - **Olhadas uma a uma:** a miniatura, o visor, o formulário e as linhas dos Ajustes em 7 tamanhos, um deles com a letra em 200%, nos dois temas.
 - **Quem só atualiza:** abre na v30 os dados das versões 12, 18 e 21 a 29, sem perda.
+- **No ar:** o endereço publicado serve os mesmos arquivos, e 75 conferências num navegador limpo (celular e computador, com foto e com voz) deram certo.
+  No servidor publicado, as rotas novas responderam certo a uma agenda que não existe. A troca entre dois aparelhos por ele não foi testada aqui, para
+  não criar uma agenda de mentira no servidor da pessoa.
 
 ### Limites aceitos
 
