@@ -26,7 +26,10 @@ test('nota: 500 vale, 501 corrompe', () => {
 test('fotos: válidas e inválidas', () => {
   assert.equal(N.carregar(salvo([tar('a', { fotos: ['a', 'b'] })])).corrompido, false);
   assert.equal(N.carregar(salvo([tar('a', { fotos: ['1', '2', '3', '4', '5', '6'] })])).corrompido, false);
-  for (const fotos of [['1', '2', '3', '4', '5', '6', '7'], ['a', 'a'], [''], [1], 'a']) {
+  // a tela para em 6; juntando o que dois aparelhos puseram sem rede, podem ser mais, e a agenda precisa abrir (v30)
+  const muitas = (n) => Array.from({ length: n }, (_, i) => 'f' + i);
+  assert.equal(N.carregar(salvo([tar('a', { fotos: muitas(24) })])).corrompido, false);
+  for (const fotos of [muitas(25), ['a', 'a'], [''], [1], 'a']) {
     assert.equal(N.carregar(salvo([tar('a', { fotos })])).corrompido, true, JSON.stringify(fotos));
   }
 });

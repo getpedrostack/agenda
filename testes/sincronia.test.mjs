@@ -15,10 +15,12 @@ const semFotos = (t) => { const { fotos, ...r } = t; return r; };
 const base = (d, v = 1, em = T0) => ({ v, d: d && semFotos(d), em });
 const juntar = (b, a, n, r) => plano(N.juntarRegistro('t:' + (a || r.d || b.d).id, b, a && semFotos(a), n, { d: r.d && semFotos(r.d), em: r.em }, T0 + DIA));
 
-test('registros: as fotos ficam no aparelho; o serie.ate e a ordem das chaves não contam como mudança', () => {
+test('registros: o compromisso leva os ids das fotos; o serie.ate, a ordem das chaves e o "sem foto" não contam como mudança', () => {
   const r = N.registrosDe([tarefa('a', { fotos: ['f1'] })], [{ id: 'pessoal', nome: 'Pessoal', cor: '#5bb8bd' }], Object.assign(N.listasVazias(), { listas: [{ id: 'l1', nome: 'Feira', itens: [], vinculos: [], criadaEm: 1, mudadaEm: 1 }] }));
   assert.deepEqual([...r.keys()], ['t:a', 'cats', 'l:l1', 'lh', 'ls']);
-  assert.equal('fotos' in r.get('t:a'), false);
+  assert.deepEqual(plano(r.get('t:a').fotos), ['f1']); // até a v29, a foto ficava no aparelho em que foi posta
+  assert.ok(N.igualReg(tarefa('a'), semFotos(tarefa('a'))), 'atualizar o app não manda a agenda inteira de novo');
+  assert.ok(!N.igualReg(tarefa('a', { fotos: ['f1'] }), semFotos(tarefa('a'))));
   assert.ok(N.igualReg({ a: 1, b: 2 }, { b: 2, a: 1 }));
   assert.ok(N.igualReg({ serie: { id: 's', ate: '2027-01-01' } }, { serie: { id: 's', ate: '2027-02-01' } }));
   assert.ok(!N.igualReg({ serie: { id: 's', solta: true } }, { serie: { id: 's' } }));
@@ -53,6 +55,41 @@ test('mudou o mesmo campo nos dois: vale a mais recente, e a outra vai para os A
   const bn = tarefa('a', { nota: 'velha' });
   assert.equal(juntar(base(bn), tarefa('a', { nota: '' }), { em: T0 + MIN }, { d: tarefa('a', { nota: 'nova' }), em: T0 + 2 * MIN }).copia, undefined);
   assert.equal(juntar(base(bn), tarefa('a', { nota: 'minha' }), { em: T0 + MIN }, { d: tarefa('a', { nota: 'nova' }), em: T0 + 2 * MIN }).copia.nota, 'minha');
+});
+
+test('fotos: entra a que entrou em qualquer lado, sai a que um tirou, e quem não fala delas não tira nenhuma', () => {
+  const com = (...fotos) => tarefa('a', { fotos });
+  const junta = (b, a, r, extra = {}) => plano(N.juntarRegistro('t:a', b && { v: 1, d: b, em: T0 }, a, { em: T0 + MIN }, { d: r, em: T0 + 2 * MIN }, T0 + DIA, true).d.fotos || []);
+  assert.deepEqual(junta(com('f1'), com('f1', 'f2'), com('f1', 'f3')), ['f1', 'f2', 'f3']);
+  assert.deepEqual(junta(com('f1', 'f2'), com('f1'), com('f1', 'f2', 'f3')), ['f1', 'f3']);
+  assert.deepEqual(junta(com('f1'), com(), com('f1', 'f3')), ['f3']);
+  assert.deepEqual(junta(null, com('f1'), com('f2')), ['f1', 'f2'], 'sem nada combinado: as dos dois');
+  assert.deepEqual(junta(semFotos(com()), com('f1'), com('f2')), ['f1', 'f2'], 'o combinado de antes da v30 não falava de fotos');
+  assert.deepEqual(junta(com('f1'), com('f1', 'f2'), semFotos(tarefa('a', { nota: 'de um app da v29' }))), ['f1', 'f2']);
+  // seis de cada lado, sem rede: ficam as doze, e a agenda continua abrindo
+  const seis = (x) => com(...[1, 2, 3, 4, 5, 6].map((i) => x + i)), doze = junta(com(), seis('fa'), seis('fb'));
+  assert.equal(doze.length, 12);
+  assert.equal(N.carregar(JSON.stringify({ versao: 1, tarefas: [com(...doze)], cats: N.CATS_PADRAO })).corrompido, false);
+});
+
+test('fotos: o compromisso mudado num app da v29 volta com as daqui, e elas vão de novo', () => {
+  const t = tarefa('a', { fotos: ['f1'] }), eu = { tarefas: [t], cats: [], listas: N.listasVazias(), base: new Map([['t:a', { v: 1, d: plano(t), em: T0 }]]), notas: {} };
+  const y = N.aplicarIda(eu, { enviados: new Map(), aceitas: [], chegaram: [{ k: 't:a', v: 2, d: semFotos(tarefa('a', { titulo: 'Mudado lá' })), em: T0 + MIN }], voltam: [] }, T0 + HORA);
+  assert.deepEqual([y.tarefas[0].titulo, plano(y.tarefas[0].fotos)], ['Mudado lá', ['f1']]);
+  const { envio } = N.paraEnviar(y.base, N.registrosDe(y.tarefas, [], null), y.notas, T0 + HORA, true);
+  assert.deepEqual(plano(envio.filter((e) => e.k === 't:a').map((e) => [e.v, e.d.fotos])), [[2, ['f1']]]);
+});
+
+test('fotos: o que mandar, o que buscar, o que esperar e o que sobra', () => {
+  const base = new Map([['t:a', { v: 1, d: tarefa('a', { fotos: ['f1', 'f2'] }) }], ['t:b', { v: 2, d: tarefa('b', { fotos: ['f2', 'f3'], apagadoEm: T0 }) }], ['t:c', { v: 3, d: null }],
+    ['t:d', { v: 4, d: { id: 'd', titulo: 7, fotos: ['f4'] }, fora: true }], ['cats', { v: 5, d: [] }], ['t:e', { v: 6, d: semFotos(tarefa('e')) }], ['x:y', { v: 7, d: { fotos: 'x' }, fora: true }]]);
+  const querem = plano(N.fotosDoCombinado(base));
+  assert.deepEqual(querem.sort(), ['f1', 'f2', 'f3', 'f4'], 'uma vez cada; as dos Apagados e as do que o app não entende também');
+  const nomes = new Map(querem.map((id) => [id, 'n' + id]));
+  const p = N.planoFotos(querem, new Set(['f1', 'f2', 'f9']), new Set(['nf2', 'nf4', 'nf8']), nomes);
+  assert.deepEqual(plano(p), { vao: ['f1'], vem: ['f4'], esperam: ['f3'], sobram: ['nf8'] });
+  assert.deepEqual(plano(N.planoFotos(querem, new Set(querem), new Set(), nomes).vao), ['f4', 'f3', 'f2', 'f1'], 'a mais nova primeiro');
+  assert.deepEqual(plano(N.planoFotos([], new Set(['f1']), new Set(), new Map())), { vao: [], vem: [], esperam: [], sobram: [] });
 });
 
 test('apagado de um lado e mexido do outro: vale o que aconteceu por último', () => {
@@ -186,6 +223,18 @@ test('os textos: o estado numa frase, e por que não ligou', () => {
   assert.deepEqual(plano(N.textoSinc({}, true, agora)), { texto: 'Mandando a agenda…', alerta: false });
   assert.equal(N.textoSinc({ okEm: 1, erro: 'rede' }, false, agora).alerta, false); // sem internet não é defeito
   assert.equal(N.textoSinc({ okEm: 1, erro: 'interno' }, false, agora).alerta, true);
+  const comFotos = (f, s = { okEm: as(14, 32), erro: null }) => plano(N.textoSinc(s, false, agora, f));
+  assert.deepEqual(comFotos({ vao: 0, vem: 0, esperam: 0 }), { texto: 'Tudo em dia · hoje 14:32', alerta: false });
+  assert.deepEqual(comFotos({ vao: 2, vem: 1, esperam: 4 }), { texto: 'Agenda em dia · 3 fotos a caminho', alerta: false });
+  assert.deepEqual(comFotos({ vao: 0, vem: 0, esperam: 1 }), { texto: 'Agenda em dia · 1 foto ainda no outro aparelho', alerta: false });
+  assert.match(comFotos({ vao: 3, erro: 'cheio' }).texto, /não cabem mais.*só neste aparelho/);
+  assert.equal(comFotos({ vem: 1, erro: 'aparelho' }).alerta, true);
+  assert.match(comFotos({ vao: 3 }, { okEm: 1, erro: 'rede' }).texto, /Sem internet/, 'sem rede, isso vem antes');
+  assert.equal(N.textoSemFotos(1), 'sem 1 foto que ainda não chegou do outro aparelho');
+  assert.equal(N.textoSemFotos(3), 'sem 3 fotos que ainda não chegaram do outro aparelho');
+  assert.equal(N.textoPararSinc(0), 'Ela continua inteira em cada aparelho. O que mudar em um só deixa de aparecer no outro.');
+  assert.match(N.textoPararSinc(1), /^Ainda falta chegar 1 foto do outro aparelho, e ela não virá mais\. O resto da agenda continua inteiro/);
+  assert.match(N.textoPararSinc(2), /^Ainda faltam chegar 2 fotos/);
   assert.match(N.textoErroLigar('codigo'), /já venceu/);
   assert.match(N.textoErroLigar('qualquer'), /não respondeu/);
 });
@@ -338,17 +387,22 @@ function novoServidor() {
   const pedir = async (op, dados) => (await c.fetch(new Request('https://cofre/' + op, { method: 'POST', body: JSON.stringify(dados) }))).json();
   const pronto = pedir('criar', { acesso: 'x', agora: 1 });
   const n = (k) => Buffer.from(k).toString('base64url').padEnd(22, '_').slice(-22); // (as chaves do teste cabem)
-  return async (desde, mudancas) => {
+  const servidor = async (desde, mudancas) => {
     await pronto;
     const r = await pedir('sinc', { acesso: 'x', desde, mudancas: mudancas.map((m) => ({ n: n(m.k), v: m.v, c: Buffer.from(JSON.stringify({ k: m.k, em: m.em, d: m.d })).toString('base64url') })) });
     assert.equal(r.ok, true, JSON.stringify(r));
     const de = new Map(mudancas.map((m) => [n(m.k), m.k]));
     return { seq: r.seq, mais: r.mais, aceitas: r.aceitas.map(([x, v]) => [de.get(x), v]), chegaram: r.mudancas.map((m) => Object.assign({ v: m.v }, JSON.parse(Buffer.from(m.c, 'base64url').toString()))) };
   };
+  servidor.nomeFoto = (id) => n('foto:' + id);
+  servidor.fotos = (mais = {}) => pedir('fotos', { acesso: 'x', ...mais });
+  servidor.porFoto = async (nome, texto) => (await c.fetch(new Request('https://cofre/porFoto?acesso=x&nome=' + nome, { method: 'POST', headers: { 'content-type': 'application/octet-stream' }, body: Buffer.from(texto) }))).json();
+  servidor.lerFoto = async (nome) => { const r = await c.fetch(new Request('https://cofre/lerFoto', { method: 'POST', body: JSON.stringify({ acesso: 'x', nome }) })); return r.ok ? r.text() : null; };
+  return servidor;
 }
 class Aparelho {
   constructor(nome, servidor, relogio) {
-    Object.assign(this, { nome, servidor, relogio, tarefas: [], cats: N.estadoInicial().cats, listas: N.listasVazias(), base: new Map(), notas: {}, seq: 0 });
+    Object.assign(this, { nome, servidor, relogio, tarefas: [], cats: N.estadoInicial().cats, listas: N.listasVazias(), base: new Map(), notas: {}, seq: 0, fotos: new Map() });
     this.fotografia = this.foto();
   }
   foto() { return new Map([...N.registrosDe(this.tarefas, this.cats, this.listas)].map(([k, d]) => [k, JSON.stringify(d)])); }
@@ -364,6 +418,17 @@ class Aparelho {
     this.salvar(true);
   }
   achar(id) { return this.tarefas.find((t) => t.id === id); }
+  porFoto(t, id) { this.fotos.set(id, 'imagem ' + id); t.fotos = (t.fotos || []).concat(id); }
+  // as fotos que ninguém daqui cita saem do aparelho (o que a tela faz ao abrir)
+  limparFotos() { const usam = new Set(N.idsFotos(this.tarefas)); for (const id of this.fotos.keys()) if (!usam.has(id)) this.fotos.delete(id); }
+  // o que a tela faz depois de cada ida, com as mesmas funções do núcleo
+  async levarFotos() {
+    const s = this.servidor, { seq, fotos } = await s.fotos(), querem = N.fotosDoCombinado(this.base), nomes = new Map(querem.map((id) => [id, s.nomeFoto(id)]));
+    const p = N.planoFotos(querem, new Set(this.fotos.keys()), new Set(fotos), nomes);
+    for (const id of p.vao) assert.equal((await s.porFoto(nomes.get(id), this.fotos.get(id))).ok, true);
+    for (const id of p.vem) this.fotos.set(id, await s.lerFoto(nomes.get(id)));
+    if (p.sobram.length && seq === this.seq) await s.fotos({ seq, apagar: p.sobram });
+  }
   async sinc(noMeio = null) {
     for (let volta = 0; volta < 20; volta++) {
       const agora = this.relogio();
@@ -393,14 +458,19 @@ const dupla = () => {
 };
 const iguais = (a, b) => assert.deepEqual(b.retrato(), a.retrato());
 
-test('dois aparelhos: marcar, mudar e apagar num aparece no outro, e as fotos ficam', async () => {
+test('dois aparelhos: marcar, mudar e apagar num aparece no outro, com as fotos', async () => {
   const { a, b } = dupla();
-  a.tarefas.push(tarefa('x', { fotos: ['f1'] }), tarefa('y', { titulo: 'Torra' }));
+  a.tarefas.push(tarefa('x'), tarefa('y', { titulo: 'Torra' }));
+  a.porFoto(a.achar('x'), 'f1');
   a.salvar();
   await a.sinc();
   await b.sinc();
   iguais(a, b);
-  assert.deepEqual(b.achar('x').fotos, []);
+  // o compromisso chega primeiro, e a foto dele depois: até lá, o lugar dela está marcado
+  await b.levarFotos();
+  assert.deepEqual([b.achar('x').fotos, b.fotos.size], [['f1'], 0]);
+  await a.levarFotos(); await b.levarFotos();
+  assert.equal(b.fotos.get('f1'), 'imagem f1');
   b.achar('x').feito = true;
   b.achar('y').apagadoEm = T0;
   b.salvar();
@@ -414,6 +484,32 @@ test('dois aparelhos: marcar, mudar e apagar num aparece no outro, e as fotos fi
   await a.sinc(); await b.sinc(); await a.sinc();
   assert.equal(b.achar('y'), undefined);
   iguais(a, b);
+});
+
+test('dois aparelhos: a foto tirada num sai do outro e do servidor; a posta enquanto isso fica', async () => {
+  const { a, b } = dupla();
+  a.tarefas.push(tarefa('x'));
+  a.porFoto(a.achar('x'), 'f1');
+  a.salvar();
+  const tudo = async () => { for (const ap of [a, b, a, b, a, b]) { await ap.sinc(); await ap.levarFotos(); } };
+  await tudo();
+  a.achar('x').fotos = []; a.limparFotos(); a.salvar();
+  b.porFoto(b.achar('x'), 'f2'); b.salvar();
+  await tudo();
+  iguais(a, b);
+  assert.deepEqual([plano(a.achar('x').fotos), a.fotos.get('f2')], [['f2'], 'imagem f2']);
+  assert.deepEqual((await a.servidor.fotos()).fotos, [a.servidor.nomeFoto('f2')], 'nada do que foi tirado fica no servidor');
+  // quem está atrasado não tira a foto que o outro acabou de pôr
+  a.porFoto(a.achar('x'), 'f3'); a.salvar();
+  await a.sinc(); await a.levarFotos();
+  await b.levarFotos();
+  assert.equal((await a.servidor.fotos()).fotos.length, 2);
+  // o servidor perdeu as fotos, ou um deles tirou antes de um Desfazer: quem tem manda de novo
+  const { seq, fotos } = await a.servidor.fotos();
+  await a.servidor.fotos({ seq, apagar: fotos });
+  b.fotos.clear();
+  await tudo();
+  assert.deepEqual([...b.fotos.keys()].sort(), ['f2', 'f3']);
 });
 
 test('mexer enquanto a resposta vem: a mudança do meio não se perde', async () => {
@@ -480,21 +576,24 @@ test('mil e tantas mudanças ao acaso nos dois: terminam iguais, e nada some sem
   const escolher = (x) => x[sorte(x.length)];
   for (let rodada = 0; rodada < Number(process.env.RODADAS || 5); rodada++) {
     const { a, b, passar, hoje } = dupla();
-    const criados = new Set(), tirados = new Set();
+    const criados = new Set(), tirados = new Set(), postas = new Set(), tiradas = new Set();
+    const perder = (t) => (t.fotos || []).forEach((f) => tiradas.add(f)); // apagado num, e tirado de vez no outro: a foto vai junto
     let n = 0;
     a.abrirDia(hoje());
     await a.sinc(); await b.sinc();
     const agir = (ap) => {
       const vivas = ap.tarefas.filter((t) => !t.apagadoEm), lixo = ap.tarefas.filter((t) => t.apagadoEm), l = escolher(ap.listas.listas.concat(null));
-      switch (sorte(17)) {
+      switch (sorte(20)) {
+        case 17: case 18: if (vivas.length) { const t = escolher(vivas), id = 'f' + rodada + '-' + n++; if (t.fotos === undefined || t.fotos.length < 6) { ap.porFoto(t, id); postas.add(id); } } break;
+        case 19: { const t = escolher(vivas.filter((x) => (x.fotos || []).length).concat(null)); if (t) { const f = escolher(t.fotos); tiradas.add(f); t.fotos = t.fotos.filter((x) => x !== f); ap.limparFotos(); } break; }
         case 0: case 1: { const id = 'n' + rodada + '-' + n++; criados.add(id); ap.tarefas.push(tarefa(id, { titulo: 'Item ' + n, criadoEm: T0 - DIA })); break; }
         case 2: if (vivas.length) escolher(vivas).titulo = 'Título ' + n++; break;
         case 3: if (vivas.length) { const t = escolher(vivas); t.data = '2027-01-' + String(10 + sorte(18)); t.hora = escolher(['08:00', '15:30', null]); delete t.fim; } break;
         case 4: if (vivas.length) escolher(vivas).nota = 'Nota ' + n++; break;
         case 5: if (vivas.length) { const t = escolher(vivas); t.feito = !t.feito; } break;
-        case 6: if (vivas.length) escolher(vivas).apagadoEm = ap.relogio(); break;
+        case 6: if (vivas.length) { const t = escolher(vivas); t.apagadoEm = ap.relogio(); perder(t); } break;
         case 7: if (lixo.length) { const r = N.restaurarDaLixeira(vivas, lixo, [escolher(lixo).id]); ap.tarefas = plano(r.vivas.concat(r.lixeira)); } break;
-        case 8: if (lixo.length) { const t = escolher(lixo); tirados.add(t.id); ap.tarefas = ap.tarefas.filter((x) => x !== t); } break;
+        case 8: if (lixo.length) { const t = escolher(lixo); tirados.add(t.id); perder(t); ap.tarefas = ap.tarefas.filter((x) => x !== t); } break;
         case 9: ap.listas.listas.unshift({ id: 'l' + n, nome: 'Lista ' + n++, itens: [], vinculos: [], criadaEm: T0 + n, mudadaEm: T0 + n }); break;
         case 10: if (l) l.itens.push({ id: 'i' + n, texto: 'coisa ' + n++, feito: false }); break;
         case 11: { // uma repetição nova
@@ -508,6 +607,7 @@ test('mil e tantas mudanças ao acaso nos dois: terminam iguais, e nada some sem
           if (!t) break;
           if (sorte(2)) {
             const r = N.apagarSerie(ap.tarefas, t.id, 'proximos');
+            r.removidas.forEach(perder);
             ap.tarefas = plano(r.tarefas.concat(N.grupoParaLixeira(r.removidas, ap.relogio(), t.data)));
           } else ap.tarefas = plano(N.editarSerie(ap.tarefas, t.id, sorte(2) ? { hora: '20:00' } : { titulo: 'Série ' + n++, regra: { freq: 'semana', intervalo: 1, dias: [sorte(7)], inicio: t.data, fim: { tipo: 'nunca' } } }, 'proximos', hoje(), new Date(T0 + n)).tarefas);
           break;
@@ -517,7 +617,7 @@ test('mil e tantas mudanças ao acaso nos dois: terminam iguais, e nada some sem
           else ap.cats = ap.cats.filter((c) => c !== ap.cats[ap.cats.length - 1]);
           break;
         }
-        case 15: case 16: passar(sorte(12) * DIA); ap.abrirDia(hoje()); return; // dias depois, o app aberto de novo
+        case 15: case 16: passar(sorte(12) * DIA); ap.abrirDia(hoje()); ap.limparFotos(); return; // dias depois, o app aberto de novo
         default: if (l && l.itens.length) { const i = escolher(l.itens); if (sorte(3)) i.feito = !i.feito; else l.itens = l.itens.filter((x) => x !== i); }
       }
       ap.salvar();
@@ -525,10 +625,15 @@ test('mil e tantas mudanças ao acaso nos dois: terminam iguais, e nada some sem
     for (let i = 0; i < 100; i++) {
       agir(escolher([a, b]));
       passar(sorte(5) * MIN);
-      if (!sorte(6)) await escolher([a, b]).sinc(sorte(2) ? null : () => agir(a));
+      if (!sorte(6)) { const ap = escolher([a, b]); await ap.sinc(sorte(2) ? null : () => agir(a)); if (sorte(3)) await ap.levarFotos(); }
     }
     for (const ap of [a, b, a, b]) { ap.abrirDia(hoje()); await ap.sinc(); }
     iguais(a, b);
+    // as fotos: as que ninguém tirou continuam nos compromissos e estão nos dois aparelhos; no servidor, só as que alguém cita
+    for (const ap of [a, b, a, b, a, b]) { await ap.sinc(); await ap.levarFotos(); }
+    const citadas = new Set(N.idsFotos(a.tarefas)), noServidor = new Set((await a.servidor.fotos()).fotos);
+    for (const id of postas) if (!tiradas.has(id)) assert.ok(citadas.has(id) && a.fotos.get(id) === 'imagem ' + id && b.fotos.get(id) === 'imagem ' + id && noServidor.has(a.servidor.nomeFoto(id)), 'sumiu a foto ' + id);
+    assert.deepEqual([...noServidor].filter((x) => ![...citadas].some((id) => a.servidor.nomeFoto(id) === x)), [], 'sobrou foto no servidor');
     const antes = JSON.stringify(a.retrato());
     a.abrirDia(hoje()); // nada mais a fazer sozinho: ninguém ressuscita nem duplica
     assert.equal(JSON.stringify(a.retrato()), antes);

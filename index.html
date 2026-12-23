@@ -562,6 +562,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .fotos{display:flex;flex-wrap:wrap;gap:var(--e2)}
 .foto{width:var(--e16);height:var(--e16);border-radius:var(--r3);overflow:hidden;background:var(--sup-2)}
 .foto img{display:block;width:100%;height:100%;object-fit:cover}
+.foto.falta{display:grid;place-items:center;color:var(--texto-2)} /* ainda não chegou do outro aparelho */
 .bt-foto{display:inline-flex;align-items:center;gap:var(--e2)}
 .preparando{min-height:var(--toque);display:flex;align-items:center;font:var(--t-meta);color:var(--texto-2)}
 /* o que ficou guardado e o que não deu para gravar */
@@ -901,6 +902,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .visor{position:fixed;inset:0;z-index:var(--z-visor);background:#000;color:var(--texto);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
 .visor-palco{position:absolute;inset:0;overflow:hidden}
 .visor-palco img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;will-change:transform;-webkit-user-drag:none}
+.visor-falta{position:absolute;inset:0;display:grid;place-content:center;padding:var(--e6);text-align:center;font:var(--t-campo);color:var(--texto-2)}
+.visor-falta[hidden]{display:none}
 .visor-palco img.anima{transition:transform var(--medio) var(--curva)}
 .visor-barra{position:absolute;inset:0 0 auto;display:flex;align-items:center;justify-content:space-between;gap:var(--e2);padding:calc(var(--e2) + env(safe-area-inset-top)) calc(var(--e3) + env(safe-area-inset-right)) var(--e5) calc(var(--e3) + env(safe-area-inset-left));background:linear-gradient(rgba(0,0,0,.65),rgba(0,0,0,0));pointer-events:none}
 .visor-barra button{pointer-events:auto;min-height:var(--toque);padding:0 var(--e4);border-radius:var(--r3);background:rgba(21,31,34,.8);font:var(--t-botao)}
@@ -1490,7 +1493,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="bt-apagar" id="aj-cat-apagar" hidden>Apagar</button><button type="button" class="btn-sec" id="aj-cat-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="aj-cat-salvar" hidden>Salvar</button></div>
 </div>
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo visor-cont" hidden>
-  <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"></div>
+  <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"><p class="visor-falta" id="visor-falta" hidden>Esta foto ainda não chegou do outro aparelho. Ela aparece aqui sozinha.</p></div>
   <div class="visor-barra">
     <h2 class="so-leitor" id="visor-titulo">Foto</h2>
     <button type="button" id="visor-fechar" aria-label="Fechar foto">Fechar</button>
@@ -2070,9 +2073,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 
   const LIMITE_NOTA = 500;
   const LIMITE_FOTOS = 6;
+  // A tela para em LIMITE_FOTOS. Dois aparelhos sem rede podem pôr fotos no mesmo compromisso e, juntos, passar dele: a leitura
+  // aceita até aqui, porque recusar um compromisso recusa a agenda inteira.
+  const MAX_FOTOS_JUNTAS = 4 * LIMITE_FOTOS;
   const LIMITE_DATAURL = 15 * 1024 * 1024; // uma foto reduzida tem ~0,5 MB; acima disso o arquivo é suspeito
   const notaOk = (n) => n === undefined || (typeof n === 'string' && n.length <= LIMITE_NOTA);
-  const fotosOk = (f) => f === undefined || (Array.isArray(f) && f.length <= LIMITE_FOTOS &&
+  const fotosOk = (f) => f === undefined || (Array.isArray(f) && f.length <= MAX_FOTOS_JUNTAS &&
     f.every((id) => typeof id === 'string' && id !== '') && new Set(f).size === f.length);
   const estadoOk = (e) => e === undefined || e === 'feito' || e === 'naoRolou';
   // C10: `apagadoEm` é o instante (epoch ms) em que o compromisso foi para a lixeira ("Apagados").
@@ -8765,8 +8771,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   }
 
   // ---- A mesma agenda em mais de um aparelho (22/12/2026, "abrir no celular e no computador, e as duas sincronizadas") ----
-  // O que viaja são registros, cada um com uma chave k: 't:<id>', um compromisso (com o apagadoEm, se está nos Apagados) sem as
-  // fotos, que são só do aparelho em que foram postas; 'l:<id>', uma lista; 'cats', as categorias; 'lh' e 'ls', o que as listas
+  // O que viaja são registros, cada um com uma chave k: 't:<id>', um compromisso (com o apagadoEm, se está nos Apagados) e os ids
+  // das fotos dele (as fotos vão à parte: planoFotos); 'l:<id>', uma lista; 'cats', as categorias; 'lh' e 'ls', o que as listas
   // aprenderam (o histórico e as sugestões tiradas); 'ap:<id>', um aparelho. A `base` é o que este aparelho e o servidor tinham
   // em comum da última vez: Map k → { v, d, em } (d null: apagado). Com ela dá para saber quem mudou o quê, e juntar as
   // mudanças dos dois lados campo a campo; onde os dois mexeram no mesmo campo, vale a mais recente, e a outra vai para os
@@ -8777,7 +8783,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   const RECENTE_MS = 10 * MIN_MS;
   function registrosDe(tarefas, cats, listas) {
     const m = new Map();
-    for (const t of tarefas || []) m.set('t:' + t.id, semCampo(t, 'fotos'));
+    for (const t of tarefas || []) m.set('t:' + t.id, Object.assign({}, t)); // uma cópia: a pessoa pode mexer enquanto a resposta vem
     if (cats) m.set('cats', cats);
     if (listas) {
       for (const l of listas.listas.concat(listas.apagadas)) m.set('l:' + l.id, l);
@@ -8786,10 +8792,11 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     }
     return m;
   }
-  // Iguais no que importa: a ordem das chaves, o `serie.ate` (o completar o avança sozinho) e o `mudadaEm` não contam.
+  // Iguais no que importa: a ordem das chaves, o `serie.ate` (o completar o avança sozinho) e o `mudadaEm` não contam, e não ter
+  // foto nenhuma é o mesmo que não falar delas.
   function retratoReg(d) {
     const c = canonico(d);
-    if (ehObj(c)) { if (ehObj(c.serie)) delete c.serie.ate; delete c.mudadaEm; }
+    if (ehObj(c)) { if (ehObj(c.serie)) delete c.serie.ate; delete c.mudadaEm; if (Array.isArray(c.fotos) && !c.fotos.length) delete c.fotos; }
     return JSON.stringify(c);
   }
   function igualReg(a, b) {
@@ -8869,7 +8876,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   // (inclusive um campo que este app ainda não conhece). perdeu: ficou de fora um texto, um lugar ou um horário de alguém.
   const JUNTOS = [['data', 'hora', 'fim'], ['feito', 'estado']];
   function juntarTarefa(b, a, r, aGanha) {
-    const y = {}, vistos = new Set(['serie', 'apagadoEm']);
+    const y = {}, vistos = new Set(['serie', 'apagadoEm', 'fotos']);
     let perdeu = false;
     for (const c of Object.keys(r).concat(Object.keys(a))) {
       if (vistos.has(c)) continue;
@@ -8880,6 +8887,9 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       g.forEach((x, i) => { if (j.v[i] !== null || x === 'hora' || (x === 'cat' && 'cat' in r)) y[x] = j.v[i]; });
       if (j.perdeu && (c === 'titulo' || g.includes('data') || ((c === 'nota' || c === 'onde') && outro[0]))) perdeu = true;
     }
+    // as fotos: fica a que entrou em qualquer lado e sai a que um tirou. Os apps até a v29 não falam delas: ficam as daqui
+    const fotos = r.fotos === undefined ? a.fotos : juntarConjunto(b && b.fotos, a.fotos, r.fotos).slice(0, MAX_FOTOS_JUNTAS);
+    if (fotos) y.fotos = fotos;
     const semAte = (s) => (ehObj(s) ? semCampo(s, 'ate') : undefined);
     const s = deTres(semAte(b && b.serie), semAte(a.serie), semAte(r.serie), aGanha, !!b).v;
     if (s) {
@@ -8962,8 +8972,8 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
   // O registro como este app o entende (os mesmos filtros do carregar e do lerListas); null se ele não vale aqui.
   function registroLido(k, d) {
     if (k.startsWith('t:')) {
-      const t = ehObj(d) ? limparTarefa(Object.assign({}, d, { fotos: [] })) : null;
-      return t && tarefaValida(t) && 't:' + t.id === k ? semCampo(t, 'fotos') : null;
+      const t = ehObj(d) ? limparTarefa(d) : null;
+      return t && tarefaValida(t) && 't:' + t.id === k ? t : null;
     }
     if (k === 'cats') { const c = semCatsRepetidas(d); return Array.isArray(c) && catsOk(c) ? c : null; }
     if (k.startsWith('l:')) {
@@ -8993,15 +9003,16 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     }
     return { mudam, copias: [...copias.values()], base: novaBase, notas: ns };
   }
-  // A agenda com o que mudou. As fotos ficam como estavam; as listas novas entram pela data em que nasceram.
+  // A agenda com o que mudou. Um registro que não fala de fotos (de um app até a v29) deixa as daqui como estavam, e elas vão para
+  // lá na volta; as listas novas entram pela data em que nasceram.
   function aplicarRegistros(tarefas, cats, listas, mudam, copias = []) {
     const lista = [], vistos = new Set();
     for (const t of tarefas) {
       vistos.add('t:' + t.id);
       const d = mudam.get('t:' + t.id);
-      if (d === undefined) lista.push(t); else if (d) lista.push(Object.assign({}, d, { fotos: Array.isArray(t.fotos) ? t.fotos : [] }));
+      if (d === undefined) lista.push(t); else if (d) lista.push(Object.assign({}, d, { fotos: (d.fotos || t.fotos || []).slice() }));
     }
-    for (const [k, d] of mudam) if (d && k.startsWith('t:') && !vistos.has(k)) { vistos.add(k); lista.push(Object.assign({}, d, { fotos: [] })); }
+    for (const [k, d] of mudam) if (d && k.startsWith('t:') && !vistos.has(k)) { vistos.add(k); lista.push(Object.assign({}, d, { fotos: (d.fotos || []).slice() })); }
     for (const c of copias) if (!vistos.has('t:' + c.id)) lista.push(c);
     const ficam = (x) => x.filter((l) => !mudam.has('l:' + l.id));
     const novas = [...mudam].filter(([k, d]) => d && k.startsWith('l:')).map(([, d]) => d);
@@ -9097,6 +9108,26 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return { tarefas: ficam, cats: catsLa.concat(minhas).slice(0, Math.max(LIMITE_CATS_ARQUIVO, catsLa.length)), repetidos: saem.size };
   }
 
+  // As fotos vão à parte, uma a uma, e o que o combinado (a base) cita é o que deve estar no servidor, contando os Apagados e o que
+  // este app ainda não entende. O compromisso chega sempre antes da foto dele: por isso, quem está em dia com os compromissos
+  // sabe de todas, e nunca tira de lá a que outro aparelho acabou de pôr.
+  function fotosDoCombinado(base) {
+    const ids = new Set();
+    for (const { d } of base.values()) if (ehObj(d) && Array.isArray(d.fotos)) for (const id of d.fotos) if (typeof id === 'string' && id) ids.add(id);
+    return [...ids];
+  }
+  // querem: os ids do combinado; aqui: Set, os que este aparelho tem; la: Set, os nomes que há no servidor; nomes: Map id → nome.
+  // { vao, vem: o que falta mandar e buscar, a mais nova primeiro (o id começa pela hora); esperam: as que só o outro aparelho
+  // tem; sobram: os nomes que ninguém cita mais }.
+  function planoFotos(querem, aqui, la, nomes) {
+    const p = { vao: [], vem: [], esperam: [], sobram: [] }, citados = new Set(querem.map((id) => nomes.get(id)));
+    for (const id of querem.slice().sort().reverse()) {
+      if (la.has(nomes.get(id))) { if (!aqui.has(id)) p.vem.push(id); } else (aqui.has(id) ? p.vao : p.esperam).push(id);
+    }
+    p.sobram = [...la].filter((n) => !citados.has(n));
+    return p;
+  }
+
   // O código que liga um aparelho: 10 letras e números em dois grupos, sem as que se confundem (I, L, O e U). Quem lê aceita
   // minúsculas, espaços, traços, o O pelo zero e o I e o L pelo 1. null: não é um código.
   const LETRAS_CODIGO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', TAMANHO_CODIGO = 10;
@@ -9120,18 +9151,31 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     if (/iPad/.test(u) || (/Macintosh/.test(u) && toques > 1) || (/Android/.test(u) && !/Mobile/.test(u))) return 'Tablet';
     return /Android|iPhone|iPod/.test(u) ? 'Celular' : 'Computador';
   }
-  // A linha de estado dos Ajustes. s: { okEm, erro }, o fim da última ida; andando: há uma no ar.
+  // A linha de estado dos Ajustes. s: { okEm, erro }, o fim da última ida; andando: há uma no ar; f: as fotos, { vao, vem, esperam
+  // (quantas), erro }.
   const ERROS_SINC = Object.freeze({
     rede: 'Sem internet agora. O que mudar aqui vai sozinho quando ela voltar.',
     aparelho: 'Não deu para guardar neste aparelho. Confira o espaço livre dele.',
     cheio: 'A cópia no servidor chegou ao limite de espaço. Aqui, a agenda continua inteira.',
   });
-  function textoSinc(s, andando, agoraMs) {
-    const x = ehObj(s) ? s : {};
+  const ERROS_FOTOS = Object.freeze({
+    aparelho: 'Agenda em dia, mas não deu para guardar as fotos neste aparelho. Confira o espaço livre dele.',
+    cheio: 'Agenda em dia, mas as fotos novas não cabem mais na cópia do servidor. Elas ficam só neste aparelho.',
+  });
+  const nFotos = (n) => n + (n === 1 ? ' foto' : ' fotos');
+  function textoSinc(s, andando, agoraMs, f = null) {
+    const x = ehObj(s) ? s : {}, { vao = 0, vem = 0, esperam = 0, erro = null } = f || {};
     if (x.erro) return { texto: ERROS_SINC[x.erro] || 'O servidor não respondeu. O app tenta de novo sozinho, e nada se perde.', alerta: x.erro !== 'rede' };
     if (!Number.isFinite(x.okEm)) return { texto: andando ? 'Mandando a agenda…' : '', alerta: false };
+    if (ERROS_FOTOS[erro]) return { texto: ERROS_FOTOS[erro], alerta: true };
+    if (vao + vem) return { texto: 'Agenda em dia · ' + nFotos(vao + vem) + ' a caminho', alerta: false };
+    if (esperam) return { texto: 'Agenda em dia · ' + nFotos(esperam) + ' ainda no outro aparelho', alerta: false };
     return { texto: 'Tudo em dia · ' + diaRelativo(isoDia(new Date(x.okEm)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(x.okEm), alerta: false };
   }
+  // As que ainda não chegaram aqui: no backup, elas ficam de fora; parando de dividir, elas não vêm mais.
+  const textoSemFotos = (n) => 'sem ' + nFotos(n) + (n === 1 ? ' que ainda não chegou' : ' que ainda não chegaram') + ' do outro aparelho';
+  const textoPararSinc = (n) => (n ? (n === 1 ? 'Ainda falta chegar 1 foto do outro aparelho, e ela não virá mais. ' : 'Ainda faltam chegar ' + n + ' fotos do outro aparelho, e elas não virão mais. ') : '') +
+    (n ? 'O resto da agenda' : 'Ela') + ' continua inteir' + (n ? 'o' : 'a') + ' em cada aparelho. O que mudar em um só deixa de aparecer no outro.';
   // Por que não ligou, e o que fazer.
   const ERROS_LIGAR = Object.freeze({
     formato: 'O código tem 10 letras e números.',
@@ -9166,7 +9210,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, textoSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -9358,7 +9402,8 @@ function gravarArmazenado(chave, valor) {
   try { localStorage.setItem(chave, valor); return true; } catch (e) { console.warn('Agenda: não consegui gravar ' + chave, e); return false; }
 }
 
-// ---- fotos (IndexedDB, só neste aparelho) ----
+// ---- fotos (IndexedDB) ----
+// Cada aparelho guarda as suas; com a agenda dividida, elas vão trancadas de um para o outro (levarFotos).
 const MSG_FOTOS = 'Não foi possível guardar fotos neste aparelho.';
 function avisarFotos() { toast(MSG_FOTOS); }
 const Fotos = (() => {
@@ -15240,6 +15285,21 @@ function idsFotosEmUso() {
   return ids;
 }
 
+// A miniatura: a foto, ou o lugar dela enquanto não chega do outro aparelho (foto.falta).
+function elMiniatura(foto, rotulo, aoTocar) {
+  const b = el('button', foto.falta ? 'foto falta' : 'foto');
+  b.type = 'button';
+  b.setAttribute('aria-label', rotulo + (foto.falta ? ', ainda não chegou do outro aparelho' : ''));
+  if (foto.url) {
+    const img = el('img');
+    img.alt = '';
+    img.decoding = 'async';
+    img.src = foto.url;
+    b.append(img);
+  } else if (foto.falta) b.append(icone('baixar'));
+  b.addEventListener('click', aoTocar);
+  return b;
+}
 // Redesenha só as miniaturas; o botão e o "Preparando foto…" ficam no lugar (tirar do DOM perderia o foco).
 let focoDoCodigo = false;
 function desenharFotos() {
@@ -15252,20 +15312,7 @@ function desenharFotosInterno() {
   const antigas = [...$fotos.querySelectorAll('.foto')];
   const focoEm = antigas.indexOf(document.activeElement);
   const focoNoBotao = document.activeElement === $btFoto;
-  const miniaturas = fotosFolha.map((foto, i) => {
-    const b = el('button', 'foto');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Foto ' + (i + 1) + ' de ' + n);
-    if (foto.url) {
-      const img = el('img');
-      img.alt = '';
-      img.decoding = 'async';
-      img.src = foto.url;
-      b.append(img);
-    }
-    b.addEventListener('click', () => abrirVisualizador(i));
-    return b;
-  });
+  const miniaturas = fotosFolha.map((foto, i) => elMiniatura(foto, 'Foto ' + (i + 1) + ' de ' + n, () => abrirVisualizador(i)));
   // Ordem importa: o foco muda antes de o elemento focado sair ou sumir, senão o Chrome o solta no body.
   $btFoto.before(...miniaturas);
   const cheio = n >= Nucleo.LIMITE_FOTOS;
@@ -15291,20 +15338,26 @@ function desenharFotosInterno() {
   atualizarVisor(); // a lista mudou (removida, desfeita, carregada): o visualizador acompanha
 }
 
-// Fotos já guardadas: lê do IndexedDB na ordem. Id que não existe mais sai da folha sem quebrar.
+// Fotos já guardadas: lê do IndexedDB na ordem. Id que não existe mais sai da folha sem quebrar; com a agenda dividida, a foto
+// pode estar a caminho: o lugar dela fica, e o Salvar a mantém no compromisso.
 async function carregarFotosFolha(minha, itens) {
   let falhou = false;
   for (const foto of itens) {
     let blob;
     try { blob = await Fotos.ler(foto.id); } catch (e) { console.warn('Agenda: não consegui ler a foto ' + foto.id, e); falhou = true; continue; }
     if (folha !== minha) return;
-    if (!blob) {
+    if (blob) {
+      foto.falta = false;
+      foto.blob = blob;
+      foto.url = urlDaFolha(minha, blob);
+    } else if (ligacao) {
+      if (foto.falta) continue;
+      foto.falta = true;
+      pedirFotosJa();
+    } else {
       const i = fotosFolha.indexOf(foto);
       if (i >= 0) fotosFolha.splice(i, 1);
       if (minha.aoAbrir) minha.aoAbrir.fotos = minha.aoAbrir.fotos.filter((id) => id !== foto.id); // não conta como mudança
-    } else {
-      foto.blob = blob;
-      foto.url = urlDaFolha(minha, blob);
     }
     desenharFotos();
   }
@@ -15346,7 +15399,7 @@ async function adicionarFotos(arquivos) {
 
 // Tira a foto da folha (vale ao salvar), com Desfazer na mesma posição.
 function removerFotoDaFolha(indice) {
-  const minha = folha;
+  const minha = folha, havia = fotosFolha.length; // juntando as de dois aparelhos, podem ser mais do que o limite
   if (!minha || minha.salvando || !fotosFolha[indice]) return;
   const [foto] = fotosFolha.splice(indice, 1);
   desenharFotos();
@@ -15355,9 +15408,10 @@ function removerFotoDaFolha(indice) {
     ms: 5000,
     acao: () => {
       if (folha !== minha || minha.salvando || fotosFolha.includes(foto)) { revogarFoto(foto); return; }
-      if (fotosFolha.length >= Nucleo.LIMITE_FOTOS) { revogarFoto(foto); toast(TEXTO_LIMITE_FOTOS); return; }
+      if (fotosFolha.length >= Math.max(Nucleo.LIMITE_FOTOS, havia)) { revogarFoto(foto); toast(TEXTO_LIMITE_FOTOS); return; }
       fotosFolha.splice(Math.min(indice, fotosFolha.length), 0, foto);
       desenharFotos();
+      if (foto.falta) pedirFotosJa(); // pode ter chegado enquanto estava fora
     },
     aoExpirar: () => revogarFoto(foto),
   });
@@ -15371,6 +15425,7 @@ function removerFotoDaFolha(indice) {
 const $visor = document.getElementById('visor');
 const $visorPalco = document.getElementById('visor-palco');
 const $visorImg = document.getElementById('visor-img');
+const $visorFalta = document.getElementById('visor-falta');
 const $visorCont = document.getElementById('visor-cont');
 const $visorFechar = document.getElementById('visor-fechar');
 const $visorRemover = document.getElementById('visor-remover');
@@ -15460,6 +15515,7 @@ function mostrarFoto() {
     visor.url = foto.url;
     if (foto.url) $visorImg.src = foto.url; else $visorImg.removeAttribute('src');
   }
+  $visorFalta.hidden = !foto.falta;
   const txt = (visor.indice + 1) + ' / ' + fotosDoVisor().length;
   if ($visorCont.textContent !== txt) $visorCont.textContent = txt;
 }
@@ -16812,20 +16868,7 @@ function desenharMinisFicha() {
   const n = ficha.fotos.length;
   const antigas = [...$fiFotos.children];
   const focoEm = antigas.indexOf(document.activeElement);
-  const minis = ficha.fotos.map((foto, i) => {
-    const b = el('button', 'foto');
-    b.type = 'button';
-    b.setAttribute('aria-label', 'Ver foto ' + (i + 1) + ' de ' + n);
-    if (foto.url) {
-      const img = el('img');
-      img.alt = '';
-      img.decoding = 'async';
-      img.src = foto.url;
-      b.append(img);
-    }
-    b.addEventListener('click', () => abrirVisualizador(i, true));
-    return b;
-  });
+  const minis = ficha.fotos.map((foto, i) => elMiniatura(foto, (foto.falta ? 'Foto ' : 'Ver foto ') + (i + 1) + ' de ' + n, () => abrirVisualizador(i, true)));
   // Ordem importa: o foco muda antes de a miniatura focada sair, senão o Chrome o solta no body.
   $fiFotos.append(...minis);
   if (focoEm >= 0) (minis[Math.min(focoEm, n - 1)] || $fiTitulo).focus({ preventScroll: true });
@@ -16833,15 +16876,18 @@ function desenharMinisFicha() {
   $fiFotosSec.hidden = !n;
   atualizarVisor(); // o visualizador aberto pela ficha acompanha (foto carregada ou sumida)
 }
-// Lê do IndexedDB na ordem. Foto que não existe mais sai da ficha (o compromisso não é mexido aqui).
+// Lê do IndexedDB na ordem as que ainda não estão na tela. Foto que não existe mais sai da ficha (o compromisso não é mexido
+// aqui); com a agenda dividida, ela pode estar a caminho, e o lugar dela fica marcado.
 async function carregarFotosFicha(minha, lista) {
   let falhou = false;
-  for (const foto of lista) {
+  for (const foto of lista.filter((f) => !f.url)) {
     let blob;
     try { blob = await Fotos.ler(foto.id); } catch (e) { console.warn('Agenda: não consegui ler a foto ' + foto.id, e); falhou = true; continue; }
     if (ficha !== minha || minha.fotos !== lista) return; // a ficha fechou ou a lista mudou
-    if (!blob) lista.splice(lista.indexOf(foto), 1);
-    else { foto.url = URL.createObjectURL(blob); minha.urls.add(foto.url); }
+    if (blob) { foto.falta = false; foto.url = URL.createObjectURL(blob); minha.urls.add(foto.url); }
+    else if (!ligacao) lista.splice(lista.indexOf(foto), 1);
+    else if (foto.falta) continue;
+    else { foto.falta = true; pedirFotosJa(); }
     if (!minha.porBaixo) desenharMinisFicha();
   }
   if (falhou && ficha === minha) avisarFotos();
@@ -18114,7 +18160,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v29';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v30';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -18258,20 +18304,23 @@ function pedirAvisosJa(metodo, caminho, corpo) {
 // { ok, status, dados } ou { ok: false, status, erro } ('rede' sem resposta; o `erro` do servidor; 'http' sem ele).
 // Sem cookies e sem o endereço da página (referrer). Com keepalive (o corpo tem poucos KB; o navegador aceita até 64 KB
 // em andamento): o pedido vai até o fim mesmo se o app fechar no meio dele.
-const LIMITE_KEEPALIVE = 60000;
+const LIMITE_KEEPALIVE = 60000, BYTES = 'application/octet-stream';
 async function fetchAvisos(metodo, caminho, corpo, { prazoMs = PRAZO_PEDIDO_MS, sairJunto = true } = {}) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
   const prazo = ctl ? setTimeout(() => ctl.abort(), prazoMs) : 0;
   try {
     let r;
     try {
-      const texto = corpo ? JSON.stringify(corpo) : undefined;
+      const foto = corpo instanceof Uint8Array, texto = !corpo ? undefined : foto ? corpo : JSON.stringify(corpo); // uma foto vai e vem em bytes
       r = await fetch(CONF_AVISOS.servidor + caminho, {
-        method: metodo, headers: corpo ? { 'content-type': 'application/json' } : {}, body: texto,
+        method: metodo, headers: corpo ? { 'content-type': foto ? BYTES : 'application/json' } : {}, body: texto,
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined,
         keepalive: sairJunto && (!texto || texto.length < LIMITE_KEEPALIVE),
       });
     } catch (e) { return { ok: false, status: 0, erro: 'rede' }; }
+    if (r.ok && r.headers.get('content-type') === BYTES) {
+      try { return { ok: true, status: r.status, dados: new Uint8Array(await r.arrayBuffer()) }; } catch (e) { return { ok: false, status: 0, erro: 'rede' }; }
+    }
     let dados = null;
     try { dados = await r.json(); } catch (e) { dados = null; }
     if (r.ok && dados && dados.ok === true) return { ok: true, status: r.status, dados };
@@ -19393,7 +19442,7 @@ let perdeuAqui = false;    // o que estava guardado aqui sumiu ou se estragou: v
 let mexeuEm = -Infinity;   // performance.now() da última gravação da pessoa
 let sincAndando = null, sincOutra = false, timerSinc = 0, falhasSinc = 0;
 let chegouNaoEntrou = false; // chegou algo, e a tela não estava calma: nada de rede até ela ficar
-let emDia = null;          // a última ida completa: { eu, seq, registros }. Sem nada novo aqui, a próxima só pergunta se há algo lá
+let emDia = null;          // a última ida completa: { eu, seq, registros, naoAbriu }. Sem nada novo aqui, a próxima só pergunta se há algo lá
 let aparelhosVistos = [];
 let vivaEm = -Infinity;    // performance.now() da última mudança, daqui ou de lá: perto dela, as idas são mais seguidas
 const grandesDemais = new Set();
@@ -19419,19 +19468,18 @@ const Tranca = (() => {
   // O nome do registro no servidor: sempre o mesmo para a mesma chave, e não diz qual é.
   const nomeDe = async (ch, k) => Nucleo.paraB64url(new Uint8Array(await crypto.subtle.sign('HMAC', ch.nomes, bytes(k))).slice(0, 16));
   // O rótulo entra na conta: um corpo trocado de lugar no servidor não abre.
-  async function trancar(chave, rotulo, texto) {
+  async function trancarBytes(chave, rotulo, b) {
     const iv = crypto.getRandomValues(new Uint8Array(12));
-    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes(rotulo) }, chave, bytes(texto)));
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes(rotulo) }, chave, b));
     const tudo = new Uint8Array(12 + c.length);
     tudo.set(iv);
     tudo.set(c, 12);
-    return Nucleo.paraB64url(tudo);
+    return tudo;
   }
+  const destrancarBytes = async (chave, rotulo, b) => new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.subarray(0, 12), additionalData: bytes(rotulo) }, chave, b.subarray(12)));
+  const trancar = async (chave, rotulo, texto) => Nucleo.paraB64url(await trancarBytes(chave, rotulo, bytes(texto)));
   async function destrancar(chave, rotulo, corpo) { // o objeto, ou null (não é nosso, ou veio estragado)
-    try {
-      const b = Nucleo.deB64url(corpo);
-      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: bytes(rotulo) }, chave, b.slice(12))));
-    } catch (e) { return null; }
+    try { return JSON.parse(new TextDecoder().decode(await destrancarBytes(chave, rotulo, Nucleo.deB64url(corpo)))); } catch (e) { return null; }
   }
   // O código de ligação → o lugar da caixa no servidor e a chave dela. As 600 mil voltas encarecem cada tentativa de adivinhar.
   async function doCodigo(codigo) {
@@ -19439,7 +19487,7 @@ const Tranca = (() => {
     const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: SHA, salt: bytes('agenda 1 codigo'), iterations: 600000 }, raiz, 384));
     return { caixa: Nucleo.paraHex(b.slice(0, 16)), chave: await crypto.subtle.importKey('raw', b.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
   }
-  return Object.freeze({ abrirChaves, nomeDe, trancar, destrancar, doCodigo });
+  return Object.freeze({ abrirChaves, nomeDe, trancar, destrancar, trancarBytes, destrancarBytes, doCodigo });
 })();
 function chavesDaSinc() {
   if (chavesSinc && chavesSinc.segredo === ligacao.segredo) return chavesSinc.pronta;
@@ -19506,8 +19554,8 @@ function registroDoAparelho() {
   return { id: ligacao.aparelho, nome: ligacao.nome, desde: ligacao.desde, avisos: av };
 }
 const registrosAgora = () => Nucleo.registrosDe(paraGravar().tarefas, estado.cats, dadosListas).set('ap:' + ligacao.aparelho, registroDoAparelho());
-async function pedirAoCofre(caminho, corpo, metodo = 'POST') {
-  const r = await fetchAvisos(metodo, '/v1/cofre' + caminho, corpo, { prazoMs: PRAZO_SINC_MS, sairJunto: !visivel() });
+async function pedirAoCofre(caminho, corpo, metodo = 'POST', prazoMs = PRAZO_SINC_MS) {
+  const r = await fetchAvisos(metodo, '/v1/cofre' + caminho, corpo, { prazoMs, sairJunto: !visivel() });
   if (!r.ok) throw comCodigo(r.erro);
   return r.dados;
 }
@@ -19518,7 +19566,7 @@ async function irAoCofre(ch, desde, mudancas) {
     if (!o || typeof o.k !== 'string') { console.warn('Agenda: um registro do servidor não abriu com a chave daqui'); return null; }
     return { k: o.k, v: m.v, em: Number(o.em) || 0, d: o.d === undefined ? null : o.d };
   }));
-  return { seq: r.seq, mais: r.mais === true, aceitas: r.aceitas, chegaram: abertos.filter(Boolean) };
+  return { seq: r.seq, mais: r.mais === true, aceitas: r.aceitas, chegaram: abertos.filter(Boolean), naoAbriu: abertos.includes(null) };
 }
 const euAgora = (base) => ({ tarefas: paraGravar().tarefas, cats: estado.cats, listas: dadosListas, base, notas: lerNotasSinc() });
 // A agenda juntada toma o lugar da que está na memória e é gravada. Sem conseguir gravar, nada muda.
@@ -19545,17 +19593,22 @@ const guardarBase = (b) => BancoAvisos.gravarBase(b).catch(() => { throw comCodi
 async function lerBase() {
   const b = await BancoAvisos.lerBase().catch(() => { throw comCodigo('aparelho'); });
   if (!b || !(b.registros instanceof Map)) return null;
-  // o app mudou de versão: o que ele não entendia pode valer agora, e tudo é olhado de novo
-  if (b.versao !== VERSAO_APP) { for (const [k, x] of b.registros) if (x.fora) b.registros.delete(k); b.seq = 0; b.versao = VERSAO_APP; }
+  // o app mudou de versão: o que ele não entendia (um registro inteiro, ou um campo que ele deixou de lado, como as fotos até a
+  // v29) pode valer agora, e tudo é olhado de novo. Com a versão zerada, nada daqui passa por cima do que ainda não foi relido
+  if (b.versao !== VERSAO_APP) {
+    for (const [k, x] of b.registros) if (x.fora) b.registros.delete(k); else x.v = 0;
+    Object.assign(b, { seq: 0, versao: VERSAO_APP, naoAbriu: false });
+  }
   return b;
 }
 // A primeira vez aqui (o código digitado), ou a base que se perdeu: vem tudo, e a agenda deste aparelho se junta à de lá.
 async function entrarNaAgenda(ch, minha) {
   const chegaram = [];
-  let seq = 0;
+  let seq = 0, naoAbriu = false;
   for (let mais = true; mais;) {
     const r = await irAoCofre(ch, seq, []);
     chegaram.push(...r.chegaram);
+    naoAbriu = naoAbriu || r.naoAbriu;
     seq = r.seq;
     mais = r.mais;
   }
@@ -19569,7 +19622,7 @@ async function entrarNaAgenda(ch, minha) {
   adotar(y);
   gravarNotasSinc(y.notas);
   perdeuAqui = false;
-  const b = { seq, versao: VERSAO_APP, registros: y.base };
+  const b = { seq, versao: VERSAO_APP, registros: y.base, naoAbriu };
   await guardarBase(b);
   if (minha.deFora) { delete minha.deFora; gravarArmazenado(CHAVE_SINC, JSON.stringify(minha)); } // feito: só valia para esta vez
   telaAcompanha();
@@ -19582,7 +19635,7 @@ async function idas(minha) {
   if (emDia && !perdeuAqui && eu().every((x, i) => x === emDia.eu[i])) {
     const r = await irAoCofre(ch, emDia.seq, []);
     if (ligacao !== minha) return 'adiou';
-    if (!r.mais && !r.chegaram.length) { await avisarOutros(ch, emDia.registros, false); return emDia.registros; }
+    if (!r.mais && !r.chegaram.length && !r.naoAbriu) { emDia.seq = r.seq; await avisarOutros(ch, emDia.registros, false); return emDia.registros; } // (uma foto também anda com o seq)
   }
   let b = perdeuAqui ? null : await lerBase(), mandou = false, parado = 0, copias = 0;
   if (!b) { b = await entrarNaAgenda(ch, minha); if (!b) return 'adiou'; }
@@ -19611,6 +19664,7 @@ async function idas(minha) {
     for (const [k, x] of y.base) b.registros.set(k, x);
     const andou = !segura && r.seq !== b.seq;
     if (andou) b.seq = r.seq;
+    if (andou && r.naoAbriu) b.naoAbriu = true;
     if (y.base.size || andou) await guardarBase(b);
     if (y.mudou) { vivaEm = performance.now(); copias += y.copias; telaAcompanha(); }
     if (r.aceitas.length) mandou = true;
@@ -19620,14 +19674,14 @@ async function idas(minha) {
     if (lote.length && !r.aceitas.length && !r.chegaram.length) { if (parado++) throw comCodigo('desencontro'); b.seq = 0; for (const e of enviados.keys()) b.registros.delete(e); }
   }
   chegouNaoEntrou = false;
-  emDia = { eu: eu(), seq: b.seq, registros: b.registros };
+  emDia = { eu: eu(), seq: b.seq, registros: b.registros, naoAbriu: !!b.naoAbriu };
   if (copias) toastSemDerrubar(copias === 1 ? 'Um compromisso mudou nos dois aparelhos. Ficou a mudança mais nova; a outra está nos Apagados.' : copias + ' compromissos mudaram nos dois aparelhos. Ficaram as mudanças mais novas; as outras estão nos Apagados.', { ms: 8000 });
   await avisarOutros(ch, b.registros, mandou);
   return b.registros;
 }
 // Uma janela de cada vez (o app instalado e uma aba do navegador dividem os dados).
-function naVez(fn) {
-  return navigator.locks ? navigator.locks.request('agenda-sinc', { ifAvailable: true }, (vez) => (vez ? fn() : 'adiou')) : fn();
+function naVez(fn, qual = 'agenda-sinc') {
+  return navigator.locks ? navigator.locks.request(qual, { ifAvailable: true }, (vez) => (vez ? fn() : 'adiou')) : fn();
 }
 function sincronizarAgenda() {
   if (!ligacao || leituraFalhou || listasIlegiveis) return Promise.resolve(false);
@@ -19646,7 +19700,7 @@ function sincronizarAgenda() {
     if (fim !== 'adiou') mudarEstadoSinc(erro ? { erro } : { okEm: Date.now(), erro: null });
     if (fim instanceof Map) aparelhosVistos = Nucleo.aparelhosDe(fim, minha.aparelho);
     atualizarSecaoSinc();
-    if (fim instanceof Map) outroLigou();
+    if (fim instanceof Map) { outroLigou(); acertarFotos(); }
     const depois = sincOutra ? 300 : fim === 'adiou' ? 1500 : erro ? [5000, 15000, 60000, 300000][Math.min(falhasSinc, 4) - 1] : proximaIda();
     sincOutra = false;
     if (visivel() && !timerSinc) sincLogo(depois);
@@ -19700,6 +19754,108 @@ async function avisarOutros(ch, registros, mandou) {
     mudou = true;
   }
   if (mudou) mudarEstadoSinc({ avisos: feitos });
+}
+
+// ---- as fotos, de um aparelho para o outro ----
+// Cada foto vai trancada e à parte, uma de cada vez, depois da ida e fora dela: um compromisso nunca espera por uma foto. O que
+// fazer quem diz é o núcleo (planoFotos): a que o combinado cita e só há aqui vai; a que só há no servidor vem; a que ninguém cita
+// mais sai de lá. Enquanto uma não chega, o lugar dela fica marcado (foto.falta), e nada a tira do compromisso.
+const PRAZO_FOTO_MS = 2 * 60000;          // a rede pode ser lenta
+const TENTAR_CHEIO_MS = 30 * 60000;       // o servidor sem espaço: não se manda a mesma foto a cada ida
+const LIMITE_APAGAR_FOTOS = 500;          // o do servidor, por pedido
+const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']; // o primeiro byte da foto trancada diz qual; nunca o que veio escrito
+// { de: a ligação, la: { seq, vale, nomes } (o que há no servidor, na última vez que se olhou), nomes: Map id → nome, semJeito: as que
+// não abrem ou não cabem, visto: a ida em que tudo ficou acertado, falhas, depois, cheioAte, estado: { vao, vem, esperam, erro } }
+let fotosSinc = null;
+const estadoDasFotos = () => (fotosSinc && fotosSinc.de === ligacao ? fotosSinc.estado : null);
+async function acertarFotos() {
+  if (!ligacao || !emDia) return;
+  if (!fotosSinc || fotosSinc.de !== ligacao) fotosSinc = { de: ligacao, la: null, nomes: new Map(), semJeito: new Set(), visto: null, falhas: 0, depois: 0, cheioAte: 0, estado: null, andando: false };
+  const x = fotosSinc;
+  if (x.andando || performance.now() < x.depois || (x.visto && x.visto.registros === emDia.registros && x.visto.seq === emDia.seq)) return;
+  x.andando = true;
+  try {
+    await mostrarAsQueChegaram(); // outra janela pode ter trazido
+    await naVez(() => levarFotos(x), 'agenda-fotos');
+    x.falhas = 0;
+  } catch (e) {
+    x.depois = performance.now() + Math.min(5000 * 4 ** x.falhas++, 10 * 60000);
+    if (e.codigo === 'aparelho') x.estado = Object.assign({}, x.estado, { erro: 'aparelho' });
+    if (e.codigo !== 'rede') console.warn('Agenda: as fotos ficaram para depois (' + (e.codigo || e) + ')');
+  } finally { x.andando = false; }
+  atualizarSecaoSinc();
+}
+// Um lugar marcado apareceu na tela: a foto dele é procurada já, mesmo depois de uma falha.
+function pedirFotosJa() {
+  if (fotosSinc) Object.assign(fotosSinc, { depois: 0, visto: null });
+  acertarFotos();
+}
+const faltaNaTela = (id) => (ficha ? ficha.fotos : []).concat(fotosFolha).some((f) => f.falta && f.id === id);
+async function mostrarAsQueChegaram() {
+  if (ficha && ficha.fotos.some((f) => f.falta)) await carregarFotosFicha(ficha, ficha.fotos);
+  if (folha && fotosFolha.some((f) => f.falta)) await carregarFotosFolha(folha, fotosFolha.filter((f) => f.falta));
+}
+async function levarFotos(x) {
+  const ch = await chavesDaSinc();
+  const olhar = async (mais) => {
+    const r = await pedirAoCofre('/fotos', Object.assign({ cofre: ch.cofre, acesso: ch.acesso }, mais));
+    x.la = { seq: r.seq, vale: Math.max(r.seq, emDia ? emDia.seq : 0), nomes: new Set(r.fotos) };
+  };
+  if (!x.la) await olhar();
+  while (ligacao === x.de && emDia) { // a cada foto, tudo é olhado de novo: a pessoa e o outro aparelho continuam mexendo
+    const em = emDia, querem = Nucleo.fotosDoCombinado(em.registros);
+    for (const id of querem) if (!x.nomes.has(id)) x.nomes.set(id, await Tranca.nomeDe(ch, 'foto:' + id));
+    const aqui = new Set(await Fotos.listarIds().catch(() => { throw comCodigo('aparelho'); }));
+    const p = Nucleo.planoFotos(querem, aqui, x.la.nomes, x.nomes);
+    if (x.la.vale < em.seq && p.vao.length + p.vem.length + p.esperam.length + p.sobram.length) { await olhar(); continue; }
+    const cheio = performance.now() < x.cheioAte, comJeito = (id) => !x.semJeito.has(id);
+    // só vem a que a agenda daqui mostra: a de um registro que este app não entende sairia de novo na limpeza ao abrir
+    const usadas = new Set(idsFotosEmUso()), daAgenda = new Set(Nucleo.idsFotos(estado.tarefas));
+    const vao = cheio ? [] : p.vao.filter(comJeito), vem = p.vem.filter((id) => comJeito(id) && usadas.has(id));
+    x.estado = { vao: vao.length, vem: vem.length, esperam: p.esperam.filter((id) => daAgenda.has(id)).length, erro: cheio && p.vao.length ? 'cheio' : null };
+    atualizarSecaoSinc();
+    const id = vem.find(faltaNaTela) || vao.concat(vem).sort().pop(); // a que está na tela; depois, a mais nova
+    if (id) { await (vem.includes(id) ? trazerFoto(ch, x, id) : mandarFoto(ch, x, id)); vivaEm = performance.now(); continue; }
+    // só sai do servidor o que ninguém cita com este aparelho em dia; um registro que não abriu pode citar qualquer uma
+    const tirar = em.naoAbriu ? [] : p.sobram;
+    if (tirar.length && x.la.seq === em.seq) await olhar({ seq: em.seq, apagar: tirar.slice(0, LIMITE_APAGAR_FOTOS) });
+    else if (!tirar.length) x.visto = { registros: em.registros, seq: em.seq };
+    return;
+  }
+}
+async function mandarFoto(ch, x, id) {
+  const nome = x.nomes.get(id);
+  let dentro = null;
+  try {
+    const blob = await Fotos.ler(id);
+    dentro = new Uint8Array(1 + blob.size);
+    dentro[0] = Math.max(0, TIPOS_FOTO.indexOf(blob.type));
+    dentro.set(new Uint8Array(await blob.arrayBuffer()), 1);
+  } catch (e) { x.semJeito.add(id); console.warn('Agenda: uma foto daqui não pôde ser lida', e); return; }
+  const trancada = await Tranca.trancarBytes(ch.dados, 'foto:' + nome, dentro), quem = new TextEncoder().encode(ch.cofre + ch.acesso + nome);
+  const corpo = new Uint8Array(quem.length + trancada.length); // quem manda vai no começo do corpo, nunca no endereço
+  corpo.set(quem);
+  corpo.set(trancada, quem.length);
+  try { await pedirAoCofre('/foto', corpo, 'PUT', PRAZO_FOTO_MS); x.la.nomes.add(nome); } catch (e) {
+    if (e.codigo === 'cheio') x.cheioAte = performance.now() + TENTAR_CHEIO_MS;
+    else if (e.codigo === 'tamanho' || e.codigo === 'invalido') x.semJeito.add(id);
+    else throw e;
+  }
+}
+async function trazerFoto(ch, x, id) {
+  const nome = x.nomes.get(id);
+  let trancada, dentro = null;
+  try { trancada = await pedirAoCofre('/foto', { cofre: ch.cofre, acesso: ch.acesso, nome }, 'POST', PRAZO_FOTO_MS); } catch (e) {
+    if (e.codigo !== 'sem_foto') throw e;
+    x.la.nomes.delete(nome); // saiu de lá nesse meio-tempo
+    return;
+  }
+  try { dentro = await Tranca.destrancarBytes(ch.dados, 'foto:' + nome, trancada); } catch (e) { dentro = null; }
+  const tipo = dentro && TIPOS_FOTO[dentro[0]];
+  if (!tipo) { x.semJeito.add(id); console.warn('Agenda: uma foto do servidor não abriu com a chave daqui'); return; }
+  if (ligacao !== x.de) return;
+  await Fotos.guardar(id, new Blob([dentro.subarray(1)], { type: tipo })).catch(() => { throw comCodigo('aparelho'); });
+  await mostrarAsQueChegaram();
 }
 
 // ---- ligar e desligar ----
@@ -19821,12 +19977,12 @@ function elSecaoSinc() {
       sec.append(parar);
     }
   }
-  sec.append(el('p', 'aj-bk', 'Pela internet, a agenda vai trancada: só os seus aparelhos têm a chave. As fotos ficam no aparelho em que foram postas.'));
+  sec.append(el('p', 'aj-bk', 'Pela internet, a agenda e as fotos vão trancadas: só os seus aparelhos têm a chave.'));
   formaSinc = retratoSecaoSinc();
   return sec;
 }
 function pintarEstadoSinc(p, andando) {
-  const t = Nucleo.textoSinc(estadoSinc, andando || !!sincAndando, Date.now());
+  const t = Nucleo.textoSinc(estadoSinc, andando || !!sincAndando, Date.now(), estadoDasFotos());
   if (p.textContent !== t.texto) p.textContent = t.texto;
   p.hidden = !t.texto;
   p.classList.toggle('alerta', t.alerta);
@@ -19958,11 +20114,11 @@ async function usarCodigoSinc() {
   if (entrou) toastSemDerrubar('Pronto: a mesma agenda nos dois aparelhos.', { ms: 6000 });
 }
 function elPararSinc() {
-  const caixa = el('div', 'aj-conf'), t = el('p', '', 'Parar de dividir a agenda?');
+  const caixa = el('div', 'aj-conf'), t = el('p', '', 'Parar de dividir a agenda?'), f = estadoDasFotos();
   t.id = 'aj-sinc-parar-t';
   caixa.setAttribute('role', 'group');
   caixa.setAttribute('aria-labelledby', t.id);
-  caixa.append(t, el('small', parear.erro ? 'alerta' : '', parear.erro || 'Ela continua inteira em cada aparelho. O que mudar em um só deixa de aparecer no outro.'),
+  caixa.append(t, el('small', parear.erro ? 'alerta' : '', parear.erro || Nucleo.textoPararSinc(f ? f.vem + f.esperam : 0)),
     elBotaoSinc('btn-sec', 'Só neste aparelho', 'aj-sinc-so-aqui', pararSoAqui), elBotaoSinc('bt-apagar', 'Em todos, e apagar do servidor', 'aj-sinc-em-todos', pararEmTodos), cancelarSinc());
   return caixa;
 }
@@ -20295,9 +20451,10 @@ async function mapaDeFotos(tarefas) {
 // apagadoEm, e as fotos dela; `contagem` ("120 compromissos (+ 3 na lixeira)") vai na mensagem do resultado.
 async function prepararBackup() {
   const instantaneo = paraGravar();
-  const contagem = Nucleo.textoContagem(estado.tarefas.length, estado.lixeira.length);
-  const agora = new Date();
-  return Object.assign(Nucleo.exportar(instantaneo, agora, await mapaDeFotos(instantaneo.tarefas), dadosListas), { contagem });
+  const agora = new Date(), fotos = await mapaDeFotos(instantaneo.tarefas);
+  const faltam = ligacao ? Nucleo.idsFotos(instantaneo.tarefas).length - Object.keys(fotos).length : 0; // ainda a caminho do outro aparelho
+  const contagem = Nucleo.textoContagem(estado.tarefas.length, estado.lixeira.length) + (faltam ? ', ' + Nucleo.textoSemFotos(faltam) : '');
+  return Object.assign(Nucleo.exportar(instantaneo, agora, fotos, dadosListas), { contagem });
 }
 function marcarBackupFeito() {
   gravarArmazenado(CHAVE_BACKUP, new Date().toISOString());
@@ -20783,10 +20940,11 @@ function idsFotosEmCopias() {
 async function limpezaDeFotosNoInicio() {
   const emUso = () => new Set([...idsFotosEmUso(), ...idsFotosEmCopias()]);
   await Fotos.limparOrfas(emUso, CARENCIA_FOTOS_MS);
-  // Ids que a tarefa cita mas que não têm foto no banco (e não são recentes) saem da lista: o marcador de fotos não mente.
-  if (importando || fotosImportacao.length || folha) return;
+  // Ids que a tarefa cita mas que não têm foto no banco (e não são recentes) saem da lista: o marcador de fotos não mente. Com a
+  // agenda dividida, não: a foto pode estar a caminho, e tirá-la daqui tiraria também do outro aparelho.
+  if (ligacao || importando || fotosImportacao.length || folha) return;
   const existem = new Set(await Fotos.listarIds());
-  if (importando || fotosImportacao.length || folha) return;
+  if (ligacao || importando || fotosImportacao.length || folha) return;
   let mudou = false;
   for (const t of estado.tarefas.concat(estado.lixeira)) {
     if (!Array.isArray(t.fotos)) continue;

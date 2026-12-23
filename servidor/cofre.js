@@ -8,6 +8,8 @@
 //   cofre     uma linha: { acesso (SHA-256 do segredo de acesso), seq (a última versão usada), criadoEm }
 //   itens     { nome, v, corpo }: v cresce a cada gravação, no cofre inteiro; "o que mudou desde v" é uma leitura
 //   espelhos  { dispositivo, corpo, em }: o que cada celular deve avisar, trancado, escrito por outro aparelho
+//   fotos     { nome, parte, corpo }: as fotos dos compromissos, trancadas, em bytes. Nasce com a primeira. Uma foto nunca
+//             muda; guardar ou tirar uma também anda com o seq, e é assim que o outro aparelho sabe que há o que buscar
 // Tabela da caixa: { corpo, ate }.
 //
 // Gravar é comparar e trocar: a mudança só entra se quem a manda conhecia a versão atual do registro. Quem perde a
@@ -20,11 +22,16 @@ const MAX_MUDANCAS = 400; // por pedido
 const MAX_CORPO = 300 * 1024; // caracteres de um registro trancado
 const PAGINA_ITENS = 500;
 const PAGINA_CORPO = 500 * 1024; // caracteres numa resposta (passa disso só com um registro sozinho)
-const MAX_BANCO = 200 * 1024 * 1024; // bytes: uma agenda não chega perto; protege a cota do dono
+const MAX_BANCO = 1200 * 1024 * 1024; // bytes: protege a cota do dono (5 GB)...
+const MAX_COM_FOTO = 1000 * 1024 * 1024; // ...e as fotos param antes, para nunca tomarem o lugar dos compromissos
+const MAX_FOTO = 8 * 1024 * 1024; // bytes de uma foto trancada (a que o app faz tem uns 400 mil)
+const PARTE_FOTO = 1024 * 1024; // uma linha do SQLite leva até 2 MB
+const MAX_APAGAR = 500; // fotos por pedido
 const MAX_ESPELHOS = 20;
 
 const RE_NOME = /^[A-Za-z0-9_-]{22}$/;
 const RE_CORPO = /^[A-Za-z0-9_-]+$/;
+const BYTES = 'application/octet-stream';
 
 const falha = (status, erro) => Object.assign(new Error(erro), { status, erro });
 
@@ -35,12 +42,15 @@ export class Cofre {
   }
 
   async fetch(pedido) {
-    const op = new URL(pedido.url).pathname.slice(1);
+    const { pathname, searchParams } = new URL(pedido.url);
     try {
-      const operacao = OPERACOES[op];
+      const operacao = OPERACOES[pathname.slice(1)];
       if (!operacao) throw falha(404, 'rota');
-      const resposta = await operacao.call(this, await pedido.json());
-      return Response.json({ ok: true, ...resposta });
+      // uma foto chega em bytes, e o que diz qual é ela vem no endereço (este pedido não sai de dentro do servidor)
+      const emBytes = pedido.headers.get('content-type') === BYTES;
+      const dados = emBytes ? { ...Object.fromEntries(searchParams), bytes: await pedido.arrayBuffer() } : await pedido.json();
+      const resposta = await operacao.call(this, dados);
+      return resposta instanceof Response ? resposta : Response.json({ ok: true, ...resposta });
     } catch (erro) {
       if (!erro.status) throw erro;
       return Response.json({ ok: false, erro: erro.erro }, { status: erro.status });
@@ -52,14 +62,17 @@ export class Cofre {
     if (this.uma('SELECT ate FROM caixa')) await this.ctx.storage.deleteAll();
   }
 
-  // A primeira linha, ou null; null também se a tabela ainda não existe (um nome qualquer não cria nada).
-  uma(consulta, ...valores) {
+  // As linhas; nenhuma também se a tabela ainda não existe (um nome qualquer não cria nada).
+  todas(consulta, ...valores) {
     try {
-      return this.sql.exec(consulta, ...valores).toArray()[0] ?? null;
+      return this.sql.exec(consulta, ...valores).toArray();
     } catch (erro) {
-      if (/no such table/i.test(String(erro?.message))) return null;
+      if (/no such table/i.test(String(erro?.message))) return [];
       throw erro;
     }
+  }
+  uma(consulta, ...valores) {
+    return this.todas(consulta, ...valores)[0] ?? null;
   }
 
   abrir(acesso) {
@@ -138,6 +151,47 @@ const OPERACOES = {
     return { seq: mais ? ate : seq, mais, aceitas, mudancas: saida };
   },
 
+  // As fotos que há aqui: { seq, fotos: [nome] }. Com apagar: [nome], tira antes as que nenhum compromisso cita mais, e só se
+  // nada mudou desde que o aparelho leu o cofre (seq): quem está atrasado não tira a foto que outro acabou de pôr.
+  fotos({ acesso, seq, apagar }) {
+    let atual = this.abrir(acesso).seq;
+    if (apagar !== undefined) {
+      if (!Array.isArray(apagar) || apagar.length > MAX_APAGAR || !apagar.every(nomeValido)) throw falha(400, 'invalido');
+      const saem = seq === atual ? apagar.filter((n) => this.uma('SELECT parte FROM fotos WHERE nome = ? LIMIT 1', n)) : [];
+      if (saem.length) {
+        atual += 1;
+        this.ctx.storage.transactionSync(() => {
+          for (const n of saem) this.sql.exec('DELETE FROM fotos WHERE nome = ?', n);
+          this.sql.exec('UPDATE cofre SET seq = ?', atual);
+        });
+      }
+    }
+    return { seq: atual, fotos: this.todas('SELECT nome FROM fotos WHERE parte = 0').map((l) => l.nome) };
+  },
+
+  // Uma foto, inteira ou nada. Mandada de novo (a resposta se perdeu no caminho), a de antes vale.
+  porFoto({ acesso, nome, bytes }) {
+    const { seq } = this.abrir(acesso);
+    if (!nomeValido(nome) || !bytes.byteLength || bytes.byteLength > MAX_FOTO) throw falha(400, 'invalido');
+    if (this.uma('SELECT parte FROM fotos WHERE nome = ? LIMIT 1', nome)) return { seq };
+    if (this.sql.databaseSize + bytes.byteLength > MAX_COM_FOTO) throw falha(507, 'cheio');
+    this.ctx.storage.transactionSync(() => {
+      this.sql.exec('CREATE TABLE IF NOT EXISTS fotos (nome TEXT NOT NULL, parte INTEGER NOT NULL, corpo BLOB NOT NULL, PRIMARY KEY (nome, parte))');
+      for (let i = 0; i * PARTE_FOTO < bytes.byteLength; i++) {
+        this.sql.exec('INSERT INTO fotos (nome, parte, corpo) VALUES (?, ?, ?)', nome, i, bytes.slice(i * PARTE_FOTO, (i + 1) * PARTE_FOTO));
+      }
+      this.sql.exec('UPDATE cofre SET seq = ?', seq + 1);
+    });
+    return { seq: seq + 1 };
+  },
+
+  lerFoto({ acesso, nome }) {
+    this.abrir(acesso);
+    const partes = nomeValido(nome) ? this.todas('SELECT corpo FROM fotos WHERE nome = ? ORDER BY parte', nome) : [];
+    if (!partes.length) throw falha(404, 'sem_foto');
+    return new Response(new Blob(partes.map((l) => l.corpo)), { headers: { 'content-type': BYTES } });
+  },
+
   porEspelho({ acesso, dispositivo, corpo, agora }) {
     this.abrir(acesso);
     if (!corpoValido(corpo)) throw falha(400, 'invalido');
@@ -185,9 +239,10 @@ const OPERACOES = {
   },
 };
 
+const nomeValido = (n) => typeof n === 'string' && RE_NOME.test(n);
 const corpoValido = (c) => typeof c === 'string' && c.length <= MAX_CORPO && RE_CORPO.test(c);
 const mudancaValida = (m) =>
-  m !== null && typeof m === 'object' && typeof m.n === 'string' && RE_NOME.test(m.n) && Number.isSafeInteger(m.v) && m.v >= 0 && corpoValido(m.c);
+  m !== null && typeof m === 'object' && nomeValido(m.n) && Number.isSafeInteger(m.v) && m.v >= 0 && corpoValido(m.c);
 
 function igualTempoConstante(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;

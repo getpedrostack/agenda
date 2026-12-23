@@ -242,10 +242,103 @@ test('cofre cheio recusa gravação nova, e a leitura continua', async (t) => {
   relogio(t);
   const { env, k, sinc } = await comCofre();
   await sinc(0, [{ n: nome(1), v: 0, c: 'YQ' }]);
-  env.COFRES.objetos.get(k.cofre).storage.tamanho = 201 * 1024 * 1024;
+  env.COFRES.objetos.get(k.cofre).storage.tamanho = 1201 * 1024 * 1024;
   const r = await sinc(1, [{ n: nome(2), v: 0, c: 'YQ' }]);
   assert.deepEqual([r.status, r.erro], [507, 'cheio']);
   assert.equal((await sinc(0)).mudancas.length, 1);
+});
+
+// ---- as fotos ----
+const bytesAoAcaso = (n) => { const b = new Uint8Array(n); for (let i = 0; i < n; i += 65536) crypto.getRandomValues(b.subarray(i, i + 65536)); return b; };
+async function mandarFoto(env, k, n, bytes) {
+  const r = await worker.fetch(new Request(BASE + '/v1/cofre/foto', {
+    method: 'PUT', headers: { origin: ORIGEM, 'content-type': 'application/octet-stream' }, body: Buffer.concat([Buffer.from(k.cofre + k.acesso + n), bytes]),
+  }), env, { waitUntil() {} });
+  return { status: r.status, ...(await r.json()) };
+}
+const pedirFoto = (env, k, n) => worker.fetch(new Request(BASE + '/v1/cofre/foto', {
+  method: 'POST', headers: { origin: ORIGEM, 'content-type': 'application/json' }, body: JSON.stringify({ ...k, nome: n }),
+}), env, { waitUntil() {} });
+const listarFotos = (env, k, mais = {}) => chamar(env, 'POST', '/v1/cofre/fotos', { ...k, ...mais });
+
+test('uma foto vai e volta byte a byte, inclusive a que ocupa mais de um pedaço, e anda com o seq', async (t) => {
+  relogio(t);
+  const { env, k, sinc } = await comCofre();
+  assert.deepEqual(await listarFotos(env, k), { status: 200, ok: true, seq: 0, fotos: [] });
+  await sinc(0, [{ n: nome(1), v: 0, c: 'YQ' }]);
+  const tamanhos = [1, 400 * 1024, 1024 * 1024, 1024 * 1024 + 1, 3 * 1024 * 1024 + 7], fotos = tamanhos.map(bytesAoAcaso);
+  for (const [i, f] of fotos.entries()) assert.deepEqual(await mandarFoto(env, k, nome(10 + i), f), { status: 200, ok: true, seq: 2 + i });
+  for (const [i, f] of fotos.entries()) {
+    const r = await pedirFoto(env, k, nome(10 + i));
+    assert.deepEqual([r.status, r.headers.get('content-type'), r.headers.get('access-control-allow-origin'), r.headers.get('cache-control')], [200, 'application/octet-stream', ORIGEM, 'no-store']);
+    assert.equal(Buffer.compare(Buffer.from(await r.arrayBuffer()), Buffer.from(f)), 0, 'tamanho ' + f.length);
+  }
+  assert.deepEqual((await listarFotos(env, k)).fotos.sort(), fotos.map((_, i) => nome(10 + i)));
+  // quem só pergunta pelos compromissos (inclusive o app antigo) não recebe foto nenhuma: só vê que o número andou
+  assert.deepEqual(await sinc(1), { status: 200, ok: true, seq: 6, mais: false, aceitas: [], mudancas: [] });
+  // e os compromissos continuam a partir daí
+  assert.deepEqual((await sinc(6, [{ n: nome(1), v: 1, c: 'Yg' }])).aceitas, [[nome(1), 7]]);
+});
+
+test('a mesma foto mandada de novo não duplica, não troca e não gasta nada', async (t) => {
+  relogio(t);
+  const { env, k } = await comCofre();
+  await mandarFoto(env, k, nome(1), Buffer.from('a primeira'));
+  assert.deepEqual(await mandarFoto(env, k, nome(1), Buffer.from('outra coisa')), { status: 200, ok: true, seq: 1 });
+  assert.equal(await (await pedirFoto(env, k, nome(1))).text(), 'a primeira');
+  assert.deepEqual((await listarFotos(env, k)).fotos, [nome(1)]);
+});
+
+test('tirar fotos: só com o cofre como o aparelho leu; quem está atrasado não tira a que outro pôs', async (t) => {
+  relogio(t);
+  const { env, k, sinc } = await comCofre();
+  await mandarFoto(env, k, nome(1), bytesAoAcaso(2 * 1024 * 1024));
+  await mandarFoto(env, k, nome(2), Buffer.from('b'));
+  await sinc(0, [{ n: nome(9), v: 0, c: 'YQ' }]); // seq 3: um compromisso mudou depois
+  for (const seq of [2, 4, undefined, '3']) assert.deepEqual(await listarFotos(env, k, { seq, apagar: [nome(1)] }), { status: 200, ok: true, seq: 3, fotos: [nome(1), nome(2)] });
+  assert.deepEqual(await listarFotos(env, k, { seq: 3, apagar: [nome(1), nome(7)] }), { status: 200, ok: true, seq: 4, fotos: [nome(2)] });
+  assert.equal((await pedirFoto(env, k, nome(1))).status, 404);
+  // sem nada a tirar, o número não anda: os aparelhos não ficam se acordando
+  assert.equal((await listarFotos(env, k, { seq: 4, apagar: [nome(1)] })).seq, 4);
+  assert.equal((await mandarFoto(env, k, nome(1), Buffer.from('voltou'))).seq, 5, 'a que saiu pode voltar (um Desfazer)');
+});
+
+test('foto: sem a prova de acesso nada entra nem sai, e pedido malformado não grava', async (t) => {
+  relogio(t);
+  const { env, k } = await comCofre();
+  await mandarFoto(env, k, nome(1), Buffer.from('x'));
+  const alheio = { ...k, acesso: hex(32) };
+  assert.deepEqual(await mandarFoto(env, alheio, nome(2), Buffer.from('x')), { status: 403, ok: false, erro: 'acesso' });
+  assert.equal((await pedirFoto(env, alheio, nome(1))).status, 403);
+  assert.equal((await listarFotos(env, alheio, { seq: 1, apagar: [nome(1)] })).status, 403);
+  assert.equal((await mandarFoto(env, novoCofre(), nome(2), Buffer.from('x'))).erro, 'sem_cofre');
+  assert.equal((await pedirFoto(env, k, nome(2))).status, 404);
+  for (const n of ['curto', nome(1).slice(1) + '/', '../'.padEnd(22, 'a')]) assert.equal((await pedirFoto(env, k, n)).status, 400, n);
+  assert.equal((await mandarFoto(env, k, nome(1).slice(1) + ' ', Buffer.from('x'))).status, 400);
+  assert.equal((await mandarFoto(env, k, nome(3), Buffer.alloc(0))).status, 400, 'vazia');
+  assert.equal((await mandarFoto(env, { cofre: 'x', acesso: '' }, '', Buffer.alloc(0))).status, 400, 'só o começo');
+  for (const apagar of [null, 'x', [nome(1), 'curto'], Array.from({ length: 501 }, (_, i) => nome(i))]) assert.equal((await listarFotos(env, k, { seq: 1, apagar })).status, 400);
+  assert.equal((await mandarFoto(env, k, nome(3), bytesAoAcaso(8 * 1024 * 1024 + 1))).status, 413);
+  assert.deepEqual((await listarFotos(env, k)).fotos, [nome(1)]);
+});
+
+test('o espaço das fotos acaba antes do da agenda: a foto nova é recusada, e os compromissos continuam indo', async (t) => {
+  relogio(t);
+  const { env, k, sinc } = await comCofre();
+  await mandarFoto(env, k, nome(1), Buffer.from('x'));
+  env.COFRES.objetos.get(k.cofre).storage.tamanho = 1000 * 1024 * 1024;
+  assert.deepEqual(await mandarFoto(env, k, nome(2), Buffer.from('y')), { status: 507, ok: false, erro: 'cheio' });
+  assert.equal((await sinc(1, [{ n: nome(5), v: 0, c: 'YQ' }])).aceitas.length, 1);
+  assert.equal(await (await pedirFoto(env, k, nome(1))).text(), 'x');
+});
+
+test('apagar o cofre leva as fotos', async (t) => {
+  relogio(t);
+  const { env, k } = await comCofre();
+  await mandarFoto(env, k, nome(1), Buffer.from('x'));
+  assert.equal((await chamar(env, 'DELETE', '/v1/cofre', k)).status, 200);
+  assert.equal((await pedirFoto(env, k, nome(1))).status, 404);
+  assert.deepEqual(env.COFRES.objetos.get(k.cofre).storage.sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray(), []);
 });
 
 test('o código: guardado por quem é da agenda, entregue uma vez, por 10 minutos', async (t) => {

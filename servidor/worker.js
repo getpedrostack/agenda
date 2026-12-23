@@ -29,7 +29,7 @@ import { Cofre } from './cofre.js';
 
 export { Cofre };
 
-const VERSAO = '2.4.0';
+const VERSAO = '2.5.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -41,6 +41,8 @@ const DIA = 24 * 60 * MINUTO;
 // Pedidos
 const LIMITE_CORPO = 64 * 1024; // bytes; acima disso, 413
 const LIMITE_COFRE = 1024 * 1024; // o mesmo, nas rotas do cofre que levam dados
+const PREFIXO_FOTO = 32 + 64 + 22; // no PUT de uma foto: o cofre, o acesso e o nome dela, antes dos bytes
+const LIMITE_FOTO = PREFIXO_FOTO + 8 * 1024 * 1024;
 const MAX_HORARIOS = 500;
 const MAX_APARELHOS = 20;
 const JANELA_PASSADO = DIA; // horários aceitos de agora − 1 dia...
@@ -99,6 +101,8 @@ const RE_CHAVE = /^[a-f0-9]{64}$/;
 const RE_HASH = /^[a-f0-9]{64}$/;
 const RE_CONVITE = /^[A-Za-z0-9_-]{22,64}$/;
 const RE_B64URL = /^[A-Za-z0-9_-]+={0,2}$/;
+const RE_NOME = /^[A-Za-z0-9_-]{22}$/; // o de um registro ou de uma foto no cofre
+const BYTES = 'application/octet-stream';
 const RE_ENDPOINT = /^[\x21-\x7e]+$/; // ASCII visível: sem espaço, CR, LF nem caractere de controle
 const RE_SUB = /^(https:\/\/|mailto:)\S+$/;
 const RE_TESTE = /^teste[A-Za-z0-9@_-]{0,40}$/; // a chave do item de teste no espelho do app
@@ -148,6 +152,8 @@ const ROTAS = new Map([
   ['/v1/recebido', new Map([['POST', confirmarRecebido]])],
   ['/v1/cofre', new Map([['POST', criarCofre], ['DELETE', apagarCofre]])],
   ['/v1/cofre/sinc', new Map([['POST', sincronizar]])],
+  ['/v1/cofre/fotos', new Map([['POST', conferirFotos]])],
+  ['/v1/cofre/foto', new Map([['PUT', guardarFoto], ['POST', lerFoto]])],
   ['/v1/cofre/codigo', new Map([['POST', guardarCodigo]])],
   ['/v1/cofre/entrar', new Map([['POST', entrarComCodigo]])],
   ['/v1/cofre/avisos', new Map([['POST', avisarOutro]])],
@@ -189,7 +195,8 @@ async function atender(request, env, ctx) {
       return responder(405, { ok: false, erro: 'metodo' }, { ...cors, Allow: [...rota.keys(), 'OPTIONS'].join(', ') });
     }
     conhecido = { metodo: request.method, rota: caminho };
-    return responder(200, await manipulador(request, env), cors);
+    const resposta = await manipulador(request, env);
+    return resposta instanceof Response ? entregarBytes(resposta, cors) : responder(200, resposta, cors);
   } catch (erro) {
     let status = 500;
     let corpo;
@@ -225,6 +232,13 @@ function responder(status, corpo, extras) {
       'X-Content-Type-Options': 'nosniff',
       ...extras,
     },
+  });
+}
+
+// Uma foto trancada, como saiu do cofre.
+function entregarBytes(resposta, extras) {
+  return new Response(resposta.body, {
+    headers: { 'Content-Type': BYTES, 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', ...extras },
   });
 }
 
@@ -450,6 +464,30 @@ async function sincronizar(request, env) {
   return pedirAoCofre(env, cofre, 'sinc', { acesso: await sha256Hex(acesso), desde: dados.desde, mudancas: dados.mudancas });
 }
 
+// POST /v1/cofre/fotos: quais fotos há no cofre; com apagar, tira as que nenhum compromisso cita mais.
+async function conferirFotos(request, env) {
+  const dados = await lerJson(request);
+  const { cofre, acesso } = validarCofre(dados);
+  return pedirAoCofre(env, cofre, 'fotos', { acesso: await sha256Hex(acesso), seq: dados.seq, apagar: dados.apagar });
+}
+
+// PUT /v1/cofre/foto: guarda uma foto trancada. O corpo são bytes, para não gastar com texto: 118 letras (o cofre, o acesso
+// e o nome dela, que assim não vão no endereço) e a foto.
+async function guardarFoto(request, env) {
+  const bytes = await lerBytes(request, LIMITE_FOTO);
+  const letras = new TextDecoder().decode(bytes.subarray(0, PREFIXO_FOTO));
+  const { cofre, acesso } = validarCofre({ cofre: letras.slice(0, 32), acesso: letras.slice(32, 96) });
+  const endereco = new URLSearchParams({ acesso: await sha256Hex(acesso), nome: validarNome(letras.slice(96)) });
+  return pedirAoCofre(env, cofre, 'porFoto?' + endereco, bytes.subarray(PREFIXO_FOTO));
+}
+
+// POST /v1/cofre/foto: entrega uma foto, trancada como chegou.
+async function lerFoto(request, env) {
+  const dados = await lerJson(request);
+  const { cofre, acesso } = validarCofre(dados);
+  return pedirAoCofre(env, cofre, 'lerFoto', { acesso: await sha256Hex(acesso), nome: validarNome(dados.nome) });
+}
+
 // POST /v1/cofre/codigo: guarda por 10 minutos a caixa que o código abre. O nome dela e o que a tranca saem do
 // código, que não passa por aqui.
 async function guardarCodigo(request, env) {
@@ -522,10 +560,13 @@ async function conferirLigacao(env, ligacao, anterior) {
 
 // Uma recusa do cofre volta com o status e o erro dele; uma falha (cota do dia, objeto fora do ar) sobe como interna.
 async function pedirAoCofre(env, nome, operacao, dados) {
+  const emBytes = dados instanceof Uint8Array;
   const resposta = await env.COFRES.get(env.COFRES.idFromName(nome)).fetch('https://cofre/' + operacao, {
     method: 'POST',
-    body: JSON.stringify(dados),
+    headers: { 'content-type': emBytes ? BYTES : 'application/json' },
+    body: emBytes ? dados : JSON.stringify(dados),
   });
+  if (resposta.headers.get('content-type') === BYTES) return resposta;
   const corpo = await resposta.json();
   if (!resposta.ok) throw new ErroHttp(resposta.status, corpo);
   return corpo;
@@ -545,12 +586,21 @@ async function lerJson(request, limite = LIMITE_CORPO) {
   return dados;
 }
 
+async function lerCorpo(request, limite) {
+  const bytes = await lerBytes(request, limite);
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
+  } catch {
+    throw invalido('corpo: não é UTF-8 válido');
+  }
+}
+
 // Lê no máximo `limite` bytes. Confere o Content-Length declarado e conta os bytes
 // do stream: o cabeçalho pode faltar (chunked) ou mentir. Tudo antes do parse.
-async function lerCorpo(request, limite) {
+async function lerBytes(request, limite) {
   const declarado = request.headers.get('Content-Length');
   if (declarado !== null && Number(declarado) > limite) throw erroTamanho(limite);
-  if (!request.body) return '';
+  if (!request.body) return new Uint8Array(0);
 
   const leitor = request.body.getReader();
   const partes = [];
@@ -571,11 +621,7 @@ async function lerCorpo(request, limite) {
     bytes.set(parte, posicao);
     posicao += parte.byteLength;
   }
-  try {
-    return new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-  } catch {
-    throw invalido('corpo: não é UTF-8 válido');
-  }
+  return bytes;
 }
 
 function validarDispositivo(dispositivo) {
@@ -590,6 +636,11 @@ function validarCofre(dados) {
   if (typeof cofre !== 'string' || !RE_DISPOSITIVO.test(cofre)) throw invalido('cofre: precisa ter 32 caracteres hex minúsculos');
   if (typeof acesso !== 'string' || !RE_CHAVE.test(acesso)) throw invalido('acesso: precisa ter 64 caracteres hex minúsculos');
   return { cofre, acesso };
+}
+
+function validarNome(nome) {
+  if (typeof nome !== 'string' || !RE_NOME.test(nome)) throw invalido('nome: precisa ter 22 letras base64url');
+  return nome;
 }
 
 function validarCaixa(caixa) {
