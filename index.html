@@ -172,6 +172,9 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 /* ---------- 4. botões, opções e campos ---------- */
 /* (o desenho do ícone não enche a caixa de 24: as margens negativas de quem o usa encostam o desenho na margem da tela) */
 .bt-ic{flex:none;width:var(--toque);height:var(--toque);display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
+/* algo nos Ajustes pede a pessoa: um ponto no canto da engrenagem */
+.bt-ic.pede{position:relative}
+.bt-ic.pede::before{content:"";position:absolute;top:var(--e2);right:var(--e2);width:var(--e2);height:var(--e2);border-radius:var(--rc);background:var(--atencao);box-shadow:0 0 0 var(--e0) var(--fundo)}
 .bt-texto,.ver{flex:none;min-height:var(--toque);padding:0 var(--e2);font:var(--t-botao);color:var(--acao);white-space:nowrap;border-radius:var(--r3)}
 /* principal, secundário e de apagar: a mesma caixa, só muda a cor */
 .btn,.btn-sec,.bt-apagar{display:flex;align-items:center;justify-content:center;gap:var(--e2);min-width:0;min-height:var(--botao);padding:var(--e2) var(--e4);border-radius:var(--r3);font:var(--t-botao);text-align:center;text-decoration:none}
@@ -595,6 +598,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .fato{display:flex;align-items:flex-start;gap:var(--e4);padding:var(--e2) 0;font:var(--t-campo)}
 .fato>.i{margin:var(--e0);color:var(--texto-3)}
 .fato>:not(.i){min-width:0;overflow-wrap:anywhere}
+.fato.atencao{color:var(--atencao)}
+.fato.atencao>.i{color:currentColor}
 .fi-hora{display:block;font:var(--t-campo);font-weight:600}
 .fi-dia{color:var(--texto-2)}
 .fi-cat{align-items:center}
@@ -755,8 +760,6 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 /* a conferência antes de marcar: o que foi entendido, num fato por linha, e as categorias para trocar num toque */
 .fa-conf{margin:var(--e1) 0 var(--e2)}
 .fa-conf .fato{padding:var(--e1) 0}
-.fa-conf .fato.atencao{color:var(--atencao)}
-.fa-conf .fato.atencao>.i{color:currentColor}
 .fa-conf-cats{margin-top:var(--e3)}
 .fa-btn{width:100%}
 /* numa tela baixa, o sim fica à vista, encostado na barra de baixo (o recuo da folha é --e5), enquanto o resto rola atrás dele */
@@ -1205,7 +1208,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .tabs{grid-area:lado;align-self:start;flex-direction:column;gap:var(--e1);height:auto;margin-top:var(--lado-alto);padding:var(--e2) var(--e3);background:none;border-top:0}
   .tabs button{flex:none;flex-direction:row;justify-content:flex-start;gap:var(--e3);min-height:var(--toque);padding:0 var(--e3);font:var(--t-hora);border-radius:var(--r3)}
   .tabs .bt-ic{width:auto}
-  .tabs .bt-ic::after{content:attr(aria-label)}
+  .tabs .bt-ic::after{content:attr(title)}
+  .tabs .bt-ic.pede::before{right:auto;left:calc(var(--e8) - var(--e0))}
   .tabs #bt-buscar{margin-top:var(--e5)}
   .tabs button[aria-current="page"]{background:var(--acao-suave);font:var(--t-botao)}
   .tabs button[aria-current="page"]::before{display:none}
@@ -9217,6 +9221,8 @@ Ela aparece aqui sozinha.</p></div>
   const nFotos = (n) => n + (n === 1 ? ' foto' : ' fotos');
   function textoSinc(s, andando, agoraMs, f = null) {
     const x = ehObj(s) ? s : {}, { vao = 0, vem = 0, esperam = 0, erro = null } = f || {};
+    if (x.erro === 'rede' && Number.isFinite(x.okEm) && faltaUmDia(x, agoraMs))
+      return { texto: 'Sem falar com o servidor desde ' + diaRelativo(isoDia(new Date(x.okEm)), isoDia(new Date(agoraMs))) + '. Confira a internet deste aparelho. O que mudar aqui fica guardado e vai depois.', alerta: true };
     if (x.erro) return { texto: ERROS_SINC[x.erro] || 'O servidor não respondeu. O app tenta de novo sozinho, e nada se perde.', alerta: x.erro !== 'rede' };
     if (!Number.isFinite(x.okEm)) return { texto: andando ? 'Mandando a agenda…' : '', alerta: false };
     if (ERROS_FOTOS[erro]) return { texto: ERROS_FOTOS[erro], alerta: true };
@@ -9244,6 +9250,52 @@ Ela aparece aqui sozinha.</p></div>
     return [...base].filter(([k, b]) => k.startsWith('ap:') && ehObj(b.d)).map(([k, b]) => ({ id: k.slice(3), nome: typeof b.d.nome === 'string' && b.d.nome ? cortarTexto(b.d.nome, 40) : 'Aparelho', desde: Number(b.d.desde) || 0, avisos: comoAvisar(b.d.avisos) }))
       .sort((x, y) => (y.id === meu) - (x.id === meu) || x.desde - y.desde);
   }
+  // ---- O que pede a pessoa nos Ajustes (v31) ----
+  // Três falhas caladas, que só quem abria os Ajustes via. Uma por vez, a mais séria primeiro: os avisos que não chegam, os aparelhos que não
+  // se falam, a agenda que só existe aqui. A internet que caiu, o app resolve sozinho: só conta depois de um dia.
+  const UM_DIA_MS = 86400000, SO_A_PESSOA = new Set(['bloqueado', 'semPermissao', 'convite', 'aparelho', 'cheio']);
+  const faltaUmDia = (s, agoraMs) => !(agoraMs - s.okEm < UM_DIA_MS);
+  const falhaQuePede = (s, agoraMs) => ehObj(s) && !!s.erro && (SO_A_PESSOA.has(s.erro) || faltaUmDia(s, agoraMs));
+  // O id da foto guarda o instante em que ela entrou (base 36, 8 dígitos logo depois do "f"); id de outra origem, null.
+  function fotoCriadaEm(id) {
+    const m = /^f([0-9a-z]{8})[0-9a-z]{1,6}$/.exec(String(id));
+    return m ? parseInt(m[1], 36) : null;
+  }
+  // O que nasceu depois da última cópia (sem nenhuma, tudo): a série conta uma vez, e os apagados não contam.
+  function semCopia(tarefas, copiaEm) {
+    const novo = (quando) => !Number.isFinite(copiaEm) || quando > copiaEm;
+    const vivas = (tarefas || []).filter((t) => ehObj(t) && !naLixeira(t));
+    return { compromissos: new Set(vivas.filter((t) => novo(t.criadoEm)).map((t) => (t.serie ? 's:' + t.serie.id : t.id))).size, fotos: idsFotos(vivas).filter((id) => novo(fotoCriadaEm(id))).length };
+  }
+  const textoQuanto = ({ compromissos: c, fotos: f }) => [c && nCompromissos(c), f && nFotos(f)].filter(Boolean).join(' e ');
+  const diasDaCopia = (copiaEm, agoraMs) => diasEntre(isoDia(new Date(copiaEm)), isoDia(new Date(agoraMs)));
+  function pedeCopia({ tarefas, copiaEm, adiadoAte }, agoraMs) {
+    if (agoraMs < adiadoAte) return null;
+    const q = semCopia(tarefas, copiaEm), { compromissos: c, fotos: f } = q;
+    if (!Number.isFinite(copiaEm)) return c >= 10 || f ? q : null;
+    const dias = diasDaCopia(copiaEm, agoraMs);
+    return (dias >= 30 && c + f) || (dias >= 14 && (c >= 10 || f >= 3)) ? Object.assign(q, { dias }) : null;
+  }
+  // avisos e sinc: { okEm, erro } da última vez, ou null (desligados); copia: { tarefas, copiaEm, adiadoAte }, ou null (outro aparelho já
+  // tem a mesma agenda); aqui: "celular". → { tipo, texto, detalhe }, ou null.
+  function oQuePede({ avisos = null, sinc = null, copia = null, aqui, agoraMs }) {
+    if (falhaQuePede(avisos, agoraMs)) return { tipo: 'avisos', texto: 'Os avisos não estão chegando neste ' + aqui, detalhe: 'O motivo e o que fazer estão logo abaixo, em Avisos.' };
+    if (falhaQuePede(sinc, agoraMs)) {
+      const desde = Number.isFinite(sinc.okEm) && faltaUmDia(sinc, agoraMs) ? ' desde ' + diaRelativo(isoDia(new Date(sinc.okEm)), isoDia(new Date(agoraMs))) : '';
+      return { tipo: 'sinc', texto: 'A agenda deste ' + aqui + ' não chega ao outro aparelho' + desde, detalhe: 'Aqui, ela continua inteira.' };
+    }
+    const q = copia && pedeCopia(copia, agoraMs);
+    if (!q) return null;
+    return q.dias === undefined
+      ? { tipo: 'copia', texto: textoQuanto(q) + (q.compromissos + q.fotos === 1 ? ' está' : ' estão') + ' só neste ' + aqui, detalhe: 'Um backup guarda uma cópia em outro lugar.' }
+      : { tipo: 'copia', texto: 'O último backup foi há ' + q.dias + ' dias', detalhe: 'De lá para cá, ' + textoQuanto(q) + '.' };
+  }
+  // "Último backup: há 23 dias · 12 compromissos e 4 fotos desde então"
+  function textoUltimaCopia(tarefas, copiaEm, agoraMs) {
+    if (!Number.isFinite(copiaEm)) return 'Nenhum backup ainda';
+    const d = diasDaCopia(copiaEm, agoraMs);
+    return 'Último backup: ' + (d <= 0 ? 'hoje' : d === 1 ? 'ontem' : 'há ' + d + ' dias') + ' · ' + (textoQuanto(semCopia(tarefas, copiaEm)) || 'nada novo') + ' desde então';
+  }
   // "Este celular e o computador têm a mesma agenda."
   function textoAparelhos(aparelhos, meu) {
     const eu = aparelhos.find((a) => a.id === meu), este = (eu ? eu.nome : 'Aparelho').toLowerCase(), ditos = [este];
@@ -9262,7 +9314,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -9523,11 +9575,7 @@ const Fotos = (() => {
   }
   // idsEmUso: lista ou função que devolve a lista. A função é chamada só depois de listar o banco,
   // para enxergar uma gravação que tenha terminado nesse meio-tempo.
-  // O id guarda o instante da criação (base36, 8 dígitos logo depois do 'f'); ids de outra origem dão null.
-  function criadoEm(id) {
-    const m = /^f([0-9a-z]{8})[0-9a-z]{1,6}$/.exec(String(id));
-    return m ? parseInt(m[1], 36) : null;
-  }
+  const criadoEm = Nucleo.fotoCriadaEm;
   // true se o id é de agora há pouco (gravado por outra janela que ainda não salvou a tarefa).
   function recente(id, carenciaMs, agora = Date.now()) {
     const t = criadoEm(id);
@@ -16986,8 +17034,10 @@ function desenharFicha() {
   // T8: com os avisos ligados neste aparelho, o aviso de um compromisso com hora, em aberto, de hoje em diante: "Aviso:
   // 30 min antes", "Aviso: na hora" ou "Sem aviso". O que já passou, foi feito ou não rolou não avisa: a linha some.
   const aviso = avisosLigados() && t.hora && est === 'aberto' && t.data >= hoje ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '';
+  const pararam = !!pede && pede.tipo === 'avisos'; // prometer "1 h antes" com os avisos parados seria mentira
   $fiAviso.hidden = !aviso;
-  $fiAviso.lastElementChild.textContent = aviso;
+  $fiAviso.classList.toggle('atencao', pararam);
+  $fiAviso.lastElementChild.textContent = pararam ? pede.texto : aviso;
   const cat = catDe(t);
   pintarCat($fiCat, cat);
   $fiCat.lastElementChild.textContent = cat ? cat.nome : 'Sem categoria';
@@ -17853,15 +17903,55 @@ $ajVoltar.addEventListener('click', () => fecharApagados());
 $ajEsvaziar.addEventListener('click', () => pedirEsvaziar());
 
 function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
-function textoUltimoBackup() {
-  const d = new Date(lerArmazenado(CHAVE_BACKUP) || NaN);
-  if (isNaN(d)) return null;
-  return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
-}
+const copiaEm = () => Date.parse(lerArmazenado(CHAVE_BACKUP) || ''); // NaN: nenhuma ainda
 function desenharUltimoBackup() {
-  const txt = textoUltimoBackup();
-  ajBackup.textContent = txt ? 'Último backup: ' + txt : 'Nenhum backup ainda';
-  ajBackup.classList.toggle('nenhum', !txt);
+  const em = copiaEm();
+  ajBackup.textContent = Nucleo.textoUltimaCopia(estado.tarefas, em, Date.now());
+  ajBackup.classList.toggle('nenhum', isNaN(em) && !ligacao); // com outro aparelho ligado, a agenda já está em dois lugares
+}
+
+// ---- o que pede a pessoa (v31) ----
+// Um ponto na engrenagem e, no alto dos Ajustes, a frase e o que fazer. O que conta como pedido é do núcleo (oQuePede). Adiar vale
+// para o backup, por 7 dias; as falhas somem quando se resolvem.
+const CHAVE_COPIA_ADIADA = 'agenda.backupAdiado', ADIA_COPIA_DIAS = 7;
+const $btAjustes = document.getElementById('bt-ajustes');
+let pede = null;
+const adiarCopia = () => gravarArmazenado(CHAVE_COPIA_ADIADA, String(Date.now() + ADIA_COPIA_DIAS * 86400000));
+function verOQuePede() {
+  const antes = pede;
+  pede = Nucleo.oQuePede({
+    avisos: avisosLigados() && !avisosOcupado ? lerSincAvisos() : null, sinc: ligacao ? estadoSinc : null, aqui: meuNome().toLowerCase(), agoraMs: Date.now(),
+    copia: ligacao ? null : { tarefas: estado.tarefas, copiaEm: copiaEm(), adiadoAte: Number(lerArmazenado(CHAVE_COPIA_ADIADA)) || 0 },
+  });
+  $btAjustes.classList.toggle('pede', !!pede);
+  $btAjustes.setAttribute('aria-label', pede ? 'Ajustes: ' + pede.texto : 'Ajustes');
+  const velha = document.getElementById('aj-pede');
+  if (!velha || (pede && antes && pede.texto === antes.texto)) return;
+  const nova = pede && elOQuePede(), dentro = velha.contains(document.activeElement);
+  if (nova) nova.inert = velha.inert;
+  if (ajConf) ajConf.secoes = ajConf.secoes.map((s) => (s === velha ? nova : s)).filter(Boolean);
+  if (nova) velha.replaceWith(nova); else velha.remove();
+  if (dentro) $ajTitulo.focus({ preventScroll: true });
+}
+function elOQuePede() {
+  const sec = el('section', 'aj-sec'), caixa = el('div', 'aj-conf'), t = el('p', '', pede.texto), botoes = el('div', 'aj-botoes');
+  sec.id = 'aj-pede';
+  t.id = 'aj-pede-t';
+  sec.setAttribute('aria-labelledby', t.id);
+  const botao = (classe, texto, aoTocar) => { const b = el('button', classe, texto); b.type = 'button'; b.addEventListener('click', aoTocar); botoes.append(b); };
+  if (pede.tipo === 'copia') {
+    botao('btn-sec', 'Agora não', () => { adiarCopia(); verOQuePede(); });
+    botao('btn', 'Fazer backup', () => { const b = document.getElementById('aj-enviar'); b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); b.click(); }); // o resultado sai lá
+  } else {
+    const avisos = pede.tipo === 'avisos';
+    botao('btn', 'Tentar de novo', () => {
+      document.getElementById(avisos ? 'aj-sec-avisos' : 'aj-sec-sinc').scrollIntoView({ block: 'start' });
+      if (avisos) sincronizarJa({ forcar: true }); else sincronizarAgenda();
+    });
+  }
+  caixa.append(t, el('small', '', pede.detalhe), botoes);
+  sec.append(caixa);
+  return sec;
 }
 
 // ---- C8: Categorias ----
@@ -18232,7 +18322,8 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoSinc(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
+  verOQuePede();
+  $ajCorpo.replaceChildren(...(pede ? [elOQuePede()] : []), elSecaoTema(), elSecaoSinc(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
   marcarTema();
   desenharUltimoBackup();
   const alvo = ajTamanho;
@@ -19522,6 +19613,7 @@ function redesenharSecaoAvisos() {
 // anuncia). A seção só é redesenhada se o que ela mostra mudou de forma (ligado/desligado, o campo do convite), e
 // nunca com o campo do convite em uso (o teclado não fecha).
 function atualizarEstadoAvisos() {
+  verOQuePede();
   const sec = document.getElementById('aj-sec-avisos');
   if (!sec || painel !== $ajustes || lixeiraAberta || catEd) return;
   const chave = document.getElementById('aj-av-chave');
@@ -20348,6 +20440,7 @@ async function pararEmTodos() {
 // A linha de estado muda no lugar; a seção só é refeita se o que ela mostra mudou de forma.
 const retratoSecaoSinc = () => JSON.stringify([!!ligacao, parear && { ...parear, digitado: null }, ligacao && Nucleo.textoAparelhos(aparelhosVistos, ligacao.aparelho)]);
 function atualizarSecaoSinc(andando) {
+  if (!andando) verOQuePede();
   if (painel !== $ajustes || !ligacao) return;
   const est = document.getElementById('aj-sinc-estado');
   if (formaSinc !== retratoSecaoSinc()) redesenharSecaoSinc(); else if (est) pintarEstadoSinc(est, andando);
@@ -20654,6 +20747,7 @@ async function prepararBackup() {
 function marcarBackupFeito() {
   gravarArmazenado(CHAVE_BACKUP, new Date().toISOString());
   if (ajBackup && ajBackup.isConnected) desenharUltimoBackup();
+  verOQuePede();
 }
 // Resultado de Enviar/Exportar na própria seção (o aviso de rodapé cobriria o Importar).
 // Se os Ajustes já fecharam, vai para o aviso. tom 'alerta' pinta de âmbar.
@@ -20863,6 +20957,7 @@ async function importar(backup, juntar) {
     return;
   }
   const soltar = proteger(paraGravar(anterior).tarefas.map((t) => t.id));
+  adiarCopia(); // o que acabou de chegar tem uma cópia: o arquivo
   render();
   redesenharAjustes();
   const n = estado.tarefas.length - antes, m = estado.lixeira.length - antesLx;
@@ -20969,7 +21064,7 @@ function tique() {
   if (aba === 'linha') atualizarAgora();
   else if (aba === 'semana') estadosDaSemana();
   else atualizarEstadosHoje(); // T10: o próximo e o relativo da lista de hoje no Mês
-  if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
+  atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio; e o que pede a pessoa (v31)
   if (comCartao()) desenharFicha(); // v31: ele pode ficar aberto por horas: "Agora", "Atrasado"
 }
 // O relógio da tela: um temporizador só, no minuto cheio (U13, Onda 4). A cada minuto, o tique (o AGORA da Linha, os
@@ -21163,6 +21258,7 @@ porContaPropria(() => {
 render();
 irParaHoje(false);
 sincLogo(0); // a agenda dividida: o que mudou no outro aparelho
+verOQuePede();
 iniciarAvisos(); // T8: o convite do link vai para o banco; com os avisos ligados, a sincronização da abertura (com PUT)
 // Limpa fotos órfãs e tira da lista os ids sem foto, sem bloquear a tela. Só se o estado foi lido de verdade (senão tudo pareceria órfão).
 if (!leituraFalhou && textoCorrompido === null) {

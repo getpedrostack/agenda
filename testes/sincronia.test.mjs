@@ -251,7 +251,7 @@ test('os textos: o estado numa frase, e por que não ligou', () => {
   const agora = new Date(2026, 11, 22, 14, 40).getTime(), as = (h, m) => new Date(2026, 11, 22, h, m).getTime();
   assert.deepEqual(plano(N.textoSinc({ okEm: as(14, 32), erro: null }, false, agora)), { texto: 'Tudo em dia · hoje 14:32', alerta: false });
   assert.deepEqual(plano(N.textoSinc({}, true, agora)), { texto: 'Mandando a agenda…', alerta: false });
-  assert.equal(N.textoSinc({ okEm: 1, erro: 'rede' }, false, agora).alerta, false); // sem internet não é defeito
+  assert.equal(N.textoSinc({ okEm: as(14, 32), erro: 'rede' }, false, agora).alerta, false); // sem internet não é defeito (por um dia: pede.test.mjs)
   assert.equal(N.textoSinc({ okEm: 1, erro: 'interno' }, false, agora).alerta, true);
   const comFotos = (f, s = { okEm: as(14, 32), erro: null }) => plano(N.textoSinc(s, false, agora, f));
   assert.deepEqual(comFotos({ vao: 0, vem: 0, esperam: 0 }), { texto: 'Tudo em dia · hoje 14:32', alerta: false });
@@ -259,7 +259,7 @@ test('os textos: o estado numa frase, e por que não ligou', () => {
   assert.deepEqual(comFotos({ vao: 0, vem: 0, esperam: 1 }), { texto: 'Agenda em dia · 1 foto ainda no outro aparelho', alerta: false });
   assert.match(comFotos({ vao: 3, erro: 'cheio' }).texto, /não cabem mais.*só neste aparelho/);
   assert.equal(comFotos({ vem: 1, erro: 'aparelho' }).alerta, true);
-  assert.match(comFotos({ vao: 3 }, { okEm: 1, erro: 'rede' }).texto, /Sem internet/, 'sem rede, isso vem antes');
+  assert.match(comFotos({ vao: 3 }, { okEm: as(14, 32), erro: 'rede' }).texto, /Sem internet/, 'sem rede, isso vem antes');
   assert.equal(N.textoSemFotos(1), 'sem 1 foto que ainda não chegou do outro aparelho');
   assert.equal(N.textoSemFotos(3), 'sem 3 fotos que ainda não chegaram do outro aparelho');
   assert.equal(N.textoPararSinc(0), 'Ela continua inteira em cada aparelho. O que mudar em um só deixa de aparecer no outro.');
