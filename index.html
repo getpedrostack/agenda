@@ -11617,9 +11617,10 @@ function mirar() {
 function autoRolar() {
   const a = arraste;
   if (!a || !a.levantado) return;
-  const barra = $corpo.querySelector('.wkbar'), rc = $corpo.getBoundingClientRect();
-  const topo = $corpo.querySelector('.col-horas') ? altoDasHoras() : barra ? barra.getBoundingClientRect().bottom : rc.top; // no nome do dia, ela fica parada: ali se solta para mudar só o dia
-  const v = !a.seta && a.y >= topo && a.y <= rc.bottom ? Nucleo.velocidadeBorda(a.y, topo, rc.bottom, BORDA_AUTO_PX, VEL_AUTO_PX) : 0;
+  const barra = $corpo.querySelector('.wkbar'), rc = $corpo.getBoundingClientRect(), horas = $corpo.querySelector('.col-horas');
+  const topo = horas ? altoDasHoras() : barra ? barra.getBoundingClientRect().bottom : rc.top; // no nome do dia, ela fica parada: ali se solta para mudar só o dia
+  let v = !a.seta && a.y >= topo && a.y <= rc.bottom ? Nucleo.velocidadeBorda(a.y, topo, rc.bottom, BORDA_AUTO_PX, VEL_AUTO_PX) : 0;
+  if (v < 0 && horas) v = Math.max(v, Math.min(0, horas.getBoundingClientRect().top - topo)); // para cima, até a primeira hora: a dica do alto a levaria para longe do mouse
   if (!v) a.naBorda = 0;
   else {
     const agora = performance.now();

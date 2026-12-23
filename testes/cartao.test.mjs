@@ -51,3 +51,9 @@ test('a duração fica junto da hora, e nunca começa uma linha nem cai na do di
 test('o dia do "+1 semana" fica inteiro numa linha: no botão estreito, "seg" e "28" se separavam', () => {
   assert.match(UI, /\$fiSemana\.textContent = '\+1 semana · ' \+ Nucleo\.diaCurto\(destinos\.semana, hoje\)\.replace\(\/ \/g, '\\u00a0'\);/);
 });
+
+test('arrastando para cedo, a grade sobe até a primeira hora, e não até a dica do alto: as horas desceriam para longe do mouse', () => {
+  const rolar = UI.slice(UI.indexOf('function autoRolar()'), UI.indexOf('function trocarSemanaArrastando()'));
+  assert.match(rolar, /const topo = horas \? altoDasHoras\(\)/, 'a borda é onde as horas começam, e não o nome do dia');
+  assert.match(rolar, /if \(v < 0 && horas\) v = Math\.max\(v, Math\.min\(0, horas\.getBoundingClientRect\(\)\.top - topo\)\);/);
+});
