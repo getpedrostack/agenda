@@ -931,6 +931,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 }
 /* no computador, o compromisso que o cartão mostra */
 #corpo :is(.na-ficha,.bloco.na-ficha>.abrir){background:var(--acao-suave);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
+#corpo .na-ficha{--texto-2:inherit;--texto-3:var(--texto-2)} /* como no dia escolhido do Mês: o cinza mais claro ficava abaixo de 4,5:1; o feito troca o --texto-2, daí o inherit */
 #corpo .bloco.na-ficha>.abrir{border-radius:var(--r2)}
 .day:has(+.tarefas>:first-child>.na-ficha)::after{display:none} /* o degradê do dia comeria a borda de cima */
 /* "Ver": para onde a tela foi */
@@ -975,7 +976,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   :is(.lado-mes .lm-dia.hoje span,.cal-dias .hoje .n){forced-color-adjust:none;background:Highlight;color:HighlightText}
   .lm-dia.na-tela{outline:1px solid CanvasText;outline-offset:-2px}
   .anda{background:GrayText}
-  .anda::before{background:Highlight}
+  .anda::before,.bt-ic.pede::before{background:Highlight}
 }
 
 /* ---------- 17. as outras telas ---------- */
@@ -21132,7 +21133,7 @@ function tique() {
   else if (aba === 'semana') estadosDaSemana();
   else atualizarEstadosHoje(); // T10: o próximo e o relativo da lista de hoje no Mês
   atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio; e o que pede a pessoa (v31)
-  if (comCartao()) desenharFicha(); // v31: ele pode ficar aberto por horas: "Agora", "Atrasado"
+  if (comCartao() && telaCalma()) desenharFicha(); // v31: ele pode ficar aberto por horas: "Agora", "Atrasado" (nunca no meio do que se escreve nele)
 }
 // O relógio da tela: um temporizador só, no minuto cheio (U13, Onda 4). A cada minuto, o tique (o AGORA da Linha, os
 // cartões que encolhem, a virada do dia) e o "a seguir" do topo andam juntos: "EM 1 MIN" vira "AGORA" no mesmo instante

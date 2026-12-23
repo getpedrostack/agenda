@@ -172,12 +172,12 @@ test('as superfícies sobem em degraus: no escuro, cada uma mais clara; no Papel
 const FUNDOS = ['--fundo', '--sup-1', '--sup-2'];
 const PARES = [
   ...FUNDOS.concat(['--sup-3', '--acao-suave', '--marca']).map((f) => ['--texto', f, 4.5, 'o texto principal']),
-  ...FUNDOS.concat(['--sup-3']).map((f) => ['--texto-2', f, 4.5, 'o texto secundário']),
+  ...FUNDOS.concat(['--sup-3', '--acao-suave']).map((f) => ['--texto-2', f, 4.5, 'o texto secundário']),
   ...FUNDOS.map((f) => ['--texto-3', f, 4.5, 'o texto auxiliar e o que já passou']),
   ...FUNDOS.map((f) => ['--contorno', f, 3, 'o círculo de concluir e o trilho da chave']),
   ...FUNDOS.concat(['--acao-suave']).map((f) => ['--acao', f, 4.5, 'o que se toca e o que está escolhido']),
-  ...FUNDOS.map((f) => ['--agora', f, 4.5, 'o dia de hoje, a hora de agora, "Em 40 min"']),
-  ...FUNDOS.map((f) => ['--atencao', f, 4.5, 'a hora do atrasado e o conflito']),
+  ...FUNDOS.concat(['--acao-suave']).map((f) => ['--agora', f, 4.5, 'o dia de hoje, a hora de agora, "Em 40 min"']),
+  ...FUNDOS.concat(['--acao-suave']).map((f) => ['--atencao', f, 4.5, 'a hora do atrasado e o conflito']),
   ...FUNDOS.concat(['--perigo-suave']).map((f) => ['--perigo', f, 4.5, 'apagar e os erros']),
   ['--tinta', '--acao', 4.5, 'o botão principal'], ['--tinta', '--agora', 4.5, 'hoje no Mês, o microfone aberto'], ['--tinta', '--perigo', 4.5, '"Apagar" passado do limite'],
   ['--feito', '--fundo', 3, 'o círculo do feito'], ['--feito', '--sup-1', 3, 'o círculo do feito'], ['--tinta', '--feito', 3, 'o ✓ dentro dele'],
@@ -214,6 +214,9 @@ test('o que já passou recua pela cor: o título, a hora, a linha secundária e 
     '.cell.out .pts i:not(.vazado)': ['background:var(--c-esm,var(--contorno))'],
     '.pts i.vazado': ['background:none', 'box-shadow:inset 0 0 0 var(--traco) var(--c,var(--contorno))'],
     '.pts i.vazado.nr': ['box-shadow:inset 0 0 0 var(--traco) var(--texto-3)'],
+    // no fundo do que está marcado (o cartão do computador), o cinza do meio: o --texto-3 não tem 4,5:1 ali. O inherit é por causa do
+    // `.feito` acima: um --texto-2 que aponta para o --texto-3, e este para aquele, anula os dois, e o feito volta à cor forte
+    '#corpo .na-ficha': ['--texto-2:inherit', '--texto-3:var(--texto-2)'],
   };
   for (const [sel, decls] of Object.entries(usa)) for (const d of decls) assert.ok(regra(sel).includes(d), `${sel} { ${d} }`);
 });

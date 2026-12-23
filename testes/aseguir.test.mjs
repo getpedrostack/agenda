@@ -270,7 +270,7 @@ test('U13: um temporizador só no minuto cheio para o tique e o "a seguir" (sem 
   assert.match(f, /tique\(\);\s*atualizarASeguir\(\);\s*conferirVersao\(\);\s*trocarDeVersao\(\);\s*agendarMinuto\(\);/); // v31: a versão nova também espera este relógio
   // o render() redesenha o "a seguir"; a volta ao app reagenda o relógio
   assert.match(UI.match(/function render\(\) \{([\s\S]*?)\n\}/)[1], /atualizarASeguir\(\);/);
-  assert.match(UI.match(/document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.visibilityState !== 'visible'\) \{ avisosParaOFundo\(\); return; \}([\s\S]*?)\n\}\);/)[1], /atualizarASeguir\(\);[^\n]*\n\s*agendarMinuto\(\);/);
+  assert.match(UI.match(/document\.addEventListener\('visibilitychange', \(\) => \{\n  if \(document\.visibilityState !== 'visible'\) \{ avisosParaOFundo\(\); trocarDeVersao\(\); return; \}([\s\S]*?)\n\}\);/)[1], /atualizarASeguir\(\);[^\n]*\n\s*agendarMinuto\(\);/);
 });
 
 // ---------- o encaixe do "Próximo" (revisão da T1, rodada 1) ----------
