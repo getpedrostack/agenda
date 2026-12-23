@@ -521,7 +521,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .sugestoes{margin-top:var(--e3)}
 .sugestoes>.sugestao,.li-sug:not(.em-grade)>.sugestao,.bu-cats .chip{flex:none;max-width:78%}
 .bu-cats .chip{flex:1 0 auto;padding-inline:var(--e2);justify-content:center} /* as que cabem ficam da largura do campo; com mais, rolam */
-@media (hover:hover){.bu-cats{flex-wrap:wrap}} /* o mouse não arrasta para o lado */
+@media (hover:hover){.bu-cats,.sugestoes,.li-sug:not(.em-grade){flex-wrap:wrap}} /* o mouse não arrasta para o lado: a última ficaria fora do alcance */
 .sugestoes>.sugestao{max-width:88%} /* o título, a hora e o × */
 .sug .sh{flex:none;color:var(--texto-2)}
 /* o que o texto disse: o dia e a hora lidos do título */
@@ -672,6 +672,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .sugestao{display:flex;min-width:0;border-radius:var(--r3);background:var(--sup-2)}
 .sg-por{flex:1;min-width:var(--toque);display:flex;align-items:center;gap:var(--e2);min-height:var(--toque);padding:var(--e2) 0 var(--e2) var(--e3);font:var(--t-hora);overflow-wrap:break-word;hyphens:auto;border-radius:var(--r3)}
 .sg-por>:last-child{min-width:0;margin-right:calc(-1*var(--e2))} /* o × tem folga de sobra na área de toque dele */
+.sg-por:only-child{padding-right:var(--e3)} /* sem o × (os lugares) */
+.sg-por:only-child>:last-child{margin-right:0}
 .sg-por .i{color:var(--acao)}
 .sg-por[aria-pressed="true"]{color:var(--texto-2)}
 .sg-x{flex:none;width:var(--toque);display:flex;align-items:center;justify-content:center;color:var(--texto-3);border-radius:var(--r3)}
@@ -1367,6 +1369,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
       </div>
       <p class="erro-campo" id="f-erro" role="status" aria-live="polite"></p>
       <div class="onde-campo" id="f-onde-campo"><svg class="i i-m" aria-hidden="true"><use href="#i-alfinete"/></svg><input class="fld" id="f-onde" type="text" placeholder="Onde (opcional)" aria-label="Onde" maxlength="120" enterkeyhint="next" spellcheck="false"></div>
+      <div class="sugestoes" id="f-lugares" role="group" aria-label="Lugares já usados" hidden></div>
       <div class="leitura vazia" id="f-leitura" hidden>
         <p class="leitura-txt" id="f-leitura-txt" role="status" aria-live="polite"></p>
         <button type="button" class="chip leitura-manter" id="f-manter" aria-pressed="false" aria-label="Manter no título">Manter no título</button>
@@ -3606,6 +3609,21 @@ Ela aparece aqui sozinha.</p></div>
       if (i === 0 || !/[a-z0-9]/.test(titulo[i - 1])) return true;
     }
     return false;
+  }
+  // Os lugares em uso, para o "Onde" (v31): dos últimos 180 dias em diante, os mais frequentes primeiro (empate: o mais recente), escritos
+  // como da última vez. Com texto, os que têm uma palavra que começa por ele. A série conta uma vez; a lixeira não conta.
+  function lugaresUsados(tarefas, texto, hojeIso, n = 4) {
+    const q = chaveTitulo(texto || ''), desde = somaDias(hojeIso, -180), usos = new Map(), series = new Set();
+    for (const t of tarefas || []) {
+      const nome = ehObj(t) && t.data >= desde && !naLixeira(t) ? normalizarOnde(t.onde) : '', k = chaveTitulo(nome), sid = nome && idDaSerie(t);
+      if (!k || k === q || (q && !casaPalavra(k, q)) || (sid && series.has(sid + k))) continue;
+      if (sid) series.add(sid + k);
+      const u = usos.get(k) || { nome, em: '', vezes: 0 };
+      u.vezes++;
+      if (t.data > u.em) { u.em = t.data; u.nome = nome; }
+      usos.set(k, u);
+    }
+    return [...usos.values()].sort((a, b) => b.vezes - a.vezes || (a.em < b.em ? 1 : -1)).slice(0, n).map((u) => u.nome);
   }
   // Até n compromissos já lançados cujo título casa com o que se digita (2 letras ou mais), do mais recente
   // para o mais antigo, sem repetir título. Cada um traz a categoria mais recente que ainda existe (ou null)
@@ -9326,7 +9344,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -15343,6 +15361,33 @@ function elSugestao(s) {
   par.append(b, x);
   return par;
 }
+// ---- os lugares já usados (v31) ----
+// Aparecem quando a pessoa chega ao "Onde" e ficam até ela escolher ou escrever outro: sumir quando o campo perde o foco tiraria do
+// lugar, no meio do toque, o que está embaixo.
+const $lugares = document.getElementById('f-lugares');
+function atualizarLugares() {
+  const nomes = folha ? Nucleo.lugaresUsados(estado.tarefas, $onde.value, hojeIso()) : [];
+  $lugares.replaceChildren(...nomes.map((nome) => {
+    const par = el('div', 'sugestao'), b = el('button', 'sg-por sug');
+    b.type = 'button';
+    b.append(el('span', 'st', nome));
+    b.addEventListener('click', () => {
+      if (!folha || folha.salvando) return;
+      $onde.value = nome;
+      folha.ondeTocado = true;
+      $lugares.hidden = true;
+      atualizarSalvar();
+      limparFalha();
+      avancarParaDia();
+    });
+    par.append(b);
+    return par;
+  }));
+  $lugares.hidden = !nomes.length;
+  if (nomes.length) $lugares.scrollLeft = 0;
+}
+$onde.addEventListener('focus', atualizarLugares);
+
 // O dia e a hora escritos na frase continuam no título, depois do da rotina, e continuam valendo: a hora
 // lida do texto ganha da hora de costume.
 function usarSugestao(s) {
@@ -15859,7 +15904,7 @@ function descartarFolha() {
   fotosFolha = [];
   $fotos.querySelectorAll('.foto').forEach((b) => b.remove());
   $sugestoes.replaceChildren();
-  $sugestoes.hidden = true;
+  $sugestoes.hidden = $lugares.hidden = true;
   clearTimeout(leituraTimer);
   leituraTimer = 0;
   $leitura.hidden = true;
@@ -16781,7 +16826,7 @@ $onde.addEventListener('keydown', (e) => {
   avancarParaDia();
 });
 // O que o usuário escreve no "Onde" a sugestão da rotina não troca; apagado, ela volta a poder preencher.
-$onde.addEventListener('input', () => { if (folha) folha.ondeTocado = $onde.value.trim() !== ''; });
+$onde.addEventListener('input', () => { if (folha) folha.ondeTocado = $onde.value.trim() !== ''; atualizarLugares(); });
 // Mexeu em algum campo: o aviso de falha ao gravar some.
 $form.addEventListener('input', limparFalha);
 $form.addEventListener('change', limparFalha);
