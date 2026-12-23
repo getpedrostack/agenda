@@ -15,46 +15,48 @@ const pede = (t, o = {}) => plano(N.entenderPedido(t, { tarefas: TAREFAS, listas
 // [titulo, data, hora] do compromisso entendido
 const marca = (t) => { const r = pede(t); return r.tipo === 'compromisso' ? [r.titulo, r.data, r.hora] : r; };
 
+// Os títulos vêm sem artigo desde 23/12/2026 (ver a nota em fala-natural.test.mjs).
 test('marcar: a frase falada vira título, dia e hora', () => {
   const casos = {
     'dentista quinta às 15h': ['Dentista', '2026-12-24', '15:00'],
     'marca um dentista para quinta-feira às três da tarde': ['Dentista', '2026-12-24', '15:00'],
-    'por favor, agenda uma reunião com a Ana amanhã às dez horas': ['Reunião com a Ana', '2026-12-20', '10:00'],
+    'por favor, agenda uma reunião com a Ana amanhã às dez horas': ['Reunião com Ana', '2026-12-20', '10:00'],
     'tenho médico segunda às 8 e meia da manhã': ['Médico', '2026-12-21', '08:30'],
     'reunião sexta 10 horas no escritório': ['Reunião no escritório', '2026-12-25', '10:00'],
-    'tenho que ligar pro Antônio amanhã': ['Ligar pro Antônio', '2026-12-20', null],
-    'eu preciso entregar o café dia vinte e seis': ['Entregar o café', '2026-12-26', null],
+    'tenho que ligar pro Antônio amanhã': ['Ligar para Antônio', '2026-12-20', null],
+    'eu preciso entregar o café dia vinte e seis': ['Entregar café', '2026-12-26', null],
     'anota aí: show no Clube das Pás dia 31 às nove da noite': ['Show no Clube das Pás', '2026-12-31', '21:00'],
     'ensaio daqui a três dias às sete e quinze da noite': ['Ensaio', '2026-12-22', '19:15'],
     'consulta daqui a duas semanas às 9 horas': ['Consulta', '2027-01-02', '09:00'],
     'vou viajar dia 2 de janeiro': ['Viajar', '2027-01-02', null],
     'dentista quinta às três': ['Dentista', '2026-12-24', '15:00'],
     'almoço com a família domingo ao meio-dia': ['Almoço com a família', '2026-12-20', '12:00'],
-    'ligar pro João': ['Ligar pro João', null, null],
-    'tirar o bolo do forno às 17h': ['Tirar o bolo do forno', '2026-12-19', '17:00'],
+    'ligar pro João': ['Ligar para João', null, null],
+    'tirar o bolo do forno às 17h': ['Tirar bolo do forno', '2026-12-19', '17:00'],
     'café com Ana às 9h': ['Café com Ana', '2026-12-20', '09:00'],
-    'cancelar a assinatura da Netflix amanhã': ['Cancelar a assinatura da Netflix', '2026-12-20', null],
+    'cancelar a assinatura da Netflix amanhã': ['Cancelar assinatura da Netflix', '2026-12-20', null],
     'passar na farmácia amanhã às 18h': ['Passar na farmácia', '2026-12-20', '18:00'],
-    'levar o carro para revisão terça às 8h': ['Levar o carro para revisão', '2026-12-22', '08:00'],
-    'ver o jogo domingo às 16h': ['Ver o jogo', '2026-12-20', '16:00'],
+    'levar o carro para revisão terça às 8h': ['Levar carro para revisão', '2026-12-22', '08:00'],
+    'ver o jogo domingo às 16h': ['Ver jogo', '2026-12-20', '16:00'],
     'comprar pão amanhã': ['Comprar pão', '2026-12-20', null],
     'coloca na minha agenda corrida sábado que vem às 6 da manhã': ['Corrida', '2026-12-26', '06:00'],
-    'amanhã eu tenho que levar o carro na oficina às nove horas da manhã': ['Levar o carro na oficina', '2026-12-20', '09:00'],
+    'amanhã eu tenho que levar o carro na oficina às nove horas da manhã': ['Levar carro à oficina', '2026-12-20', '09:00'],
     'quinta-feira às duas e meia da tarde dentista': ['Dentista', '2026-12-24', '14:30'],
-    'show do trio sexta-feira às vinte e duas horas no Clube das Pás': ['Show do trio no Clube das Pás', '2026-12-25', '22:00'],
+    'show do trio sexta-feira às vinte e duas horas no Clube das Pás': ['Show do trio', '2026-12-25', '22:00'], // o lugar vai no "onde" (conferido abaixo)
     'aniversário da minha mãe dia 5 de março': ['Aniversário da minha mãe', '2027-03-05', null],
     'reunião dia 22 das 14 às 16': ['Reunião', '2026-12-22', '14:00'], // o término vai no campo dele (termino.test.mjs)
     'eu queria marcar uma consulta pra próxima quarta às 11': ['Consulta', '2026-12-23', '11:00'],
-    'amanhã às 10 eu tenho uma reunião com o contador': ['Reunião com o contador', '2026-12-20', '10:00'],
-    'cobrar o João em 3 dias': ['Cobrar o João', '2026-12-22', null],
+    'amanhã às 10 eu tenho uma reunião com o contador': ['Reunião com contador', '2026-12-20', '10:00'],
+    'cobrar o João em 3 dias': ['Cobrar João', '2026-12-22', null],
     'marca pra mim dentista dia 23 às 14 horas': ['Dentista', '2026-12-23', '14:00'],
-    'entregar 5 quilos de café pro Empório terça às 10': ['Entregar 5 quilos de café pro Empório', '2026-12-22', '10:00'],
+    'entregar 5 quilos de café pro Empório terça às 10': ['Entregar 5 quilos de café para Empório', '2026-12-22', '10:00'],
     'show com João e Maria amanhã às 20h': ['Show com João e Maria', '2026-12-20', '20:00'],
     'reunião com Ana, Beto e Carla terça às 9h': ['Reunião com Ana, Beto e Carla', '2026-12-22', '09:00'],
     'me acorda amanhã às 6': ['Acordar', '2026-12-20', '06:00'],
     'marca 10 horas': ['', '2026-12-20', '10:00'],
   };
   for (const [frase, esperado] of Object.entries(casos)) assert.deepEqual(marca(frase), esperado, frase);
+  assert.equal(pede('show do trio sexta-feira às vinte e duas horas no Clube das Pás').onde, 'Clube das Pás');
   for (const [f, titulo, periodo] of [['corte de cabelo amanhã de tarde', 'Corte de cabelo', 'tarde'], ['ensaio hoje à noite', 'Ensaio', 'noite']]) assert.deepEqual([pede(f).titulo, pede(f).hora, pede(f).periodo], [titulo, null, periodo], f);
 });
 
@@ -76,9 +78,9 @@ test('dois de uma vez: cada pedaço com o seu dia ou a sua hora', () => {
 
 test('me lembra: avisa na hora dita, inclusive "daqui a 40 minutos"', () => {
   const r = pede('me lembra de tirar o bolo daqui a 40 minutos');
-  assert.deepEqual([r.titulo, r.data, r.hora, r.lembrete], ['Tirar o bolo', HOJE, '16:50', true]);
+  assert.deepEqual([r.titulo, r.data, r.hora, r.lembrete], ['Tirar bolo', HOJE, '16:50', true]);
   const s = pede('não me deixa esquecer de ligar pra minha mãe amanhã às 9');
-  assert.deepEqual([s.titulo, s.data, s.hora, s.lembrete], ['Ligar pra minha mãe', '2026-12-20', '09:00', true]);
+  assert.deepEqual([s.titulo, s.data, s.hora, s.lembrete], ['Ligar para minha mãe', '2026-12-20', '09:00', true]);
   assert.equal(pede('me lembra de pagar a internet amanhã').lembrete, false, 'sem hora, não há o que avisar na hora');
   assert.equal(pede('dentista quinta às 15h').lembrete, false);
   const t = pede('me avisa daqui a duas horas do ensaio');
@@ -89,8 +91,11 @@ test('repetição falada: toda quarta, segunda a sexta, todo dia 10', () => {
   const rep = (f) => { const r = pede(f); return [r.titulo, r.rep && r.rep.tipo, r.rep && r.rep.dias, r.data, r.hora]; };
   assert.deepEqual(rep('aula de zabumba nova toda quarta às 19h'), ['Aula de zabumba nova', 'semana', [3], '2026-12-23', '19:00']);
   assert.deepEqual(rep('academia toda terça e quinta às 6 da manhã'), ['Academia', 'semana', [2, 4], '2026-12-22', '06:00']);
-  assert.deepEqual(rep('feira todo sábado às sete'), ['Feira', 'semana', [6], HOJE, '07:00']);
-  assert.deepEqual(rep('remédio todos os dias às 8h'), ['Remédio', 'dia', null, HOJE, '08:00']);
+  // São 16:10. A série cuja primeira hora já passou hoje começa na próxima vez, para não nascer atrasada (23/12/2026); a confirmação diz o
+  // dia em que ela começa. A que ainda vai acontecer hoje continua começando hoje.
+  assert.deepEqual(rep('feira todo sábado às sete'), ['Feira', 'semana', [6], '2026-12-26', '07:00']);
+  assert.deepEqual(rep('remédio todos os dias às 8h'), ['Remédio', 'dia', null, '2026-12-20', '08:00']);
+  assert.deepEqual(rep('remédio todos os dias às 20h'), ['Remédio', 'dia', null, HOJE, '20:00']);
   assert.deepEqual(rep('trabalho de segunda a sexta às 8h'), ['Trabalho', 'diasUteis', null, '2026-12-21', '08:00']);
   assert.deepEqual(rep('pagar aluguel todo dia 10'), ['Pagar aluguel', 'mes', null, '2027-01-10', null]);
   assert.deepEqual(rep('ensaio às terças e quintas às 20h'), ['Ensaio', 'semana', [2, 4], '2026-12-22', '20:00']);

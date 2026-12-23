@@ -1,0 +1,113 @@
+# A confirmação simples
+> Amanhã às duas da tarde preciso fazer três torras do Bourbon Amarelo.
+> Pode marcar.
+= [{"titulo":"Torrar Bourbon Amarelo","data":"2027-03-10","hora":"14:00","cat":"torrefacao","nota":"Três torras"}]
+# B correção de horário
+> Quarta-feira tenho aula de sanfona às sete da noite.
+> Na verdade coloca oito da noite.
+> Isso mesmo.
+= [{"titulo":"Aula de sanfona","data":"2027-03-10","hora":"20:00","cat":"forro"}]
+# C incompleto
+> Marca uma consulta com o dentista.
+> Sexta-feira.
+> Às dez da manhã.
+> Pode.
+= [{"titulo":"Consulta com dentista","data":"2027-03-12","hora":"10:00","cat":"saude"}]
+# C2 dermatologista
+> Marca uma consulta com o dermatologista.
+> Quinta-feira.
+> Às três da tarde.
+> Pode.
+= [{"titulo":"Consulta com dermatologista","data":"2027-03-11","hora":"15:00","cat":"saude"}]
+# D cancelamento
+> Marca uma reunião amanhã às nove.
+> Deixa pra lá.
+= nada
+# H vários
+> Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.
+> pode marcar os dois
+= [{"titulo":"Dentista","data":"2027-03-10","hora":"09:00","cat":"saude"},{"titulo":"Entregar café para cliente","data":"2027-03-10","hora":"16:00","cat":"torrefacao"}]
+# H2 corrige um dos dois
+> Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.
+> o dentista é às dez
+> pode
+= [{"titulo":"Dentista","hora":"10:00"},{"titulo":"Entregar café para cliente","hora":"16:00"}]
+# H3 tira um
+> Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.
+> tira o dentista
+> pode marcar
+= [{"titulo":"Entregar café para cliente","hora":"16:00"}]
+# H4 o segundo
+> Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.
+> o segundo é às cinco
+> isso
+= [{"hora":"09:00"},{"hora":"17:00"}]
+# mais um no meio
+> marca uma aula de zabumba amanhã às sete da noite
+> marca também o dentista na sexta às dez da manhã
+> pode marcar tudo
+= [{"titulo":"Aula de zabumba","hora":"19:00"},{"titulo":"Dentista","data":"2027-03-12","hora":"10:00"}]
+# não e corrige
+> marca reunião com o contador na sexta às nove da manhã
+> não
+> é às onze
+> agora sim
+= [{"titulo":"Reunião com contador","data":"2027-03-12","hora":"11:00"}]
+# muda o horário, sem dizer para qual
+> marca reunião com o contador na sexta às nove da manhã
+> muda o horário
+> dez e meia
+> isso pode marcar
+= [{"titulo":"Reunião com contador","data":"2027-03-12","hora":"10:30"}]
+# semana que vem
+> semana que vem eu tenho que levar o carro na revisão
+> na quinta
+> pode
+= [{"titulo":"Levar carro à revisão","data":"2027-03-18","cat":"pessoal"}]
+# de manhã
+> marca o fisioterapeuta amanhã de manhã
+> oito e meia
+> pode botar
+= [{"data":"2027-03-10","hora":"08:30","cat":"saude"}]
+# não sei a hora
+> tenho consulta com o cardiologista na segunda
+> não sei ainda
+> tá certo
+= [{"titulo":"Consulta com cardiologista","data":"2027-03-15","hora":null,"cat":"saude"}]
+# dia que não existe
+> marca o show no dia 31 de fevereiro às nove da noite
+> dia vinte e oito
+> confirma
+= [{"titulo":"Show","data":"2027-03-28","hora":"21:00","cat":"forro"}]
+# contradição de datas
+> reunião com a cooperativa quinta-feira dia 12 às 10 da manhã
+> sexta
+> isso
+= [{"data":"2027-03-12","hora":"10:00"}]
+# repete, corrige categoria e confirma na mesma frase
+> comprar correia nova sábado
+> coloca em torrefação e pode marcar
+= [{"titulo":"Comprar correia nova","data":"2027-03-13","cat":"torrefacao"}]
+# toda quarta
+> toda quarta às sete da noite tenho ensaio com o trio
+> beleza
+= [{"titulo":"Ensaio com trio","data":"2027-03-10","hora":"19:00","rep":{"tipo":"semana","dias":[3]},"cat":"forro"}]
+# desiste na pergunta
+> marca uma consulta com o dentista
+> esquece não precisa mais
+= nada
+# não entendeu, e depois confirma
+> marca uma consulta com o dentista amanhã às dez da manhã
+> blá blá xis
+> sim
+= [{"titulo":"Consulta com dentista"}]
+# a própria hora com o dia
+> marca uma consulta com o dentista
+> sexta às dez da manhã
+> pode sim
+= [{"titulo":"Consulta com dentista","data":"2027-03-12","hora":"10:00"}]
+# acrescenta nota
+> amanhã às três da tarde vou no cartório
+> acrescenta que preciso levar os documentos
+> ok
+= [{"titulo":"Ir ao cartório","hora":"15:00","nota":"Levar os documentos"}]

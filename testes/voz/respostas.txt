@@ -1,0 +1,239 @@
+# O que a pessoa responde a uma pergunta do secretário, uma por linha:
+# titulo|data|hora|cat|onde|nota|fim|vago >> etapa[:campo[:opções]] >> o que ela disse >> o que se espera (o tipo, ou um pedaço do resultado em JSON)
+# Uma aspa no lugar do rascunho repete o da linha de cima. O relógio é terça-feira, 09/03/2027, 10:00.
+Torrar Bourbon Amarelo|2027-03-10|14:00|torrefacao||Três torras >> confirmacao >> Sim. >> confirmar
+" >> confirmacao >> Pode. >> confirmar
+" >> confirmacao >> pode marcar >> confirmar
+" >> confirmacao >> Pode marcar. >> confirmar
+" >> confirmacao >> pode agendar >> confirmar
+" >> confirmacao >> pode salvar >> confirmar
+" >> confirmacao >> pode confirmar >> confirmar
+" >> confirmacao >> Confirma. >> confirmar
+" >> confirmacao >> Confirmado. >> confirmar
+" >> confirmacao >> Tá certo. >> confirmar
+" >> confirmacao >> Certo. >> confirmar
+" >> confirmacao >> Isso. >> confirmar
+" >> confirmacao >> isso mesmo >> confirmar
+" >> confirmacao >> Exatamente. >> confirmar
+" >> confirmacao >> Perfeito. >> confirmar
+" >> confirmacao >> Beleza. >> confirmar
+" >> confirmacao >> Tá bom. >> confirmar
+" >> confirmacao >> Fechado. >> confirmar
+" >> confirmacao >> pode deixar assim >> confirmar
+" >> confirmacao >> É isso aí. >> confirmar
+" >> confirmacao >> bota aí >> confirmar
+" >> confirmacao >> Marca aí. >> confirmar
+" >> confirmacao >> é >> confirmar
+" >> confirmacao >> tá >> confirmar
+" >> confirmacao >> pode sim >> confirmar
+" >> confirmacao >> sim pode marcar sim >> confirmar
+" >> confirmacao >> pode marcar aí pra mim por favor >> confirmar
+" >> confirmacao >> oxente claro que sim >> confirmar
+" >> confirmacao >> com certeza pode botar >> confirmar
+" >> confirmacao >> tá ótimo assim >> confirmar
+" >> confirmacao >> show de bola >> confirmar
+" >> confirmacao >> pode marcar a torra >> confirmar
+" >> confirmacao >> pronto >> confirmar
+" >> confirmacao >> marca >> confirmar
+" >> confirmacao >> tá tudo certo pode marcar >> confirmar
+" >> confirmacao >> Não. >> rejeitar
+" >> confirmacao >> Não era isso. >> rejeitar
+" >> confirmacao >> Está errado. >> rejeitar
+" >> confirmacao >> Quero corrigir. >> rejeitar
+" >> confirmacao >> não não >> rejeitar
+" >> confirmacao >> tá errado >> rejeitar
+" >> confirmacao >> pode não >> rejeitar
+" >> confirmacao >> tá certo não >> rejeitar
+" >> confirmacao >> você entendeu errado >> rejeitar
+" >> confirmacao >> quero mudar uma coisa >> rejeitar
+" >> confirmacao >> Não marque. >> cancelar
+" >> confirmacao >> Cancela. >> cancelar
+" >> confirmacao >> Pode cancelar. >> cancelar
+" >> confirmacao >> Deixa pra lá. >> cancelar
+" >> confirmacao >> Esquece. >> cancelar
+" >> confirmacao >> Não, pode cancelar. >> cancelar
+" >> confirmacao >> não quero mais não >> cancelar
+" >> confirmacao >> não precisa mais >> cancelar
+" >> confirmacao >> não deixa pra lá esquece >> cancelar
+" >> confirmacao >> desisti >> cancelar
+" >> confirmacao >> esquece esse negócio de torra >> cancelar
+" >> confirmacao >> não vou mais >> cancelar
+" >> confirmacao >> não cancela não >> duvida
+" >> confirmacao >> não pode marcar >> cancelar
+" >> confirmacao >> Não, coloca para quarta-feira. >> {"tipo":"corrigir","mudancas":{"data":"2027-03-10"}}
+" >> confirmacao >> Pode marcar, mas coloca às quatro. >> {"tipo":"corrigir","mudancas":{"hora":"16:00"}}
+" >> confirmacao >> pode marcar mas coloca às quatro >> {"tipo":"corrigir","mudancas":{"hora":"16:00"}}
+" >> confirmacao >> coloca às quatro e pode marcar >> {"tipo":"corrigir","confirmar":true,"mudancas":{"hora":"16:00"}}
+" >> confirmacao >> Na verdade, coloca para amanhã. >> {"tipo":"corrigir","mudancas":{"data":"2027-03-10"}}
+" >> confirmacao >> Melhor às quatro da tarde. >> {"tipo":"corrigir","mudancas":{"hora":"16:00"}}
+" >> confirmacao >> Troca o horário para as sete. >> {"tipo":"corrigir","mudancas":{"hora":"19:00"}}
+" >> confirmacao >> Não é terça, é quinta. >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11"}}
+" >> confirmacao >> não é terça é quinta >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11"}}
+" >> confirmacao >> Coloca isso na categoria pessoal. >> {"tipo":"corrigir","mudancas":{"cat":"pessoal"}}
+" >> confirmacao >> Muda o título para reunião com Tadeu. >> {"tipo":"corrigir","mudancas":{"titulo":"Reunião com Tadeu"}}
+" >> confirmacao >> Acrescenta que preciso levar os documentos. >> {"tipo":"corrigir","mudancas":{"nota":"Três torras. Levar os documentos"}}
+" >> confirmacao >> Coloca um lembrete meia hora antes. >> {"tipo":"corrigir","mudancas":{"aviso":30}}
+" >> confirmacao >> Na verdade são quatro torras, não três. >> {"tipo":"corrigir","mudancas":{"nota":"Quatro torras"}}
+" >> confirmacao >> são quatro torras >> {"tipo":"corrigir","mudancas":{"nota":"Quatro torras"}}
+" >> confirmacao >> não são três são quatro >> {"tipo":"corrigir","mudancas":{"nota":"Quatro torras"}}
+" >> confirmacao >> quatro torras não três >> {"tipo":"corrigir","mudancas":{"nota":"Quatro torras"}}
+" >> confirmacao >> é saúde >> {"tipo":"corrigir","mudancas":{"cat":"saude"}}
+" >> confirmacao >> sim em forró >> {"tipo":"corrigir","mudancas":{"cat":"forro"}}
+" >> confirmacao >> sem hora >> {"tipo":"corrigir","mudancas":{"hora":null}}
+" >> confirmacao >> uma hora mais tarde >> {"tipo":"corrigir","mudancas":{"hora":"15:00"}}
+" >> confirmacao >> adianta meia hora >> {"tipo":"corrigir","mudancas":{"hora":"13:30"}}
+" >> confirmacao >> de manhã >> {"tipo":"corrigir","mudancas":{"hora":null,"periodo":"manha"}}
+" >> confirmacao >> às oito da manhã >> {"tipo":"corrigir","mudancas":{"hora":"08:00"}}
+" >> confirmacao >> sexta às dez da manhã >> {"tipo":"corrigir","mudancas":{"data":"2027-03-12","hora":"10:00"}}
+" >> confirmacao >> vai até as cinco >> {"tipo":"corrigir","mudancas":{"fim":"17:00"}}
+" >> confirmacao >> das três às cinco >> {"tipo":"corrigir","mudancas":{"hora":"15:00","fim":"17:00"}}
+" >> confirmacao >> vai durar duas horas >> {"tipo":"corrigir","mudancas":{"fim":"16:00"}}
+" >> confirmacao >> não esquecer de separar as embalagens >> {"tipo":"corrigir","mudancas":{"nota":"Três torras. Separar as embalagens"}}
+" >> confirmacao >> na observação coloca que é do lote novo >> {"tipo":"corrigir"}
+" >> confirmacao >> muda o horário >> {"tipo":"perguntar","campo":"hora"}
+" >> confirmacao >> quero mudar o dia >> {"tipo":"perguntar","campo":"dia"}
+" >> confirmacao >> marca também o dentista na sexta às dez da manhã >> {"tipo":"outro"}
+" >> confirmacao >> e o que eu tenho na sexta? >> {"tipo":"pergunta"}
+" >> confirmacao >> repete por favor >> repetir
+" >> confirmacao >> o quê? >> repetir
+" >> confirmacao >> espera aí >> esperar
+" >> confirmacao >> peraí deixa eu ver >> esperar
+" >> confirmacao >> blá blá blá xis >> nada
+" >> confirmacao >> toda quarta >> {"tipo":"corrigir","mudancas":{"rep":{"tipo":"semana","dias":[3]}}}
+" >> confirmacao >> sem lembrete >> {"tipo":"corrigir","mudancas":{"aviso":false}}
+" >> confirmacao >> me avisa uma hora antes >> {"tipo":"corrigir","mudancas":{"aviso":60}}
+Tocar zabumba com Heitor|2027-03-12|21:00|forro|Garanhuns >> confirmacao >> Não é em Garanhuns, é em Rio Formoso. >> {"tipo":"corrigir","mudancas":{"onde":"Rio Formoso"}}
+" >> confirmacao >> não é com o Heitor é com o Damião >> {"tipo":"corrigir","mudancas":{"titulo":"Tocar zabumba com Damião"}}
+" >> confirmacao >> troca o Heitor pelo Damião >> {"tipo":"corrigir","mudancas":{"titulo":"Tocar zabumba com Damião"}}
+" >> confirmacao >> acrescenta a Marta >> {"tipo":"corrigir","mudancas":{"titulo":"Tocar zabumba com Heitor e Marta"}}
+" >> confirmacao >> é às dez >> {"tipo":"corrigir","mudancas":{"hora":"22:00"}}
+" >> confirmacao >> é no sábado >> {"tipo":"corrigir","mudancas":{"data":"2027-03-13"}}
+" >> confirmacao >> o local é o clube da cidade >> {"tipo":"corrigir","mudancas":{"onde":"Clube da cidade"}}
+" >> confirmacao >> tira o local >> {"tipo":"corrigir","mudancas":{"onde":""}}
+" >> confirmacao >> não às dez >> {"tipo":"corrigir","mudancas":{"hora":"22:00"}}
+Aula de sanfona|2027-03-10|19:00|forro >> confirmacao >> Na verdade coloca oito da noite. >> {"tipo":"corrigir","mudancas":{"hora":"20:00"}}
+" >> confirmacao >> Isso mesmo. >> confirmar
+" >> confirmacao >> coloca oito >> {"tipo":"corrigir","mudancas":{"hora":"20:00"}}
+" >> confirmacao >> oito e meia >> {"tipo":"corrigir","mudancas":{"hora":"20:30"}}
+" >> confirmacao >> não é aula é ensaio >> {"tipo":"corrigir","mudancas":{"titulo":"Ensaio de sanfona"}}
+" >> confirmacao >> é uma apresentação de sanfona >> {"tipo":"corrigir","mudancas":{"titulo":"Apresentação de sanfona"}}
+" >> confirmacao >> muda para quinta às oito e coloca na categoria pessoal >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11","hora":"20:00","cat":"pessoal"}}
+" >> confirmacao >> quinta mesmo horário >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11"}}
+" >> confirmacao >> preciso levar o caderno >> {"tipo":"corrigir","mudancas":{"nota":"Levar o caderno"}}
+Consulta com dermatologista||15:00|saude >> campo:data >> Quinta-feira. >> {"tipo":"completar","mudancas":{"data":"2027-03-11"}}
+" >> campo:data >> dia quinze >> {"tipo":"completar","mudancas":{"data":"2027-03-15"}}
+" >> campo:data >> quinze >> {"tipo":"completar","mudancas":{"data":"2027-03-15"}}
+" >> campo:data >> amanhã às duas da tarde >> {"tipo":"completar","mudancas":{"data":"2027-03-10","hora":"14:00"}}
+" >> campo:data >> pode ser na sexta >> {"tipo":"completar","mudancas":{"data":"2027-03-12"}}
+" >> campo:data >> deixa pra lá >> cancelar
+" >> campo:data >> não sei ainda >> semData
+" >> campo:data >> hoje >> {"tipo":"completar","mudancas":{"data":"2027-03-09"}}
+Consulta com dentista|2027-03-12||saude >> campo:hora >> Às dez da manhã. >> {"tipo":"completar","mudancas":{"hora":"10:00"}}
+" >> campo:hora >> três >> {"tipo":"completar","mudancas":{"hora":"15:00"}}
+" >> campo:hora >> Às três da tarde. >> {"tipo":"completar","mudancas":{"hora":"15:00"}}
+" >> campo:hora >> três e meia >> {"tipo":"completar","mudancas":{"hora":"15:30"}}
+" >> campo:hora >> 15 >> {"tipo":"completar","mudancas":{"hora":"15:00"}}
+" >> campo:hora >> 15 horas >> {"tipo":"completar","mudancas":{"hora":"15:00"}}
+" >> campo:hora >> meio-dia >> {"tipo":"completar","mudancas":{"hora":"12:00"}}
+" >> campo:hora >> quinze pras oito da noite >> {"tipo":"completar","mudancas":{"hora":"19:45"}}
+" >> campo:hora >> sem hora >> {"tipo":"completar","mudancas":{"hora":null,"semHora":true}}
+" >> campo:hora >> não sei >> {"tipo":"completar","mudancas":{"hora":null,"semHora":true}}
+" >> campo:hora >> de manhã >> {"tipo":"completar","mudancas":{"hora":null,"periodo":"manha"}}
+" >> campo:hora >> na verdade é na quinta às nove da manhã >> {"tipo":"completar","mudancas":{"data":"2027-03-11","hora":"09:00"}}
+" >> campo:hora >> cancela >> cancelar
+|2027-03-11|15:00 >> campo:titulo >> consulta com o dentista >> {"tipo":"completar","mudancas":{"titulo":"Consulta com dentista"}}
+" >> campo:titulo >> é uma reunião com o contador para falar do imposto >> {"tipo":"completar","mudancas":{"titulo":"Reunião com contador"}}
+Reunião com gerente||10:00 >> escolha:data:2027-03-12,2027-03-19 >> a primeira >> {"tipo":"completar","mudancas":{"data":"2027-03-12"}}
+" >> escolha:data:2027-03-12,2027-03-19 >> dia dezenove >> {"tipo":"completar","mudancas":{"data":"2027-03-19"}}
+" >> escolha:data:2027-03-12,2027-03-19 >> a outra >> {"tipo":"completar","mudancas":{"data":"2027-03-19"}}
+" >> escolha:data:2027-03-11,2027-03-12 >> sexta >> {"tipo":"completar","mudancas":{"data":"2027-03-12"}}
+" >> escolha:data:2027-03-11,2027-03-12 >> na quinta >> {"tipo":"completar","mudancas":{"data":"2027-03-11"}}
+" >> mudar >> nada >> corrigir
+" >> mudar >> a hora >> {"tipo":"perguntar","campo":"hora"}
+" >> mudar >> às onze >> {"tipo":"corrigir","mudancas":{"hora":"11:00"}}
+# respostas ditas de outros jeitos (escritas antes de medir)
+Consulta com dentista|2027-03-10|15:00|saude|| >> confirmacao >> pode sim, tá tudo certinho >> confirmar
+" >> confirmacao >> isso, pode botar aí >> confirmar
+" >> confirmacao >> pode guardar que é isso mesmo >> confirmar
+" >> confirmacao >> tá do jeito que eu falei, pode marcar >> confirmar
+" >> confirmacao >> ficou bom demais, manda ver >> confirmar
+" >> confirmacao >> pode mandar pra agenda >> confirmar
+" >> confirmacao >> beleza, pode registrar >> confirmar
+" >> confirmacao >> oxe, tá ótimo, pode deixar >> confirmar
+" >> confirmacao >> é isso, pode agendar por favor >> confirmar
+" >> confirmacao >> tá valendo, pode lançar >> confirmar
+" >> confirmacao >> rapaz, é isso mesmo, pode marcar >> confirmar
+" >> confirmacao >> aí sim, pode salvar >> confirmar
+" >> confirmacao >> certinho, obrigado >> confirmar
+" >> confirmacao >> tá joia, pode fechar >> confirmar
+" >> confirmacao >> pode confirmar que eu já combinei com ela >> confirmar
+" >> confirmacao >> perfeito, era isso que eu queria >> confirmar
+" >> confirmacao >> tudo certo, pode seguir >> confirmar
+" >> confirmacao >> pode marcar que não tem problema >> confirmar
+" >> confirmacao >> isso aí, minha filha, pode anotar >> confirmar
+" >> confirmacao >> confirmo sim >> confirmar
+" >> confirmacao >> positivo, pode agendar >> confirmar
+" >> confirmacao >> do jeito que eu queria, valeu >> confirmar
+" >> confirmacao >> pode por na agenda >> confirmar
+" >> confirmacao >> era isso mesmo, marca aí >> confirmar
+" >> confirmacao >> show de bola, pode salvar >> confirmar
+" >> confirmacao >> sim, pode marcar assim mesmo >> confirmar
+" >> confirmacao >> tá bom assim, pode ir >> confirmar
+" >> confirmacao >> marca logo isso >> confirmar
+" >> confirmacao >> pode crer, é isso aí >> confirmar
+" >> confirmacao >> ok, tá perfeito >> confirmar
+" >> confirmacao >> pode deixar marcado >> confirmar
+" >> confirmacao >> é, pode ser assim >> confirmar
+" >> confirmacao >> tá certinho desse jeito >> confirmar
+" >> confirmacao >> fechou, bota na agenda pra mim >> confirmar
+" >> confirmacao >> pode cadastrar >> confirmar
+" >> confirmacao >> deixa isso pra lá >> cancelar
+" >> confirmacao >> não, esquece essa consulta >> cancelar
+" >> confirmacao >> desisti, não vou mais >> cancelar
+" >> confirmacao >> pode apagar isso aí >> cancelar
+" >> confirmacao >> não precisa mais marcar não >> cancelar
+" >> confirmacao >> já resolvi, não precisa >> cancelar
+" >> confirmacao >> larga mão disso >> cancelar
+" >> confirmacao >> tira isso da agenda >> cancelar
+" >> confirmacao >> não quero mais não >> cancelar
+" >> confirmacao >> esquece, depois eu vejo >> cancelar
+" >> confirmacao >> melhor cancelar >> cancelar
+" >> confirmacao >> não anota isso não >> cancelar
+" >> confirmacao >> deixa quieto, depois eu marco >> cancelar
+" >> confirmacao >> cancela tudo >> cancelar
+" >> confirmacao >> eu já paguei, pode tirar >> cancelar
+" >> confirmacao >> não vou mais nessa consulta, cancela >> cancelar
+" >> confirmacao >> para com isso, não quero marcar nada >> cancelar
+" >> confirmacao >> fica pra depois, deixa pra lá >> cancelar
+" >> confirmacao >> não carece mais não >> cancelar
+" >> confirmacao >> mudei de ideia, não marca não >> cancelar
+" >> confirmacao >> não, tá errado isso aí >> rejeitar
+" >> confirmacao >> não é isso que eu falei >> rejeitar
+" >> confirmacao >> ficou esquisito esse negócio >> rejeitar
+" >> confirmacao >> você entendeu errado >> rejeitar
+" >> confirmacao >> oxe, tá tudo trocado >> rejeitar
+" >> confirmacao >> não era assim que eu queria >> rejeitar
+" >> confirmacao >> tá diferente do que eu disse >> rejeitar
+" >> confirmacao >> não ficou bom não >> rejeitar
+" >> confirmacao >> nada a ver isso >> rejeitar
+" >> confirmacao >> errou, não foi isso >> rejeitar
+" >> confirmacao >> pode marcar, mas bota pra quinta >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11"}}
+" >> confirmacao >> tá quase, só que é às cinco da tarde >> {"tipo":"corrigir","mudancas":{"hora":"17:00"}}
+" >> confirmacao >> não, é na sexta-feira às dez >> {"tipo":"corrigir","mudancas":{"data":"2027-03-12","hora":"10:00"}}
+" >> confirmacao >> isso, mas uma hora mais tarde >> {"tipo":"corrigir","mudancas":{"hora":"16:00"}}
+" >> confirmacao >> bota meia hora antes >> {"tipo":"corrigir","mudancas":{"hora":"14:30"}}
+" >> confirmacao >> põe na torrefação que isso é trabalho >> {"tipo":"corrigir","mudancas":{"cat":"torrefacao"}}
+" >> confirmacao >> muda a categoria pra pessoal >> {"tipo":"corrigir","mudancas":{"cat":"pessoal"}}
+" >> confirmacao >> me avisa duas horas antes >> {"tipo":"corrigir","mudancas":{"aviso":120}}
+" >> confirmacao >> é na clínica do centro >> {"tipo":"corrigir","mudancas":{"onde":"Clínica do centro"}}
+" >> confirmacao >> não é quarta, é quinta >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11"}}
+" >> confirmacao >> passa pra semana que vem no mesmo dia >> {"tipo":"corrigir","mudancas":{"data":"2027-03-17"}}
+" >> confirmacao >> na verdade é às quatro e meia >> {"tipo":"corrigir","mudancas":{"hora":"16:30"}}
+" >> confirmacao >> coloca que é pra levar os exames antigos >> corrigir
+" >> confirmacao >> muda o nome pra retorno com o dentista >> {"tipo":"corrigir","mudancas":{"titulo":"Retorno com dentista"}}
+" >> confirmacao >> troca o horário >> {"tipo":"perguntar","campo":"hora"}
+" >> confirmacao >> o dia tá errado >> {"tipo":"perguntar","campo":"dia"}
+" >> confirmacao >> já falei com ele, ficou pra sexta >> {"tipo":"corrigir","mudancas":{"data":"2027-03-12"}}
+" >> confirmacao >> não vou poder às três, bota às cinco >> {"tipo":"corrigir","mudancas":{"hora":"17:00"}}
+" >> confirmacao >> não precisa avisar não >> {"tipo":"corrigir","mudancas":{"aviso":false}}
+" >> confirmacao >> é às três mas da quinta >> {"tipo":"corrigir","mudancas":{"data":"2027-03-11","hora":"15:00"}}

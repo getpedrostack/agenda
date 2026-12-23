@@ -149,7 +149,7 @@ test('o término falado', () => {
   const pede = (x) => { const r = plano(N.entenderPedido(x, { tarefas: [], listas: [], agora: new Date(2026, 11, 21, 9, 0) })); return [r.titulo, r.data, r.hora, r.fim || null]; };
   assert.deepEqual(pede('reunião amanhã das 14 às 16'), ['Reunião', AMANHA, '14:00', '16:00']);
   assert.deepEqual(pede('ensaio quarta às 19h até as 22h'), ['Ensaio', '2026-12-23', '19:00', '22:00']);
-  assert.deepEqual(pede('ensaio com o trio amanhã às 7 da noite por duas horas'), ['Ensaio com o trio', AMANHA, '19:00', '21:00']);
+  assert.deepEqual(pede('ensaio com o trio amanhã às 7 da noite por duas horas'), ['Ensaio com trio', AMANHA, '19:00', '21:00']);
   assert.deepEqual(pede('consulta amanhã às 10 com duração de uma hora e meia'), ['Consulta', AMANHA, '10:00', '11:30']);
   assert.deepEqual(pede('reunião rápida amanhã às 10 durante 30 minutos'), ['Reunião rápida', AMANHA, '10:00', '10:30']);
   assert.deepEqual(pede('baile sábado das dez da noite às duas da manhã'), ['Baile', '2026-12-26', '22:00', '02:00']);

@@ -130,7 +130,8 @@ Todos são símbolos no alto do `<body>`, numa grade de 24, com o desenho da fam
 mover são nossos, na mesma linguagem. No HTML, `<svg class="i"><use href="#i-nome"/></svg>`; no script, `icone(nome, tamanho)`.
 
 `--i-g` 24 (abas, barras e cabeças), `--i-m` 20 (linhas e botões), `--i-p` 16 (marcas na linha secundária). O traço fica perto
-de 1,75 px em todos. Nenhum "+", "×", "›" ou emoji no lugar de um ícone.
+de 1,75 px em todos. Nenhum "+", "×", "›" ou emoji no lugar de um ícone. O que liga e desliga muda de desenho, não só de cor: `som` e `mudo`,
+na resposta em voz alta.
 
 ## Movimento e camadas
 
@@ -140,6 +141,8 @@ redução de movimento do sistema ligada nada se mexe: transição nenhuma, nem 
 mudança lê a medida de antes.
 `--espera` é a pausa que o secretário espera antes de entender (3 s; o app troca pelo valor de Ajustes › Secretário): a
 linha que enche embaixo do que foi ouvido dura isso, sem curva, porque é um relógio.
+As quatro barras da escuta (`.fa-ondas`) só se mexem quando o microfone ouve som ou a voz fala; em silêncio são quatro pontos. `--atraso`
+tira cada barra do passo das outras. Movimento, ali, é informação: "estou ouvindo você".
 
 Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca` (e o véu), `--z-folha`, `--z-visor`, `--z-solto`
 (o compromisso levantado), `--z-aviso`.
@@ -210,7 +213,8 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Resultado da busca | `.bu-item` (`.de-lista`) | Uma linha nos dois eixos. A lista achada tem a mesma forma, com o ícone no lugar do dia, e vem antes dos compromissos; opção arredondada, na busca, é só filtro |
 | Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba. Num aparelho ainda vazio, "Trazer a agenda do celular" leva direto ao campo do código |
 | Escuta | `.fa-escuta`, `.fa-pausa`, `.fa-entendo` | O que vai sendo ouvido, fora da região que o leitor de tela lê; embaixo, o que já foi entendido (título, quando, categoria); a linha de cobre enche durante a pausa; o botão vira "Pronto" |
-| Conferência | `.fa-conf`, `.fa-btn` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar, anotação), as categorias para trocar num toque e o "Marcar" largo |
+| A vez de quem | `.fa-vez`, `.fa-ondas`, `.fa-voz`, `.fa-falha` | Enquanto a conversa anda, o campo dá o lugar a uma linha só, no mesmo canto: "Ouvindo…", "Entendendo…", "Falando…", "Marcando…", ou o que se está respondendo, palavra por palavra. Um toque nela fecha o microfone e traz o teclado. O cobre é só do microfone aberto. Se ele fechou sem querer, o motivo fica em âmbar em cima do campo, sempre à vista, com a pergunta ainda na tela. A voz se cala e volta no alto da folha |
+| Conferência | `.fa-conf`, `.fa-btn`, `.fa-sim`, `.fa-par`, `.fa-pergunta`, `.fa-perto` | Antes de marcar pelo secretário: o título em destaque, um fato por linha (quando, conflito em âmbar com as horas livres por perto, lugar, aviso, observação), as categorias para trocar num toque, o "Marcar" largo e, embaixo, "Editar" e "Cancelar". O cartão fica na tela durante a resposta; numa tela baixa, o "Marcar" gruda no pé e o resto rola atrás. `.solto`: o botão que age sobre a lista logo acima ("Passar os 2 para amanhã") não gruda, para não esconder a lista. O que falta vira uma pergunta com opções de um toque |
 
 ## Telas
 
@@ -240,6 +244,11 @@ passa por cima de nada.
 
 ## Decisões
 
+- **23/12/2026, v29**: a conversa por voz. Um toque no microfone, o pedido, a pergunta dita em voz alta, "pode marcar", e acabou. O cartão da
+  conferência é o mesmo por voz e por toque, e não sai da tela enquanto a pessoa responde. O que está acontecendo cabe numa linha no lugar
+  do campo; nada de tela cheia, bola pulsando ou texto de robô. Marcado, a folha sai sozinha e deixa o aviso com "Desfazer" e "Ver". A voz
+  vem ligada (na v17 era preciso ligar). "Pode marcar" dito no próprio pedido continua marcando direto, se nada falta e o horário está livre.
+  O resto, com as causas do que estava errado e o que não pode voltar, está em `ASSISTENTE_DE_VOZ.md`.
 - **22/12/2026, v28**: a mesma agenda no celular e no computador. Sem conta e sem senha: um código curto, uma vez só. Os aparelhos são
   iguais entre si, nenhum é o principal, e cada um funciona inteiro sem internet. A sincronia não ganhou ícone na agenda, botão de
   atualizar nem aviso a cada mudança: se está tudo em dia, não há o que ver; quem quiser conferir olha nos Ajustes. O que chega espera a

@@ -41,6 +41,92 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
 | Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
 
+## v29, 23/12/2026: a conversa por voz
+
+**De onde partiu.** Um pedido longo da pessoa, com dois defeitos no centro: a fala inteira virava o título, e "pode marcar" às vezes abria outro
+compromisso. O alvo, nas palavras dela: apertar o microfone uma vez, explicar, ouvir uma confirmação breve, responder "pode marcar" e continuar a
+vida. As causas, o caminho novo, os números e o que não pode voltar estão em `ASSISTENTE_DE_VOZ.md`; aqui fica o que se decidiu e se largou.
+
+### O que foi escolhido, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| Consertar o secretário que já havia | Um segundo assistente ao lado | Pedido explícito; e dois caminhos para marcar seriam dois lugares para errar |
+| Uma máquina de estados no núcleo, sem tela | Variáveis soltas na tela (`ouvindo`, `perguntou`, relógios) | O defeito do "pode marcar" era de ordem dos acontecimentos. Assim a ordem se testa: 20 mil passos ao acaso, em segundos |
+| Regras no aparelho | Um modelo de linguagem | De graça, sem mandar a agenda para fora. Fica escrito onde ele entraria, se a pessoa quiser |
+| O cartão fica na tela enquanto se responde | A tela da escuta, igual à do pedido | A pessoa responde olhando para o que vai confirmar |
+| Uma linha no lugar do campo diz de quem é a vez | Tela cheia com animação | O estado aparece onde a mão já está, e o resto da tela não se mexe |
+| "Editar" e "Cancelar" embaixo do "Marcar" | Só "Mudar" | Pedido; e desistir não pode depender de achar o × |
+| A folha sai sozinha depois de marcar por voz | Ficar aberta | "Continuar a vida". O aviso com "Desfazer" e "Ver" fica 8 s na agenda |
+
+### Tentado e largado
+
+- **Fechar o microfone antes, quando a frase parece completa.** Ficava mais rápido e tirava um bipe, mas cortava quem parou para pensar: a queixa
+  de 20/12, de volta. O pedido espera sempre a pausa inteira.
+- **Repetir a pergunta até a pessoa responder.** Uma vez só; depois, a pergunta espera calada na tela.
+- **Vencer a pergunta por tempo.** Com o microfone fechado ela não faz nada sozinha. Um prazo só faria a pessoa perder o que já tinha dito.
+- **Ler em voz alta também o que foi escrito.** Quem escreve pode estar num lugar em que não dá para fazer barulho.
+
+### O que a conferência das telas achou, antes de publicar
+
+- O motivo de o microfone ter fechado ficava embaixo da dobra com a letra em 200% e em 320 × 568. Foi para cima do campo, sempre à vista.
+- "Ouvindo…" quebrava letra por letra ao lado do "Pronto" em 206 px. Sem lugar para o texto, ficam as barras; o título já diz "Pode falar…".
+- "Abrindo o microfone…" ocupava duas linhas e fazia a barra pular por um instante. Virou "Um instante…".
+- Em "Fechar o dia", numa tela baixa ou com letra grande, o botão preso no pé escondia os compromissos que ele ia passar para amanhã. Ali ele não
+  gruda mais.
+- Como o lugar agora é entendido, a linha da agenda dizia "Torrefação · Torrefação" (categoria e lugar). Com o mesmo nome, aparece uma vez só.
+- Com o Tab, numa tela baixa, a categoria em foco ficava atrás do "Marcar" preso no pé. A rolagem agora conta com ele.
+- Entender a fala tinha ficado 8 vezes mais caro que na v28, e isso roda a cada palavra ouvida: num celular 6 vezes mais lento, uns 106 ms por
+  palavra. Guardando o que já foi lido, e mostrando as palavras antes de entender, são 13 (na v28, 55). Nos 4.961 trechos comparados, a mesma resposta.
+- Se a voz do aparelho travasse, o microfone abria por cima dela. Agora ela é calada antes.
+
+### Expectativas de teste mudadas, e por quê
+
+| O que mudou | Por quê |
+|---|---|
+| Títulos sem artigo ("Levar carro à oficina", "Ligar para Antônio") em `fala-natural`, `secretario` e `termino` | É a forma dos exemplos obrigatórios do pedido. Dia, hora, categoria e observação esperados são os mesmos |
+| "Eu vou no banco… pra pagar o boleto": título "Pagar boleto do condomínio", e não "Banco" | O título é o que se vai fazer; o banco foi para o "onde" |
+| "Show do trio no Clube das Pás": o lugar sai do título e vai para o "onde", conferido numa linha nova | Lugar tem campo próprio |
+| Uma série cuja primeira hora já passou hoje começa na próxima vez | Nascia atrasada. A que ainda vai acontecer hoje continua começando hoje, e há uma linha nova para isso |
+| Roteiros da escuta e do secretário: a resposta é ouvida sem outro toque; "Mudar" virou "Editar"; o motivo do microfone fechado mudou de lugar | O fluxo pedido. Cada troca tem a razão escrita no roteiro |
+
+Nenhum critério foi afrouxado. Os gabaritos de fala nasceram antes do código que os atende, e os 3 casos que ainda falham estão listados.
+
+### Evidências
+
+- **Os defeitos relatados** foram reproduzidos na v28 antes de qualquer correção, e repetidos na v29: a fala inteira no título, "pode marcar"
+  virando outro compromisso, o microfone que reabria. Nenhum aconteceu.
+- **Entender a fala:** 296 falas e 235 respostas de gabarito. Nos três conjuntos medidos às cegas, o título certo foi de 32% para 67% na média, e as
+  respostas que viravam outro compromisso, de 44 em 46 para nenhuma. A tabela inteira está em `ASSISTENTE_DE_VOZ.md`.
+- **Testes:** 858 do app e 115 do servidor, todos passando (na v28, 826 e 115). Um deles dá 20 mil passos ao acaso na conversa.
+- **As conversas, num navegador com microfone e voz de mentira:** 60 roteiros, todos certos, entre eles os cenários A a H do pedido.
+- **O resto do app:** 85 roteiros de tela, 2.908 conferências, nenhuma falha, na versão que foi ao ar. Quatro conferências de dois roteiros velhos
+  reprovaram antes e foram acertadas ao fluxo novo (o motivo do microfone fechado, e tocar no campo enquanto ele ouve).
+- **Auditoria:** 2.573 telas nas mesmas 19 combinações de tamanho e letra: uma sobra a menos que na v28 em cada grupo. O que apareceu de novo foi só
+  o que passa por trás do botão preso no pé. Na conferência é de propósito; no "Fechar o dia" não era, e foi corrigido.
+  Ela rodou antes dos dois últimos acertos (esse botão e o lugar repetido); depois do botão, as telas do secretário foram auditadas de novo.
+- **Teclado:** 160 paradas do Tab pela conferência, em cinco tamanhos: quem está em foco aparece inteiro.
+- **Quem só atualiza:** abre na v29 os dados das versões 18 a 28, sem perda.
+
+### Limites aceitos
+
+- **O título de uma fala nova sai como o esperado em duas de cada três vezes** (era uma em três). A meta era 90%. Fala curta vai bem; história
+  comprida, não. Quando erra, é palavra a mais ou verbo trocado; o resto da fala vai para a observação.
+- No Android pode haver um bipe a mais quando a pessoa para no meio do pedido: é o Chrome fechando sozinho e o app abrindo de novo.
+- Com a letra em 200% e em telas muito baixas, o que rola passa por trás do "Marcar", que fica preso no pé. É de propósito.
+
+### O que não dá para conferir aqui
+
+Um microfone de verdade, a voz do aparelho, o barulho em volta e o fone sem fio. As conversas foram conferidas com um telefone de mentira, que
+imita o Chrome do Android. O roteiro de 5 minutos para o celular está no fim de `ASSISTENTE_DE_VOZ.md`.
+
+Para voltar: etiqueta `v28-antes-do-assistente-de-voz`. Os dados são os mesmos; a v28 abre tudo o que a v29 gravar.
+
+### Pendências
+
+- O resultado do roteiro no celular da pessoa.
+- Decidir, com ela, se vale um modelo de linguagem para o título das falas compridas.
+
 ## v28, 22/12/2026: a mesma agenda no celular e no computador
 
 **De onde partiu.** Um pedido: abrir a agenda no celular e no computador, com as duas em dia. Não foi uma rodada de desenho; o que entrou de tela

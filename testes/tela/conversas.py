@@ -1,0 +1,290 @@
+# As conversas por voz, no app de verdade: um navegador aberto numa tela de celular, com o microfone, a voz e o relógio de mentira
+# (telefone.js imita o Chrome do Android: um bipe a cada abertura, o reconhecimento que fecha sozinho, o eco da própria voz, os
+# eventos que chegam atrasados). Não é um microfone de verdade: o que só o celular prova está no fim de ASSISTENTE_DE_VOZ.md.
+#
+#   python testes/tela/conversas.py              todas, em 8 filas (uns 60 s)
+#   python testes/tela/conversas.py "pausa"      só as que têm isto no nome
+#
+# Precisa de Python com Playwright (pip install playwright; playwright install chromium). Nada sai para a internet.
+import json, os, re, subprocess, sys, traceback, urllib.parse
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent; RAIZ = AQUI.parent.parent
+sys.stdout.reconfigure(encoding='utf-8')
+FILTRO = next((a for a in sys.argv[1:] if not re.fullmatch(r'\d+/\d+', a)), '')
+FILA = next((a for a in sys.argv[1:] if re.fullmatch(r'\d+/\d+', a)), None)
+if not FILA:
+    filas = [subprocess.Popen([sys.executable, __file__, f'{g}/8', FILTRO], stdout=subprocess.PIPE, encoding='utf-8') for g in range(1, 9)]
+    saidas = [f.communicate()[0] for f in filas]; tudo = ''.join(saidas); caiu = any(f.returncode for f in filas)
+    print(tudo + f"certas: {tudo.count('✓ ')} · erradas: {tudo.count('✗ ')}" + (' · uma fila caiu' if caiu else '')); sys.exit(1 if caiu or '✗ ' in tudo or '✓ ' not in tudo else 0)
+
+from playwright.sync_api import sync_playwright
+G, N = map(int, FILA.split('/')); TEL = (AQUI / 'telefone.js').read_text(encoding='utf-8')
+MIME = {'html': 'text/html; charset=utf-8', 'js': 'text/javascript; charset=utf-8', 'webmanifest': 'application/manifest+json', 'svg': 'image/svg+xml'}
+
+
+def servir(route):
+    nome = urllib.parse.unquote(urllib.parse.urlparse(route.request.url).path[len('/agenda/'):]) or 'index.html'; f = RAIZ / nome
+    if not f.is_file(): return route.fulfill(status=404, body='')
+    route.fulfill(status=200, body=f.read_bytes(), content_type=MIME.get(nome.rsplit('.', 1)[-1], 'image/png'))
+
+
+class Conversa:
+    def __init__(s, p, L=412, A=915, tema='papel', agora='2026-12-23T10:00:00', tarefas=(), extra=None, voz='1', antes=''):
+        s.b = NAV; s.c = s.b.new_context(viewport={'width': L, 'height': A}, device_scale_factor=2 if L < 800 else 1, service_workers='block', has_touch=L < 800, is_mobile=L < 800, locale='pt-BR')
+        s.c.route('http://localhost:8765/**', servir); s.c.route(re.compile(r'^https?://(?!localhost)'), lambda r: r.abort()); s.c.add_init_script(antes + TEL)
+        s.pg = s.c.new_page(); s.erros = []; s.pg.on('pageerror', lambda e: s.erros.append(str(e))); s.pg.clock.install(time=agora)
+        s.pg.goto('http://localhost:8765/agenda/', wait_until='domcontentloaded')
+        g = {'agenda.v1': json.dumps({'tarefas': list(tarefas)}), 'agenda.tema': tema}
+        if voz is not None: g['agenda.vozAlta'] = g['agenda.vozDaConversa'] = voz
+        g.update(extra or {}); s.pg.evaluate('(g) => { for (const [k, v] of Object.entries(g)) localStorage.setItem(k, v); }', g); s.pg.reload(wait_until='domcontentloaded'); s.pg.wait_for_timeout(150); s.n0 = len(list(tarefas)); s.toque = L < 800
+    def anda(s, ms): s.pg.clock.run_for(ms); s.pg.wait_for_timeout(15)
+    def js(s, x, *a): return s.pg.evaluate(x, *a)
+    def tocar(s, sel, texto=None):
+        l = s.pg.locator(sel, has_text=texto) if texto else s.pg.locator(sel); l = l.first; (l.tap if s.toque else l.click)()
+    def abrir(s): s.tocar('#bt-falar'); s.anda(400)
+    def diz(s, t, fecha=True): ok = s.js('([t, f]) => __tel.final(t, f)', [t, fecha]); return ok
+    def salvos(s): return s.js("() => JSON.parse(localStorage.getItem('agenda.v1')).tarefas.filter((t) => t.criadoEm > 1700000000001).map((t) => ({ titulo: t.titulo, data: t.data, hora: t.hora, fim: t.fim || null, cat: t.cat, onde: t.onde || '', nota: t.nota || '', aviso: t.aviso === undefined ? null : t.aviso, serie: !!t.serie }))")
+    def tela(s): return s.js("() => { const f = document.getElementById('fala'); return painel === f ? f.innerText.replace(/\\n+/g, ' | ') : '(agenda)'; }")
+    def tel(s): return s.js("() => ({ bipes: __tel.bipes - EXTRA, ouvindo: __tel.ouvindo(), max: __tel.maxAbertos, falou: __tel.falou.slice() })".replace('EXTRA', str(getattr(s, 'extra', 0))))
+    def fim(s): s.c.close()
+
+    # fala como quem usa: espera o microfone abrir sozinho (sem tocar em nada), diz um pedaço, depois a frase inteira
+    # e, dito um pedido, espera a pergunta (o microfone ainda fica aberto a pausa dos Ajustes). continua: a pessoa só parou para respirar
+    def falar(s, t, fecha=True, espera=15000, parcial=True, continua=False):
+        for _ in range(espera // 500):
+            if s.tel()['ouvindo']: break
+            s.anda(500)
+        else: raise AssertionError('o microfone não abriu para “' + t + '” · tela: ' + s.tela()[:200])
+        s.anda(150); w = t.split()
+        if parcial and len(w) > 2: s.js('(t) => __tel.parcial(t)', ' '.join(w[:len(w) // 2])); s.anda(350)
+        assert s.diz(t, fecha), 'não ouviu “' + t + '”'
+        s.anda(400); s.pausas = getattr(s, 'pausas', 0) + (1 if continua else 0)
+        for _ in range(0 if continua or not fecha else 14):
+            if not s.js("() => typeof escuta !== 'undefined' && !!escuta && typeof conversa !== 'undefined' && conversa.etapa === 'pedido'"): break
+            s.anda(500)
+        # No pedido, o microfone que se fecha sozinho numa pausa abre de novo UMA vez, até completar a pausa dos Ajustes (queixa de 20/12: "numa pausa que eu
+        # dou, ela já corta a escuta"). As cenas contam as aberturas DEPOIS do pedido, que é onde não pode haver nenhuma a mais.
+        if not hasattr(s, 'extra') and fecha and not continua: s.extra = s.tel()['bipes'] - 1 - s.js("() => (typeof conversa !== 'undefined' && conversa.etapa !== 'pedido' && !!escuta ? 1 : 0)"); assert 0 <= s.extra <= 1 + getattr(s, 'pausas', 0), 'reabriu %d vezes no pedido' % s.extra
+
+
+CENAS = []
+def cena(nome, **o): return lambda f: CENAS.append((nome, f, o))
+def quer(ok, oque): 
+    if not ok: raise AssertionError(oque)
+def acabou(c, n=1, fechada=True):
+    c.anda(4000); b = c.tel()['bipes']; c.anda(12000); t = c.tel()
+    quer(not t['ouvindo'], 'o microfone ficou aberto'); quer(t['bipes'] == b, 'o microfone abriu de novo depois do fim'); quer(t['max'] <= 1, 'dois microfones ao mesmo tempo')
+    quer(len(c.salvos()) == n, 'salvos: %d em vez de %d: %s' % (len(c.salvos()), n, c.salvos()))
+    if fechada: quer(c.tela() == '(agenda)', 'a folha não saiu: ' + c.tela()[:160])
+def tem(c, i=0, **k):
+    x = c.salvos()[i]
+    for a, b in k.items(): quer((b in x[a]) if a in ('nota', 'onde') else x[a] == b, '%s: %r em vez de %r (%s)' % (a, x[a], b, x))
+def na_tela(c, t): quer(t in c.tela(), 'na tela falta “' + t + '”: ' + c.tela()[:300])
+
+@cena('A confirmação simples')
+def _(c):
+    c.abrir(); c.falar('Amanhã às duas da tarde preciso fazer três torras do Bourbon Amarelo.'); c.falar('Pode marcar.'); acabou(c); tem(c, titulo='Torrar Bourbon Amarelo', data='2026-12-24', hora='14:00', cat='torrefacao', nota='Três torras')
+    quer(c.tel()['bipes'] == 2, 'bipes: %d' % c.tel()['bipes'])
+@cena('A3 o lugar com o nome da categoria não se repete na agenda')
+def _(c):
+    c.abrir(); c.falar('Amanhã às duas da tarde eu preciso passar na torrefação para fazer três torras do Bourbon Amarelo.'); c.falar('Pode marcar.'); acabou(c); tem(c, titulo='Torrar Bourbon Amarelo', onde='Torrefação', cat='torrefacao')
+    t = c.js("() => [...document.querySelectorAll('.task')].find((e) => /Torrar Bourbon/.test(e.textContent)).querySelector('.mt').textContent"); quer(t.count('Torrefação') == 1, 'na linha da agenda: ' + t)
+@cena('B correção de horário')
+def _(c):
+    c.abrir(); c.falar('Quarta-feira tenho aula de sanfona às sete da noite.'); c.falar('Na verdade coloca oito da noite.'); c.falar('Isso mesmo.'); acabou(c); tem(c, titulo='Aula de sanfona', hora='20:00', cat='forro')
+@cena('C incompleto')
+def _(c):
+    c.abrir(); c.falar('Marca uma consulta com o dentista.'); c.anda(3500); quer('Para qual dia?' in c.tel()['falou'], 'não perguntou o dia: %s' % c.tel()['falou'])
+    c.falar('Sexta-feira.'); c.anda(2500); quer('Qual horário?' in c.tel()['falou'], 'não perguntou a hora'); c.falar('Às dez da manhã.'); c.falar('Pode.'); acabou(c); tem(c, titulo='Consulta com dentista', data='2026-12-25', hora='10:00', cat='saude')
+@cena('D desiste')
+def _(c):
+    c.abrir(); c.falar('Marca uma reunião amanhã às nove.'); c.falar('Deixa pra lá.'); acabou(c, 0)
+@cena('E voz, toque e fala repetida ao mesmo tempo')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); r = c.js('() => { window.__r = __tel.rec; return __tel.ouvindo(); }'); quer(r, 'o microfone não abriu')
+    c.js("() => { __tel.final('pode marcar', false); __tel.repete(__r, 'pode marcar'); const b = [...document.querySelectorAll('#fala .fa-btn')][0]; b.click(); b.click(); __tel.repete(__r, 'pode marcar'); }")
+    c.anda(500); c.js("() => __tel.repete(__r, 'pode marcar')"); acabou(c)
+@cena('E2 dois toques em Marcar')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(2500); c.js("() => { const b = document.querySelector('#fala .fa-btn'); b.click(); b.click(); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); }"); acabou(c, fechada=False)
+@cena('E3 reabre e diz pode marcar de novo')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('pode marcar'); c.anda(5000); c.abrir(); c.falar('pode marcar'); c.anda(8000); quer(len(c.salvos()) == 1, 'criou outro: %s' % c.salvos()); quer('Pode marcar' not in str(c.salvos()), 'virou título')
+@cena('E4 o final repetido, como no Android')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.', fecha=False); c.js("() => { const r = __tel.rec; __tel.repete(r, 'Torra do Bourbon Amarelo amanhã às duas da tarde.'); __tel.repete(r, 'Torra do Bourbon Amarelo amanhã às duas da tarde.'); }"); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo', hora='14:00')
+@cena('A2 pausa no meio do pedido: o resto entra no mesmo compromisso')
+def _(c):
+    c.abrir(); c.falar('Amanhã às duas da tarde eu preciso passar na torrefação', continua=True); c.anda(1200); c.falar('para fazer três torras daquele Bourbon Amarelo', parcial=False); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torrar Bourbon Amarelo', data='2026-12-24', hora='14:00', cat='torrefacao')
+@cena('F silêncio na resposta')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(60000); t = c.tel(); quer(not t['ouvindo'], 'microfone aberto'); quer(not c.salvos(), 'marcou sozinho'); quer(t['bipes'] <= 3, 'bipes: %d' % t['bipes']); na_tela(c, 'Não ouvi a resposta'); na_tela(c, 'Marcar')
+    c.tocar('#fa-mic'); c.falar('pode marcar'); acabou(c)
+@cena('F2 silêncio logo no começo')
+def _(c):
+    c.abrir(); c.anda(30000); quer(not c.tel()['ouvindo'] and c.tel()['bipes'] == 1, 'abriu de novo sozinho'); na_tela(c, 'Não ouvi nada')
+@cena('G1 cai a rede na hora da resposta')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.js("() => { __tel.erroAoAbrir = 'network'; }"); c.anda(15000); quer(not c.salvos(), 'marcou'); na_tela(c, 'Sem internet'); na_tela(c, 'Marcar'); quer(c.tel()['bipes'] <= 2, 'ficou tentando: %d' % c.tel()['bipes'])
+    c.tocar('#fala .fa-btn'); acabou(c, fechada=False)
+@cena('G2 microfone sem permissão', antes="window.__semPermissao = true;")
+def _(c):
+    c.js("() => { __tel.erroAoAbrir = 'not-allowed'; }"); c.abrir(); c.anda(5000); na_tela(c, 'bloqueado'); quer(c.tel()['bipes'] == 1, 'ficou tentando')
+@cena('G3 a escuta cai no meio da resposta')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); c.js("() => __tel.fecha('aborted')"); c.anda(12000); quer(not c.salvos(), 'marcou'); quer(not c.tel()['ouvindo'], 'reabriu sozinho'); na_tela(c, 'interrompida'); c.tocar('#fa-mic'); c.falar('confirma'); acabou(c)
+@cena('G4 a página some enquanto ouve')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); quer(c.tel()['ouvindo'], 'não ouvia')
+    c.js("() => { Object.defineProperty(document, 'hidden', { get: () => window.__some, configurable: true }); window.__some = true; document.dispatchEvent(new Event('visibilitychange')); }"); c.anda(3000); quer(not c.tel()['ouvindo'], 'ouvindo com a página escondida'); b = c.tel()['bipes']
+    c.js("() => { window.__some = false; document.dispatchEvent(new Event('visibilitychange')); }"); c.anda(15000); quer(c.tel()['bipes'] == b, 'reabriu sozinho'); quer(not c.salvos(), 'marcou'); na_tela(c, 'Marcar'); c.tocar('#fa-mic'); c.falar('pode'); acabou(c)
+@cena('G5 evento atrasado de um microfone velho')
+def _(c):
+    c.abrir(); c.js('() => { window.__velho = __tel.rec; }'); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); c.js("() => { __tel.repete(__velho, 'pode marcar'); const f = __velho.onend; f && f.call(__velho, {}); }"); c.anda(3000); quer(not c.salvos(), 'um evento velho marcou'); c.falar('pode'); acabou(c)
+@cena('G6 a página some enquanto fala')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(300); quer(c.js("() => conversa.estado") == 'falando', 'não falava'); b = c.tel()['bipes']
+    c.js("() => { Object.defineProperty(document, 'hidden', { get: () => true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }"); c.anda(20000); quer(c.tel()['bipes'] == b and not c.tel()['ouvindo'], 'abriu com a página escondida'); quer(not c.salvos(), 'marcou')
+@cena('G7 sem internet')
+def _(c):
+    c.js("() => Object.defineProperty(navigator, 'onLine', { get: () => false, configurable: true })"); c.abrir(); c.anda(2000); na_tela(c, 'Sem internet'); quer(c.tel()['bipes'] == 0, 'abriu')
+@cena('G8 o microfone não abre')
+def _(c):
+    c.js("() => { SpeechRecognition.prototype.start = () => { throw new Error('ocupado'); }; }"); c.abrir(); c.anda(2000); na_tela(c, 'não me deixa ouvir'); quer(c.js("() => conversa.estado") == 'erro', c.js("() => conversa.estado"))
+@cena('G9 o aviso do fim da voz não vem', tel={'semFimDaVoz': True})
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('pode marcar'); acabou(c)
+@cena('G10 a voz trava no meio: ela é calada antes de o microfone abrir', tel={'vozPresa': True})
+def _(c):
+    c.js("() => { window.__juntos = 0; const s = SpeechRecognition.prototype.start; SpeechRecognition.prototype.start = function () { if (speechSynthesis.speaking) __juntos++; return s.call(this); }; }")
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('pode marcar', espera=30000); c.anda(9000); quer(len(c.salvos()) == 1, 'salvos: %s' % c.salvos()); quer(c.js('() => __juntos') == 0, 'o microfone abriu com a voz ainda falando')
+@cena('H dois compromissos')
+def _(c):
+    c.abrir(); c.falar('Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.'); na_tela(c, 'Marcar os 2'); c.falar('pode marcar os dois'); acabou(c, 2); tem(c, 0, titulo='Dentista', hora='09:00', cat='saude'); tem(c, 1, titulo='Entregar café para cliente', hora='16:00', cat='torrefacao')
+@cena('H2 dois, e corrige um')
+def _(c):
+    c.abrir(); c.falar('Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.'); c.falar('o dentista é às dez'); c.falar('pode'); acabou(c, 2); tem(c, 0, titulo='Dentista', hora='10:00'); tem(c, 1, hora='16:00')
+@cena('H3 dois, e tira um pelo botão')
+def _(c):
+    c.abrir(); c.falar('Amanhã às nove tenho dentista e às quatro da tarde preciso entregar café para um cliente.'); c.anda(8000); c.tocar('#fala .fa-ck[aria-label="Tirar Dentista"]'); c.anda(500); quer(not c.tel()['ouvindo'], 'o toque não fechou o microfone'); na_tela(c, 'Entregar café para cliente'); c.tocar('#fala .fa-btn'); acabou(c, 1, False)
+@cena('H4 dois, e um se repete')
+def _(c):
+    c.abrir(); c.falar('Amanhã às três da tarde tenho dentista e aula de sanfona toda quinta às sete da noite.'); c.falar('pode marcar'); c.anda(5000); s = c.salvos(); quer(len([x for x in s if x['titulo'] == 'Dentista' and x['hora'] == '15:00' and not x['serie']]) == 1, 'o dentista: %s' % s[:2]); a = [x for x in s if x['titulo'] == 'Aula de sanfona']; quer(len(a) > 5 and all(x['serie'] and x['hora'] == '19:00' for x in a), 'a aula: %d' % len(a)); quer(len(s) == len(a) + 1, 'sobrou'); acabou(c, len(s))
+@cena('H5 dois, e um sem dia')
+def _(c):
+    c.abrir(); c.falar('Dentista amanhã às nove e levar o carro na oficina, ainda não sei o dia.'); c.anda(5000); na_tela(c, 'Levar carro à oficina'); na_tela(c, 'sem data?'); c.falar('pode ser'); c.falar('pode marcar'); c.anda(5000); quer(c.js("() => dadosListas.listas.some((l) => l.itens.some((i) => /^Levar carro/.test(i.texto)))"), 'não pôs na lista: ' + c.tela()[:200]); acabou(c, 1); tem(c, titulo='Dentista', data='2026-12-24', hora='09:00')
+@cena('H6 três coisas no mesmo dia')
+def _(c):
+    c.abrir(); c.falar('Amanhã preciso pagar o boleto da luz, ligar para o fornecedor e buscar as embalagens.'); c.falar('pode marcar'); acabou(c, 3); quer([x['titulo'] for x in c.salvos()] == ['Pagar boleto da luz', 'Ligar para fornecedor', 'Buscar embalagens'], c.salvos()); quer(all(x['data'] == '2026-12-24' for x in c.salvos()), c.salvos())
+@cena('I o microfone ouve a própria pergunta', tel={'eco': 'posso marcar'})
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(12000); quer(not c.salvos(), 'o eco marcou'); quer('Posso' not in c.tela().replace('Posso marcar?', ''), c.tela()); c.js('() => { __tel.eco = false; }'); c.falar('pode marcar'); acabou(c)
+@cena('I2 eco colado na resposta')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('posso marcar pode marcar'); acabou(c)
+@cena('J com a voz desligada', voz='0')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(800); quer(c.tel()['ouvindo'], 'o microfone não abriu para a resposta'); c.falar('pode marcar'); acabou(c); quer(not c.tel()['falou'], 'falou')
+@cena('K pode marcar, mas muda')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('Pode marcar, mas coloca às quatro.'); c.anda(6000); quer(not c.salvos(), 'marcou sem mostrar a correção'); quer('às 16 horas. Posso marcar?' in c.tel()['falou'][-1], c.tel()['falou'][-1]); c.falar('Isso.'); acabou(c); tem(c, hora='16:00')
+@cena('L não, e depois o que muda')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('Não.'); c.anda(2500); quer(c.tel()['falou'][-1] == 'O que eu mudo?', c.tel()['falou'][-1]); c.falar('Coloca para sexta.'); c.falar('Agora pode.'); acabou(c); tem(c, data='2026-12-25', hora='14:00')
+@cena('L2 não, coloca para sábado')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('Não, coloca para sábado.'); c.falar('Perfeito.'); acabou(c); tem(c, data='2026-12-26', hora='14:00')
+@cena('M escrito', voz=None)
+def _(c):
+    c.tocar('#bt-escrever'); c.anda(300); c.pg.fill('#fa-q', 'torra do Bourbon Amarelo amanhã às duas da tarde'); c.tocar('#fa-mic'); c.anda(500); na_tela(c, 'Torra do Bourbon Amarelo'); quer(c.tel()['bipes'] == 0 and not c.tel()['falou'], 'falou ou abriu o microfone'); c.pg.fill('#fa-q', 'coloca às quatro'); c.pg.press('#fa-q', 'Enter'); c.anda(300); na_tela(c, '16:00'); c.pg.fill('#fa-q', 'pode marcar'); c.pg.press('#fa-q', 'Enter'); c.anda(500); na_tela(c, 'Marquei'); quer(c.tel()['bipes'] == 0, 'abriu o microfone'); acabou(c, fechada=False); tem(c, hora='16:00')
+@cena('N toca no microfone enquanto ele ainda fala')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(700); quer(c.js("() => conversa.estado") == 'falando', 'não falava'); c.tocar('#fa-mic'); c.anda(500); quer(c.tel()['ouvindo'], 'não abriu já'); quer(not c.js('() => speechSynthesis.speaking'), 'continuou falando por cima'); c.falar('pode marcar'); acabou(c); quer(c.tel()['bipes'] == 2, 'bipes %d' % c.tel()['bipes'])
+@cena('N2 escreve enquanto ele fala')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(700); c.tocar('#fa-vez'); c.anda(6000); quer(not c.tel()['ouvindo'], 'abriu o microfone'); quer(c.js("() => document.activeElement.id") == 'fa-q', 'sem o cursor no campo'); c.pg.fill('#fa-q', 'pode marcar'); c.pg.press('#fa-q', 'Enter'); acabou(c, fechada=False)
+@cena('N3 pedido novo depois de marcar, sem fechar a folha')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('pode marcar'); c.anda(600); c.tocar('#fa-mic'); c.falar('Sexta às dez da manhã tenho dentista.'); c.falar('isso'); acabou(c, 2); tem(c, 1, titulo='Dentista', hora='10:00', data='2026-12-25')
+@cena('N4 aos pedaços: que dia, que hora, tudo de uma vez')
+def _(c):
+    c.abrir(); c.falar('Marca um corte de cabelo.'); c.falar('Pode ser no sábado às nove da manhã, lá no Zito.'); c.falar('Isso aí, pode marcar.'); acabou(c); tem(c, titulo='Corte de cabelo', data='2026-12-26', hora='09:00', cat='pessoal')
+@cena('O toca na categoria enquanto ouve')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); quer(c.tel()['ouvindo'], 'não ouvia'); c.tocar('#fala .chip.cat', 'Pessoal'); c.anda(6000); quer(not c.tel()['ouvindo'], 'o microfone ficou aberto'); c.tocar('#fala .fa-btn'); acabou(c, fechada=False); tem(c, cat='pessoal')
+@cena('P apagar uma lista falando', extra={'agenda.listas': json.dumps({'v': 1, 'listas': [{'id': 'l1', 'nome': 'Feira', 'itens': [{'id': 'i1', 'texto': 'Arroz', 'feito': False}], 'criadaEm': 1, 'mudadaEm': 1}]})})
+def _(c):
+    c.abrir(); c.falar('apaga a lista da feira'); c.anda(4000); na_tela(c, 'Apagar a lista'); c.falar('pode apagar'); c.anda(6000); quer(c.js("() => dadosListas.listas.filter((l) => l.nome === 'Feira').length") == 0, 'não apagou'); acabou(c, 0)
+@cena('Q pergunta da agenda no meio', tarefas=[{'id': 'x1', 'titulo': 'Reunião', 'data': '2026-12-25', 'hora': '09:00', 'cat': 'pessoal', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}])
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('O que eu tenho na sexta?'); c.anda(500); na_tela(c, 'Reunião'); na_tela(c, 'Torra do Bourbon Amarelo'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo')
+DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
+@cena('R qual deles, e desmarca', tarefas=DENT)
+def _(c):
+    c.abrir(); c.falar('desmarca o dentista'); c.anda(6000); na_tela(c, 'Qual deles'); c.falar('o de sexta'); c.anda(3000); na_tela(c, 'Desmarcar Dentista'); c.falar('pode'); c.anda(6000); ids = c.js("() => estado.tarefas.map((t) => t.id).join()"); quer(ids == 'd1', 'ficou: ' + ids); acabou(c, 0)
+@cena('R2 muda o destino de um remarcado', tarefas=DENT[:1])
+def _(c):
+    c.abrir(); c.falar('passa o dentista para sexta'); c.anda(3000); na_tela(c, 'Passar Dentista'); c.falar('não, para sábado às onze'); c.anda(3000); na_tela(c, 'às 11:00'); c.falar('sim'); c.anda(6000); d = c.js("() => { const t = estado.tarefas.find((x) => x.id === 'd1'); return t.data + ' ' + t.hora; }"); quer(d == '2026-12-26 11:00', d); acabou(c, 0)
+@cena('R3 pode desmarcar', tarefas=DENT[:1])
+def _(c):
+    c.abrir(); c.falar('desmarca o dentista'); c.falar('pode desmarcar'); c.anda(6000); quer(c.js("() => estado.tarefas.length") == 0, 'não desmarcou'); acabou(c, 0)
+@cena('L3 o que eu mudo? nada')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('Não.'); c.falar('Nada, não.'); c.anda(3000); quer(c.tel()['falou'][-1].endswith('Posso marcar?'), c.tel()['falou'][-1]); c.falar('pode'); acabou(c)
+@cena('S não, para desmarcar', tarefas=DENT[:1])
+def _(c):
+    c.abrir(); c.falar('desmarca o dentista'); c.falar('não'); c.anda(3000); quer(c.js("() => estado.tarefas.length") == 1, 'desmarcou'); acabou(c, 0)
+@cena('T fecha enquanto ouve, e reabre')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); c.tocar('#fala [data-fecha]'); c.anda(4000); quer(not c.tel()['ouvindo'], 'ouvindo com a folha fechada'); c.abrir(); c.falar('pode marcar'); c.anda(6000); quer(not c.salvos(), 'marcou o que tinha sido fechado')
+@cena('U toca para escrever enquanto ouve')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); c.tocar('#fa-vez'); c.anda(1500); quer(not c.tel()['ouvindo'], 'microfone aberto'); quer(c.js("() => document.activeElement.id") == 'fa-q', 'sem o cursor no campo'); c.pg.fill('#fa-q', 'às cinco'); c.pg.press('#fa-q', 'Enter'); c.anda(500); na_tela(c, '17:00'); c.tocar('#fala .fa-btn'); acabou(c, fechada=False); tem(c, hora='17:00')
+@cena('V horário ocupado', tarefas=[dict(DENT[0], titulo='Reunião', hora='14:00', fim='15:00')])
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde, pode marcar.'); c.anda(9000); quer(not c.salvos(), 'marcou por cima'); quer('assim mesmo' in c.tel()['falou'][-1], c.tel()['falou'][-1]); c.falar('coloca às quatro'); c.falar('pode'); acabou(c); tem(c, hora='16:00')
+@cena('W não consegue guardar')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.js("() => { const g = Storage.prototype.setItem; window.__volta = () => { Storage.prototype.setItem = g; }; Storage.prototype.setItem = function (k, v) { if (k === 'agenda.v1') throw new DOMException('cheio', 'QuotaExceededError'); return g.call(this, k, v); }; }"); c.falar('pode marcar'); c.anda(4000); quer('Marcado.' not in c.tel()['falou'], 'disse que marcou'); na_tela(c, 'Não foi possível salvar'); c.js('() => __volta()'); c.falar('sim'); acabou(c)
+@cena('X pode marcar na mesma fala')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde, pode marcar.'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo', hora='14:00'); quer(c.tel()['bipes'] == 1, 'bipes %d' % c.tel()['bipes'])
+@cena('Y o telefone corta a fala no meio')
+def _(c):
+    c.abrir(); c.falar('Amanhã eu preciso'); c.anda(300); c.falar('ligar para o João às três da tarde'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Ligar para João', hora='15:00')
+@cena('Z não sei o dia: lista')
+def _(c):
+    c.abrir(); c.falar('Marca uma consulta com o dentista.'); c.anda(3500); c.falar('não sei ainda'); c.anda(4000); na_tela(c, 'A fazer'); c.falar('pode'); c.anda(5000); quer(c.js("() => dadosListas.listas.some((l) => l.nome === 'A fazer' && l.itens.some((i) => i.texto === 'Consulta com dentista'))"), 'não pôs na lista'); acabou(c, 0)
+@cena('Z1 não sei o dia, na mesma fala')
+def _(c):
+    c.abrir(); c.falar('Marca uma consulta com o dentista, ainda não sei o dia.'); c.anda(5000); na_tela(c, 'Consulta com dentista'); na_tela(c, 'sem data?'); c.falar('pode ser'); c.anda(5000); quer(c.js("() => dadosListas.listas.some((l) => l.itens.some((i) => i.texto === 'Consulta com dentista'))"), 'não pôs na lista'); acabou(c, 0)
+@cena('Z0 sem hora, na mesma fala')
+def _(c):
+    c.abrir(); c.falar('Marca uma consulta com o dentista na sexta, ainda não sei a hora.'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Consulta com dentista', data='2026-12-25', hora=None)
+@cena('Z2 desfazer depois que a folha sai')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('pode marcar'); c.anda(4000); quer(c.tela() == '(agenda)', c.tela()[:100]); c.tocar('.toast button', 'Desfazer'); c.anda(500); quer(not c.salvos(), 'não desfez')
+@cena('Z3 repete e peraí')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('O quê?'); c.anda(3000); quer(len([x for x in c.tel()['falou'] if 'Torra do' in x]) == 2, 'não repetiu: %s' % c.tel()['falou']); c.falar('peraí, deixa eu ver'); c.anda(400); c.falar('tá certo'); acabou(c)
+@cena('Z4 repetição: toda quarta')
+def _(c):
+    c.abrir(); c.falar('Aula de sanfona toda quarta às sete da noite.'); c.falar('pode marcar'); c.anda(4000); s = c.salvos(); quer(len(s) > 5 and all(x['serie'] and x['hora'] == '19:00' for x in s), 'série: %d' % len(s)); c.tocar('.toast button', 'Desfazer'); c.anda(500); quer(not c.salvos(), 'não desfez a série')
+@cena('Z5 não entende três vezes: para de insistir')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.')
+    for _i in range(3): c.falar('azul panela sobrado')
+    c.anda(15000); quer(not c.tel()['ouvindo'], 'continua insistindo'); quer(not c.salvos(), 'marcou'); na_tela(c, 'Marcar')
+
+
+with sync_playwright() as p:
+    NAV = p.chromium.launch()
+    for k, (nome, f, o) in enumerate(CENAS):
+        if k % N != G - 1 or (FILTRO and FILTRO.lower() not in nome.lower()): continue
+        c = Conversa(p, **{a: b for a, b in o.items() if a in ('voz', 'tarefas', 'extra', 'antes')})
+        try:
+            for a, b in o.get('tel', {}).items(): c.js('([k, v]) => { __tel[k] = v; }', [a, b])
+            f(c); quer(not c.erros, 'erro na página: %s' % c.erros); print('✓', nome)
+        except Exception as e: print('✗', nome, '·', str(e)[:700], '\n     erros:', c.erros[:2], '\n     disse:', c.tel()['falou'])
+        c.fim()

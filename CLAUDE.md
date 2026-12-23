@@ -12,6 +12,12 @@ saída é usar o token certo (ou criar e documentar um), nunca afrouxar o teste.
 Antes de uma rodada de desenho, ler `DESIGN_EVOLUTION.md`: o que já foi achado, medido, mudado, tentado e largado, os limites aceitos e o que
 ficou pendente. No fim da rodada, acrescentar a entrada dela.
 
+## Fala, microfone e títulos
+
+**Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
+o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
+(`passoDaConversa`), nunca a tela por conta própria. Uma frase nova que falhou entra em `testes/voz/` junto com a correção.
+
 ## Regras que não mudam
 
 - Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências. Só saem dele
@@ -27,5 +33,6 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright).
 - Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.

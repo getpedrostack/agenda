@@ -9,25 +9,27 @@ const N = carregarNucleo();
 const AGORA = new Date(2026, 11, 19, 16, 10);
 const pede = (t, o = {}) => JSON.parse(JSON.stringify(N.entenderPedido(t, { tarefas: [], listas: [], agora: AGORA, ...o })));
 const marca = (t) => { const r = pede(t); return r.tipo === 'compromisso' ? [r.titulo, r.nota || '', r.data, r.hora, r.periodo || null] : r; };
+// Desde 23/12/2026 o título vem sem artigo ("Levar carro à oficina", "Reunião com João"): é a forma dos exemplos que a pessoa deu naquele dia.
+// O que se entende (dia, hora, categoria, observação) é o mesmo de antes; só a forma do título mudou. Ver ASSISTENTE_DE_VOZ.md.
 
 test('a fala vira um título enxuto, e a finalidade vai para a anotação', () => {
   const casos = {
     'Ó, amanhã eu preciso ir no dentista às três da tarde, né, para fazer a limpeza': ['Dentista', 'Fazer a limpeza', '2026-12-20', '15:00', null],
-    'Marca aí pra mim uma reunião com o João na quinta às 10 para a gente conversar sobre o novo blend de café': ['Reunião com o João', 'Conversar sobre o novo blend de café', '2026-12-24', '10:00', null],
-    'então é deixa eu ver amanhã eu tenho que levar o carro na oficina né de manhã': ['Levar o carro na oficina', '', '2026-12-20', null, 'manha'],
-    'ligar para a Maria às 18h para combinar o aniversário': ['Ligar para a Maria', 'Combinar o aniversário', '2026-12-19', '18:00', null],
+    'Marca aí pra mim uma reunião com o João na quinta às 10 para a gente conversar sobre o novo blend de café': ['Reunião com João', 'Conversar sobre o novo blend de café', '2026-12-24', '10:00', null],
+    'então é deixa eu ver amanhã eu tenho que levar o carro na oficina né de manhã': ['Levar carro à oficina', '', '2026-12-20', null, 'manha'],
+    'ligar para a Maria às 18h para combinar o aniversário': ['Ligar para Maria', 'Combinar o aniversário', '2026-12-19', '18:00', null],
     'tipo assim eu queria agendar um compromisso para depois de amanhã às 10 horas que é a reunião da cooperativa': ['Reunião da cooperativa', '', '2026-12-21', '10:00', null],
     'quero ir na academia amanhã cedo': ['Academia', '', '2026-12-20', null, 'manha'],
-    'amanhã às 9 eu tenho uma entrega de café para o Armazém do Bairro né': ['Entrega de café para o Armazém do Bairro', '', '2026-12-20', '09:00', null],
+    'amanhã às 9 eu tenho uma entrega de café para o Armazém do Bairro né': ['Entrega de café para Armazém do Bairro', '', '2026-12-20', '09:00', null],
     'hum sábado tem forró no Clube das Pás às nove da noite tá': ['Forró no Clube das Pás', '', '2026-12-26', '21:00', null],
-    'eu vou no banco segunda de manhã pra pagar o boleto do condomínio': ['Banco', 'Pagar o boleto do condomínio', '2026-12-21', null, 'manha'],
-    'me lembra de tomar o remédio às 22h né': ['Tomar o remédio', '', '2026-12-19', '22:00', null],
+    'eu vou no banco segunda de manhã pra pagar o boleto do condomínio': ['Pagar boleto do condomínio', '', '2026-12-21', null, 'manha'], // o que se vai fazer é o título; "Banco" foi para o "onde"
+    'me lembra de tomar o remédio às 22h né': ['Tomar remédio', '', '2026-12-19', '22:00', null],
     'a reunião com o pessoal da cooperativa é na terça às 3 da tarde para fechar o pedido de sacas': ['Reunião com o pessoal da cooperativa', 'Fechar o pedido de sacas', '2026-12-22', '15:00', null],
-    'levar o carro na oficina segunda porque o freio está fazendo barulho': ['Levar o carro na oficina', 'O freio está fazendo barulho', '2026-12-21', null, null],
+    'levar o carro na oficina segunda porque o freio está fazendo barulho': ['Levar carro à oficina', 'O freio está fazendo barulho', '2026-12-21', null, null],
     // o que não é finalidade fica no título
-    'comprar ração para o cachorro amanhã': ['Comprar ração para o cachorro', '', '2026-12-20', null, null],
-    'sair para jantar com a Ana sexta às 20h': ['Sair para jantar com a Ana', '', '2026-12-25', '20:00', null],
-    'levar o carro para lavar amanhã': ['Levar o carro para lavar', '', '2026-12-20', null, null],
+    'comprar ração para o cachorro amanhã': ['Comprar ração para cachorro', '', '2026-12-20', null, null],
+    'sair para jantar com a Ana sexta às 20h': ['Sair para jantar com Ana', '', '2026-12-25', '20:00', null],
+    'levar o carro para lavar amanhã': ['Levar carro para lavar', '', '2026-12-20', null, null],
     'passar na farmácia amanhã às 18h': ['Passar na farmácia', '', '2026-12-20', '18:00', null],
     // o "Né" com maiúscula pode ser gente
     'visitar Seu Né amanhã': ['Visitar Seu Né', '', '2026-12-20', null, null],
@@ -96,9 +98,9 @@ const marca2 = (t) => { const r = pede(t); return r.tipo === 'compromisso' ? [r.
 
 test('corrigir no meio da fala: vale o que veio depois', () => {
   const casos = {
-    'levar o carro na oficina amanhã às 3 não às 4': ['Levar o carro na oficina', '2026-12-20', '16:00', null],
+    'levar o carro na oficina amanhã às 3 não às 4': ['Levar carro à oficina', '2026-12-20', '16:00', null],
     'dentista quinta quer dizer sexta às 10': ['Dentista', '2026-12-25', '10:00', null],
-    'reunião com o João amanhã às 10, na verdade às 11': ['Reunião com o João', '2026-12-20', '11:00', null],
+    'reunião com o João amanhã às 10, na verdade às 11': ['Reunião com João', '2026-12-20', '11:00', null],
     'ensaio segunda não terça às 19h': ['Ensaio', '2026-12-22', '19:00', null],
     'consulta amanhã ou melhor depois de amanhã às 9h': ['Consulta', '2026-12-21', '09:00', null],
   };
@@ -109,24 +111,24 @@ test('os jeitos de dizer a hora e a parte do dia', () => {
   const casos = {
     'dentista amanhã às quinze pras quatro': ['Dentista', '2026-12-20', '15:45', null],
     'reunião segunda às dez para as cinco da tarde': ['Reunião', '2026-12-21', '16:50', null],
-    'reunião com o fornecedor na quarta depois do almoço': ['Reunião com o fornecedor', '2026-12-23', null, 'tarde'],
+    'reunião com o fornecedor na quarta depois do almoço': ['Reunião com fornecedor', '2026-12-23', null, 'tarde'],
     'baile sexta agora às dez da noite': ['Baile', '2026-12-25', '22:00', null],
-    'hoje à noitinha jantar com a Ana': ['Jantar com a Ana', '2026-12-19', null, 'noite'],
+    'hoje à noitinha jantar com a Ana': ['Jantar com Ana', '2026-12-19', null, 'noite'],
     'amanhã de manhã cedo caminhada no parque': ['Caminhada no parque', '2026-12-20', null, 'manha'],
     'de tardezinha passar no correio amanhã': ['Passar no correio', '2026-12-20', null, 'tarde'],
-    'limpar o torrador no fim de semana': ['Limpar o torrador', '2026-12-19', null, null],
+    'limpar o torrador no fim de semana': ['Limpar torrador', '2026-12-19', null, null],
     // o que não é a parte do dia fica
     'café da manhã com a família amanhã': ['Café da manhã com a família', '2026-12-20', null, null],
   };
   for (const [frase, esperado] of Object.entries(casos)) assert.deepEqual(marca2(frase), esperado, frase);
   // num dia de semana, "fim de semana" é o sábado que vem
   const r = JSON.parse(JSON.stringify(N.entenderPedido('limpar o torrador no fim de semana', { tarefas: [], listas: [], agora: new Date(2026, 11, 21, 9, 0) })));
-  assert.deepEqual([r.titulo, r.data], ['Limpar o torrador', '2026-12-26']);
+  assert.deepEqual([r.titulo, r.data], ['Limpar torrador', '2026-12-26']);
 });
 
 test('o aviso dito vira a antecedência, e o endereço vai para o "onde"', () => {
   const av = (t) => { const r = pede(t); return [r.titulo, r.data, r.hora, r.aviso === undefined ? null : r.aviso]; };
-  assert.deepEqual(av('me avisa 30 minutos antes da reunião com o Pedro amanhã às 14h'), ['Reunião com o Pedro', '2026-12-20', '14:00', 30]);
+  assert.deepEqual(av('me avisa 30 minutos antes da reunião com o Pedro amanhã às 14h'), ['Reunião com Pedro', '2026-12-20', '14:00', 30]);
   assert.deepEqual(av('dentista amanhã às 15h com aviso de uma hora antes'), ['Dentista', '2026-12-20', '15:00', 60]);
   assert.deepEqual(av('consulta segunda às 9h e me lembra um dia antes'), ['Consulta', '2026-12-21', '09:00', 1440]);
   assert.deepEqual(av('dentista amanhã às 15h me avisa meia hora antes'), ['Dentista', '2026-12-20', '15:00', 30]);
@@ -145,7 +147,7 @@ test('os comandos do fim: "pronto" encerra, "pode marcar" já marca, "esquece" j
   assert.equal(pede('dentista amanhã às três esquece').tipo, 'descartar');
   assert.equal(pede('dentista amanhã às três deixa pra lá').tipo, 'descartar');
   // sem dia nem hora, "pronto" pode ser parte do que é
-  assert.equal(pede('pegar o terno pronto').titulo, 'Pegar o terno pronto');
+  assert.equal(pede('pegar o terno pronto').titulo, 'Pegar terno pronto');
   assert.equal(pede('pronto').tipo, 'fechar');
   assert.equal(pede('pode marcar').tipo, 'sim');
   // o comando reconhecido no meio da escuta

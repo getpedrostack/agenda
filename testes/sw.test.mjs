@@ -99,8 +99,8 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v28 (a mesma agenda no celular e no computador), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v28');
+test('sw.js: CACHE agenda-shell-v29 (o assistente de voz refeito), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v29');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
@@ -787,7 +787,7 @@ test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta
   ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
   ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
   ouvintes.message[0]({ data: null, ports: [porta] });
-  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v28' }], ['fonte', { versao: 'agenda-shell-v28' }]]);
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v29' }], ['fonte', { versao: 'agenda-shell-v29' }]]);
 });
 
 test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {
