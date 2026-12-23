@@ -107,6 +107,8 @@ Nenhum critério foi afrouxado. Os gabaritos de fala nasceram antes do código q
   Ela rodou antes dos dois últimos acertos (esse botão e o lugar repetido); depois do botão, as telas do secretário foram auditadas de novo.
 - **Teclado:** 160 paradas do Tab pela conferência, em cinco tamanhos: quem está em foco aparece inteiro.
 - **Quem só atualiza:** abre na v29 os dados das versões 18 a 28, sem perda.
+- **No ar:** o site publicado, aberto como um celular e como um computador novos: 30 conferências em cada, mais 9 em cada com a conversa por voz
+  (marcar, corrigir antes de confirmar, desistir), nenhuma falha.
 
 ### Limites aceitos
 
