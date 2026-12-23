@@ -114,8 +114,8 @@ numa linha dos Ajustes que já existia.
 
 ### O que não dá para conferir aqui
 
-O celular e o computador da pessoa, com a internet de verdade: quanto demora com os dados do celular, e quanto tempo o Android deixa o app
-mandando com a tela apagada. O Safari do iPhone e do iPad.
+Nos aparelhos da pessoa, ainda em 23/12, a foto posta no celular apareceu no computador: foi ela quem conferiu. Continua sem medida quanto demora
+com os dados do celular e quanto tempo o Android deixa o app mandando com a tela apagada. O Safari do iPhone e do iPad também não foi visto.
 
 Para voltar: etiqueta `v29-antes-das-fotos`. A v29 abre o que a v30 gravar, menos se um compromisso tiver mais de 6 fotos (dois aparelhos sem rede,
 cada um pondo as suas): ela lê a agenda como estragada, e guarda o original à parte. Antes de voltar, deixe até 6. O servidor aceita as duas.
