@@ -77,8 +77,11 @@ daquela versão: as rodadas anteriores não registraram nota.
   Cloudflare. No servidor publicado só foram feitas chamadas sem dados: nenhuma agenda de teste foi criada nele.
 - **Na tela:** 83 roteiros, 2.876 conferências, nenhuma falha. Um só passou na segunda vez: na primeira, a página não carregou a tempo com a
   máquina ocupada. Rodaram antes da última correção de estilo, que só alcança a seção nova.
-- **Auditoria:** as cenas novas, de 206 a 1366 px, com a letra comum e em 200%: um achado, corrigido. A volta completa, nas 19 combinações de
-  tamanho e letra, não tinha terminado quando esta versão foi ao ar.
+- **Auditoria:** 2.573 telas, nas mesmas 19 combinações de tamanho e letra da v27, com as cenas novas: só o que já era aceito, na mesma contagem
+  (ou uma a menos), e nada na seção nova. Uma cena não abriu a tempo com a máquina ocupada; repetida, deu o mesmo que antes. Fora da lista, com
+  206 px **e** a letra em 200%, apareceu a opção que passava da borda, já corrigida.
+- **No ar:** o site publicado, aberto como um celular e como um computador novos, 30 conferências em cada, nenhuma falha. A ligação de verdade
+  entre dois aparelhos, no servidor publicado, ainda não foi vista.
 - **Quem só atualiza:** nada muda no que está guardado, e nada a mais sai do aparelho.
 
 ### Limites aceitos
