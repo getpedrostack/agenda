@@ -602,7 +602,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .fato.atencao{color:var(--atencao)}
 .fato.atencao>.i{color:currentColor}
 .fi-hora{display:block;font:var(--t-campo);font-weight:600}
-.fi-dia{color:var(--texto-2)}
+.fi-dura{font-weight:400}
+:is(.fi-dura,.fi-dia){color:var(--texto-2)}
 .fi-cat{align-items:center}
 .fi-cat>i{flex:none;width:var(--barra);height:var(--e5);margin:0 calc((var(--i-g) - var(--barra))/2);border-radius:var(--r0);background:var(--c,var(--contorno))}
 .fi-onde-txt{flex:1;user-select:text;-webkit-user-select:text}
@@ -951,7 +952,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 /* Alto contraste do sistema: ele põe as cores dele e apaga fundo e sombra. As cores das categorias ficam; o que se toca ganha
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
 @media (forced-colors:active){
-  .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.pts :is(i,b),.chip i,.sug i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
+  .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.fi-cat>i,.pts :is(i,b),.chip i,.sug i,.aj-dot,.li-anel,.cor i{forced-color-adjust:none}
   .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button,.q-passo,.calendario{border:1px solid ButtonText}
   .li-edita .fld,#f-titulo,.onde-campo .fld{border-width:0 0 1px}
   .li-slot.no-ar{outline:2px solid Highlight}
@@ -968,7 +969,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .agora .fio{background:CanvasText}
   .bloco{border:1px solid CanvasText}
   .task:is(.acontece,.proximo){outline:1px solid CanvasText;border-radius:var(--r4)}
-  #corpo .na-ficha{outline:2px solid Highlight}
+  #corpo .na-ficha{outline:2px solid Highlight;outline-offset:-2px} /* por dentro: o nome do dia, preso no alto, tamparia a linha de cima */
   .horas .bloco.bloco:is(.acontece,.proximo){border-width:2px}
   .col-horas{forced-color-adjust:none;background:repeating-linear-gradient(to bottom,GrayText 0 var(--fio),Canvas var(--fio) var(--hora-h))!important}
   .col-horas>*{forced-color-adjust:auto}
@@ -11518,7 +11519,7 @@ function levantar() {
 // O original esmaecido, se estiver na tela.
 function marcarArraste() {
   const m = $corpo.querySelector('.mini[data-id="' + CSS.escape(arraste.id) + '"]');
-  if (m) m.classList.add('levantado');
+  if (m) m.classList.add('levantado', 'sem-abrir'); // aberto pelo mouse, ele continuaria por cima do vizinho
 }
 function posicionarFantasma(a) {
   a.fantasma.style.transform = 'translate(' + (a.x - a.x0) + 'px,' + (a.y - a.y0) + 'px) scale(1.03)';
@@ -11898,7 +11899,7 @@ function devolverFantasma(a) {
     f.remove();
     if (arraste && arraste.levantado && arraste.id === a.id) return; // levantado de novo nesse meio-tempo
     const m = $corpo.querySelector(sel);
-    if (m) m.classList.remove('levantado');
+    if (m) m.classList.remove('levantado', 'sem-abrir');
   };
   if (reduzirMovimento()) { acabar(); return; }
   const m = $corpo.querySelector(sel);
@@ -14138,14 +14139,21 @@ function regraDoPedido(q) {
 // O aviso dito ("me avisa 30 minutos antes"), ou o "me lembra" (na hora); null é o padrão dos Ajustes.
 function avisoDoPedido(q) { return q.aviso !== undefined && q.aviso !== null ? q.aviso : q.lembrete ? 0 : null; }
 const PARTE_DITA = { manha: 'De manhã', tarde: 'À tarde', noite: 'À noite', madrugada: 'De madrugada' };
+// O quando em duas linhas, na conversa e na ficha: a hora, com quanto dura, e o dia. (v31: a duração é da hora; na linha do dia, ela caía
+// sozinha para baixo num celular de 390 px.)
+function nosDoQuando(hora, dura, dia) {
+  const h = el('b', 'fi-hora', hora.replace(/ /g, '\u00a0')); // "10:00 às 11:30" não se parte
+  if (dura !== null) h.append(el('span', 'fi-dura', '\u00a0· ' + semPartir(Nucleo.textoDuracao(dura))));
+  return [...(hora ? [h, ' '] : []), el('span', 'fi-dia', dia)];
+}
 // O que já se sabe do rascunho, um fato por linha. falta: o campo que se está perguntando.
 function elRascunho(q, falta = '') {
   const caixa = el('div', 'fa-conf'), hoje = hojeIso(), conflito = q.data ? conflitoDe(q) : '';
   const fato = (nome, ...nos) => { const f = el('p', 'fato'), s = el('span'); s.append(...nos); f.append(icone(nome), s); caixa.append(f); return f; };
   const dura = Nucleo.duracaoDe(q), hora = q.hora ? q.hora + (dura === null ? '' : ' às ' + q.fim) : q.periodo ? PARTE_DITA[q.periodo] : q.data && falta !== 'hora' ? 'Sem hora' : '';
   let dia = q.vago && !q.data ? maiuscula(q.vago.rotulo) : '';
-  if (q.data) { const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · '); dia = (corte >= 0 ? ext.slice(0, corte) : ext) + (dura === null ? '' : ' · ' + semPartir(Nucleo.textoDuracao(dura))); }
-  if (hora || dia) fato('relogio', ...(hora ? [el('b', 'fi-hora', hora), ' '] : []), el('span', 'fi-dia', dia));
+  if (q.data) { const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · '); dia = corte >= 0 ? ext.slice(0, corte) : ext; }
+  if (hora || dia) fato('relogio', ...nosDoQuando(hora, dura, dia));
   const regra = q.data ? regraDoPedido(q) : null;
   if (regra) fato('repete', Nucleo.descreverRegra(regra));
   if (conflito) fato('alerta', conflito + '.').classList.add('atencao');
@@ -16351,7 +16359,7 @@ function fecharPainel({ descartar = false, devolver = true } = {}) {
   if (rascunho) avisarRascunho(rascunho);
 }
 function fecharCamada(devolver = true) {
-  const fechada = painel;
+  const fechada = painel, naAgenda = comCartao() && $app.contains(document.activeElement); // em volta do cartão, com o Tab: o foco fica onde está
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
   fecharQuadro(false, false);
@@ -16380,7 +16388,7 @@ function fecharCamada(devolver = true) {
     // fecha a busca para mostrar um compromisso, como o "Ver", já redesenha, e aí este não refaz)
     requestAnimationFrame(() => { if (agendaPendente) render(); });
   }
-  if (devolver) devolverFoco(); else quemAbriu = null;
+  if (devolver && !naAgenda) devolverFoco(); else quemAbriu = null;
   mostrarGuardados(); // sem folha, o rascunho guardado volta ao aviso
   if (voltaLista) requestAnimationFrame(() => { if (!painel) abrirLista(voltaLista); });
 }
@@ -17080,9 +17088,8 @@ function desenharFicha() {
   $fiTitulo.classList.toggle('rola', $fiTitulo.scrollHeight > $fiTitulo.clientHeight + 1);
   $ficha.classList.toggle('feito', est === 'feito');
   $ficha.classList.toggle('nao-rolou', est === 'naoRolou');
-  // a hora em destaque, e o dia embaixo dela
-  const quando = Nucleo.quandoPorExtenso(t.data, t.hora, hoje, t.fim), corte = quando.lastIndexOf(' · '), dura = Nucleo.duracaoDe(t);
-  $fiQuando.replaceChildren(el('b', 'fi-hora', maiuscula(quando.slice(corte + 3))), ' ', el('span', 'fi-dia', quando.slice(0, corte) + (dura === null ? '' : ' · ' + semPartir(Nucleo.textoDuracao(dura)))));
+  const quando = Nucleo.quandoPorExtenso(t.data, t.hora, hoje, t.fim), corte = quando.lastIndexOf(' · ');
+  $fiQuando.replaceChildren(...nosDoQuando(maiuscula(quando.slice(corte + 3)), Nucleo.duracaoDe(t), quando.slice(0, corte)));
   const em = Nucleo.acontecendo(t, hoje, horaAgora());
   $fiSituacao.hidden = est === 'aberto' && !atr && !em;
   $fiSituacao.textContent = est === 'feito' ? 'Feito' : est === 'naoRolou' ? 'Não rolou' : em ? 'Agora' : atr ? 'Atrasado' : '';

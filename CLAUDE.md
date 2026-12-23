@@ -39,3 +39,6 @@ o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfo
 - `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright).
 - Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.
+- Desde a v31, o app abre da cópia guardada e a versão nova entra por trás (`documento`, no `sw.js`; `trocarDeVersao`, na página). Duas
+  consequências: o `sw.js` novo convive por um tempo com a página velha, e não pode quebrar o que ela lhe pede; e quem confere uma publicação
+  abrindo o app vê primeiro a versão de antes. Mudança de dados tem de aceitar as duas páginas.
