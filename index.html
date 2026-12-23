@@ -100,8 +100,8 @@
   --toque:44px;--botao:48px;--linha-alta:56px;--abas:56px;--dock:64px;--lado:264px;--lado-alto:144px;
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
   --regua:52px;--hora-min:48px;--hora-max:64px;--hora-topo:264px;
-  /* medidas: a coluna de leitura, a folha e o painel do computador */
-  --med-leitura:800px;--med-folha:520px;--med-painel:440px;
+  /* medidas: a coluna de leitura, a folha, e o painel e o cartão do computador */
+  --med-leitura:800px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
   --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
@@ -114,7 +114,8 @@
 @media (max-width:344px){:root{--margem:16px}}
 @media (prefers-contrast:more){:root,:root[data-tema]{--texto-3:var(--texto-2);--linha:var(--contorno)}}
 @media (min-width:768px){:root{--margem:32px}}
-@media (min-width:1024px){:root{--margem:40px;--med-leitura:720px}}
+/* no computador, a coluna de leitura cede até sobrar ao lado dela o lugar do cartão: aberto, ele não tapa os círculos */
+@media (min-width:1024px){:root{--margem:40px;--med-leitura:clamp(540px,100vw - var(--lado) - 40px - var(--med-cartao) - 3*var(--e3),720px)}}
 /* O eixo B: onde começam os textos. A conta é feita uma vez, na letra da hora, e todo o resto herda em px: com o texto
    do celular aumentado, a coluna cresce junto e nada passa por cima de nada. */
 @property --eixo{syntax:'<length>';inherits:true;initial-value:64px}
@@ -922,6 +923,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .folha :is(.bt-ic,.bt-texto,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-alca,.li-dia,.cor):hover{background-color:var(--sup-2)}
   .chip:enabled:not([aria-pressed="true"]):hover,.calendario button:enabled:not([aria-pressed="true"],[aria-disabled="true"]):hover,.q-passo .bt-ic:not([aria-disabled="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
 }
+/* no computador, o compromisso que o cartão mostra */
+#corpo :is(.na-ficha,.bloco.na-ficha>.abrir){background:var(--acao-suave);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
+#corpo .bloco.na-ficha>.abrir{border-radius:var(--r2)}
+.day:has(+.tarefas>:first-child>.na-ficha)::after{display:none} /* o degradê do dia comeria a borda de cima */
 /* "Ver": para onde a tela foi */
 @keyframes realce{0%,50%{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}100%{box-shadow:inset 0 0 0 2px transparent}}
 .realce{animation:realce 1.2s ease-out;border-radius:var(--r4)}
@@ -956,6 +961,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .agora .fio{background:CanvasText}
   .bloco{border:1px solid CanvasText}
   .task:is(.acontece,.proximo){outline:1px solid CanvasText;border-radius:var(--r4)}
+  #corpo .na-ficha{outline:2px solid Highlight}
   .horas .bloco.bloco:is(.acontece,.proximo){border-width:2px}
   .col-horas{forced-color-adjust:none;background:repeating-linear-gradient(to bottom,GrayText 0 var(--fio),Canvas var(--fio) var(--hora-h))!important}
   .col-horas>*{forced-color-adjust:auto}
@@ -1226,7 +1232,15 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .mes-vista>.dica-aba{grid-column:1/-1}
   .mes-vista .mlist{position:sticky;top:calc(var(--toque) + 1rem + var(--e3));margin-top:calc(var(--toque) + 1rem + var(--e3));padding-top:0} /* o fio do dia na altura do fio da grade, embaixo dos nomes dos dias */
   #lista.alta{height:auto}
-  .folha{top:var(--e3);right:var(--e3);bottom:var(--e3);left:auto;width:var(--med-painel);max-width:none;max-height:none;margin:0;border-radius:var(--r4);transform:translateX(calc(100% + var(--e6)))}
+  .folha{top:var(--e3);right:var(--e3);bottom:var(--e3);left:auto;width:var(--med-painel);max-width:none;max-height:none;margin:0;border-radius:var(--r4);opacity:0;transform:translateX(var(--e6));transition:opacity var(--lento) var(--curva),transform var(--lento) var(--curva),visibility 0s var(--lento)}
+  .folha.aberta{opacity:1;transition:opacity var(--lento) var(--curva),transform var(--lento) var(--curva)}
+  /* a Agenda e as Listas param na medida de leitura: o painel abre logo depois dela, perto do que se clicou, e não na borda de uma tela larga; o aviso, embaixo dela */
+  #app:has(>.corpo:is([data-vista="linha"],[data-vista="listas"]))~.folha{right:max(var(--e3),100vw - var(--lado) - var(--margem) - var(--med-leitura) - var(--e6) - var(--med-painel))}
+  #app:has(>.corpo:is([data-vista="linha"],[data-vista="listas"]))~.toast{right:max(0px,100vw - var(--lado) - 2*var(--margem) - var(--med-leitura))}
+  /* a ficha é um cartão ao lado do compromisso (assentarCartao), da altura do que tem a dizer; a agenda segue viva em volta */
+  .ficha.cartao{--margem:var(--e6);top:auto;width:var(--med-cartao);transform:none;border:var(--fio) solid var(--linha);transition:opacity var(--rapido) var(--curva),visibility 0s var(--rapido)}
+  .ficha.cartao.aberta{transition:opacity var(--rapido) var(--curva)}
+  .ficha.cartao:not(.aberta){pointer-events:none}
   .busca{height:auto}
   .alca{display:none}
   .folha-topo{padding-top:var(--e4);cursor:default;touch-action:auto}
@@ -8730,6 +8744,15 @@ Ela aparece aqui sozinha.</p></div>
     const min = Math.round((de + (y / altura) * (ate - de)) * 60 / PASSO_DA_GRADE) * PASSO_DA_GRADE;
     return relogio(Math.max(de * 60, Math.min(ate * 60 - PASSO_DA_GRADE, min)));
   }
+  // v31: o lugar do cartão do compromisso, no computador: ao lado da coluna em que ele está (à direita; sem espaço, à esquerda; sem
+  // nenhum dos dois, na borda) e na altura dele. Sem ele à vista, no alto. Nunca passa da janela nem entra na faixa do pé, que é dos
+  // avisos. topoDoItem: null sem ele à vista; coluna: { left, right }, ou null; janela: { largura, altura, pe }.
+  function lugarDoCartao({ topoDoItem, coluna, largura, altura, janela, folga }) {
+    const borda = janela.largura - folga - largura, pe = janela.altura - janela.pe - altura;
+    const depois = coluna ? coluna.right + folga : borda, antes = coluna ? coluna.left - folga - largura : borda;
+    const x = depois <= borda ? depois : antes >= folga ? antes : borda;
+    return { x: Math.round(x), topo: Math.round(Math.max(folga, Math.min(topoDoItem === null ? folga : topoDoItem, pe))) };
+  }
 
   // As horas a oferecer para um compromisso sem hora: as do período dito, ou as de costume, só as livres.
   const HORAS_DA_PARTE = { madrugada: ['05:00'], manha: ['08:00', '09:00', '10:00', '11:00'], tarde: ['14:00', '15:00', '16:00', '17:00'], noite: ['18:00', '19:00', '20:00', '21:00'] };
@@ -9269,7 +9292,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ITEM, LIMITE_NOME_LISTA, listasVazias, lerListas, novaLista, nomeDaLista, textoItem, chaveItem, separarItens, porItens, corredorDe, ehDeCompras, gruposDaLista, pedeLista, recomecarListas, tipoDaLista,
     contaLista, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, SUGESTOES_DE_TITULO, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, ordenarItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
-    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horaNaGrade, trocaDeVersao, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
+    entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horaNaGrade, lugarDoCartao, trocaDeVersao, horasParaOferecer, respostaAgenda, recadoDeAgora, rotuloDoDiaDito,
     itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
@@ -9972,6 +9995,7 @@ function alternarFeito(id, doBloco = false) {
     atualizarFaixaHoje();   // U14 e T10: "4 de 7 pendentes" vira "3 de 7 pendentes" sem redesenhar
     atualizarEstadosHoje(); // T10: o próximo anda, no lugar (o feito deixa de ser o próximo)
     atualizarASeguir();     // U13: o feito sai do "a seguir"
+    if (comCartao()) desenharFicha(); // v31: no computador, o cartão dele pode estar aberto ao lado
   }
   if (!doBloco || !t.feito) { avisarFalha(ok); return; }
   toast(ok ? 'Marcado como feito' : MSG_FALHA, {
@@ -11389,6 +11413,7 @@ function levantar() {
   if (!a || a.levantado) return;
   a.timer = 0;
   const t = estado.tarefas.find((x) => x.id === a.id);
+  if (comCartao()) fecharPainel({ devolver: false });
   if (!t || !a.el.isConnected || aba !== 'semana' || painel) { cancelarArraste(); return; }
   a.levantado = true;
   a.origem = t.data;
@@ -11716,6 +11741,7 @@ function abrirPeloAviso(id) {
 // compromisso está na Linha. A altura da ficha vem do layout (a animação de entrada não conta). Se a faixa não cabe o
 // cartão, ou ele já está nela, nada rola.
 function mostrarAcimaDaFicha(cartao) {
+  if (telaDeMesa()) return; // ao lado dele, nada fica coberto
   const rc = $corpo.getBoundingClientRect();
   const topoFicha = Math.min(rc.bottom, window.innerHeight - $ficha.offsetHeight);
   const faixa = topoFicha - rc.top;
@@ -15534,7 +15560,7 @@ function abrirVisualizador(indice, daFicha = false) {
   visor = { daFicha, foto: (daFicha ? ficha.fotos : fotosFolha)[indice], indice, mostrada: null, url: null, s: 1, tx: 0, ty: 0, puxa: 0 };
   toques.clear();
   gesto = ultimoToque = null;
-  (daFicha ? $ficha : $folha).inert = true; // o foco fica no visualizador (o #app já está inerte)
+  $app.inert = (daFicha ? $ficha : $folha).inert = true; // o foco fica no visualizador
   $visorRemover.hidden = daFicha; // a ficha só lê: remover foto é na edição
   $visor.hidden = false;
   mostrarFoto();
@@ -15558,6 +15584,7 @@ function fecharVisor(desfazerEntrada, devolverFoco) {
   $visorCont.textContent = '';
   if (v.daFicha) {
     $ficha.inert = false;
+    modoDoPainel(); // em volta do cartão, a agenda volta a valer
     if (!devolverFoco || !ficha) return;
     const minis = $fiFotos.querySelectorAll('.foto');
     const i = ficha.fotos.indexOf(v.foto);
@@ -16194,9 +16221,9 @@ function abrirPainel(elFolha, origem, foco) {
   painel = elFolha;
   quemAbriu = { el: document.activeElement, id: origem.id, data: origem.data, lista: origem.lista };
   elFolha.style.transform = '';
-  $app.inert = true;
-  $veu.classList.add('aberta');
+  modoDoPainel();
   elFolha.classList.add('aberta');
+  if (comCartao()) assentarCartao();
   empilharPainel();
   foco.focus();
   posicionarToast(); // um aviso que já estava na tela sobe para cima dos botões da folha
@@ -16206,13 +16233,14 @@ function abrirPainel(elFolha, origem, foco) {
 // Fecha só a camada de cima: a folha de edição aberta pela ficha devolve a ficha.
 // descartar: fechou por desistência (véu, Esc, alça, Voltar). Com algo escrito na folha de compromisso, guarda
 // um rascunho e avisa "Compromisso não salvo · Recuperar". Salvar, Apagar, outra janela etc. fecham sem rascunho.
-function fecharPainel({ descartar = false } = {}) {
+// devolver: o foco volta a quem abriu; não volta quando se clicou em outro lugar da agenda (o cartão do computador).
+function fecharPainel({ descartar = false, devolver = true } = {}) {
   if (!painel) return;
   const rascunho = descartar && painel === $folha ? tirarRascunho() : null;
-  fecharCamada();
+  fecharCamada(devolver);
   if (rascunho) avisarRascunho(rascunho);
 }
-function fecharCamada() {
+function fecharCamada(devolver = true) {
   const fechada = painel;
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
@@ -16231,8 +16259,7 @@ function fecharCamada() {
   if (fechada === $lista) descartarListaAberta();
   if (fechada === $busca) descartarBusca();
   else if (busca && busca.porBaixo) { voltarParaBusca(); mostrarGuardados(); return; }
-  $veu.classList.remove('aberta');
-  $app.inert = false;
+  modoDoPainel();
   posicionarToast();
   mostrarDock();
   if (viradaPendente) {
@@ -16243,7 +16270,7 @@ function fecharCamada() {
     // fecha a busca para mostrar um compromisso, como o "Ver", já redesenha, e aí este não refaz)
     requestAnimationFrame(() => { if (agendaPendente) render(); });
   }
-  devolverFoco();
+  if (devolver) devolverFoco(); else quemAbriu = null;
   mostrarGuardados(); // sem folha, o rascunho guardado volta ao aviso
   if (voltaLista) requestAnimationFrame(() => { if (!painel) abrirLista(voltaLista); });
 }
@@ -16858,16 +16885,77 @@ function elNotaComLinks(nota) {
 }
 
 function abrirFicha(id) {
-  if (painel) return;
+  const troca = comCartao(), de = document.activeElement;
+  if (painel && !troca) return;
   const t = estado.tarefas.find((x) => x.id === id);
-  if (!t) return;
+  if (!t || (troca && ficha.id === id)) return; // o segundo clique de um clique duplo não faz nada
+  if (troca) descartarFicha();
   ficha = { id, fotos: [], chaveFotos: null, nota: null, urls: new Set(), quemAbriu: null, porBaixo: false, entrada: false, focoVolta: null };
   fecharAtalhosFicha();
   desenharFicha();
   $fichaCorpo.scrollTop = 0;
-  abrirPainel($ficha, { id, data: t.data }, $fiTitulo);
+  if (troca) { // o mesmo cartão, com outro compromisso: a entrada no histórico é a mesma
+    quemAbriu = { el: de, id, data: t.data };
+    assentarCartao();
+    $fiTitulo.focus({ preventScroll: true });
+  } else abrirPainel($ficha, { id, data: t.data }, $fiTitulo);
   ficha.quemAbriu = quemAbriu; // a folha de edição troca o quemAbriu; a ficha devolve o foco ao cartão
 }
+
+// ---- v31: no computador, a ficha é um cartão ao lado do compromisso ----
+// Sem véu, e com a agenda viva em volta: ela rola, um clique em outro compromisso troca o cartão, o círculo marca sem fechar, e um clique
+// em qualquer outro lugar fecha. O que é botão age no mesmo clique; o vazio das horas, não: quem clica fora quer só fechar. Aberta pela
+// busca, a ficha continua sendo o painel que cobre a busca.
+const FOLGA_DO_CARTAO = 12, PE_DO_CARTAO = 92; // px: até as bordas e a coluna; e o pé da tela, onde aparecem os avisos
+const comCartao = () => painel === $ficha && $ficha.classList.contains('cartao');
+// O que muda entre uma folha e o cartão: o véu, a agenda presa ou viva, e o lugar.
+function modoDoPainel() {
+  const cartao = painel === $ficha && telaDeMesa() && !busca;
+  if (painel === $ficha) { // fechando, ele termina de sumir como estava
+    $ficha.classList.toggle('cartao', cartao);
+    $ficha.setAttribute('aria-modal', cartao ? 'false' : 'true');
+    if (!cartao) Object.assign($ficha.style, { left: '', bottom: '', maxHeight: '' });
+  }
+  $app.inert = !!painel && !cartao;
+  $veu.classList.toggle('aberta', !!painel && !cartao);
+}
+// Marca na agenda o compromisso do cartão, e o devolve: o que foi clicado ou, depois de um redesenho, o que está no lugar dele.
+function marcarNaAgenda() {
+  $corpo.querySelectorAll('.na-ficha').forEach((x) => x.classList.remove('na-ficha'));
+  if (!comCartao()) return null;
+  const dele = [...$corpo.querySelectorAll('[data-id="' + CSS.escape(ficha.id) + '"]')];
+  dele.forEach((x) => x.classList.add('na-ficha'));
+  return dele.find((x) => quemAbriu && x.contains(quemAbriu.el)) || dele[0] || null;
+}
+function assentarCartao() {
+  const alvo = marcarNaAgenda(), rc = $corpo.getBoundingClientRect(), r = alvo && alvo.getBoundingClientRect();
+  const item = r && r.bottom > rc.top && r.top < rc.bottom ? r : null, dia = item && alvo.closest('.col');
+  let coluna = dia ? dia.getBoundingClientRect() : item;
+  if (aba === 'linha' || aba === 'listas') { // a coluna de leitura, com o que uma linha passa dela: o cartão cai no lugar dos painéis
+    const cs = getComputedStyle($corpo);
+    coluna = { left: rc.left + parseFloat(cs.paddingLeft) - FOLGA_DO_CARTAO, right: rc.right - parseFloat(cs.paddingRight) + FOLGA_DO_CARTAO };
+  }
+  $ficha.style.maxHeight = innerHeight - FOLGA_DO_CARTAO - PE_DO_CARTAO + 'px';
+  const altura = $ficha.offsetHeight, janela = { largura: innerWidth, altura: innerHeight, pe: PE_DO_CARTAO };
+  const { x, topo } = Nucleo.lugarDoCartao({ topoDoItem: item ? item.top : null, coluna, largura: $ficha.offsetWidth, altura, janela, folga: FOLGA_DO_CARTAO });
+  Object.assign($ficha.style, { left: x + 'px', bottom: innerHeight - topo - altura + 'px' });
+}
+// Preso pelo pé: o que abre nele (Mover, o calendário, as fotos que chegam) cresce para cima, e os botões ficam debaixo do mouse. Só
+// desce quando acaba o alto.
+new ResizeObserver(() => {
+  if (comCartao() && $ficha.offsetTop < FOLGA_DO_CARTAO) $ficha.style.bottom = innerHeight - FOLGA_DO_CARTAO - $ficha.offsetHeight + 'px';
+}).observe($ficha);
+addEventListener('resize', () => {
+  if (painel !== $ficha) return;
+  modoDoPainel(); // a janela pode ter passado de larga a estreita, ou o contrário
+  if (comCartao()) assentarCartao();
+});
+$app.addEventListener('click', (e) => {
+  if (!comCartao() || e.target.closest('[data-id]')) return;
+  const age = e.target.closest('button,a,input');
+  fecharPainel({ devolver: false });
+  if (!age) e.stopPropagation();
+}, true);
 
 // Preenche a ficha com o compromisso como está agora. Sumiu (apagado, outra janela): a ficha fecha.
 function desenharFicha() {
@@ -16938,6 +17026,7 @@ function desenharFicha() {
   }
   $fiSemana.textContent = '+1 semana · ' + Nucleo.diaCurto(destinos.semana, hoje);
   desenharFotosFicha(t);
+  marcarNaAgenda();
 }
 
 // As fotos só são relidas do banco quando a lista de ids muda.
@@ -16989,6 +17078,7 @@ function descartarFicha() {
   $ficha.classList.remove('feito', 'nao-rolou');
   largarListaDaFicha();
   fecharAtalhosFicha();
+  $corpo.querySelectorAll('.na-ficha').forEach((x) => x.classList.remove('na-ficha'));
 }
 
 // "Editar": a ficha sai e a folha de edição abre no lugar; a entrada da ficha no histórico fica guardada.
@@ -17017,9 +17107,11 @@ function voltarParaFicha() {
   quemAbriu = ficha.quemAbriu;
   $ficha.inert = false;
   $ficha.style.transform = '';
+  modoDoPainel();
   $ficha.classList.add('aberta');
   desenharFicha(); // apagado na edição: fecha a ficha também
   if (painel !== $ficha || !ficha) return;
+  if (comCartao()) assentarCartao(); // o compromisso pode ter mudado de lugar
   posicionarToast();
   // As fotos que terminaram de carregar (ou sumiram do banco) com a folha por cima ainda não foram desenhadas.
   desenharMinisFicha();
@@ -20857,10 +20949,11 @@ function virar() {
 }
 
 // Recalcula "hoje" (meia-noite, volta do segundo plano) e o traço "agora".
-// Com a folha aberta, a virada espera ela fechar para não redesenhar nem rolar por baixo dela.
+// Com a folha aberta, a virada espera ela fechar para não redesenhar nem rolar por baixo dela. Em volta do cartão do computador, a
+// agenda está à vista e viva: ela vira na hora.
 function tique() {
   if (hojeIso() !== diaAtual) {
-    if (painel) {
+    if (painel && !comCartao()) {
       viradaPendente = true;
       if (painel === $ficha) desenharFicha(); // a ficha acompanha (hoje/amanhã, atrasado); a lista espera ela fechar
       else if (painel === $folha) mudouEstadoFolha(); // o amanhã virou hoje: o "Não rolou" aparece (numa série nova, o Dia e a nota acompanham)
@@ -20877,6 +20970,7 @@ function tique() {
   else if (aba === 'semana') estadosDaSemana();
   else atualizarEstadosHoje(); // T10: o próximo e o relativo da lista de hoje no Mês
   if (painel === $ajustes) atualizarEstadoAvisos(); // T8: o "Próximo aviso" anda com o relógio
+  if (comCartao()) desenharFicha(); // v31: ele pode ficar aberto por horas: "Agora", "Atrasado"
 }
 // O relógio da tela: um temporizador só, no minuto cheio (U13, Onda 4). A cada minuto, o tique (o AGORA da Linha, os
 // cartões que encolhem, a virada do dia) e o "a seguir" do topo andam juntos: "EM 1 MIN" vira "AGORA" no mesmo instante

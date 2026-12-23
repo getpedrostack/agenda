@@ -113,7 +113,7 @@ e no quadro de horas. Um campo diz o que se escreve nele; um exemplo em cinza pa
 | `--abas`, `--dock` | As alturas fixas do pé da tela |
 | `--lado`, `--lado-alto` | A coluna da esquerda no computador |
 | `--regua`, `--hora-min`, `--hora-max`, `--hora-topo`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), a altura de cada hora, entre 48 e 64, e o que fica acima da grade (264). O script põe a `--hora-h`: a altura da tela, menos o topo, dividida pelas horas à vista |
-| `--med-leitura`, `--med-folha`, `--med-painel` | As larguras máximas: 720 para ler no computador e 800 no tablet (com menos, num iPad, a Agenda começava 25 px depois da Semana), 520 para uma folha, 440 para o painel do computador |
+| `--med-leitura`, `--med-folha`, `--med-painel`, `--med-cartao` | As larguras máximas: para ler, 800 no tablet (com menos, num iPad, a Agenda começava 25 px depois da Semana) e até 720 no computador, cedendo até 540 para sobrar ao lado o lugar do cartão; 520 para uma folha, 440 para o painel do computador, 400 para o cartão do compromisso |
 
 ## Cantos, traços e altura
 

@@ -1,0 +1,35 @@
+// O cartão do compromisso no computador (v31): ao lado da coluna em que ele está, sem sair da janela nem entrar na faixa dos avisos.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+const N = carregarNucleo();
+const medidas = { largura: 400, altura: 430, folga: 12 };
+const lugar = (topoDoItem, coluna, janela, mais = {}) => ({ ...N.lugarDoCartao({ topoDoItem, coluna, janela: { pe: 92, ...janela }, ...medidas, ...mais }) });
+const TELA = { largura: 1920, altura: 940 };
+
+test('à direita da coluna, na altura do compromisso', () => {
+  assert.deepEqual(lugar(300, { left: 292, right: 1036 }, TELA), { x: 1048, topo: 300 });
+  assert.deepEqual(lugar(300.4, { left: 575.6, right: 794.2 }, TELA), { x: 806, topo: 300 });
+});
+test('sem espaço à direita, à esquerda; sem nenhum dos dois, na borda', () => {
+  assert.equal(lugar(300, { left: 1451, right: 1670 }, TELA).x, 1451 - 12 - 400);
+  assert.equal(lugar(300, { left: 292, right: 856 }, { largura: 1024, altura: 768 }).x, 1024 - 12 - 400);
+  assert.equal(lugar(300, { left: 292, right: 942 }, { largura: 1366, altura: 680 }).x, 954, 'a 1366, a coluna de leitura cede e ele cabe ao lado');
+});
+test('perto do pé, sobe até caber inteiro acima da faixa dos avisos', () => {
+  assert.equal(lugar(800, { left: 292, right: 1036 }, TELA).topo, 940 - 92 - 430);
+  assert.equal(lugar(-40, { left: 292, right: 1036 }, TELA).topo, 12);
+});
+test('sem o compromisso à vista, no alto, depois da coluna ou na borda', () => {
+  assert.deepEqual(lugar(null, { left: 292, right: 1036 }, TELA), { x: 1048, topo: 12 });
+  assert.deepEqual(lugar(null, null, TELA), { x: 1920 - 12 - 400, topo: 12 });
+});
+test('em qualquer janela larga, nunca sai dela', () => {
+  for (let largura = 1024; largura <= 2560; largura += 61) for (let altura = 600; altura <= 1440; altura += 97) for (let k = 0; k < 7; k++) {
+    const w = (largura - 356) / 7, col = { left: 316 + k * w, right: 316 + (k + 1) * w }, alto = Math.min(430, altura - 104);
+    const r = lugar(altura * .9, col, { largura, altura }, { altura: alto });
+    assert.ok(r.x >= 12 && r.x + 400 <= largura - 12 && r.topo >= 12 && r.topo + alto <= altura - 92, JSON.stringify([largura, altura, k, r]));
+    assert.ok(r.x >= col.right || r.x + 400 <= col.left, `${largura}: tapa o dia ${k}`);
+  }
+});
