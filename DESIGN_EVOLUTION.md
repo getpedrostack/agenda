@@ -168,6 +168,8 @@ Abrir o app já instalado, até os compromissos aparecerem (celular simulado, pr
 - **Processador**, com 900 compromissos, em três medidas (celular e computador): cada ação ficou entre 8 ms a menos e 9 ms a mais, sem tendência, fora
   abrir a ficha, que levou de 1 a 3 ms a mais nas três. Trocar de aba gasta até 120 ms.
 - **Página:** de 438 para 447 KB comprimida.
+- **No ar, em 23/12/2026:** um navegador com a v30 instalada antes de publicar abriu direto na v31, com os mesmos dados e na mesma aba, e abriu de novo
+  sem internet; num celular e num computador limpos, 39 e 44 conferências; a conversa por voz, 9 em cada um. Todas certas.
 
 ### Limites aceitos
 
