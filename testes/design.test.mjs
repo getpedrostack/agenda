@@ -126,8 +126,9 @@ test('Semana em horas: sem término dito, o nome desce no espaço livre; com o m
   const livre = REGRAS.find(([s]) => s === '.bloco.sem-fim:not(.curto)');
   assert.ok(livre && /var\(--cabe\)/.test(livre[1].find(([p]) => p === 'height')[1]), 'o bloco sem término não cresce, ou cresce por cima do de baixo');
   // v26: o seletor ganhou o ":not(.sem-abrir)", porque o Esc recolhe o bloco aberto (WCAG 1.4.13); a exigência é a mesma
-  const aberto = REGRAS.find(([s]) => s === '.horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .ti');
-  assert.ok(!REGRAS.some(([s]) => /\.bloco\.bloco\.bloco/.test(s) && !/:not\(\.sem-abrir\)/.test(s)), 'uma parte do bloco continuaria aberta depois do Esc');
+  // v31: e o ".na-ficha", porque com o cartão do compromisso ao lado o nome inteiro está nele, e o bloco aberto entraria por baixo do cartão
+  const aberto = REGRAS.find(([s]) => s === '.horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha) .ti');
+  assert.ok(!REGRAS.some(([s]) => /\.bloco\.bloco\.bloco/.test(s) && !/:not\(\.sem-abrir,\.na-ficha\)/.test(s)), 'uma parte do bloco continuaria aberta depois do Esc, ou debaixo do cartão');
   assert.ok(aberto && aberto[1].some(([p, v]) => p === 'line-clamp' && v === 'none') && aberto[1].some(([p, v]) => p === 'white-space' && v === 'normal'));
   assert.match(UI, /document\.fonts\.addEventListener\('loadingdone', medirGrade\)/, 'com a letra chegando depois, um nome no limite da linha ficaria cortado');
   // v27: o rótulo do alto da régua fica abaixo da linha dele, e não no meio; a conta que os supunha todos no meio abria a semana com ele cortado

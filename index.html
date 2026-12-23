@@ -1132,12 +1132,12 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   @container (max-width:31px){.bloco .lin{visibility:hidden}} /* uma letra solta não diz nada: ficam a barra e o lugar, e o nome abre com o mouse ou o teclado */
   @media (hover:hover){
     /* passar por cima (ou chegar com o teclado) abre o bloco e mostra o nome inteiro; no último dia, para dentro da tela */
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir){z-index:1;min-width:12rem;overflow:visible;background:none;box-shadow:none}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir)>.abrir{align-self:flex-start;height:auto;min-height:100%;padding-block:var(--e1);border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
-    .horas .bloco.bloco.bloco:is(.acontece,.proximo):is(:hover,:focus-within):not(.sem-abrir)>.abrir{background:var(--bloco-presente)}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .lin{max-height:none}
-    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir) .ti{white-space:normal;-webkit-line-clamp:none;line-clamp:none}
-    .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha){z-index:1;min-width:12rem;overflow:visible;background:none;box-shadow:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha)>.abrir{align-self:flex-start;height:auto;min-height:100%;padding-block:var(--e1);border-radius:var(--r2);background:var(--sup-2);box-shadow:var(--sombra-1)}
+    .horas .bloco.bloco.bloco:is(.acontece,.proximo):is(:hover,:focus-within):not(.sem-abrir,.na-ficha)>.abrir{background:var(--bloco-presente)}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha) .lin{max-height:none}
+    .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha) .ti{white-space:normal;-webkit-line-clamp:none;line-clamp:none}
+    .horas>.col:last-child .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha){left:var(--e0);width:calc(100% - var(--e1));min-width:0}
   }
   .horas .col-itens .lin{padding-right:var(--e6)}
   .horas .col-itens .ck{top:var(--e1);width:var(--e6);height:var(--e6)}
@@ -11417,7 +11417,7 @@ const comMouse = matchMedia('(hover:hover) and (pointer:fine)').matches;
 const DICAS = {
   semana: comMouse ? 'Arraste um compromisso para outro dia.' : 'Segure um compromisso para mover para outro dia.',
   horas: comMouse ? 'Arraste um compromisso para mudar o dia ou a hora.' : 'Segure um compromisso e leve para outro dia ou outra hora.',
-  mes: 'Toque num dia para ver os compromissos.',
+  mes: (comMouse ? 'Clique' : 'Toque') + ' num dia para ver os compromissos.',
 };
 const dicasFechadas = (() => {
   try {

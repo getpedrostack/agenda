@@ -1,7 +1,11 @@
 // O cartão do compromisso no computador (v31): ao lado da coluna em que ele está, sem sair da janela nem entrar na faixa dos avisos.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { carregarNucleo } from './nucleo.mjs';
+
+const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
 
 const N = carregarNucleo();
 const medidas = { largura: 400, altura: 430, folga: 12 };
@@ -32,4 +36,15 @@ test('em qualquer janela larga, nunca sai dela', () => {
     assert.ok(r.x >= 12 && r.x + 400 <= largura - 12 && r.topo >= 12 && r.topo + alto <= altura - 92, JSON.stringify([largura, altura, k, r]));
     assert.ok(r.x >= col.right || r.x + 400 <= col.left, `${largura}: tapa o dia ${k}`);
   }
+});
+test('o Esc fecha o cartão sem tirar o foco de quem o Tab já levou para a agenda', () => {
+  const fechar = UI.match(/function fecharCamada\([\s\S]*?\n\}/)[0];
+  assert.match(fechar, /naAgenda = comCartao\(\) && \$app\.contains\(document\.activeElement\);[^\n]*\n/, 'a conta vem antes de a camada fechar');
+  assert.match(fechar, /if \(devolver && !naAgenda\) devolverFoco\(\); else quemAbriu = null;/);
+});
+test('a duração fica junto da hora, e nunca começa uma linha nem cai na do dia', () => {
+  const nos = UI.match(/function nosDoQuando\([\s\S]*?\n\}/)[0];
+  assert.match(nos, /hora\.replace\(\/ \/g, '\\u00a0'\)/, '"10:00 às 11:30" se partiria no meio');
+  assert.match(nos, /h\.append\(el\('span', 'fi-dura', '\\u00a0· ' \+ semPartir\(/, 'dentro da hora, e com o ponto colado nela');
+  assert.equal((UI.match(/\.\.\.nosDoQuando\(/g) || []).length, 2, 'a ficha e a confirmação da conversa escrevem o "quando" pelo mesmo lugar');
 });
