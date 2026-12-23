@@ -11523,13 +11523,14 @@ function marcarArraste() {
 function posicionarFantasma(a) {
   a.fantasma.style.transform = 'translate(' + (a.x - a.x0) + 'px,' + (a.y - a.y0) + 'px) scale(1.03)';
 }
+// Onde as horas começam a aparecer: o nome dos dias e o que não tem hora ficam presos por cima delas.
+const altoDasHoras = () => $corpo.getBoundingClientRect().top + parseFloat($corpo.style.scrollPaddingTop);
 // A hora da grade em que o que se leva cai: a da borda de cima dele. Acima das horas (o nome do dia, o que não tem hora), nenhuma.
 function horaDoAlvo(a) {
   const area = a.sob && a.sob.querySelector('.col-horas');
   if (!area) return null;
   const r = area.getBoundingClientRect(), { de, horas } = area.closest('.week').dataset;
-  const alto = Math.max(r.top, $corpo.getBoundingClientRect().top + parseFloat($corpo.style.scrollPaddingTop)); // o que está preso no alto tampa as primeiras horas
-  return a.y < alto ? null : Nucleo.horaNaGrade(a.rect.top + a.y - a.y0 - r.top, r.height, Number(de), Number(de) + Number(horas));
+  return a.y < Math.max(r.top, altoDasHoras()) ? null : Nucleo.horaNaGrade(a.rect.top + a.y - a.y0 - r.top, r.height, Number(de), Number(de) + Number(horas));
 }
 // Na grade de horas, em vez do fantasma solto, o bloco já aparece no lugar em que vai ficar, com a hora nova escrita nele.
 function encaixar(a) {
@@ -11615,7 +11616,8 @@ function mirar() {
 function autoRolar() {
   const a = arraste;
   if (!a || !a.levantado) return;
-  const barra = $corpo.querySelector('.wkbar'), rc = $corpo.getBoundingClientRect(), topo = barra ? barra.getBoundingClientRect().bottom : rc.top;
+  const barra = $corpo.querySelector('.wkbar'), rc = $corpo.getBoundingClientRect();
+  const topo = $corpo.querySelector('.col-horas') ? altoDasHoras() : barra ? barra.getBoundingClientRect().bottom : rc.top; // no nome do dia, ela fica parada: ali se solta para mudar só o dia
   const v = !a.seta && a.y >= topo && a.y <= rc.bottom ? Nucleo.velocidadeBorda(a.y, topo, rc.bottom, BORDA_AUTO_PX, VEL_AUTO_PX) : 0;
   if (!v) a.naBorda = 0;
   else {
