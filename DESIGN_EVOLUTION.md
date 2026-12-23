@@ -122,11 +122,14 @@ Nenhum critério foi afrouxado. Os gabaritos de fala nasceram antes do código q
 Um microfone de verdade, a voz do aparelho, o barulho em volta e o fone sem fio. As conversas foram conferidas com um telefone de mentira, que
 imita o Chrome do Android. O roteiro de 5 minutos para o celular está no fim de `ASSISTENTE_DE_VOZ.md`.
 
+**No celular da pessoa, em 23/12/2026:** ela testou e disse que funcionou. Foram pedidos os passos 1 a 5 do roteiro, e a resposta não veio passo a
+passo. Ficar sem responder, barulho e fone sem fio (passos 6 e 7) não foram pedidos.
+
 Para voltar: etiqueta `v28-antes-do-assistente-de-voz`. Os dados são os mesmos; a v28 abre tudo o que a v29 gravar.
 
 ### Pendências
 
-- O resultado do roteiro no celular da pessoa.
+- Os passos 6 e 7 do roteiro no celular da pessoa: ficar sem responder, barulho e fone sem fio.
 - Decidir, com ela, se vale um modelo de linguagem para o título das falas compridas.
 
 ## v28, 22/12/2026: a mesma agenda no celular e no computador

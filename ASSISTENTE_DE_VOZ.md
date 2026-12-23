@@ -213,3 +213,5 @@ conferir a versão em Ajustes.
 7. Repetir o 1 com barulho em volta e com fone de ouvido sem fio.
 
 Se algo sair diferente, o que ajuda: o que foi dito, o que apareceu na tela e em que passo.
+
+**23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6 e o 7 ainda não.
