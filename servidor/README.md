@@ -1,14 +1,18 @@
-# Servidor de avisos da Agenda
+# Servidor da Agenda
 
-Cloudflare Worker (`agenda-avisos`) que acorda o celular com Web Push na hora dos avisos. O cron roda a cada minuto e manda um push **sem conteúdo**. Quem mostra o aviso é o service worker do app, lendo o espelho que fica no próprio aparelho.
+Cloudflare Worker (`agenda-avisos`) com dois trabalhos:
+
+- **avisos**: acorda o celular com Web Push na hora certa. O cron roda a cada minuto e manda um push **sem conteúdo**. Quem mostra o aviso é o service worker do app, lendo o espelho que fica no próprio aparelho;
+- **a mesma agenda em mais de um aparelho** (desde a 2.4.0): guarda uma cópia **trancada** da agenda, por onde as mudanças passam de um aparelho a outro. A chave nunca chega aqui (veja "O cofre").
 
 Arquivos:
 
 - `worker.js`: o Worker (ES module, sem dependências, sem build).
-- `wrangler.toml`: nome, KV, cron, variáveis e `[observability] enabled = false`. Não tem segredo nenhum.
+- `cofre.js`: o Durable Object `Cofre`, com SQLite: a cópia trancada e os códigos de ligação.
+- `wrangler.toml`: nome, KV, Durable Object, cron, variáveis e `[observability] enabled = false`. Não tem segredo nenhum.
 - `gerar-vapid.mjs`: gera o par de chaves VAPID. A privada só sai por pipe.
 - `gerar-convite.mjs`: gera o código de convite.
-- `teste/worker.test.mjs`: testes com `node --test`. Na raiz do repositório, `node --test` roda os testes do app e estes.
+- `teste/worker.test.mjs` e `teste/cofre.test.mjs`: testes com `node --test`; `teste/armazem.mjs` é o armazenamento do Durable Object imitado com o SQLite do Node. Na raiz do repositório, `node --test` roda os testes do app e estes.
 - `package.json`: existe só para o Node tratar `worker.js` como ES module.
 - `.gitignore`: deixa de fora `.wrangler/`, `.dev.vars*` e `.env*`.
 
@@ -16,11 +20,12 @@ O contrato combinado com o app (versão 2) está em `.superpowers/sdd/onda3/avis
 
 ## Privacidade
 
-O servidor recebe só o endereço de push do aparelho (`endpoint`), os instantes (epoch ms) em que deve acordá-lo e, depois de cada push, um recibo só com tipos e contagens. Ele nunca recebe título, anotação, categoria ou lugar, e o push vai vazio.
+Para os avisos, o servidor recebe só o endereço de push do aparelho (`endpoint`), os instantes (epoch ms) em que deve acordá-lo e, depois de cada push, um recibo só com tipos e contagens. Ele nunca recebe título, anotação, categoria ou lugar em aberto, e o push vai vazio. Quem não liga outro aparelho não manda mais nada; quem liga manda a agenda (sem as fotos) trancada com uma chave que só os aparelhos têm.
 
 No KV `AVISOS` ficam:
 
-- `d:<dispositivo>`: `{ chaveHash, endpoint, horarios, criadoEm, atualizadoEm }`. Só o `PUT` grava.
+- `d:<dispositivo>`: `{ chaveHash, endpoint, horarios, criadoEm, atualizadoEm }` e, no aparelho que divide a agenda, `cofre`: o SHA-256 do nome do cofre. Só o `PUT` grava, e, se o aparelho passa mais de 7 dias sem abrir o app, o `/v1/cofre/avisos` renova.
+- `o:<dispositivo>`: `{ em, horarios }`, os horários que outro aparelho da mesma agenda mandou para este depois do último `PUT` dele. Valem até o próximo `PUT`.
 - `e:<dispositivo>`: até onde o aparelho já foi avisado (um número). Só o cron grava.
 - `s:<dispositivo>`: a última tentativa de push a este aparelho, `{ em, status, origem }`: a hora do servidor em que o push saiu, o status que o serviço de push respondeu (0 quando não respondeu) e quem mandou (`teste` ou `cron`). O cron e o `/v1/teste` gravam depois de cada push, menos no 404/410, quando o aparelho é apagado. Uma falha do cron que se repete a cada minuto (o mesmo status) só regrava `s:` a cada 10 min.
 - `r:<dispositivo>`: o último recebimento que o aparelho confirmou, `{ em, emAparelho, tipos, mostrou, teste, generico }`: a hora do servidor e a do aparelho, os tipos mostrados (`aviso`, `resumo`, `teste`), quantos avisos apareceram, a chave do item de teste (ou `null`) e se ficou só o aviso genérico do Chrome. Só o `/v1/recebido` grava.
@@ -40,7 +45,7 @@ O que não fica guardado:
 - em `s:` e `r:`, nada do que o aviso diz (título, anotação, categoria, lugar) e nem o endpoint;
 - em `falhas`, nada que identifique o aparelho ou a pessoa: nem IP, nem user-agent, nem dispositivo, chave, convite, endpoint ou o corpo do pedido.
 
-`d:`, `e:`, `s:`, `r:` e `falhas` expiram sozinhos 45 dias depois da última gravação. O app faz um `PUT` a cada abertura, e o `PUT` igual regrava `d:` quando a última gravação tem mais de 7 dias. Assim, um aparelho abandonado some sem ninguém apagar. O `DELETE` e o 404/410 do serviço de push apagam `d:`, `e:`, `s:` e `r:` juntos.
+`d:`, `e:`, `s:`, `r:`, `o:` e `falhas` expiram sozinhos 45 dias depois da última gravação. O app faz um `PUT` a cada abertura, e o `PUT` igual regrava `d:` quando a última gravação tem mais de 7 dias. Assim, um aparelho abandonado some sem ninguém apagar. O `DELETE` e o 404/410 do serviço de push apagam `d:`, `e:`, `s:`, `r:` e `o:` juntos.
 
 A plataforma não guarda os pedidos, nem IP nem user-agent: o `wrangler.toml` tem `[observability] enabled = false`. O `npx wrangler tail` continua mostrando o log ao vivo. O log do próprio Worker não tem identificador:
 
@@ -53,6 +58,7 @@ Sem o convite, ninguém de fora consegue criar registro, ocupar as 20 vagas ou g
 
 - É o secret `CONVITE`, de 22 a 64 caracteres `[A-Za-z0-9_-]`. O `gerar-convite.mjs` faz um de 43 caracteres (256 bits).
 - Só é exigido para **criar** um registro. Sem ele ou com ele errado, a resposta é 403 `{ erro: 'convite' }`. A comparação é feita em tempo constante, sobre o SHA-256 dos dois lados.
+- Também entra sem convite o aparelho que prova ser de uma agenda dividida (manda o `cofre` no `PUT`): é outro aparelho da mesma pessoa.
 - Um registro que já existe ignora o convite. Trocar o `CONVITE` não derruba nenhum aparelho; só os novos precisam do código novo.
 - Sem um `CONVITE` válido no servidor, nenhum registro novo entra: a resposta é 500 `{ erro: 'interno' }` e o log diz `configuração: CONVITE ausente ou fora do formato`.
 
@@ -72,25 +78,57 @@ npx wrangler kv key put liberacao --path liberacao.tmp --binding AVISOS --remote
 
 O primeiro aparelho que chegar gasta o uso, ganha a marca `a:` e a liberação some. O servidor não aceita liberação com mais de 7 dias ou 5 usos. Para fechar antes: `npx wrangler kv key delete liberacao --binding AVISOS --remote`.
 
+## O cofre: a mesma agenda em mais de um aparelho
+
+O primeiro aparelho sorteia um segredo de 32 bytes. Dele saem, por HKDF, quatro coisas: o nome do cofre, a prova de acesso, a chave que tranca os dados (AES-GCM de 256 bits) e a que esconde o nome de cada registro (HMAC). Só as duas primeiras chegam aqui, e delas não se volta ao segredo.
+
+Cada cofre é um Durable Object com SQLite, com estas tabelas:
+
+- `cofre`: uma linha, `{ acesso (SHA-256 da prova), seq, criadoEm }`;
+- `itens`: `{ nome, v, corpo }`, um por compromisso, por lista e por outras quatro coisas (categorias, sugestões, itens dispensados e cada aparelho). `v` é um número que cresce no cofre inteiro a cada gravação;
+- `espelhos`: `{ dispositivo, corpo, em }`, o que cada celular deve avisar, escrito por outro aparelho. No máximo 20.
+
+O servidor vê quantos registros há, o tamanho deles e quando mudam. Não vê título, dia, lista, nem de que tipo é cada um.
+
+**Gravar é comparar e trocar.** Cada mudança diz a versão que o aparelho conhecia. Se não é mais a atual, o servidor não grava e devolve a que ganhou; o aparelho junta as duas (as regras são do núcleo do app) e manda de novo. Nada é sobrescrito às cegas, e um pedido repetido não estraga nada.
+
+**Ligar um aparelho.** O aparelho que já divide a agenda sorteia um código de 10 letras e números (50 bits). Dele saem, por PBKDF2 com 600 mil voltas, o nome de uma "caixa" e a chave dela; na caixa vai o segredo, trancado. O outro aparelho digita o código, busca a caixa e abre. Ela sai daqui uma vez só e vence em 10 minutos. O código nunca passa pelo servidor.
+
+**Quem pode criar um cofre:** só um aparelho já liberado, pelas mesmas regras dos avisos (o registro `d:`, a marca `a:`, o convite ou uma liberação aberta). Quem entra com o código não precisa de nada disso.
+
+**Limites:** 1 MB e 400 mudanças por pedido, 300 mil caracteres por registro já trancado (uns 200 mil de texto), 200 MB por cofre. O app manda lotes de 200 mil caracteres, para caber nos 10 ms de CPU.
+
+**Apagar:** "Parar de dividir › Em todos, e apagar do servidor" apaga o cofre inteiro. Os outros aparelhos recebem `sem_cofre` na próxima vez e ficam com a agenda deles. Não há como recuperar aqui: a cópia que vale é a dos aparelhos.
+
 ## Endpoints
 
 | Pedido | Corpo | Respostas |
 | --- | --- | --- |
-| `PUT /v1/dispositivo` | `{ dispositivo, chave, convite?, assinatura, horarios }` | 200 `{ ok, total, proximo }`, 400, 403, 413, 429, 500 |
+| `PUT /v1/dispositivo` | `{ dispositivo, chave, convite?, assinatura, horarios, cofre? }` | 200 `{ ok, total, proximo, ligado }`, 400, 403, 413, 429, 500 |
 | `DELETE /v1/dispositivo` | `{ dispositivo, chave }` | 200 `{ ok }` (também se não existir), 403 |
 | `POST /v1/teste` | `{ dispositivo, chave }` | 200 `{ ok, status, em }`, 404, 403, 429 |
 | `POST /v1/estado` | `{ dispositivo, chave }` | 200 `{ ok, versao, agora, registrado, criadoEm, atualizadoEm, total, proximo, servico, envio, recebido }`, 404, 403 |
 | `POST /v1/recebido` | `{ dispositivo, chave, tipos, mostrou, teste?, generico?, emAparelho }` | 200 `{ ok, gravado }`, 400, 404, 403 |
 | `GET /v1/saude` | | 200 `{ ok, versao, config }` |
+| `POST /v1/cofre` | `{ dispositivo, chave, convite?, cofre, acesso }` | 200 `{ ok }` (também se já existir com o mesmo acesso), 403 |
+| `DELETE /v1/cofre` | `{ cofre, acesso }` | 200 `{ ok }`, 403, 404 |
+| `POST /v1/cofre/sinc` | `{ cofre, acesso, desde, mudancas: [{ n, v, c }] }` | 200 `{ ok, seq, mais, aceitas: [[n, v]], mudancas: [{ n, v, c }] }`, 400, 403, 404, 413, 507 |
+| `POST /v1/cofre/codigo` | `{ cofre, acesso, caixa, corpo }` | 200 `{ ok, ate }`, 403, 404, 409 |
+| `POST /v1/cofre/entrar` | `{ caixa }` | 200 `{ ok, corpo }`, 404 |
+| `POST /v1/cofre/avisos` | `{ cofre, acesso, dispositivo, horarios, espelho }` | 200 `{ ok, total, proximo }`, 403, 404 |
+| `POST /v1/cofre/espelho` | `{ cofre, acesso, dispositivo }` | 200 `{ ok, corpo }` (`null` se não há), 403, 404 |
 
 Todo erro volta em JSON, sem stack, no formato `{ ok: false, erro }`:
 
 - `invalido` (400), com `detalhe` dizendo qual campo está errado;
 - `chave` (403), `convite` (403) e `origem` (403, pedido de navegador com origem fora da lista);
+- `acesso` (403, a prova não é a do cofre), `sem_cofre` (404), `codigo` (404, não existe, venceu ou já foi usado), `ocupado` (409, o nome da caixa já está em uso: o app sorteia outro código) e `cheio` (507);
 - `sem_registro` (404), `rota` (404) e `metodo` (405);
 - `tamanho` (413);
 - `limite` (429): no `PUT`, as 20 vagas estão ocupadas (antes de responder, o servidor libera a vaga de quem perdeu o registro há mais de 10 min de criado); no `/v1/teste`, já houve um teste deste aparelho nos últimos 10 s;
 - `vapid` (500, chaves mal configuradas) e `interno` (500).
+
+No `PUT`, `cofre` é `{ cofre, acesso }` para dizer de que agenda o aparelho é, `null` para desligar, e ausente para deixar como estava (o app de antes da v28 não manda). `ligado` diz se ficou ligado. No `/v1/cofre/sinc`, `v` é a versão que o aparelho conhecia (0 para um registro novo), `mudancas` da resposta traz o que mudou depois de `desde`, fora o que o próprio pedido gravou, e `mais` avisa que ainda há página.
 
 `/v1/teste` responde `status` 200 a 202 quando o push foi aceito e 0 quando o serviço de push não respondeu, e `em`, a hora do servidor em que o push saiu. A resposta 404/410 do serviço de push apaga o registro.
 
@@ -154,6 +192,7 @@ Limites do Workers grátis: KV com 100 mil leituras, 1.000 gravações, 1.000 ex
 - **Leituras:** `1.440 × (1 + N)` por dia (o `indice` e um `d:` por aparelho a cada minuto), mais as de `e:`, mais 2 por `PUT`, 3 por `/v1/estado`, 1 por `/v1/recebido` e 1 por entrada gravada em `falhas`. Com o isolado quente, `e:` custa cerca de uma leitura por push. Com um isolado novo a cada minuto (o pior caso), cada horário custa até 36 leituras de `e:`, uma por minuto enquanto fica na janela de 35 min; horários próximos dividem essas leituras.
 - **Gravações:** uma de `e:` e uma de `s:` por push aceito; uma de `s:` por falha nova (429, 5xx, rede), e a mesma falha repetida a cada minuto só regrava a cada 10 min (até 4 enquanto o cron insiste, 30 min); uma de `r:` por recibo do aparelho; uma de `d:` por `PUT` que muda algo (ou a cada 7 dias, para renovar a expiração); uma por entrada em `falhas` (no máximo 50 por dia em cada isolado); e raras no `indice`. Cada push aceito custa duas gravações, e três quando o aparelho confirma o recebimento: somando todos os aparelhos, cabem uns 300 pushes por dia.
 - **Exclusões:** quatro por aparelho que sai (`DELETE` ou 404/410): `d:`, `e:`, `s:` e `r:`.
+- **O cofre:** Durable Objects grátis: 100 mil requisições e 100 mil linhas gravadas por dia, 5 GB guardados. Com o app aberto, cada aparelho pergunta a cada 4 s logo depois de uma mudança, a cada 15 s nas duas horas seguintes e depois a cada minuto; fora da tela, não pergunta. Um computador aberto o dia inteiro fica em torno de 2 mil. Perguntar não grava nada. A primeira vez grava uma linha por registro (mais o índice). Passou do limite do dia, os pedidos falham até as 00:00 UTC, sem cobrança, e o app tenta de novo sozinho.
 - **`list()`:** nunca é usado. Só o cron, que roda 1.440 vezes por dia, já estouraria o limite de 1.000.
 - **Por execução do cron:** com 20 aparelhos, no máximo 121 operações de KV (o índice, 20 `d:`, 20 `e:` e, por aparelho, duas gravações ou quatro exclusões) e 20 pushes, com até 6 conexões ao mesmo tempo, um parse de JSON pequeno por aparelho e uma assinatura ECDSA por serviço de push.
 
@@ -189,12 +228,16 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
    ```
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
-5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.3.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`. A 2.4.0 cria a classe `Cofre` (a migração `v1` do `wrangler.toml`).
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.4.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 
 O `id` do KV e a chave pública não são segredos e podem ir para o repositório. A JWK privada e o convite não podem.
+
+Servidor primeiro, app depois: o servidor novo aceita o app antigo, e o app novo, sem o servidor novo, só não consegue ligar outro aparelho.
+
+**Voltar atrás.** O `wrangler rollback` não atravessa uma migração de Durable Object. Para voltar a uma versão de antes da 2.4.0, publique o `worker.js` antigo **sem tirar** o bloco `COFRES`, a migração `v1` e uma classe `Cofre` exportada (pode ser vazia): os cofres ficam guardados. Uma migração `deleted_classes` os apagaria.
 
 ## Trocar as chaves VAPID
 
@@ -211,11 +254,11 @@ Cada aparelho se inscreve de novo quando abre o app e percebe que a chave públi
 ## Testes
 
 ```
-node --test servidor/teste/worker.test.mjs   # só o servidor
-node --test                                  # na raiz: app e servidor
+node --test servidor/teste/*.test.mjs   # só o servidor
+node --test                             # na raiz: app e servidor
 ```
 
-Os testes do servidor usam um KV num `Map`, que conta cada operação, e um KV com atraso de consistência (cache por local, como o da Cloudflare), onde rodam as corridas da revisão.
+Os testes do servidor usam um KV num `Map`, que conta cada operação, e um KV com atraso de consistência (cache por local, como o da Cloudflare), onde rodam as corridas da revisão. O cofre roda sobre o SQLite do Node, e `testes/sincronia.test.mjs`, na raiz, põe dois e três aparelhos sorteando mudanças contra ele até ficarem iguais.
 
 ### Teste local no runtime de verdade
 

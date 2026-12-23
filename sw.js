@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v27';
+const CACHE = PREFIXO + 'v28';
 const ESPERA_REDE = 3000; // documento: depois disso, serve o cache se houver
 const ASSETS = [
   './',
@@ -416,6 +416,38 @@ const AvisosSW = (() => {
     return { abriu: url, alvo };
   }
 
+  // ---- a agenda dividida com outro aparelho (22/12/2026) ----
+  // O que foi marcado ou apagado no computador, com o app daqui fechado: ele deixa no servidor, trancado, o espelho deste
+  // aparelho (Tranca.trancar no index.html: 12 bytes de iv e o AES-GCM, em base64url, com 'espelho:<dispositivo>' por rótulo).
+  // Vale o mais novo dos dois; o teste, que só existe aqui, continua. Sem rede, sem a ligação ou sem conseguir abrir, o daqui.
+  // amb: { banco: { lerEspelho, lerCfg, lerCofre }, pedir (o fetch), subtle, prazoMs }.
+  async function espelhoDaVez(amb) {
+    const { banco, pedir, subtle } = amb;
+    const prazoMs = Number.isFinite(amb.prazoMs) ? amb.prazoMs : 4000; // o aviso não espera mais do que isso pela rede
+    const daqui = await banco.lerEspelho();
+    let prazo = 0;
+    try {
+      const [cofre, cfg] = await Promise.all([banco.lerCofre(), banco.lerCfg()]);
+      if (!ehObj(cofre) || !cfgUtil(cfg)) return daqui;
+      const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+      const demorou = new Promise((_, nao) => { prazo = setTimeout(() => { nao(new Error('prazo')); if (ctl) ctl.abort(); }, prazoMs); });
+      const r = await Promise.race([demorou, pedir(cfg.servidor + '/v1/cofre/espelho', {
+        method: 'POST', headers: { 'content-type': 'application/json' }, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+        signal: ctl ? ctl.signal : undefined, body: JSON.stringify({ cofre: cofre.cofre, acesso: cofre.acesso, dispositivo: cfg.dispositivo }),
+      }).then((x) => (x.ok ? x.json() : null))]);
+      const b = r && deB64url(r.corpo);
+      if (!b || b.length < 13) return daqui;
+      const texto = await subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: new TextEncoder().encode('espelho:' + cfg.dispositivo) }, cofre.chave, b.slice(12));
+      const deLa = JSON.parse(new TextDecoder().decode(texto));
+      if (!ehObj(deLa) || !Array.isArray(deLa.itens) || (ehObj(daqui) && !(deLa.geradoEm > daqui.geradoEm))) return daqui;
+      const testes = ehObj(daqui) && Array.isArray(daqui.itens) ? daqui.itens.filter((i) => ehObj(i) && i.tipo === 'teste') : [];
+      return Object.assign({}, deLa, { itens: deLa.itens.concat(testes) });
+    } catch (e) {
+      console.warn('Agenda: fico com o espelho deste aparelho (' + (e && e.message) + ')');
+      return daqui;
+    } finally { clearTimeout(prazo); }
+  }
+
   // ---- pushsubscriptionchange ----
   const ABC_B64URL = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
   // base64url → Uint8Array (o mesmo de Nucleo.deB64url); null se não for base64url.
@@ -524,7 +556,7 @@ const AvisosSW = (() => {
 
   return Object.freeze({
     ANTES_MS, DEPOIS_MS, GUARDA_MS, SEGUNDO_PUT_MS, ICONE, BADGE,
-    itemValido, aMostrar, tagDe, dadosDe, relativo, corpoNaHora, notificacaoDe, paraPodar, maisRecente, reapresentacao, tratarPush,
+    itemValido, aMostrar, tagDe, dadosDe, relativo, corpoNaHora, notificacaoDe, paraPodar, maisRecente, reapresentacao, tratarPush, espelhoDaVez,
     reciboDe, confirmarRecebimento,
     alvoDoClique, urlDoAlvo, janelaDoApp, tratarClique,
     deB64url, cfgUtil, horariosDoEspelho, assinaturaDe, corpoPut, tratarTrocaDeAssinatura,
@@ -565,6 +597,7 @@ const BancoSW = (() => {
   return Object.freeze({
     lerCfg: () => lerAtual('cfg'),
     lerEspelho: () => lerAtual('espelho'),
+    lerCofre: () => transacao(['cfg'], 'readonly', (tx) => { const q = tx.objectStore('cfg').get('cofre'); return () => q.result || null; }),
     // [{ chave, valor }]: a chave da loja e o registro { chave, quando, em }
     lerMostrados: () => transacao(['mostrados'], 'readonly', (tx) => {
       const s = tx.objectStore('mostrados');
@@ -586,7 +619,8 @@ const BancoSW = (() => {
 // tratarPush fez.
 let filaPush = Promise.resolve();
 self.addEventListener('push', e => {
-  const vez = filaPush.then(() => AvisosSW.tratarPush({ banco: BancoSW, registro: self.registration, agora: Date.now() }));
+  const lerEspelho = () => AvisosSW.espelhoDaVez({ banco: BancoSW, pedir: (url, init) => fetch(url, init), subtle: self.crypto && self.crypto.subtle });
+  const vez = filaPush.then(() => AvisosSW.tratarPush({ banco: Object.assign({}, BancoSW, { lerEspelho }), registro: self.registration, agora: Date.now() }));
   filaPush = vez.catch(() => {});
   e.waitUntil(vez.then(async (res) => {
     try {

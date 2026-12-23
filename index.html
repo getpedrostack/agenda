@@ -809,7 +809,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .aj-av-ant{margin-bottom:var(--e3)}
 .aj-av-horas,.aj-av-tenho{margin:var(--e1) 0 var(--e3)}
 .aj-sec .quadro{margin-bottom:var(--e3)}
-.aj-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:var(--e2)}
+.aj-botoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:var(--e2)}
 .aj-av-testes,.aj-diag-botoes{margin-bottom:var(--e2)}
 .aj-av-etapas .et,.aj-diag .dg{display:flex;align-items:flex-start;gap:var(--e3);padding:var(--e1) 0;font:var(--t-apoio)}
 .et-marca,.dg-marca{flex:none;margin-top:var(--e0);color:var(--texto-3)}
@@ -826,9 +826,22 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .aj-av-diag>summary::-webkit-details-marker{display:none}
 .aj-av-diag>summary::after{content:"";flex:none;width:var(--e2);height:var(--e2);margin:0 var(--e1) 0 auto;border:solid var(--texto-3);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg);transition:transform var(--rapido) var(--curva)}
 .aj-av-diag[open]>summary::after{transform:translateY(2px) rotate(-135deg)}
-.aj-convite{display:flex;gap:var(--e2);margin-bottom:var(--e2)}
-.aj-convite .fld{flex:1;min-width:0}
+.aj-convite{display:flex;flex-wrap:wrap;gap:var(--e2);margin-bottom:var(--e2)}
+.aj-convite .fld{flex:1 1 9rem;min-width:0} /* na letra grande o campo fica com a linha toda, e o código não corta */
 .aj-antigos{display:grid;gap:var(--e2);padding-top:var(--e3)}
+/* a mesma agenda em outro aparelho: o que fazer lá, em ordem, e o código para copiar com os olhos */
+.aj-sinc{padding:var(--e2) 0 var(--e4)}
+.aj-passos{counter-reset:passo;font:var(--t-hora)}
+.aj-passos li{counter-increment:passo;display:flex;gap:var(--e3);padding:var(--e1) 0;overflow-wrap:anywhere}
+.aj-passos li::before{content:counter(passo);flex:none;width:var(--e3);color:var(--texto-3)}
+.aj-codigo{margin:var(--e2) 0 var(--e3);padding:var(--e4) var(--e3);font:var(--t-tela);text-align:center;border-radius:var(--r3);background:var(--sup-2);user-select:all}
+.aj-sinc>.aj-botoes{margin-top:var(--e3)}
+.aj-sinc>.aj-sublbl:first-child{margin-top:0}
+.aj-sinc .segmentos .chip{min-width:fit-content}
+.aj-com{font:var(--t-hora);overflow-wrap:anywhere}
+.aj-linha+.aj-bk{margin-top:var(--e2)}
+.aj-estado+.aj-conf,.aj-conf+.aj-bk{margin-top:var(--e3)}
+.sem-nada .bt-texto{justify-self:start;margin-left:calc(-1*var(--e2));text-align:left;white-space:normal}
 /* a categoria: o nome e a cor */
 .cat-tom{font-weight:400}
 .cores{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:0 calc((100% - 7*var(--e8))/-12)} /* o 1º e o último círculo encostam nas margens */
@@ -1215,6 +1228,7 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
 <symbol id="i-ordenar" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
 <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
 <symbol id="i-duplicar" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+<symbol id="i-aparelhos" viewBox="0 0 24 24"><path d="M18 8V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h8M10 19v-3.96M7 19h5"/><rect width="6" height="10" x="16" y="12" rx="2"/></symbol>
 <symbol id="i-compartilhar" viewBox="0 0 24 24"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.59 13.51 6.83 3.98M15.41 6.51l-6.82 3.98"/></symbol>
 <symbol id="i-lixeira" viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2M10 11v6M14 11v6"/></symbol>
 <symbol id="i-baixar" viewBox="0 0 24 24"><path d="M12 15V3M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5"/></symbol>
@@ -2417,12 +2431,14 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return { tarefas: [], cats: copia(CATS_PADRAO) };
   }
 
+  // Um campo opcional estragado sai só ele, e o compromisso fica.
+  const limparTarefa = (t) => semExtrasDaSerieInvalidos(semFimInvalido(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t)))))));
   function carregar(texto) {
     if (texto === null || texto === undefined) return { estado: estadoInicial(), corrompido: false };
     let obj;
     try { obj = JSON.parse(texto); } catch (e) { obj = null; }
     if (!ehObj(obj) || !Array.isArray(obj.tarefas)) return { estado: estadoInicial(), corrompido: true };
-    const tarefas = obj.tarefas.map((t) => semExtrasDaSerieInvalidos(semFimInvalido(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t))))))));
+    const tarefas = obj.tarefas.map(limparTarefa);
     const cats = semCatsRepetidas(obj.cats);
     if (!tarefas.every(tarefaValida) || !catsOk(cats)) {
       return { estado: estadoInicial(), corrompido: true };
@@ -5524,10 +5540,12 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
   }
   // O corpo do PUT /v1/dispositivo, montado campo a campo: dispositivo, chave, o convite (se houver), a assinatura e os
-  // horários. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato).
-  function corpoPut({ dispositivo, chave, convite, assinatura, horarios }) {
+  // horários. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato). cofre: com a agenda também em
+  // outro aparelho, { cofre, acesso } (o outro passa a poder acertar os avisos deste); null: deixou de estar; sem ele, fica como está.
+  function corpoPut({ dispositivo, chave, convite, assinatura, horarios, cofre }) {
     const c = { dispositivo, chave };
     if (conviteValido(convite)) c.convite = convite;
+    if (cofre !== undefined) c.cofre = cofre && { cofre: cofre.cofre, acesso: cofre.acesso };
     c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
     c.horarios = (horarios || []).filter((h) => Number.isSafeInteger(h));
     return c;
@@ -5723,6 +5741,15 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
       for (const e of etapasTeste(teste)) linhas.push('  ' + MARCA_ETAPA[e.estado] + ' ' + e.texto);
     }
     return linhas.join('\n');
+  }
+  // Uint8Array → base64url, sem "=" (a volta é a deB64url).
+  function paraB64url(bytes) {
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 3) {
+      const n = (bytes[i] << 16) | ((bytes[i + 1] || 0) << 8) | (bytes[i + 2] || 0), quantos = Math.min(3, bytes.length - i) + 1;
+      for (let j = 0; j < quantos; j++) s += ABC_B64URL[(n >> (18 - 6 * j)) & 63];
+    }
+    return s;
   }
   function paraHex(bytes) { return Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join(''); }
   // base64url (com ou sem "=") → Uint8Array; null se não for base64url. Para a applicationServerKey (o núcleo roda sem
@@ -6898,7 +6925,409 @@ body.arrastando-mini{user-select:none;-webkit-user-select:none;cursor:grabbing}
     return deAgora + deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
   }
 
-  globalThis.Nucleo = { gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  // ---- A mesma agenda em mais de um aparelho (22/12/2026, "abrir no celular e no computador, e as duas sincronizadas") ----
+  // O que viaja são registros, cada um com uma chave k: 't:<id>', um compromisso (com o apagadoEm, se está nos Apagados) sem as
+  // fotos, que são só do aparelho em que foram postas; 'l:<id>', uma lista; 'cats', as categorias; 'lh' e 'ls', o que as listas
+  // aprenderam (o histórico e as sugestões tiradas); 'ap:<id>', um aparelho. A `base` é o que este aparelho e o servidor tinham
+  // em comum da última vez: Map k → { v, d, em } (d null: apagado). Com ela dá para saber quem mudou o quê, e juntar as
+  // mudanças dos dois lados campo a campo; onde os dois mexeram no mesmo campo, vale a mais recente, e a outra vai para os
+  // Apagados. As `notas` dizem quando cada registro mudou aqui: { k: { em, saiu?, auto? } }. saiu: foi tirado de propósito (o
+  // que some sem nota volta da base: um armazenamento perdido nunca apaga nada no outro aparelho). auto: o app mudou sozinho
+  // (completou a série, recomeçou a lista, limpou a lixeira): num aparelho parado há dias, isso nunca vale mais do que o que a
+  // pessoa fez no outro. Tudo aqui é puro; quem tranca, manda e grava é a tela.
+  const RECENTE_MS = 10 * MIN_MS;
+  function registrosDe(tarefas, cats, listas) {
+    const m = new Map();
+    for (const t of tarefas || []) m.set('t:' + t.id, semCampo(t, 'fotos'));
+    if (cats) m.set('cats', cats);
+    if (listas) {
+      for (const l of listas.listas.concat(listas.apagadas)) m.set('l:' + l.id, l);
+      m.set('lh', listas.historico);
+      m.set('ls', listas.semSugerir);
+    }
+    return m;
+  }
+  // Iguais no que importa: a ordem das chaves, o `serie.ate` (o completar o avança sozinho) e o `mudadaEm` não contam.
+  function retratoReg(d) {
+    const c = canonico(d);
+    if (ehObj(c)) { if (ehObj(c.serie)) delete c.serie.ate; delete c.mudadaEm; }
+    return JSON.stringify(c);
+  }
+  function igualReg(a, b) {
+    if (!a || !b) return !a && !b;
+    return a === b || JSON.stringify(a) === JSON.stringify(b) || retratoReg(a) === retratoReg(b);
+  }
+  // As notas depois de uma gravação. antes e depois: Map k → o registro em JSON. Sem nada novo, as mesmas notas.
+  function anotarMudancas(antes, depois, notas, em, auto = false) {
+    let out = null;
+    const por = (k, saiu) => {
+      out = out || Object.assign({}, notas);
+      const n = out[k];
+      // o que o app faz sozinho não apaga a nota da pessoa: só diz que saiu, com a hora da mudança dela
+      if (auto && n && !n.auto) { if (saiu) out[k] = { em: n.em, saiu: true }; return; }
+      out[k] = Object.assign({ em }, saiu ? { saiu: true } : {}, auto ? { auto: true } : {});
+    };
+    for (const [k, j] of depois) {
+      const a = antes.get(k);
+      if (a !== j && !(a !== undefined && retratoReg(JSON.parse(a)) === retratoReg(JSON.parse(j)))) por(k, false);
+    }
+    for (const k of antes.keys()) if (!depois.has(k)) por(k, true);
+    return out || notas;
+  }
+  // O que falta mandar: [{ k, v (a versão que este aparelho conhece; 0: nunca foi), d (null: apagado), em }], e `voltam`, as
+  // chaves que sumiram daqui sem ninguém tirar. comAuto: também o que o app mudou sozinho (só depois de receber o que há lá).
+  function paraEnviar(base, locais, notas, agoraMs, comAuto) {
+    const envio = [], voltam = [];
+    const vai = (n) => !(n && n.auto) || comAuto;
+    for (const [k, d] of locais) {
+      const b = base.get(k), n = notas[k];
+      if (b && (b.fora || igualReg(b.d, d))) continue;
+      if (vai(n)) envio.push({ k, v: b ? b.v : 0, d, em: n ? n.em : agoraMs });
+    }
+    for (const [k, b] of base) {
+      if (!b.d || b.fora || k.startsWith('ap:') || locais.has(k)) continue;
+      const n = notas[k];
+      if (!(n && n.saiu)) voltam.push(k);
+      else if (vai(n)) envio.push({ k, v: b.v, d: null, em: n.em });
+    }
+    return { envio, voltam };
+  }
+
+  // Um valor de três lados (b: o combinado; a: o daqui; r: o de lá): quem mudou leva; os dois mudaram, o mais recente.
+  // Devolve { v, perdeu } (perdeu: os dois mudaram, e diferente).
+  function deTres(b, a, r, aGanha, temBase = true) {
+    const f = (x) => JSON.stringify(canonico(x === undefined ? null : x));
+    const ja = f(a), jr = f(r), jb = temBase ? f(b) : null;
+    if (ja === jr || ja === jb) return { v: r, perdeu: false };
+    if (jr === jb) return { v: a, perdeu: false };
+    return { v: aGanha ? a : r, perdeu: true };
+  }
+  const juntarConjunto = (b, a, r) => [...new Set((a || []).concat(r || []))].filter((x) => !(b || []).includes(x) || ((a || []).includes(x) && (r || []).includes(x)));
+  // Vetores de { id, … } (os itens de uma lista, as categorias): entra o que entrou em qualquer lado, sai o que saiu de um e o
+  // outro não mexeu, e cada campo vai pelo deTres. A ordem é a do mais recente; o que só o outro tem vai para o fim.
+  function juntarPorId(b, a, r, aGanha) {
+    const mapa = (x) => new Map((x || []).map((i) => [i.id, i]));
+    const mb = mapa(b), ma = mapa(a), mr = mapa(r), out = [];
+    for (const id of new Set((aGanha ? [ma, mr] : [mr, ma]).flatMap((m) => [...m.keys()]))) {
+      const xa = ma.get(id), xr = mr.get(id), xb = mb.get(id);
+      if (!xa || !xr) { if (!xb || !igualReg(xa || xr, xb)) out.push(xa || xr); continue; }
+      const y = {};
+      for (const c of new Set(Object.keys(xr).concat(Object.keys(xa)))) {
+        const v = deTres(xb && xb[c], xa[c], xr[c], aGanha, !!xb).v;
+        if (v !== undefined) y[c] = v;
+      }
+      out.push(y);
+    }
+    return out;
+  }
+  // Apagado de um lado e mexido do outro: vale o que aconteceu por último. Quem restaurou ganha de quem mexeu no apagado.
+  function juntarApagado(b, a, r, aGanha) {
+    if (a !== undefined && r !== undefined) return Math.max(a, r);
+    if (a === r || b !== undefined) return undefined;
+    return (a !== undefined) === aGanha ? (a !== undefined ? a : r) : undefined;
+  }
+  // Um compromisso mudado nos dois. Dia, hora e término andam juntos, e feito e não rolou também; o resto vai campo a campo
+  // (inclusive um campo que este app ainda não conhece). perdeu: ficou de fora um texto, um lugar ou um horário de alguém.
+  const JUNTOS = [['data', 'hora', 'fim'], ['feito', 'estado']];
+  function juntarTarefa(b, a, r, aGanha) {
+    const y = {}, vistos = new Set(['serie', 'apagadoEm']);
+    let perdeu = false;
+    for (const c of Object.keys(r).concat(Object.keys(a))) {
+      if (vistos.has(c)) continue;
+      const g = JUNTOS.find((x) => x.includes(c)) || [c];
+      g.forEach((x) => vistos.add(x));
+      const de = (o) => g.map((x) => (o && o[x] !== undefined ? o[x] : null));
+      const j = deTres(de(b), de(a), de(r), aGanha, !!b), outro = de(aGanha ? r : a);
+      g.forEach((x, i) => { if (j.v[i] !== null || x === 'hora' || (x === 'cat' && 'cat' in r)) y[x] = j.v[i]; });
+      if (j.perdeu && (c === 'titulo' || g.includes('data') || ((c === 'nota' || c === 'onde') && outro[0]))) perdeu = true;
+    }
+    const semAte = (s) => (ehObj(s) ? semCampo(s, 'ate') : undefined);
+    const s = deTres(semAte(b && b.serie), semAte(a.serie), semAte(r.serie), aGanha, !!b).v;
+    if (s) {
+      const ates = [a.serie, r.serie].filter((x) => ehObj(x) && x.id === s.id && x.ate !== undefined).map((x) => x.ate);
+      y.serie = Object.assign({}, s, ates.length ? { ate: ates.reduce(maior) } : {});
+    }
+    const apagado = juntarApagado(b && b.apagadoEm, a.apagadoEm, r.apagadoEm, aGanha);
+    if (apagado !== undefined) y.apagadoEm = apagado;
+    // Ficou na agenda uma ocorrência que o outro levou num "Este e os próximos": a série acabou antes dela, e ela fica à parte.
+    else if (y.serie && 'regraOriginal' in y.serie) y.serie = Object.assign(semCampo(y.serie, 'regraOriginal'), { solta: true });
+    return { d: y, perdeu };
+  }
+  function juntarLista(b, a, r, aGanha) {
+    const c = b || {};
+    const y = Object.assign({}, r, a, {
+      nome: deTres(c.nome, a.nome, r.nome, aGanha, !!b).v,
+      itens: juntarPorId(c.itens, a.itens, r.itens, aGanha),
+      vinculos: juntarConjunto(c.vinculos, a.vinculos, r.vinculos),
+      criadaEm: Math.min(a.criadaEm, r.criadaEm), mudadaEm: Math.max(a.mudadaEm, r.mudadaEm),
+    });
+    const apagada = juntarApagado(c.apagadaEm, a.apagadaEm, r.apagadaEm, aGanha);
+    delete y.apagadaEm;
+    if (apagada !== undefined) y.apagadaEm = apagada;
+    return y;
+  }
+  function juntarHistorico(b, a, r) {
+    const y = {}, c = b || {};
+    for (const k of new Set(Object.keys(r).concat(Object.keys(a)))) {
+      const xa = a[k], xr = r[k], xb = c[k];
+      if (!xa || !xr) { if (!xb || !igualReg(xa || xr, xb)) y[k] = xa || xr; continue; }
+      y[k] = { texto: xr.texto, n: xb ? Math.max(1, xa.n + xr.n - xb.n) : Math.max(xa.n, xr.n), em: [...new Set(xr.em.concat(xa.em))].slice(0, 8) };
+    }
+    return y;
+  }
+  function juntarSugestoes(b, a, r) {
+    const y = {};
+    for (const k of new Set(Object.keys(r).concat(Object.keys(a)))) {
+      const x = juntarConjunto(b && b[k], a[k], r[k]);
+      if (x.length) y[k] = x;
+    }
+    return y;
+  }
+  // Um resumo curto de um texto, para o id da cópia: a mesma perda, juntada duas vezes, é a mesma cópia.
+  function resumoCurto(s) {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619);
+    return (h >>> 0).toString(36);
+  }
+
+  // O que fica de um registro que chegou. b: o combinado; a: o daqui (undefined: não há); n: a nota daqui; r: { d, em }, o de
+  // lá. Devolve { d (null: sai), copia (o compromisso que perdeu, para os Apagados) }.
+  function juntarRegistro(k, b, a, n, r, agoraMs, comFoto = false) {
+    const bd = b && !b.fora ? b.d : null, apagado = (d) => d.apagadoEm !== undefined || d.apagadaEm !== undefined;
+    // (sem base nem nota, o que lá foi apagado conta como não mexido aqui: um aparelho religado não ressuscita nada)
+    const mexido = a ? !(bd ? igualReg(a, bd) : !n && !r.d) : !!(bd && n && n.saiu);
+    if (!mexido || (n && n.auto)) {
+      if (r.d || !a || apagado(a)) return { d: r.d };
+      // Saiu de lá sem passar pelos Apagados. Uma ocorrência de série, ou o que acabou de nascer (um Desfazer), sai; o resto
+      // fica nos Apagados daqui: nada antigo, nem com foto, some deste aparelho sem volta.
+      const nasceu = k.startsWith('l:') ? a.criadaEm : a.criadoEm;
+      const some = k.startsWith('l:') ? !a.itens.length || r.em - nasceu < RECENTE_MS : !comFoto && (ehObj(a.serie) || r.em - nasceu < RECENTE_MS);
+      if (some || !/^[tl]:/.test(k)) return { d: null };
+      return { d: Object.assign({}, a, { [k.startsWith('l:') ? 'apagadaEm' : 'apagadoEm']: agoraMs }) };
+    }
+    if (bd && r.d && igualReg(bd, r.d)) return { d: a || null }; // de lá não veio mudança de verdade
+    if (!a) return { d: r.d && !apagado(r.d) ? r.d : null };     // tirado aqui de vez e mexido lá: a edição fica
+    // tirado lá e mexido aqui: fica, sozinho (a série dele pode ter acabado)
+    if (!r.d) return { d: apagado(a) ? null : ehObj(a.serie) ? semCampo(a, 'serie') : a };
+    const aGanha = !!n && n.em > r.em;
+    if (k === 'cats') return { d: juntarPorId(bd, a, r.d, aGanha) };
+    if (k === 'lh') return { d: juntarHistorico(bd, a, r.d) };
+    if (k === 'ls') return { d: juntarSugestoes(bd, a, r.d) };
+    if (k.startsWith('l:')) return { d: juntarLista(bd, a, r.d, aGanha) };
+    if (!k.startsWith('t:')) return { d: aGanha ? a : r.d };
+    const j = juntarTarefa(bd, a, r.d, aGanha);
+    if (!j.perdeu) return { d: j.d };
+    const p = semCampo(aGanha ? r.d : a, 'serie');
+    return { d: j.d, copia: Object.assign(p, { id: p.id + '~' + resumoCurto(retratoReg(p)), fotos: [], apagadoEm: agoraMs }), serie: ehObj((aGanha ? r.d : a).serie) ? (aGanha ? r.d : a).serie.id : null };
+  }
+  // O registro como este app o entende (os mesmos filtros do carregar e do lerListas); null se ele não vale aqui.
+  function registroLido(k, d) {
+    if (k.startsWith('t:')) {
+      const t = ehObj(d) ? limparTarefa(Object.assign({}, d, { fotos: [] })) : null;
+      return t && tarefaValida(t) && 't:' + t.id === k ? semCampo(t, 'fotos') : null;
+    }
+    if (k === 'cats') { const c = semCatsRepetidas(d); return Array.isArray(c) && catsOk(c) ? c : null; }
+    if (k.startsWith('l:')) {
+      const l = ehObj(d) ? lerListas(d.apagadaEm === undefined ? { listas: [d] } : { listas: [], apagadas: [d] }).dados : listasVazias();
+      return l.listas[0] || l.apagadas[0] || null;
+    }
+    if (k === 'lh' || k === 'ls') return ehObj(d) ? lerListas({ listas: [], [k === 'lh' ? 'historico' : 'semSugerir']: d }).dados[k === 'lh' ? 'historico' : 'semSugerir'] : null;
+    return ehObj(d) ? d : null;
+  }
+  // Uma leva do servidor, [{ k, v, d, em }], sobre o que há aqui. comFotos: as chaves dos compromissos com foto neste aparelho.
+  // Não muda nada: devolve { mudam (Map k → d ou null, o que entra na agenda daqui), copias (para os Apagados), base (Map, só
+  // o que mudou nela), notas }.
+  function receber(base, locais, notas, chegaram, agoraMs, comFotos = new Set()) {
+    const mudam = new Map(), novaBase = new Map(), copias = new Map(), ns = Object.assign({}, notas);
+    for (const r of chegaram) {
+      const b = base.get(r.k);
+      if (b && b.v >= r.v) continue;
+      const d = r.d ? registroLido(r.k, r.d) : null;
+      if (r.d && !d) { novaBase.set(r.k, { v: r.v, d: r.d, em: r.em, fora: true }); continue; } // de um app mais novo: fica guardado, intocado
+      novaBase.set(r.k, { v: r.v, d, em: r.em });
+      if (r.k.startsWith('ap:')) continue;
+      const a = locais.get(r.k), j = juntarRegistro(r.k, b, a, ns[r.k], { d, em: r.em }, agoraMs, comFotos.has(r.k));
+      if (!igualReg(a, j.d)) mudam.set(r.k, j.d);
+      if (igualReg(j.d, d)) delete ns[r.k];
+      else if (ns[r.k]) ns[r.k] = Object.assign({ em: Math.max(ns[r.k].em, r.em) }, j.d ? {} : { saiu: true });
+      if (j.copia) { const c = j.serie ? 's:' + j.serie : j.copia.id; if (!copias.has(c)) copias.set(c, j.copia); } // uma por série
+    }
+    return { mudam, copias: [...copias.values()], base: novaBase, notas: ns };
+  }
+  // A agenda com o que mudou. As fotos ficam como estavam; as listas novas entram pela data em que nasceram.
+  function aplicarRegistros(tarefas, cats, listas, mudam, copias = []) {
+    const lista = [], vistos = new Set();
+    for (const t of tarefas) {
+      vistos.add('t:' + t.id);
+      const d = mudam.get('t:' + t.id);
+      if (d === undefined) lista.push(t); else if (d) lista.push(Object.assign({}, d, { fotos: Array.isArray(t.fotos) ? t.fotos : [] }));
+    }
+    for (const [k, d] of mudam) if (d && k.startsWith('t:') && !vistos.has(k)) { vistos.add(k); lista.push(Object.assign({}, d, { fotos: [] })); }
+    for (const c of copias) if (!vistos.has('t:' + c.id)) lista.push(c);
+    const ficam = (x) => x.filter((l) => !mudam.has('l:' + l.id));
+    const novas = [...mudam].filter(([k, d]) => d && k.startsWith('l:')).map(([, d]) => d);
+    const dados = Object.assign({}, listas, { listas: listas.listas.slice(), apagadas: ficam(listas.apagadas).concat(novas.filter((l) => l.apagadaEm !== undefined)).sort((x, y) => y.apagadaEm - x.apagadaEm) });
+    const vivas = new Map(novas.filter((l) => l.apagadaEm === undefined).map((l) => [l.id, l]));
+    dados.listas = dados.listas.map((l) => (mudam.has('l:' + l.id) ? vivas.get(l.id) : l)).filter(Boolean);
+    const tem = new Set(dados.listas.map((l) => l.id));
+    for (const l of vivas.values()) {
+      if (tem.has(l.id)) continue;
+      const i = dados.listas.findIndex((x) => x.criadaEm < l.criadaEm);
+      dados.listas.splice(i < 0 ? dados.listas.length : i, 0, l);
+    }
+    if (mudam.get('lh')) dados.historico = mudam.get('lh');
+    if (mudam.get('ls')) dados.semSugerir = mudam.get('ls');
+    return { tarefas: lista, cats: mudam.get('cats') || cats, listas: dados };
+  }
+  // As ocorrências que este aparelho gerou sozinho, parado há dias, numa série que o outro já tinha encerrado ou mudado: não
+  // valem. Devolve os ids.
+  function geradasSemSerie(tarefas, base, notas) {
+    const gerada = (t) => { const n = notas['t:' + t.id]; return !!(n && n.auto) && !base.has('t:' + t.id); };
+    const saem = [];
+    for (const membros of gruposDeSerie(tarefas).values()) {
+      const novas = membros.filter(gerada), firmes = membros.filter((t) => !gerada(t));
+      if (!novas.length) continue;
+      const ate = membros.map((t) => t.data).reduce(maior), datas = firmes.length ? datasDaRegra(regraDaSerie(firmes, ate), ate) : [];
+      for (const t of novas) if (datas[t.serie.indice] !== t.data) saem.push(t.id);
+    }
+    return saem;
+  }
+  // Uma ida ao servidor, do lado de cá. `eu`: { tarefas (com a lixeira), cats, listas, base, notas }, como estão agora (a pessoa
+  // pode ter mexido enquanto a resposta vinha); `ida`: { enviados (Map k → { d, em }), aceitas: [[k, v]], chegaram, voltam }.
+  // Não muda nada: devolve { tarefas, cats, listas, notas, base (Map, só o que mudou nela), mudou, copias (quantas) }.
+  function aplicarIda(eu, ida, agoraMs) {
+    const locais = registrosDe(eu.tarefas, eu.cats, eu.listas), novaBase = new Map();
+    for (const [k, v] of ida.aceitas) novaBase.set(k, { v, d: ida.enviados.get(k).d, em: ida.enviados.get(k).em });
+    const base = new Map([...eu.base, ...novaBase]);
+    const comFotos = new Set(eu.tarefas.filter((t) => Array.isArray(t.fotos) && t.fotos.length).map((t) => 't:' + t.id));
+    const r = receber(base, locais, eu.notas, ida.chegaram, agoraMs, comFotos);
+    for (const [k, b] of r.base) { novaBase.set(k, b); base.set(k, b); }
+    for (const k of ida.voltam || []) if (!locais.has(k) && !r.mudam.has(k) && !r.notas[k] && base.get(k).d) r.mudam.set(k, base.get(k).d);
+    const y = aplicarRegistros(eu.tarefas, eu.cats, eu.listas, r.mudam, r.copias);
+    const sobra = new Set(ida.chegaram.length ? geradasSemSerie(y.tarefas, base, r.notas) : []);
+    if (sobra.size) y.tarefas = y.tarefas.filter((t) => !sobra.has(t.id));
+    // a nota do que já está combinado (foi, chegou igual, ou a pessoa voltou atrás) não diz mais nada
+    const ks = Object.keys(r.notas), ficou = ks.length ? registrosDe(y.tarefas, y.cats, y.listas) : null;
+    for (const k of ks) if (igualReg(ficou.get(k), base.has(k) ? base.get(k).d : null)) delete r.notas[k];
+    return Object.assign(y, { notas: r.notas, base: novaBase, mudou: r.mudam.size + r.copias.length + sobra.size > 0, copias: r.copias.length });
+  }
+
+  // A primeira vez neste aparelho, inteira: chegaram traz tudo o que há no servidor. eu e o que devolve, como na aplicarIda.
+  // deFora: a pessoa pediu para deixar de fora o que já havia aqui, neste instante. Isso vai para os Apagados; o que ela marcou
+  // depois fica, como sempre. Zero: as duas agendas se juntam.
+  function entrarNaAgenda(eu, chegaram, hojeIso, agoraMs, deFora = 0) {
+    const la = new Map(chegaram.map((r) => [r.k, r.d && registroLido(r.k, r.d)]));
+    const p = prepararEntrada(eu.tarefas, eu.cats, la, hojeIso);
+    let { tarefas, cats } = p, { listas } = eu;
+    if (deFora) {
+      const sai = (k, nasceu) => !la.has(k) && !(nasceu >= deFora);
+      tarefas = tarefas.map((t) => (naLixeira(t) || !sai('t:' + t.id, t.criadoEm) ? t : Object.assign({}, t, { apagadoEm: agoraMs })));
+      cats = la.get('cats') || cats;
+      const saem = listas.listas.filter((l) => sai('l:' + l.id, l.criadaEm));
+      listas = { listas: listas.listas.filter((l) => !saem.includes(l)), apagadas: listas.apagadas.concat(saem.map((l) => Object.assign({}, l, { apagadaEm: agoraMs }))), historico: {}, semSugerir: {} };
+    }
+    const y = aplicarIda({ tarefas, cats, listas, base: new Map(), notas: eu.notas || {} }, { enviados: new Map(), aceitas: [], chegaram, voltam: [] }, agoraMs);
+    return Object.assign(y, { repetidos: p.repetidos });
+  }
+
+  // A primeira vez neste aparelho: a agenda dele se junta à que já existe (`la`: Map k → d). O mesmo compromisso escrito nos dois
+  // (título, dia e hora) fica um só, se o daqui não tem nada a mais; uma série daqui só sai se tudo o que vem dela está lá. A
+  // categoria de mesmo nome é a mesma, e das daqui só vêm as que algum compromisso usa. Devolve { tarefas, cats, repetidos }.
+  function prepararEntrada(tarefas, cats, la, hojeIso) {
+    const catsLa = la.get('cats') || [], idsLa = new Set(catsLa.map((c) => c.id)), porNome = new Map(catsLa.map((c) => [chaveNomeCat(c.nome), c.id]));
+    const troca = new Map((cats || []).filter((c) => !idsLa.has(c.id) && porNome.has(chaveNomeCat(c.nome))).map((c) => [c.id, porNome.get(chaveNomeCat(c.nome))]));
+    const chave = (t) => [chaveTitulo(t.titulo), t.data, t.hora || ''].join('|'), deLa = new Set();
+    let fimLa = '';
+    for (const [k, d] of la) if (d && k.startsWith('t:') && !naLixeira(d)) { deLa.add(chave(d)); fimLa = maior(fimLa, d.data); }
+    const repetida = (t) => !naLixeira(t) && !la.has('t:' + t.id) && !temDadosProprios(t) && deLa.has(chave(t));
+    const saem = new Set(), semSerie = new Set(), grupos = gruposDeSerie(tarefas);
+    for (const t of tarefas) if (!(ehObj(t.serie) && grupos.has(t.serie.id)) && repetida(t)) saem.add(t.id);
+    for (const [sid, membros] of grupos) {
+      const vem = membros.filter((t) => t.data >= hojeIso && t.data <= fimLa); // (a de lá pode não ter chegado ao mesmo dia)
+      if (!vem.length || !vem.every(repetida)) continue;
+      semSerie.add(sid); // o que ficou para trás dela não repete mais: senão ela voltaria a crescer ao lado da outra
+      for (const t of membros) if (t.data >= hojeIso || repetida(t)) saem.add(t.id);
+    }
+    const ficam = tarefas.filter((t) => !saem.has(t.id)).map((t) => {
+      let y = ehObj(t.serie) && semSerie.has(t.serie.id) ? semCampo(t, 'serie') : t;
+      if (troca.has(y.cat)) y = Object.assign({}, y, { cat: troca.get(y.cat) });
+      return y;
+    });
+    const usadas = new Set(ficam.filter((t) => !la.has('t:' + t.id)).map((t) => t.cat));
+    const minhas = catsLa.length ? (cats || []).filter((c) => !idsLa.has(c.id) && !troca.has(c.id) && usadas.has(c.id)) : cats || [];
+    return { tarefas: ficam, cats: catsLa.concat(minhas).slice(0, Math.max(LIMITE_CATS_ARQUIVO, catsLa.length)), repetidos: saem.size };
+  }
+
+  // O código que liga um aparelho: 10 letras e números em dois grupos, sem as que se confundem (I, L, O e U). Quem lê aceita
+  // minúsculas, espaços, traços, o O pelo zero e o I e o L pelo 1. null: não é um código.
+  const LETRAS_CODIGO = '0123456789ABCDEFGHJKMNPQRSTVWXYZ', TAMANHO_CODIGO = 10;
+  function lerCodigo(s) {
+    const t = (typeof s === 'string' ? s : '').toUpperCase().replace(/[\s.\-–—]/g, '').replace(/O/g, '0').replace(/[IL]/g, '1');
+    return t.length === TAMANHO_CODIGO && [...t].every((c) => LETRAS_CODIGO.includes(c)) ? t : null;
+  }
+  const codigoDosBytes = (bytes) => Array.from(bytes.slice(0, TAMANHO_CODIGO), (b) => LETRAS_CODIGO[b & 31]).join('');
+  const codigoVisivel = (c) => c.slice(0, 5) + ' ' + c.slice(5);
+  // As credenciais guardadas (localStorage agenda.sinc): { segredo (32 bytes em hex), aparelho, nome, desde }, ou null. Até a
+  // primeira entrada terminar, também deFora (ver entrarNaAgenda).
+  function lerLigacao(texto) {
+    let o = null;
+    try { o = JSON.parse(texto); } catch (e) { o = null; }
+    return ehObj(o) && RE_CHAVE_AVISOS.test(o.segredo) && typeof o.aparelho === 'string' && /^[a-z0-9]{8,32}$/.test(o.aparelho)
+      ? Object.assign({ segredo: o.segredo, aparelho: o.aparelho, nome: typeof o.nome === 'string' && o.nome ? cortarTexto(o.nome, 40) : 'Aparelho', desde: Number.isFinite(o.desde) ? o.desde : 0 }, o.deFora > 0 ? { deFora: o.deFora } : null) : null;
+  }
+  // "Celular", "Tablet" ou "Computador", pelo user agent (o iPad se apresenta como um Mac: só o toque o entrega).
+  function nomeDoAparelho(ua, toques) {
+    const u = typeof ua === 'string' ? ua : '';
+    if (/iPad/.test(u) || (/Macintosh/.test(u) && toques > 1) || (/Android/.test(u) && !/Mobile/.test(u))) return 'Tablet';
+    return /Android|iPhone|iPod/.test(u) ? 'Celular' : 'Computador';
+  }
+  // A linha de estado dos Ajustes. s: { okEm, erro }, o fim da última ida; andando: há uma no ar.
+  const ERROS_SINC = Object.freeze({
+    rede: 'Sem internet agora. O que mudar aqui vai sozinho quando ela voltar.',
+    aparelho: 'Não deu para guardar neste aparelho. Confira o espaço livre dele.',
+    cheio: 'A cópia no servidor chegou ao limite de espaço. Aqui, a agenda continua inteira.',
+  });
+  function textoSinc(s, andando, agoraMs) {
+    const x = ehObj(s) ? s : {};
+    if (x.erro) return { texto: ERROS_SINC[x.erro] || 'O servidor não respondeu. O app tenta de novo sozinho, e nada se perde.', alerta: x.erro !== 'rede' };
+    if (!Number.isFinite(x.okEm)) return { texto: andando ? 'Mandando a agenda…' : '', alerta: false };
+    return { texto: 'Tudo em dia · ' + diaRelativo(isoDia(new Date(x.okEm)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(x.okEm), alerta: false };
+  }
+  // Por que não ligou, e o que fazer.
+  const ERROS_LIGAR = Object.freeze({
+    formato: 'O código tem 10 letras e números.',
+    codigo: 'Esse código não existe ou já venceu. Peça outro no aparelho que o mostrou.',
+    convite: 'Este aparelho ainda não pode começar. Comece pelo celular que já recebe os avisos; aqui, é só digitar o código.',
+    rede: 'Sem internet agora. Tente de novo daqui a pouco.',
+    aparelho: 'Não deu para guardar neste aparelho. Confira o espaço livre dele.',
+    sem_suporte: 'Este navegador não tem o que é preciso. Atualize-o e tente de novo.',
+  });
+  const textoErroLigar = (codigo) => ERROS_LIGAR[codigo] || 'O servidor não respondeu. Tente de novo.';
+  // Os aparelhos da agenda, este primeiro e os outros pela ordem em que entraram. avisos: como cada um quer ser avisado, ou null.
+  function aparelhosDe(base, meu) {
+    const comoAvisar = (a) => { if (!ehObj(a) || !RE_DISPOSITIVO.test(a.dispositivo)) return null; const c = cfgAvisos(a); return { dispositivo: a.dispositivo, antecedencia: c.antecedencia, resumo: c.resumo, vespera: c.vespera }; };
+    return [...base].filter(([k, b]) => k.startsWith('ap:') && ehObj(b.d)).map(([k, b]) => ({ id: k.slice(3), nome: typeof b.d.nome === 'string' && b.d.nome ? cortarTexto(b.d.nome, 40) : 'Aparelho', desde: Number(b.d.desde) || 0, avisos: comoAvisar(b.d.avisos) }))
+      .sort((x, y) => (y.id === meu) - (x.id === meu) || x.desde - y.desde);
+  }
+  // "Este celular e o computador têm a mesma agenda."
+  function textoAparelhos(aparelhos, meu) {
+    const eu = aparelhos.find((a) => a.id === meu), este = (eu ? eu.nome : 'Aparelho').toLowerCase(), ditos = [este];
+    const outros = aparelhos.filter((a) => a.id !== meu).map((a) => { const n = a.nome.toLowerCase(), r = (ditos.includes(n) ? 'outro ' : 'o ') + n; ditos.push(n); return r; });
+    if (!outros.length) return 'Falta ligar o outro aparelho.';
+    return 'Este ' + este + (outros.length > 1 ? ', ' + outros.slice(0, -1).join(', ') : '') + ' e ' + outros[outros.length - 1] + ' têm a mesma agenda.';
+  }
+  // "Substituir tudo" com a agenda dividida: o que sairia de vez dos dois aparelhos passa pelos Apagados. antes e novo:
+  // { tarefas (com a lixeira), listas }; listas null: o arquivo não trouxe, e as daqui ficam. Devolve { tarefas, listas }.
+  function comSubstituidos(antes, novo, agoraMs) {
+    const vem = new Set(novo.tarefas.map((t) => t.id));
+    const tarefas = novo.tarefas.concat(antes.tarefas.filter((t) => !vem.has(t.id)).map((t) => (naLixeira(t) ? t : Object.assign({}, t, { apagadoEm: agoraMs }))));
+    if (!novo.listas) return { tarefas, listas: null };
+    const vemLista = new Set(novo.listas.listas.concat(novo.listas.apagadas).map((l) => l.id)), saem = (x) => x.filter((l) => !vemLista.has(l.id));
+    const apagadas = novo.listas.apagadas.concat(saem(antes.listas.listas).map((l) => Object.assign({}, l, { apagadaEm: agoraMs })), saem(antes.listas.apagadas));
+    return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
+  }
+
+  globalThis.Nucleo = { registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, textoSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, separarFinalidade, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -7302,6 +7731,7 @@ function salvar() {
     console.warn('Agenda: gravação adiada para não apagar o agenda.v1 corrompido.');
     return false;
   }
+  anotarSinc(); // a agenda dividida: o que mudou e quando, antes dos dados
   const texto = JSON.stringify(paraGravar());
   if (!gravarArmazenado(CHAVE, texto)) return false;
   textoConhecido = texto;
@@ -8060,6 +8490,12 @@ function elNovaNoDia(iso) {
 function elBoasVindas() {
   const caixa = el('div', 'sem-nada');
   caixa.append(icone('agenda', ''), el('b', '', 'Sua agenda está vazia'), el('p', '', 'Diga ou escreva do seu jeito, como “dentista quinta às 15h”, ou toque no +.'));
+  if (sincDisponivel() && !ligacao) {
+    const b = el('button', 'bt-texto', 'Trazer a agenda do ' + (meuNome() === 'Computador' ? 'celular' : 'outro aparelho'));
+    b.type = 'button';
+    b.addEventListener('click', trazerAgenda);
+    caixa.append(b);
+  }
   return caixa;
 }
 
@@ -9869,11 +10305,14 @@ const CHAVE_LISTAS_CORROMPIDO = 'agenda.listas.corrompido';
 const CHAVE_LISTAS_ANTES = 'agenda.listas.antesImportacao';
 const ARRUMAR_MS = 700; // riscado, o item só desce para os prontos depois desta pausa: a linha não foge do dedo
 let listasIlegiveis = false; // o armazenamento não pôde ser lido: nada é gravado por cima
+let textoListas = null, listasCorrompidas = false; // o que esta janela conhece do armazenamento (como o textoConhecido), e se ele estava estragado
 function lerListasDoAparelho() {
   let texto = null;
   listasIlegiveis = false;
   try { texto = localStorage.getItem(CHAVE_LISTAS); } catch (e) { listasIlegiveis = true; }
   const r = Nucleo.lerListas(texto);
+  textoListas = texto;
+  listasCorrompidas = r.corrompido;
   if (r.corrompido) gravarArmazenado(CHAVE_LISTAS_CORROMPIDO, texto); // nunca some: fica guardado à parte
   return r.dados;
 }
@@ -9884,8 +10323,9 @@ let listaNomeando = null; // a lista nova no primeiro passo: só o nome
 let listaNovaNaFicha = null; // criada nesta abertura da ficha: se ficar sem nada, some com ela
 const prontosFechados = new Set(); // as listas com os prontos recolhidos
 function salvarListas() {
-  const ok = !listasIlegiveis && gravarArmazenado(CHAVE_LISTAS, JSON.stringify(dadosListas));
-  if (ok) avisosAcompanham(); // o aviso do compromisso diz quantos itens faltam
+  if (!listasIlegiveis) anotarSinc();
+  const texto = JSON.stringify(dadosListas), ok = !listasIlegiveis && gravarArmazenado(CHAVE_LISTAS, texto);
+  if (ok) { textoListas = texto; avisosAcompanham(); } // o aviso do compromisso diz quantos itens faltam
   else toast(MSG_FALHA);
   return ok;
 }
@@ -10648,10 +11088,11 @@ function desenharLista() {
     criar.addEventListener('click', () => comecarItens(l.id));
     $laAcoes.replaceChildren(criar);
   } else {
+    const atual = () => listaPorId(l.id); // (trocada pela que veio de outra janela ou de outro aparelho)
     $laAcoes.replaceChildren(...[
-      agendar ? elAcao('calendario', 'Agendar', () => listaNaAgenda(l)) : null,
-      c.total ? elAcao('compartilhar', 'Enviar', () => enviarLista(l)) : null,
-      c.total || l.nome ? elAcao('lapis', 'Editar', () => { editarLista(l, true); $laCorpo.scrollTop = 0; }) : null,
+      agendar ? elAcao('calendario', 'Agendar', () => listaNaAgenda(atual())) : null,
+      c.total ? elAcao('compartilhar', 'Enviar', () => enviarLista(atual())) : null,
+      c.total || l.nome ? elAcao('lapis', 'Editar', () => { editarLista(atual(), true); $laCorpo.scrollTop = 0; }) : null,
       c.total || l.nome ? elAcao('lixeira', 'Apagar', () => apagarLista(l.id), true) : null,
     ].filter(Boolean));
   }
@@ -10912,7 +11353,7 @@ function desenharInicioDaFala() {
   $faPerguntas.hidden = false;
   $faDica.hidden = false;
   $faDica.replaceChildren(el('span', '', 'Você pode dizer: “dentista quinta às 15h”, “põe café na feira”, “passa o dentista para sexta”, “me lembra de ligar pra Maria às 18h”.'));
-  if (Reconhecedor && lerArmazenado(CHAVE_VOZ_USADA) !== '1') $faDica.append(el('span', 'fa-aviso', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda continua só no aparelho.'));
+  if (Reconhecedor && lerArmazenado(CHAVE_VOZ_USADA) !== '1') $faDica.append(el('span', 'fa-aviso', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda não vai junto.'));
 }
 
 // ---- ouvir ----
@@ -15474,7 +15915,7 @@ function desenharAjustes() {
     antigos.append(el('p', 'aj-bk', 'Dados antigos ilegíveis'), baixar);
     secBk.append(antigos);
   }
-  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
+  $ajCorpo.replaceChildren(elSecaoTema(), elSecaoSinc(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
   marcarTema();
   desenharUltimoBackup();
   const alvo = ajTamanho;
@@ -15582,7 +16023,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v27';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
+const VERSAO_APP = 'v28';                  // a do CACHE do sw.js (testes/versao.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -15659,6 +16100,10 @@ const BancoAvisos = (() => {
     limparEspelho: () => operar('espelho', 'readwrite', (s) => s.delete('atual')),
     // o último recibo que o service worker guardou ao mostrar um aviso (cfg/'recebido')
     lerRecibo: () => operar('cfg', 'readonly', (s) => s.get('recebido')),
+    // a agenda dividida: o combinado com o servidor, e o que o service worker precisa para ler os avisos vindos do outro aparelho
+    lerBase: () => operar('cfg', 'readonly', (s) => s.get('base')),
+    gravarBase: (b) => operar('cfg', 'readwrite', (s) => (b ? s.put(b, 'base') : s.delete('base'))),
+    gravarCofre: (c) => operar('cfg', 'readwrite', (s) => (c ? s.put(c, 'cofre') : s.delete('cofre'))),
   });
 })();
 
@@ -15676,6 +16121,7 @@ function gravarCfgAvisos(novo) {
   cfgAv = Nucleo.cfgAvisos(novo);
   const ok = gravarArmazenado(CHAVE_AVISOS, JSON.stringify(cfgAv));
   if (!ok) toast(MSG_FALHA);
+  sincLogo(); // o outro aparelho acompanha como este quer ser avisado
   BancoAvisos.gravarCfg(cfgParaBanco(cfgAv)).catch((e) => console.warn('Agenda: não consegui guardar a configuração dos avisos no banco', e));
   return ok;
 }
@@ -15722,9 +16168,9 @@ function pedirAvisosJa(metodo, caminho, corpo) {
 // Sem cookies e sem o endereço da página (referrer). Com keepalive (o corpo tem poucos KB; o navegador aceita até 64 KB
 // em andamento): o pedido vai até o fim mesmo se o app fechar no meio dele.
 const LIMITE_KEEPALIVE = 60000;
-async function fetchAvisos(metodo, caminho, corpo) {
+async function fetchAvisos(metodo, caminho, corpo, { prazoMs = PRAZO_PEDIDO_MS, sairJunto = true } = {}) {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null;
-  const prazo = ctl ? setTimeout(() => ctl.abort(), PRAZO_PEDIDO_MS) : 0;
+  const prazo = ctl ? setTimeout(() => ctl.abort(), prazoMs) : 0;
   try {
     let r;
     try {
@@ -15732,7 +16178,7 @@ async function fetchAvisos(metodo, caminho, corpo) {
       r = await fetch(CONF_AVISOS.servidor + caminho, {
         method: metodo, headers: corpo ? { 'content-type': 'application/json' } : {}, body: texto,
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer', signal: ctl ? ctl.signal : undefined,
-        keepalive: !texto || texto.length < LIMITE_KEEPALIVE,
+        keepalive: sairJunto && (!texto || texto.length < LIMITE_KEEPALIVE),
       });
     } catch (e) { return { ok: false, status: 0, erro: 'rede' }; }
     let dados = null;
@@ -15900,20 +16346,24 @@ async function putHorarios(assinatura, ja) {
   const s = lerSincAvisos();
   const agoraPut = Date.now();
   const horarios = Nucleo.horariosParaEnviar(Nucleo.planejarAvisos(estado.tarefas, agoraPut, cfgDoPlano()).concat(itensTesteFechado(agoraPut)), agoraPut);
-  const forcar = forcarProximoPut;
+  // com a agenda dividida, o registro dos avisos diz de que agenda ele é: o outro aparelho passa a poder acertá-los
+  const cofre = ligacao ? (chavesSinc && chavesSinc.ids) || undefined : s.ligado ? null : undefined;
+  const forcar = forcarProximoPut || (cofre !== undefined && !!cofre !== !!s.ligado);
   if (!Nucleo.precisaPut(s, { horarios, endpoint: assinatura.endpoint, agoraMs: agoraPut, abertura: ja ? false : putNaAbertura, forcar })) {
     gravarSincAvisos(Object.assign({}, s, { sincEm: Date.now() }));
     atualizarEstadoAvisos();
     return;
   }
   forcarProximoPut = false;
-  const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios });
+  const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios, cofre });
   const r = await (ja ? pedirAvisosJa : pedirAvisos)('PUT', '/v1/dispositivo', corpo);
   if (!avisosLigados()) return; // desligados enquanto o pedido ia: o desligar manda o DELETE
   if (r.ok) {
     putNaAbertura = false;
     const novo = assinatura.endpoint !== s.endpoint;
-    gravarSincAvisos({ enviados: horarios, endpoint: assinatura.endpoint, okEm: Date.now(), sincEm: Date.now(), erro: null });
+    const ligado = r.dados.ligado === true;
+    gravarSincAvisos({ enviados: horarios, endpoint: assinatura.endpoint, okEm: Date.now(), sincEm: Date.now(), erro: null, ligado });
+    if (ligado !== !!s.ligado) sincLogo(0); // o outro aparelho fica sabendo
     if (novo) agendarSegundoPut();
     atualizarEstadoAvisos();
     return;
@@ -16039,6 +16489,7 @@ async function desligarAvisos() {
   }
   try { await BancoAvisos.limparEspelho(); } catch (e) { console.warn('Agenda: não consegui limpar o espelho dos avisos', e); }
   gravarSincAvisos({});
+  sincLogo();
   testeAviso = null;
   testeEntrega = null;
   clearTimeout(timerTeste);
@@ -16557,7 +17008,7 @@ function elSecaoSecretario() {
   }
   marcar();
   sec.append(lbl, sub, grupo, nota);
-  if (Reconhecedor) sec.append(el('p', 'aj-bk', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda continua só no aparelho.'));
+  if (Reconhecedor) sec.append(el('p', 'aj-bk', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda não vai junto.'));
   return sec;
 }
 function elSecaoAvisos() {
@@ -16635,7 +17086,7 @@ function elSecaoAvisos() {
     }
     if (!testeNoTopo) sec.append(elTesteAvisos());
   }
-  sec.append(el('p', 'aj-bk', 'Os avisos passam por um serviço gratuito e só seu, na internet. Ele guarda os horários, nunca o título nem a anotação.'));
+  sec.append(el('p', 'aj-bk', 'Os avisos passam por um serviço gratuito e só seu, na internet. Ele guarda os horários' + (ligacao ? '; o título e a anotação só passam por ele trancados.' : ', nunca o título nem a anotação.')));
   if (ligado || erroLigar || permissaoAvisos() === 'denied') sec.append(elDiagnostico()); // por último; abre sozinho quando um teste falha
   return sec;
 }
@@ -16819,6 +17270,656 @@ function avisosDeOutraJanela(chave) {
 }
 addEventListener('online', () => agendarSincronia());
 
+// ---- a mesma agenda no celular e no computador (22/12/2026) ----
+// Cada aparelho tem a agenda inteira e funciona sozinho; o servidor (servidor/cofre.js) guarda uma cópia trancada, por onde
+// as mudanças passam. As regras de juntar são do núcleo ("A mesma agenda em mais de um aparelho"); aqui ficam a tranca, a
+// rede, a hora de ir e o que se grava. O que fica no aparelho:
+//  - agenda.sinc (localStorage): a ligação, { segredo, aparelho, nome, desde }. Quem tem o segredo lê a agenda: ele nunca vai
+//    para um backup, para o servidor nem para o console;
+//  - agenda.sinc.mudou: as notas (quando cada registro mudou aqui), escritas antes de cada gravação;
+//  - agenda.sinc.estado: { okEm, erro, avisos }, a última ida e o que foi mandado para os avisos do outro aparelho (mudarEstadoSinc);
+//  - IndexedDB agenda-avisos, loja cfg: 'base', o combinado com o servidor ({ seq, versao, registros }), e 'cofre', o que o
+//    service worker precisa para ler os avisos que o outro aparelho deixou para este.
+// Uma ida: manda o que mudou aqui, recebe o que mudou lá, junta e grava; se algo parar no meio, a próxima refaz sem estragar
+// nada. O que chega só entra com a tela calma (telaCalma): nunca por baixo de um formulário, de um arraste ou de um Desfazer.
+const CHAVE_SINC = 'agenda.sinc', CHAVE_SINC_MUDOU = 'agenda.sinc.mudou', CHAVE_SINC_ESTADO = 'agenda.sinc.estado';
+const LOTE_SINC = 200 * 1024, LOTE_SINC_N = 300;   // por pedido: caracteres trancados e registros
+const LIMITE_REGISTRO = 300 * 1024;                // o do servidor, para um registro
+const PRAZO_SINC_MS = 40000;                       // a primeira ida leva a agenda inteira, e a rede pode ser lenta
+const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
+const REFAZER_AVISO_MS = 12 * 3600 * 1000;         // os avisos do outro aparelho são renovados mesmo sem mudança
+const GUARDAR_HORA_MS = 10 * 60 * 1000;            // de quanto em quanto a hora da última ida vai para o armazenamento
+let ligacao = Nucleo.lerLigacao(lerArmazenado(CHAVE_SINC)); // null: a agenda só existe neste aparelho
+let chavesSinc = null;     // { segredo, pronta (promessa), ids: { cofre, acesso } quando prontas }
+let fotoSinc = new Map();  // k → o registro em JSON, como estava na última gravação
+let sozinho = false;       // quem está mudando a agenda é o app, não a pessoa (porContaPropria)
+let adotando = false;      // o que está sendo gravado veio do outro aparelho
+let perdeuAqui = false;    // o que estava guardado aqui sumiu ou se estragou: volta tudo do servidor
+let mexeuEm = -Infinity;   // performance.now() da última gravação da pessoa
+let sincAndando = null, sincOutra = false, timerSinc = 0, falhasSinc = 0;
+let chegouNaoEntrou = false; // chegou algo, e a tela não estava calma: nada de rede até ela ficar
+let emDia = null;          // a última ida completa: { eu, seq, registros }. Sem nada novo aqui, a próxima só pergunta se há algo lá
+let aparelhosVistos = [];
+let vivaEm = -Infinity;    // performance.now() da última mudança, daqui ou de lá: perto dela, as idas são mais seguidas
+const grandesDemais = new Set();
+const sincDisponivel = () => /^https?:$/.test(location.protocol) && !!CONF_AVISOS.servidor && !!(globalThis.crypto && crypto.subtle) && typeof indexedDB !== 'undefined';
+const comCodigo = (codigo) => Object.assign(new Error(codigo), { codigo });
+
+// A tranca: tudo com o WebCrypto do navegador. Do segredo saem o nome do cofre, a prova de acesso, a chave dos dados e a dos
+// nomes: o servidor vê só o nome do cofre e a prova, e deles não se volta a nada.
+const Tranca = (() => {
+  const bytes = (s) => new TextEncoder().encode(s), SHA = 'SHA-256';
+  const deHex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));
+  async function abrirChaves(segredo) {
+    const raiz = await crypto.subtle.importKey('raw', deHex(segredo), 'HKDF', false, ['deriveBits', 'deriveKey']);
+    const para = (uso) => ({ name: 'HKDF', hash: SHA, salt: new Uint8Array(32), info: bytes('agenda 1 ' + uso) });
+    const hex = async (uso, n) => Nucleo.paraHex(new Uint8Array(await crypto.subtle.deriveBits(para(uso), raiz, n * 8)));
+    const [cofre, acesso, dados, nomes] = await Promise.all([
+      hex('cofre', 16), hex('acesso', 32),
+      crypto.subtle.deriveKey(para('dados'), raiz, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']),
+      crypto.subtle.deriveKey(para('nomes'), raiz, { name: 'HMAC', hash: SHA, length: 256 }, false, ['sign']),
+    ]);
+    return { cofre, acesso, dados, nomes };
+  }
+  // O nome do registro no servidor: sempre o mesmo para a mesma chave, e não diz qual é.
+  const nomeDe = async (ch, k) => Nucleo.paraB64url(new Uint8Array(await crypto.subtle.sign('HMAC', ch.nomes, bytes(k))).slice(0, 16));
+  // O rótulo entra na conta: um corpo trocado de lugar no servidor não abre.
+  async function trancar(chave, rotulo, texto) {
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: bytes(rotulo) }, chave, bytes(texto)));
+    const tudo = new Uint8Array(12 + c.length);
+    tudo.set(iv);
+    tudo.set(c, 12);
+    return Nucleo.paraB64url(tudo);
+  }
+  async function destrancar(chave, rotulo, corpo) { // o objeto, ou null (não é nosso, ou veio estragado)
+    try {
+      const b = Nucleo.deB64url(corpo);
+      return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12), additionalData: bytes(rotulo) }, chave, b.slice(12))));
+    } catch (e) { return null; }
+  }
+  // O código de ligação → o lugar da caixa no servidor e a chave dela. As 600 mil voltas encarecem cada tentativa de adivinhar.
+  async function doCodigo(codigo) {
+    const raiz = await crypto.subtle.importKey('raw', bytes(codigo), 'PBKDF2', false, ['deriveBits']);
+    const b = new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: SHA, salt: bytes('agenda 1 codigo'), iterations: 600000 }, raiz, 384));
+    return { caixa: Nucleo.paraHex(b.slice(0, 16)), chave: await crypto.subtle.importKey('raw', b.slice(16), 'AES-GCM', false, ['encrypt', 'decrypt']) };
+  }
+  return Object.freeze({ abrirChaves, nomeDe, trancar, destrancar, doCodigo });
+})();
+function chavesDaSinc() {
+  if (chavesSinc && chavesSinc.segredo === ligacao.segredo) return chavesSinc.pronta;
+  const c = { segredo: ligacao.segredo, ids: null, pronta: Tranca.abrirChaves(ligacao.segredo) };
+  chavesSinc = c;
+  c.pronta.then((ch) => {
+    c.ids = { cofre: ch.cofre, acesso: ch.acesso };
+    return BancoAvisos.gravarCofre({ cofre: ch.cofre, acesso: ch.acesso, chave: ch.dados }); // a chave vai sem poder ser extraída
+  }).catch((e) => console.warn('Agenda: não consegui preparar a chave da agenda', e));
+  return c.pronta;
+}
+
+// ---- as notas: quando cada coisa mudou aqui ----
+const lerNotasSinc = () => lerJsonArmazenado(CHAVE_SINC_MUDOU) || {};
+const gravarNotasSinc = (n) => gravarArmazenado(CHAVE_SINC_MUDOU, JSON.stringify(n));
+// A hora da última ida muda de poucos em poucos segundos com o app aberto: no armazenamento, ela só anda de vez em quando.
+let estadoSinc = lerJsonArmazenado(CHAVE_SINC_ESTADO) || {}, horaGuardada = estadoSinc.okEm || 0;
+function mudarEstadoSinc(x) {
+  const antes = estadoSinc;
+  estadoSinc = Object.assign({}, antes, x);
+  if (antes.erro === estadoSinc.erro && antes.avisos === estadoSinc.avisos && estadoSinc.okEm - horaGuardada < GUARDAR_HORA_MS) return;
+  horaGuardada = estadoSinc.okEm || 0;
+  gravarArmazenado(CHAVE_SINC_ESTADO, JSON.stringify(estadoSinc));
+}
+function fotografar() {
+  const m = new Map();
+  if (ligacao) for (const [k, d] of Nucleo.registrosDe(paraGravar().tarefas, estado.cats, dadosListas)) m.set(k, JSON.stringify(d));
+  return m;
+}
+// Antes de cada gravação (salvar, salvarListas).
+function anotarSinc() {
+  if (!sozinho && !adotando) mexeuEm = performance.now();
+  if (!ligacao || adotando) return;
+  const agora = fotografar(), notas = lerNotasSinc();
+  const novas = Nucleo.anotarMudancas(fotoSinc, agora, notas, Date.now(), sozinho);
+  fotoSinc = agora;
+  if (novas === notas) return;
+  gravarNotasSinc(novas);
+  chegouNaoEntrou = false; // há o que mandar
+  vivaEm = performance.now();
+  sincLogo();
+}
+// O que o app faz sem ninguém pedir (completar as séries, recomeçar as listas, limpar os Apagados) não vale mais do que o que
+// a pessoa fez no outro aparelho.
+function porContaPropria(fn) {
+  const antes = sozinho;
+  sozinho = true;
+  try { return fn(); } finally { sozinho = antes; }
+}
+
+// ---- a ida ----
+const visivel = () => document.visibilityState === 'visible';
+function telaCalma() {
+  if (arraste || gesto || itemNoAr || importando || quadro || pergunta || visor || folha || (toastAtual && toastAtual.comAcao)) return false;
+  if (listaEditando || listaNomeando || performance.now() - mexeuEm < 900) return false;
+  const a = document.activeElement;
+  if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value && a.id !== 'aj-sinc-campo') return false; // algo sendo escrito
+  return !painel || painel === $ficha || painel === $lista || painel === $busca || (painel === $ajustes && !lixeiraAberta && !catEd && !ajConf);
+}
+// Outra janela gravou e o aviso dela ainda não chegou: o que está na memória daqui é velho.
+const memoriaEmDia = () => lerArmazenado(CHAVE) === textoConhecido && lerArmazenado(CHAVE_LISTAS) === textoListas;
+function registroDoAparelho() {
+  const av = avisosLigados() && lerSincAvisos().ligado ? { dispositivo: cfgAv.dispositivo, antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, vespera: cfgAv.vespera } : null;
+  return { id: ligacao.aparelho, nome: ligacao.nome, desde: ligacao.desde, avisos: av };
+}
+const registrosAgora = () => Nucleo.registrosDe(paraGravar().tarefas, estado.cats, dadosListas).set('ap:' + ligacao.aparelho, registroDoAparelho());
+async function pedirAoCofre(caminho, corpo, metodo = 'POST') {
+  const r = await fetchAvisos(metodo, '/v1/cofre' + caminho, corpo, { prazoMs: PRAZO_SINC_MS, sairJunto: !visivel() });
+  if (!r.ok) throw comCodigo(r.erro);
+  return r.dados;
+}
+async function irAoCofre(ch, desde, mudancas) {
+  const r = await pedirAoCofre('/sinc', { cofre: ch.cofre, acesso: ch.acesso, desde, mudancas });
+  const abertos = await Promise.all(r.mudancas.map(async (m) => {
+    const o = await Tranca.destrancar(ch.dados, m.n, m.c);
+    if (!o || typeof o.k !== 'string') { console.warn('Agenda: um registro do servidor não abriu com a chave daqui'); return null; }
+    return { k: o.k, v: m.v, em: Number(o.em) || 0, d: o.d === undefined ? null : o.d };
+  }));
+  return { seq: r.seq, mais: r.mais === true, aceitas: r.aceitas, chegaram: abertos.filter(Boolean) };
+}
+const euAgora = (base) => ({ tarefas: paraGravar().tarefas, cats: estado.cats, listas: dadosListas, base, notas: lerNotasSinc() });
+// A agenda juntada toma o lugar da que está na memória e é gravada. Sem conseguir gravar, nada muda.
+function adotar(y) {
+  const antes = [estado, dadosListas];
+  estado = emMemoria({ tarefas: y.tarefas, cats: y.cats });
+  dadosListas = y.listas;
+  adotando = true;
+  let ok = false;
+  try {
+    ok = salvar() && salvarListas();
+    if (!ok) { [estado, dadosListas] = antes; salvar(); }
+  } finally { adotando = false; }
+  fotoSinc = fotografar();
+  if (!ok) throw comCodigo('aparelho');
+}
+function telaAcompanha() {
+  porContaPropria(() => { completarEGravar(); recomecarListasDoDia(); });
+  render();
+  const n = $ajustes.contains(ajTamanho) && document.querySelector('#aj-apagados .aj-valor');
+  if (n) n.textContent = String(entradasDosApagados().length);
+}
+const guardarBase = (b) => BancoAvisos.gravarBase(b).catch(() => { throw comCodigo('aparelho'); });
+async function lerBase() {
+  const b = await BancoAvisos.lerBase().catch(() => { throw comCodigo('aparelho'); });
+  if (!b || !(b.registros instanceof Map)) return null;
+  // o app mudou de versão: o que ele não entendia pode valer agora, e tudo é olhado de novo
+  if (b.versao !== VERSAO_APP) { for (const [k, x] of b.registros) if (x.fora) b.registros.delete(k); b.seq = 0; b.versao = VERSAO_APP; }
+  return b;
+}
+// A primeira vez aqui (o código digitado), ou a base que se perdeu: vem tudo, e a agenda deste aparelho se junta à de lá.
+async function entrarNaAgenda(ch, minha) {
+  const chegaram = [];
+  let seq = 0;
+  for (let mais = true; mais;) {
+    const r = await irAoCofre(ch, seq, []);
+    chegaram.push(...r.chegaram);
+    seq = r.seq;
+    mais = r.mais;
+  }
+  if (ligacao !== minha || !memoriaEmDia()) return null;
+  if (!telaCalma()) { chegouNaoEntrou = true; return null; }
+  if (!perdeuAqui) { // a agenda de antes fica guardada à parte, como na importação
+    gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(paraGravar()));
+    gravarArmazenado(CHAVE_LISTAS_ANTES, JSON.stringify(dadosListas));
+  }
+  const y = Nucleo.entrarNaAgenda(euAgora(new Map()), chegaram, hojeIso(), Date.now(), minha.deFora);
+  adotar(y);
+  gravarNotasSinc(y.notas);
+  perdeuAqui = false;
+  const b = { seq, versao: VERSAO_APP, registros: y.base };
+  await guardarBase(b);
+  if (minha.deFora) { delete minha.deFora; gravarArmazenado(CHAVE_SINC, JSON.stringify(minha)); } // feito: só valia para esta vez
+  telaAcompanha();
+  return b;
+}
+// Uma ida inteira: vai e volta até não haver o que mandar nem o que receber. Devolve os registros combinados, ou 'adiou' se não
+// deu para terminar agora (a tela não estava calma, ou outra janela acabou de gravar).
+async function idas(minha) {
+  const ch = await chavesDaSinc(), eu = () => [textoConhecido, textoListas, JSON.stringify(registroDoAparelho())];
+  if (emDia && !perdeuAqui && eu().every((x, i) => x === emDia.eu[i])) {
+    const r = await irAoCofre(ch, emDia.seq, []);
+    if (ligacao !== minha) return 'adiou';
+    if (!r.mais && !r.chegaram.length) { await avisarOutros(ch, emDia.registros, false); return emDia.registros; }
+  }
+  let b = perdeuAqui ? null : await lerBase(), mandou = false, parado = 0, copias = 0;
+  if (!b) { b = await entrarNaAgenda(ch, minha); if (!b) return 'adiou'; }
+  const sobra = (todos) => Nucleo.paraEnviar(b.registros, registrosAgora(), lerNotasSinc(), Date.now(), todos).envio.filter((e) => !grandesDemais.has(e.k));
+  for (let volta = 0; ; volta++) {
+    if (!memoriaEmDia()) return 'adiou';
+    // primeiro o que a pessoa fez; o que o app fez sozinho só vai depois de receber o que há lá
+    const { voltam } = Nucleo.paraEnviar(b.registros, registrosAgora(), lerNotasSinc(), Date.now(), false);
+    const lote = [], enviados = new Map(), deNome = new Map();
+    let peso = 0;
+    for (const e of sobra(volta > 0)) {
+      const texto = JSON.stringify({ k: e.k, em: e.em, d: e.d }), n = await Tranca.nomeDe(ch, e.k), c = await Tranca.trancar(ch.dados, n, texto);
+      if (c.length > LIMITE_REGISTRO) { grandesDemais.add(e.k); console.warn('Agenda: um registro é grande demais para ir ao outro aparelho'); continue; }
+      if (lote.length && (peso + c.length > LOTE_SINC || lote.length >= LOTE_SINC_N)) break;
+      peso += c.length;
+      lote.push({ n, v: e.v, c });
+      enviados.set(e.k, { d: JSON.parse(texto).d, em: e.em }); // como foi: a pessoa pode mexer enquanto a resposta vem
+      deNome.set(n, e.k);
+    }
+    const r = await irAoCofre(ch, b.seq, lote);
+    if (ligacao !== minha || !memoriaEmDia()) return 'adiou';
+    const calma = telaCalma(), segura = !calma && r.chegaram.some((x) => !x.k.startsWith('ap:'));
+    const y = Nucleo.aplicarIda(euAgora(b.registros), { enviados, aceitas: r.aceitas.map(([n, v]) => [deNome.get(n), v]), chegaram: segura ? [] : r.chegaram, voltam: calma ? voltam : [] }, Date.now());
+    if (y.mudou) adotar(y);
+    gravarNotasSinc(y.notas);
+    for (const [k, x] of y.base) b.registros.set(k, x);
+    const andou = !segura && r.seq !== b.seq;
+    if (andou) b.seq = r.seq;
+    if (y.base.size || andou) await guardarBase(b);
+    if (y.mudou) { vivaEm = performance.now(); copias += y.copias; telaAcompanha(); }
+    if (r.aceitas.length) mandou = true;
+    if (segura) { chegouNaoEntrou = true; return 'adiou'; }
+    if (!r.mais && !sobra(true).length) break;
+    // o servidor recusa e não diz por quê (a base daqui se desencontrou): olha tudo de novo, uma vez
+    if (lote.length && !r.aceitas.length && !r.chegaram.length) { if (parado++) throw comCodigo('desencontro'); b.seq = 0; for (const e of enviados.keys()) b.registros.delete(e); }
+  }
+  chegouNaoEntrou = false;
+  emDia = { eu: eu(), seq: b.seq, registros: b.registros };
+  if (copias) toastSemDerrubar(copias === 1 ? 'Um compromisso mudou nos dois aparelhos. Ficou a mudança mais nova; a outra está nos Apagados.' : copias + ' compromissos mudaram nos dois aparelhos. Ficaram as mudanças mais novas; as outras estão nos Apagados.', { ms: 8000 });
+  await avisarOutros(ch, b.registros, mandou);
+  return b.registros;
+}
+// Uma janela de cada vez (o app instalado e uma aba do navegador dividem os dados).
+function naVez(fn) {
+  return navigator.locks ? navigator.locks.request('agenda-sinc', { ifAvailable: true }, (vez) => (vez ? fn() : 'adiou')) : fn();
+}
+function sincronizarAgenda() {
+  if (!ligacao || leituraFalhou || listasIlegiveis) return Promise.resolve(false);
+  if (sincAndando) { sincOutra = true; return sincAndando; }
+  clearTimeout(timerSinc);
+  timerSinc = 0;
+  const minha = ligacao;
+  sincAndando = (async () => {
+    let fim = null, erro = null;
+    atualizarSecaoSinc(true);
+    try { fim = await naVez(() => idas(minha)); } catch (e) { erro = e.codigo || 'aparelho'; if (!e.codigo) console.warn('Agenda: a ida ao servidor falhou', e); }
+    sincAndando = null;
+    if (ligacao !== minha) { if (ligacao) sincLogo(0); return false; } // desligada, ou ligada a outra agenda, no meio
+    if (erro === 'sem_cofre' || erro === 'acesso') { deixarDeDividir(); toastSemDerrubar('A agenda não está mais dividida com o outro aparelho. Aqui, ela continua inteira.', { ms: 8000 }); return false; }
+    falhasSinc = erro ? falhasSinc + 1 : 0;
+    if (fim !== 'adiou') mudarEstadoSinc(erro ? { erro } : { okEm: Date.now(), erro: null });
+    if (fim instanceof Map) aparelhosVistos = Nucleo.aparelhosDe(fim, minha.aparelho);
+    atualizarSecaoSinc();
+    if (fim instanceof Map) outroLigou();
+    const depois = sincOutra ? 300 : fim === 'adiou' ? 1500 : erro ? [5000, 15000, 60000, 300000][Math.min(falhasSinc, 4) - 1] : proximaIda();
+    sincOutra = false;
+    if (visivel() && !timerSinc) sincLogo(depois);
+    return !erro && fim !== 'adiou';
+  })();
+  return sincAndando;
+}
+// Com os dois abertos, o que muda num aparece no outro em segundos; parado, o app pergunta menos. Fora da tela, não pergunta.
+function proximaIda() {
+  const parado = performance.now() - vivaEm;
+  return parear && parear.codigo ? 3000 : parado < 2 * 60000 ? 4000 : parado < 2 * 3600000 ? 15000 : 60000;
+}
+function sincLogo(ms = ESPERA_SINC_MS) {
+  if (!ligacao) return;
+  clearTimeout(timerSinc);
+  timerSinc = setTimeout(() => {
+    timerSinc = 0;
+    if (chegouNaoEntrou && !telaCalma()) { sincLogo(1000); return; } // espera aqui mesmo, sem gastar rede
+    sincronizarAgenda();
+  }, ms);
+}
+document.addEventListener('visibilitychange', () => {
+  if (!ligacao) return;
+  if (visivel()) sincronizarAgenda();
+  else if (Object.keys(lerNotasSinc()).length) sincronizarAgenda(); // o app pode ser encerrado no fundo: o que falta mandar vai já
+  else clearTimeout(timerSinc);
+});
+addEventListener('online', () => sincLogo(300));
+
+// Os avisos do outro aparelho: o que foi marcado aqui avisa lá mesmo com o app de lá fechado. Vão os horários (o servidor
+// precisa deles para tocar na hora) e, trancado, o que mostrar.
+async function avisarOutros(ch, registros, mandou) {
+  const agora = Date.now(), feitos = Object.assign({}, estadoSinc.avisos);
+  let mudou = false;
+  for (const ap of Nucleo.aparelhosDe(registros, ligacao.aparelho)) {
+    if (ap.id === ligacao.aparelho || !ap.avisos) continue;
+    const ultimo = feitos[ap.id] || { em: ligacao.desde };
+    if (!mandou && agora - ultimo.em < REFAZER_AVISO_MS) continue;
+    const cfg = Object.assign({ cats: estado.cats, listas: dadosListas.listas }, ap.avisos);
+    const futuros = Nucleo.planejarAvisos(estado.tarefas, agora, cfg);
+    const itens = Nucleo.planejarAvisos(estado.tarefas, agora - JANELA_SW_MS, cfg).filter((i) => i.quando <= agora).concat(futuros);
+    const marca = Nucleo.resumoCurto(JSON.stringify([ap.avisos, itens]));
+    if (marca === ultimo.marca && agora - ultimo.em < REFAZER_AVISO_MS) continue;
+    const { dispositivo } = ap.avisos;
+    const espelho = await Tranca.trancar(ch.dados, 'espelho:' + dispositivo, JSON.stringify(Nucleo.espelhoDe(itens, agora)));
+    try { await pedirAoCofre('/avisos', { cofre: ch.cofre, acesso: ch.acesso, dispositivo, horarios: Nucleo.horariosParaEnviar(futuros, agora), espelho }); }
+    catch (e) { // sem_registro: os avisos de lá foram desligados, e ele mesmo diz na próxima ida dele
+      if (e.codigo !== 'sem_registro') { console.warn('Agenda: os avisos do outro aparelho ficaram para depois (' + (e.codigo || e) + ')'); break; }
+    }
+    feitos[ap.id] = { marca, em: agora };
+    mudou = true;
+  }
+  if (mudou) mudarEstadoSinc({ avisos: feitos });
+}
+
+// ---- ligar e desligar ----
+function usarLigacao(nova) {
+  // (as duas chaves existem de agora em diante: a falta de uma é um armazenamento perdido, ver iniciarSinc)
+  const existem = porContaPropria(() => (textoConhecido !== null || salvar()) && (textoListas !== null || salvarListas()));
+  if (!existem || !gravarArmazenado(CHAVE_SINC, JSON.stringify(nova))) throw comCodigo('aparelho');
+  ligacao = nova;
+  gravarNotasSinc({});
+  estadoSinc = {};
+  gravarArmazenado(CHAVE_SINC_ESTADO, '{}');
+  grandesDemais.clear();
+  aparelhosVistos = [];
+  falhasSinc = 0;
+  chegouNaoEntrou = false;
+  emDia = null;
+  vivaEm = performance.now();
+  fotoSinc = fotografar();
+  if (avisosLigados()) chavesDaSinc().then(() => sincronizarAvisos({ forcar: true })).catch(() => {}); // o registro dos avisos diz de que agenda ele é
+}
+// Este aparelho deixa de dividir: a agenda fica inteira aqui, e só o que é da ligação sai. A base fica até a próxima vez.
+function deixarDeDividir() {
+  ligacao = chavesSinc = emDia = null;
+  clearTimeout(timerSinc);
+  timerSinc = 0;
+  fotoSinc = new Map();
+  parear = null;
+  aparelhosVistos = [];
+  for (const k of [CHAVE_SINC, CHAVE_SINC_MUDOU, CHAVE_SINC_ESTADO]) { try { localStorage.removeItem(k); } catch (e) { /* sem armazenamento */ } }
+  BancoAvisos.gravarCofre(null).catch(() => {});
+  if (avisosLigados()) sincronizarAvisos({ forcar: true });
+  redesenharSecaoSinc();
+}
+async function dividirAgenda() { // o primeiro aparelho: a cópia do servidor nasce com a agenda daqui
+  garantirIdentidade();
+  const nova = { segredo: hexAleatorio(32), aparelho: hexAleatorio(8), nome: meuNome(), desde: Date.now() };
+  const ch = await Tranca.abrirChaves(nova.segredo);
+  const corpo = { dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, cofre: ch.cofre, acesso: ch.acesso };
+  if (cfgAv.convite) corpo.convite = cfgAv.convite;
+  await pedirAoCofre('', corpo);
+  await guardarBase({ seq: 0, versao: VERSAO_APP, registros: new Map() });
+  usarLigacao(nova);
+}
+async function novoCodigo() {
+  const ch = await chavesDaSinc();
+  for (let i = 0; ; i++) {
+    const codigo = Nucleo.codigoDosBytes(crypto.getRandomValues(new Uint8Array(10))), cx = await Tranca.doCodigo(codigo);
+    const corpo = await Tranca.trancar(cx.chave, 'caixa', JSON.stringify({ segredo: ligacao.segredo }));
+    try { await pedirAoCofre('/codigo', { cofre: ch.cofre, acesso: ch.acesso, caixa: cx.caixa, corpo }); return codigo; }
+    catch (e) { if (e.codigo !== 'ocupado' || i > 2) throw e; }
+  }
+}
+async function entrarComCodigo(texto, fora) {
+  const codigo = Nucleo.lerCodigo(texto);
+  if (!codigo) throw comCodigo('formato');
+  const cx = await Tranca.doCodigo(codigo), r = await pedirAoCofre('/entrar', { caixa: cx.caixa });
+  const o = await Tranca.destrancar(cx.chave, 'caixa', r.corpo);
+  const agora = Date.now(), nova = Nucleo.lerLigacao(JSON.stringify({ segredo: o && o.segredo, aparelho: hexAleatorio(8), nome: meuNome(), desde: agora, deFora: fora ? agora : 0 }));
+  if (!nova) throw comCodigo('codigo');
+  const velha = outrosAparelhos().length ? null : ligacao;
+  await guardarBase(null);
+  usarLigacao(nova);
+  // este aparelho tinha começado uma cópia só dele: ela não fica esquecida no servidor
+  if (velha) Tranca.abrirChaves(velha.segredo).then((ch) => pedirAoCofre('', { cofre: ch.cofre, acesso: ch.acesso }, 'DELETE')).catch(() => {});
+}
+// Antes de tudo o que o app faz sozinho ao abrir: a foto do que estava guardado, e se ele se perdeu ou se estragou.
+function iniciarSinc() {
+  if (!ligacao) return;
+  perdeuAqui = boot.texto === null || boot.textoCorrompido !== null || textoListas === null || listasCorrompidas;
+  fotoSinc = fotografar();
+  lerBase().then((b) => { if (b && ligacao && !aparelhosVistos.length) { aparelhosVistos = Nucleo.aparelhosDe(b.registros, ligacao.aparelho); atualizarSecaoSinc(); } }).catch(() => {});
+}
+function sincDeOutraJanela() {
+  ligacao = Nucleo.lerLigacao(lerArmazenado(CHAVE_SINC));
+  chavesSinc = parear = emDia = null;
+  aparelhosVistos = [];
+  fotoSinc = fotografar();
+  redesenharSecaoSinc();
+  sincLogo();
+}
+
+// ---- a seção dos Ajustes ----
+// parear: o que está aberto nela. { tipo: 'mostra', codigo, ate, conhecidos } o código à vista, esperando o outro aparelho;
+// { tipo: 'digita', digitado } o campo; { tipo: 'parar' } a pergunta; ocupado e erro em qualquer um.
+let parear = null, formaSinc = '', timerCodigo = 0;
+const meuNome = () => Nucleo.nomeDoAparelho(navigator.userAgent, navigator.maxTouchPoints);
+const outroNome = () => ({ Celular: 'computador', Computador: 'celular' })[meuNome()] || 'outro aparelho';
+const outrosAparelhos = () => aparelhosVistos.filter((a) => !ligacao || a.id !== ligacao.aparelho);
+function mudarParear(p) {
+  parear = p;
+  redesenharSecaoSinc();
+}
+function elSecaoSinc() {
+  const sec = el('section', 'aj-sec'), lbl = el('div', 'lbl', 'Celular e computador');
+  sec.id = 'aj-sec-sinc';
+  lbl.id = 'aj-lbl-sinc';
+  sec.setAttribute('aria-labelledby', lbl.id);
+  sec.append(lbl);
+  if (!sincDisponivel()) { sec.append(el('p', 'aj-bk', 'A mesma agenda em outro aparelho: indisponível aqui.')); return sec; }
+  if (ligacao && (!parear || outrosAparelhos().length)) { // enquanto se liga o primeiro, só os passos
+    const com = el('p', 'aj-com', Nucleo.textoAparelhos(aparelhosVistos, ligacao.aparelho)), est = el('p', 'aj-estado');
+    com.id = 'aj-sinc-com';
+    est.id = 'aj-sinc-estado';
+    est.setAttribute('role', 'status');
+    pintarEstadoSinc(est);
+    sec.append(com, est);
+  }
+  if (parear) sec.append(parear.tipo === 'mostra' ? elCodigoSinc() : parear.tipo === 'digita' ? elCampoSinc() : elPararSinc());
+  else {
+    const mesa = meuNome() === 'Computador', outros = outrosAparelhos().length > 0;
+    const mostrar = elLinhaAj(outros ? 'mais' : 'aparelhos', outros ? 'Ligar outro aparelho' : 'Usar também no ' + outroNome(), outros ? '' : 'A mesma agenda nos dois, sempre em dia', mostrarCodigoSinc);
+    const digitar = elLinhaAj('lapis', mesa ? 'Digitar o código do celular' : 'Digitar um código', mesa ? 'A agenda de lá aparece aqui' : 'O que apareceu no outro aparelho', abrirCampoSinc);
+    mostrar.id = 'aj-sinc-mostrar';
+    digitar.id = 'aj-sinc-digitar';
+    if (outros) sec.append(mostrar); else sec.append(...(mesa ? [digitar, mostrar] : [mostrar, digitar]));
+    if (ligacao) {
+      const parar = elLinhaAj('fechar', 'Parar de dividir', '', () => { mudarParear({ tipo: 'parar' }); focarSinc('aj-sinc-cancelar'); });
+      parar.id = 'aj-sinc-parar';
+      sec.append(parar);
+    }
+  }
+  sec.append(el('p', 'aj-bk', 'Pela internet, a agenda vai trancada: só os seus aparelhos têm a chave. As fotos ficam no aparelho em que foram postas.'));
+  formaSinc = retratoSecaoSinc();
+  return sec;
+}
+function pintarEstadoSinc(p, andando) {
+  const t = Nucleo.textoSinc(estadoSinc, andando || !!sincAndando, Date.now());
+  if (p.textContent !== t.texto) p.textContent = t.texto;
+  p.hidden = !t.texto;
+  p.classList.toggle('alerta', t.alerta);
+}
+const focarSinc = (id) => { const x = document.getElementById(id); if (x) x.focus({ preventScroll: true }); };
+function elBotaoSinc(classe, texto, id, aoTocar) {
+  const b = el('button', classe, texto);
+  b.type = 'button';
+  b.id = id;
+  b.addEventListener('click', aoTocar);
+  return b;
+}
+const cancelarSinc = () => elBotaoSinc('btn-sec', 'Cancelar', 'aj-sinc-cancelar', () => { clearTimeout(timerCodigo); mudarParear(null); focarSinc(meuNome() === 'Computador' && !ligacao ? 'aj-sinc-digitar' : 'aj-sinc-mostrar'); });
+// O código à vista: o que fazer no outro aparelho, em ordem, e o código grande.
+function elCodigoSinc() {
+  const caixa = el('div', 'aj-sinc'), outro = outroNome(), botoes = el('div', 'aj-botoes');
+  const recado = el('p', 'aj-bk' + (parear.erro ? ' alerta' : ''), parear.erro || (parear.ocupado ? 'Preparando o código…' : 'Vale por 10 minutos, para um aparelho. Esperando o ' + outro + '…'));
+  recado.id = 'aj-sinc-recado';
+  recado.setAttribute('role', 'status');
+  if (parear.codigo && !parear.erro) {
+    const passos = el('ol', 'aj-passos'), codigo = el('p', 'aj-codigo', Nucleo.codigoVisivel(parear.codigo));
+    passos.append(el('li', '', 'No ' + outro + ', abra ' + location.host + location.pathname.replace(/(index\.html)?$/, '').replace(/\/$/, '')),
+      el('li', '', 'Lá, em Ajustes, ' + (outro === 'celular' ? 'toque em “Digitar um código”' : 'escolha “Digitar o código do celular”')), el('li', '', 'Escreva este código:'));
+    codigo.id = 'aj-sinc-codigo';
+    codigo.setAttribute('aria-label', 'Código: ' + [...parear.codigo].join(', '));
+    caixa.append(passos, codigo);
+  }
+  if (parear.erro) botoes.append(elBotaoSinc('btn-sec', 'Tentar de novo', 'aj-sinc-outro', mostrarCodigoSinc));
+  botoes.append(cancelarSinc());
+  caixa.append(recado, botoes);
+  return caixa;
+}
+async function mostrarCodigoSinc() {
+  if (parear && parear.ocupado) return;
+  const meu = { tipo: 'mostra', ocupado: true };
+  mudarParear(meu);
+  focarSinc('aj-sinc-cancelar');
+  try {
+    if (!ligacao) await dividirAgenda();
+    const codigo = await novoCodigo();
+    if (parear !== meu) return; // cancelou enquanto o código vinha: ele vence sozinho
+    mudarParear({ tipo: 'mostra', codigo, ate: Date.now() + VALIDADE_CODIGO_MS, conhecidos: new Set(aparelhosVistos.map((a) => a.id)) });
+    clearTimeout(timerCodigo);
+    timerCodigo = setTimeout(() => { if (parear && parear.codigo === codigo) mudarParear({ tipo: 'mostra', erro: 'O código venceu.' }); }, VALIDADE_CODIGO_MS);
+    sincLogo(0);
+  } catch (e) {
+    if (!e.codigo) console.warn('Agenda: não consegui preparar o código', e);
+    if (parear === meu) mudarParear({ tipo: 'mostra', erro: Nucleo.textoErroLigar(e.codigo) });
+  }
+}
+// O outro aparelho digitou o código e apareceu entre os da agenda.
+function outroLigou() {
+  if (!parear || !parear.codigo) return;
+  const novo = outrosAparelhos().find((a) => !parear.conhecidos.has(a.id));
+  if (!novo) return;
+  clearTimeout(timerCodigo);
+  mudarParear(null);
+  toastSemDerrubar(novo.nome + ' ligado: a mesma agenda nos dois aparelhos.', { ms: 6000 });
+}
+// O que já há neste aparelho (uma série conta uma vez), ou '' se a agenda dele está vazia.
+function textoDoQueHaAqui() {
+  const n = new Set(estado.tarefas.map((t) => (t.serie ? 'serie:' + t.serie.id : t.id))).size, nl = dadosListas.listas.length;
+  const tem = [n && plural(n, 'compromisso', 'compromissos'), nl && plural(nl, 'lista', 'listas')].filter(Boolean);
+  return tem.length ? 'Este ' + meuNome().toLowerCase() + ' já tem ' + tem.join(' e ') : '';
+}
+// O código que o outro aparelho mostra. Se este já tem algo, antes dele vem o que fazer com isso.
+function elCampoSinc() {
+  const caixa = el('div', 'aj-sinc'), mesa = meuNome() === 'Computador', ha = textoDoQueHaAqui();
+  if (ha) {
+    const sub = el('span', 'aj-sublbl', ha), grupo = el('div', 'segmentos');
+    sub.id = 'aj-sinc-ha';
+    grupo.setAttribute('role', 'group');
+    grupo.setAttribute('aria-labelledby', sub.id);
+    for (const [id, rotulo, fora] of [['aj-sinc-juntar', 'Juntar', false], ['aj-sinc-fora', 'Deixar de fora', true]]) {
+      grupo.append(elChipAj(id, rotulo, !!parear.fora === fora, () => { if (!parear.ocupado) { parear.fora = fora; redesenharSecaoSinc(); } }));
+    }
+    caixa.append(sub, grupo, el('p', 'aj-bk', parear.fora ? 'Isso vai para os Apagados e fica lá por 30 dias.' : 'Tudo aparece nos dois aparelhos.'));
+  }
+  const lbl = el('label', 'aj-sublbl', mesa ? 'Código que aparece no celular' : 'Código que aparece no outro aparelho');
+  lbl.htmlFor = 'aj-sinc-campo';
+  const linha = el('div', 'aj-convite'), campo = el('input', 'fld');
+  Object.assign(campo, { id: 'aj-sinc-campo', type: 'text', autocomplete: 'off', spellcheck: false, enterKeyHint: 'done', maxLength: 24, value: parear.digitado || '', readOnly: !!parear.ocupado });
+  campo.setAttribute('autocapitalize', 'characters');
+  campo.setAttribute('autocorrect', 'off');
+  campo.addEventListener('input', (e) => {
+    const i = campo.selectionStart, maiusculas = campo.value.toUpperCase(); // como ele aparece no outro aparelho
+    if (!e.isComposing && campo.value !== maiusculas) { campo.value = maiusculas; campo.setSelectionRange(i, i); }
+    parear.digitado = campo.value;
+    if (Nucleo.lerCodigo(campo.value)) usarCodigoSinc(); // completo, já vai
+  });
+  campo.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); usarCodigoSinc(); } });
+  linha.append(campo, elBotaoSinc('btn-sec', 'Ligar', 'aj-sinc-ligar', () => usarCodigoSinc()));
+  const dica = el('p', 'aj-bk' + (parear.erro ? ' alerta' : ''), parear.erro || (parear.ocupado ? 'Trazendo a agenda…' : mesa ? 'No celular, em Ajustes, toque em “Usar também no computador”.' : 'No outro aparelho, em Ajustes, toque em “Usar também no celular”.'));
+  dica.id = 'aj-sinc-dica';
+  dica.setAttribute('role', 'status');
+  campo.setAttribute('aria-describedby', dica.id);
+  const botoes = el('div', 'aj-botoes');
+  botoes.append(cancelarSinc());
+  caixa.append(lbl, linha, dica, botoes);
+  return caixa;
+}
+function abrirCampoSinc() {
+  mudarParear({ tipo: 'digita', digitado: '' });
+  focarSinc('aj-sinc-campo');
+}
+// Da agenda vazia, direto ao campo do código.
+function trazerAgenda() {
+  abrirAjustes();
+  abrirCampoSinc();
+  document.getElementById('aj-sec-sinc').scrollIntoView({ block: 'start' });
+}
+async function usarCodigoSinc() {
+  if (!parear || parear.tipo !== 'digita' || parear.ocupado) return;
+  const { digitado, fora } = parear, meu = { tipo: 'digita', digitado, fora, ocupado: true };
+  mudarParear(meu);
+  try {
+    await entrarComCodigo(digitado, fora);
+  } catch (e) {
+    if (!e.codigo) console.warn('Agenda: não consegui usar o código', e);
+    if (parear !== meu) return;
+    mudarParear({ tipo: 'digita', digitado, fora, erro: Nucleo.textoErroLigar(e.codigo) });
+    focarSinc('aj-sinc-campo');
+    return;
+  }
+  while (sincAndando) await sincAndando;
+  let entrou = false; // sem conseguir agora, a linha de estado diz por quê, e o app tenta de novo sozinho
+  while (parear === meu && !entrou && !estadoSinc.erro) { entrou = await sincronizarAgenda(); if (!entrou) await dormir(300); }
+  if (parear === meu) mudarParear(null);
+  if (entrou) toastSemDerrubar('Pronto: a mesma agenda nos dois aparelhos.', { ms: 6000 });
+}
+function elPararSinc() {
+  const caixa = el('div', 'aj-conf'), t = el('p', '', 'Parar de dividir a agenda?');
+  t.id = 'aj-sinc-parar-t';
+  caixa.setAttribute('role', 'group');
+  caixa.setAttribute('aria-labelledby', t.id);
+  caixa.append(t, el('small', parear.erro ? 'alerta' : '', parear.erro || 'Ela continua inteira em cada aparelho. O que mudar em um só deixa de aparecer no outro.'),
+    elBotaoSinc('btn-sec', 'Só neste aparelho', 'aj-sinc-so-aqui', pararSoAqui), elBotaoSinc('bt-apagar', 'Em todos, e apagar do servidor', 'aj-sinc-em-todos', pararEmTodos), cancelarSinc());
+  return caixa;
+}
+async function pararSoAqui() {
+  const velha = ligacao, pronta = chavesDaSinc();
+  let b = null;
+  try { b = await lerBase(); } catch (e) { b = null; }
+  if (ligacao !== velha) return;
+  deixarDeDividir();
+  focarSinc('aj-sinc-mostrar');
+  toast('Este aparelho parou de dividir a agenda.', { rotulo: 'Desfazer', acao: () => { try { usarLigacao(velha); } catch (e) { toast(MSG_FALHA); return; } redesenharSecaoSinc(); sincLogo(0); } });
+  try { // o outro aparelho fica sabendo
+    const ch = await pronta, k = 'ap:' + velha.aparelho, x = b && b.registros.get(k), n = await Tranca.nomeDe(ch, k);
+    if (x) await pedirAoCofre('/sinc', { cofre: ch.cofre, acesso: ch.acesso, desde: b.seq, mudancas: [{ n, v: x.v, c: await Tranca.trancar(ch.dados, n, JSON.stringify({ k, em: Date.now(), d: null })) }] });
+  } catch (e) { /* sem rede: lá, ele só continua aparecendo na lista */ }
+}
+async function pararEmTodos() {
+  if (parear.ocupado) return;
+  parear.ocupado = true;
+  const minha = ligacao;
+  try {
+    const ch = await chavesDaSinc();
+    await pedirAoCofre('', { cofre: ch.cofre, acesso: ch.acesso }, 'DELETE');
+  } catch (e) {
+    if (e.codigo !== 'sem_cofre') { mudarParear({ tipo: 'parar', erro: Nucleo.textoErroLigar(e.codigo) }); focarSinc('aj-sinc-em-todos'); return; }
+  }
+  if (ligacao !== minha) return;
+  deixarDeDividir();
+  focarSinc('aj-sinc-mostrar');
+  toast('Cópia apagada do servidor. A agenda continua inteira neste aparelho.', { ms: 6000 });
+}
+// A linha de estado muda no lugar; a seção só é refeita se o que ela mostra mudou de forma.
+const retratoSecaoSinc = () => JSON.stringify([!!ligacao, parear && { ...parear, digitado: null }, ligacao && Nucleo.textoAparelhos(aparelhosVistos, ligacao.aparelho)]);
+function atualizarSecaoSinc(andando) {
+  if (painel !== $ajustes || !ligacao) return;
+  const est = document.getElementById('aj-sinc-estado');
+  if (formaSinc !== retratoSecaoSinc()) redesenharSecaoSinc(); else if (est) pintarEstadoSinc(est, andando);
+}
+function redesenharSecaoSinc() {
+  const velha = document.getElementById('aj-sec-sinc');
+  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  const ativo = velha.contains(document.activeElement) ? document.activeElement : null, sel = ativo && ativo.id === 'aj-sinc-campo' ? [ativo.selectionStart, ativo.selectionEnd] : null;
+  const nova = elSecaoSinc();
+  nova.inert = velha.inert;
+  if (ajConf) ajConf.secoes = ajConf.secoes.map((s) => (s === velha ? nova : s));
+  velha.replaceWith(nova);
+  if (!ativo) return;
+  const alvo = (ativo.id && document.getElementById(ativo.id)) || nova.querySelector('input,button') || $ajTitulo;
+  alvo.focus({ preventScroll: true });
+  if (sel && alvo.setSelectionRange) alvo.setSelectionRange(sel[0], sel[1]);
+}
+
 // ---- C10: Apagados ----
 // Limpeza automática (no boot, na virada do dia e ao abrir os Ajustes e os Apagados): tira de vez o que está na
 // lixeira há mais de 30 dias, com as fotos que mais nada usa. Nunca mexe no que tem Desfazer pendente
@@ -16826,11 +17927,13 @@ addEventListener('online', () => agendarSincronia());
 // armazenamento ainda é o texto que esta janela conhece; se outra janela gravou algo cujo aviso ainda não chegou aqui,
 // fica para a próxima vez, sem passar por cima do que ela gravou. Devolve quantos saíram.
 function limparLixeira() {
-  if (Nucleo.limparListasApagadas(dadosListas, Date.now())) salvarListas();
-  if (leituraFalhou || textoCorrompido !== null || !estado.lixeira.length) return 0;
-  const ids = Nucleo.paraLimpar(estado.lixeira, Date.now(), [...protegidosLixeira.keys()]);
-  if (!ids.length || lerArmazenado(CHAVE) !== textoConhecido) return 0;
-  return tirarDaLixeira(ids) ? ids.length : 0;
+  return porContaPropria(() => {
+    if (Nucleo.limparListasApagadas(dadosListas, Date.now())) salvarListas();
+    if (leituraFalhou || textoCorrompido !== null || !estado.lixeira.length) return 0;
+    const ids = Nucleo.paraLimpar(estado.lixeira, Date.now(), [...protegidosLixeira.keys()]);
+    if (!ids.length || lerArmazenado(CHAVE) !== textoConhecido) return 0;
+    return tirarDaLixeira(ids) ? ids.length : 0;
+  });
 }
 // Tira de vez da lixeira (limpeza, "Apagar de vez", "Esvaziar") e grava. Só depois de gravado apaga as fotos deles que
 // mais nada usa: nenhum outro compromisso (vivo ou na lixeira), folha, rascunho, importação nem cópia de segurança.
@@ -17226,7 +18329,7 @@ function pedirConfirmacao(backup) {
   const descartadas = Nucleo.textoSeriesDescartadas(backup.seriesDescartadas);
   // C8: juntar daria mais de 30 categorias (as daqui com as do arquivo): só "Substituir tudo"
   const semJuntar = Nucleo.catsJuntadas(estado.cats, backup.cats).length > Nucleo.LIMITE_CATS_ARQUIVO;
-  const aviso = el('small', '', '“Substituir tudo” apaga os compromissos ' + (nListas ? 'e as listas atuais' : 'atuais') + '. “Juntar” mantém os atuais e acrescenta os que faltam.' + (descartadas ? ' ' + descartadas : '') +
+  const aviso = el('small', '', '“Substituir tudo” apaga os compromissos ' + (nListas ? 'e as listas atuais' : 'atuais') + '. “Juntar” mantém os atuais e acrescenta os que faltam.' + (ligacao ? ' Vale também no outro aparelho; o substituído fica 30 dias nos Apagados.' : '') + (descartadas ? ' ' + descartadas : '') +
     (semJuntar ? ' Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias: apague algumas antes ou use “Substituir tudo”.' : ''));
   const bSub = el('button', 'bt-apagar', 'Substituir tudo');
   bSub.type = 'button';
@@ -17291,14 +18394,16 @@ async function importar(backup, juntar) {
     toast('Juntar passaria de ' + Nucleo.LIMITE_CATS_ARQUIVO + ' categorias. Nada foi importado.', { ms: 6000 });
     return;
   }
-  const novo = emMemoria(juntar ? Nucleo.juntar(paraGravar(anterior), backup) : { tarefas: backup.tarefas, cats: backup.cats });
+  // Com a agenda dividida, o substituído passa pelos Apagados: a troca vale também no outro aparelho, que não tem o Desfazer daqui.
+  const troca = !juntar && ligacao ? Nucleo.comSubstituidos({ tarefas: paraGravar(anterior).tarefas, listas: dadosListas }, { tarefas: backup.tarefas, listas: backup.listas || null }, Date.now()) : backup;
+  const novo = emMemoria(juntar ? Nucleo.juntar(paraGravar(anterior), backup) : { tarefas: troca.tarefas, cats: backup.cats });
   completarSeriesAgora(novo.tarefas, novo.lixeira); // as séries do arquivo (ou juntadas) chegam completas até hoje + 12 meses
   if (!gravarArmazenado(CHAVE_ANTES_IMPORTACAO, JSON.stringify(paraGravar(anterior)))) {
     console.warn('Agenda: cópia de antes da importação não foi guardada; o Desfazer do aviso ainda vale.');
   }
   // As listas do arquivo: juntando, entram as novas; substituindo, tomam o lugar. Um backup sem listas não mexe nas daqui.
   const listasAntes = dadosListas;
-  const listasNovas = !backup.listas ? null : juntar ? Nucleo.juntarListas(listasAntes, backup.listas) : backup.listas;
+  const listasNovas = !backup.listas ? null : juntar ? Nucleo.juntarListas(listasAntes, backup.listas) : troca.listas;
   if (listasNovas) gravarArmazenado(CHAVE_LISTAS_ANTES, JSON.stringify(listasAntes));
   estado = novo;
   if (listasNovas) dadosListas = listasNovas;
@@ -17383,9 +18488,11 @@ function completarEGravar() {
 // Virou o dia: redesenha e vai para hoje. Na Semana, só acompanha se a semana de hoje estava na tela;
 // no Mês, se o mês atual estava na tela com o dia de hoje selecionado.
 function virar() {
-  completarEGravar();
-  limparLixeira(); // C10: o que passou dos 30 dias sai de vez
-  recomecarListasDoDia();
+  porContaPropria(() => {
+    completarEGravar();
+    limparLixeira(); // C10: o que passou dos 30 dias sai de vez
+    recomecarListasDoDia();
+  });
   agendarSincronia(); // T8: o horizonte dos avisos andou um dia (o resumo do dia novo, os 35 dias)
   const seguia = aba === 'semana' ? semanaInicio === diaAtual
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
@@ -17513,7 +18620,8 @@ addEventListener('storage', (e) => {
   if (e.key === CHAVE_TEMA || e.key === null) { temaSemGravar = null; aplicarTema(); }
   // T8: a configuração dos avisos (ou o estado da sincronização) mudou em outra janela
   if (e.key === CHAVE_AVISOS || e.key === CHAVE_AVISOS_SINC || e.key === null) avisosDeOutraJanela(e.key);
-  if (e.key === CHAVE_LISTAS || e.key === null) { dadosListas = lerListasDoAparelho(); render(); }
+  if (e.key === CHAVE_SINC || e.key === null) sincDeOutraJanela();
+  if (e.key === CHAVE_LISTAS || e.key === null) { dadosListas = lerListasDoAparelho(); fotoSinc = fotografar(); render(); }
   if (e.key !== CHAVE || e.newValue === null) return;
   const r = Nucleo.carregar(e.newValue);
   if (r.corrompido) return;
@@ -17542,6 +18650,7 @@ addEventListener('storage', (e) => {
     }
   } else if (painel && painel !== $ficha && painel !== $busca && painel !== $lista) while (painel) fecharPainel();
   estado = r.estado;
+  fotoSinc = fotografar();
   leituraFalhou = false; // agora há dados lidos de verdade
   render();
   acompanharCatsNaFolha(); // C8: a folha que ficou aberta segue as categorias de lá (nomes, cores, uma que sumiu)
@@ -17592,11 +18701,15 @@ async function limpezaDeFotosNoInicio() {
   if (mudou) { salvar(); render(); }
 }
 
-completarEGravar();
-limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
-recomecarListasDoDia();
+iniciarSinc(); // antes do que o app faz sozinho
+porContaPropria(() => {
+  completarEGravar();
+  limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
+  recomecarListasDoDia();
+});
 render();
 irParaHoje(false);
+sincLogo(0); // a agenda dividida: o que mudou no outro aparelho
 iniciarAvisos(); // T8: o convite do link vai para o banco; com os avisos ligados, a sincronização da abertura (com PUT)
 // Limpa fotos órfãs e tira da lista os ids sem foto, sem bloquear a tela. Só se o estado foi lido de verdade (senão tudo pareceria órfão).
 if (!leituraFalhou && textoCorrompido === null) {

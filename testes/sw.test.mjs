@@ -99,8 +99,8 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v27 (o fim da auditoria), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v27');
+test('sw.js: CACHE agenda-shell-v28 (a mesma agenda no celular e no computador), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v28');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
@@ -515,6 +515,62 @@ test('o ouvinte de push: um de cada vez, e entrega o tratamento ao waitUntil (se
   assert.ok(sw.avisos.some((x) => x.includes('espelho')), 'avisou no console que não leu o espelho');
 });
 
+// ---------- a agenda dividida com outro aparelho (22/12/2026) ----------
+async function cofreFalso(esp, { rotulo = 'espelho:' + DEV } = {}) {
+  const chave = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = await crypto.subtle.encrypt({ name: 'AES-GCM', iv, additionalData: new TextEncoder().encode(rotulo) }, chave, new TextEncoder().encode(JSON.stringify(esp)));
+  return { cofre: { cofre: 'c'.repeat(32), acesso: 'd'.repeat(64), chave }, corpo: Buffer.concat([iv, Buffer.from(c)]).toString('base64url') };
+}
+const { AvisosSW: SC, avisos: avisosSC } = carregarSW({ TextEncoder, TextDecoder, AbortController });
+const pedirEspelho = (corpo, { ok = true, espera = 0 } = {}) => {
+  const p = async (url, init) => { p.pedidos.push({ url, metodo: init.method, corpo: JSON.parse(init.body) }); if (espera) await new Promise((r) => setTimeout(r, espera)); return { ok, json: async () => ({ ok, corpo }) }; };
+  p.pedidos = [];
+  return p;
+};
+const comCofre = (banco, cofre) => Object.assign(banco, { lerCofre: async () => cofre });
+
+test('espelhoDaVez: o espelho que o outro aparelho deixou, se é mais novo que o daqui; o teste daqui continua', async () => {
+  const daqui = espelho([aviso('velho', AGORA), aviso('t', AGORA, { tipo: 'teste', chave: 'teste@1' })]);
+  const deLa = { versao: 1, geradoEm: daqui.geradoEm + 1, itens: [aviso('novo', AGORA)] };
+  const { cofre, corpo } = await cofreFalso(deLa), pedir = pedirEspelho(corpo), banco = comCofre(bancoFalso({ esp: daqui, cfg: CFG }), cofre);
+  const r = plano(await SC.espelhoDaVez({ banco, pedir, subtle: crypto.subtle }));
+  assert.deepEqual(r.itens.map((i) => i.chave), ['novo@' + AGORA, 'teste@1']);
+  assert.deepEqual(pedir.pedidos, [{ url: CFG.servidor + '/v1/cofre/espelho', metodo: 'POST', corpo: { cofre: cofre.cofre, acesso: cofre.acesso, dispositivo: DEV } }]);
+  // e o push mostra o que veio de lá
+  const registro = registroFalso();
+  await SC.tratarPush({ banco: Object.assign({}, banco, { lerEspelho: () => SC.espelhoDaVez({ banco, pedir, subtle: crypto.subtle }) }), registro, agora: AGORA });
+  assert.deepEqual(registro.chamadas.map((c) => c.titulo).includes('Compromisso novo'), true);
+  assert.deepEqual(registro.chamadas.map((c) => c.titulo).includes('Compromisso velho'), false, 'apagado lá, não avisa aqui');
+});
+
+test('espelhoDaVez: o daqui vale se é o mais novo, se nada veio, se não abre, sem rede, com demora ou sem agenda dividida', async () => {
+  const daqui = espelho([aviso('a', AGORA)]);
+  const caso = async (deLa, op = {}, cfg = CFG, rotulo) => {
+    const { cofre, corpo } = await cofreFalso(deLa, rotulo ? { rotulo } : {}), pedir = op.pedir || pedirEspelho('corpo' in op ? op.corpo : corpo, op);
+    const r = plano(await SC.espelhoDaVez({ banco: comCofre(bancoFalso({ esp: daqui, cfg }), op.semCofre ? null : cofre), pedir, subtle: crypto.subtle, prazoMs: 60 }));
+    return [JSON.stringify(r) === JSON.stringify(plano(daqui)), pedir.pedidos ? pedir.pedidos.length : 0];
+  };
+  const novo = { versao: 1, geradoEm: AGORA, itens: [] }, velho = { versao: 1, geradoEm: daqui.geradoEm - 1, itens: [] };
+  assert.deepEqual(await caso(velho), [true, 1], 'o de lá é mais velho');
+  assert.deepEqual(await caso(novo, { corpo: null }), [true, 1], 'ninguém deixou nada');
+  assert.deepEqual(await caso(novo, { corpo: 'AAAA' }), [true, 1], 'curto demais');
+  assert.deepEqual(await caso(novo, {}, CFG, 'espelho:' + 'f'.repeat(32)), [true, 1], 'o de outro aparelho não abre aqui');
+  assert.deepEqual(await caso({ versao: 1, geradoEm: AGORA }), [true, 1], 'sem itens');
+  assert.deepEqual(await caso(novo, { ok: false }), [true, 1], 'o servidor recusou');
+  assert.deepEqual(await caso(novo, { espera: 300 }), [true, 1], 'demorou');
+  assert.deepEqual(await caso(novo, { pedir: async () => { throw new TypeError('Failed to fetch'); } }), [true, 0], 'sem rede');
+  assert.deepEqual(await caso(novo, { semCofre: true }), [true, 0], 'agenda só deste aparelho: nenhum pedido');
+  assert.deepEqual(await caso(novo, {}, Object.assign({}, CFG, { ativo: false })), [true, 0], 'avisos desligados');
+  assert.ok(avisosSC.length && avisosSC.every((x) => !/[0-9a-f]{32}/.test(x)), 'o console não diz nada da ligação');
+});
+
+test('espelhoDaVez: sem espelho daqui, o de lá; com o banco falhando, quem chama trata', async () => {
+  const { cofre, corpo } = await cofreFalso({ versao: 1, geradoEm: 5, itens: [aviso('x', AGORA)] });
+  const r = plano(await SC.espelhoDaVez({ banco: comCofre(bancoFalso({ esp: null, cfg: CFG }), cofre), pedir: pedirEspelho(corpo), subtle: crypto.subtle }));
+  assert.equal(r.itens.length, 1);
+  await assert.rejects(SC.espelhoDaVez({ banco: comCofre(bancoFalso({ cfg: CFG, falhar: { espelho: true } }), cofre), pedir: pedirEspelho(corpo), subtle: crypto.subtle }));
+});
+
 // ---------- correção final da Onda 3: o que não é GET não passa pelo service worker ----------
 // O PUT que o app manda ao sair (keepalive, no pagehide) se perdia numa navegação para fora do app com a página
 // controlada: o Chromium o entregava a este service worker, e a navegação o descartava. As regras da Static Routing API
@@ -731,7 +787,7 @@ test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta
   ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
   ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
   ouvintes.message[0]({ data: null, ports: [porta] });
-  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v27' }], ['fonte', { versao: 'agenda-shell-v27' }]]);
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v28' }], ['fonte', { versao: 'agenda-shell-v28' }]]);
 });
 
 test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {

@@ -41,6 +41,66 @@ daquela versão: as rodadas anteriores não registraram nota.
 | Acabamento estético | J | 7,5 | 8,5 | Os acertos de 2 px, somados |
 | Maturidade do sistema | M | 8 | 9 | Tokens e regras por teste, este histórico, e um roteiro que reproduz cada defeito achado |
 
+## v28, 22/12/2026: a mesma agenda no celular e no computador
+
+**De onde partiu.** Um pedido: abrir a agenda no celular e no computador, com as duas em dia. Não foi uma rodada de desenho; o que entrou de tela
+é uma seção nos Ajustes e um botão na agenda vazia. O resto da tela não mudou.
+
+### O que foi escolhido, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| O servidor da própria pessoa, o mesmo que já mandava os avisos | Conta Google ou outro serviço; ligação direta entre os aparelhos | Nenhuma conta nova, de graça; a ligação direta só funciona com os dois abertos ao mesmo tempo |
+| Tudo sai trancado do aparelho; a chave nunca passa pelo servidor | Guardar a agenda aberta no servidor | A agenda diz com quem, onde e quando |
+| Um código de 10 letras e números, uma vez só, que vence em 10 minutos | QR Code; usuário e senha | Um computador nem sempre tem câmera, e o QR Code dos avisos já tinha confundido mais do que ajudado |
+| Juntar campo a campo, com o que os dois tinham em comum da última vez | Valer o arquivo mais novo inteiro | Riscar no celular e mudar a hora no computador são duas mudanças, e as duas ficam |
+| Onde os dois mexeram no mesmo campo: a mais recente, com a outra versão nos Apagados e um aviso | Perguntar qual vale | Uma pergunta a cada encontro cansa; nada se perde, e o caminho de volta é o de sempre |
+| Apagar num é apagar nos dois, pelos Apagados | Apagar de vez no outro | A volta existe por 30 dias, em qualquer um deles |
+| O que o app muda sozinho (completar uma série, recomeçar uma lista) nunca vence o que a pessoa fez | A mudança mais recente, sempre | Um computador parado há um mês, ao abrir, desfaria o que foi feito no celular |
+| "Juntar" ou "Deixar de fora", quando o aparelho que entra já tem algo | Juntar sempre | Testes antigos no computador apareceriam no celular sem ninguém pedir |
+
+### O que a revisão achou, antes de publicar
+
+- A primeira entrada vinha vazia: o app se dava por ocupado por causa de uma gravação dele mesmo. Agora ela espera e continua sozinha.
+- O código cortado no campo com a letra em 200%: o campo passou a ficar com a linha toda.
+- A pergunta de parar colada no texto de cima; botões de lado que saíam da tela na letra máxima; o botão da agenda vazia também. Corrigidos.
+- Com o código à vista, a frase "Falta ligar o outro aparelho" repetia o que os passos já diziam. Saiu enquanto se liga o primeiro.
+- "Deixar de fora" passava da borda numa tela de 206 px com a letra em 200%: a opção quebra em duas linhas.
+
+**Expectativa de teste mudada:** só os números de versão, do app (27 → 28) e do servidor (2.3.0 → 2.4.0).
+
+### Evidências
+
+- **Testes:** 826 do app e 115 do servidor, todos passando (na v27, 793 e 102). Um deles sorteia mudanças em dois e três aparelhos até ficarem iguais.
+- **Dois aparelhos:** um celular e um computador simulados no navegador, contra o código do servidor: 171 conferências, nenhuma falha (ligar, sem
+  rede, os dois mudando a mesma coisa, apagar, séries, listas, fotos, avisos, 2.500 itens). Ligar e a carga rodaram também no ambiente local da
+  Cloudflare. No servidor publicado só foram feitas chamadas sem dados: nenhuma agenda de teste foi criada nele.
+- **Na tela:** 83 roteiros, 2.876 conferências, nenhuma falha. Um só passou na segunda vez: na primeira, a página não carregou a tempo com a
+  máquina ocupada. Rodaram antes da última correção de estilo, que só alcança a seção nova.
+- **Auditoria:** as cenas novas, de 206 a 1366 px, com a letra comum e em 200%: um achado, corrigido. A volta completa, nas 19 combinações de
+  tamanho e letra, não tinha terminado quando esta versão foi ao ar.
+- **Quem só atualiza:** nada muda no que está guardado, e nada a mais sai do aparelho.
+
+### Limites aceitos
+
+- As fotos ainda não viajam: cada uma fica no aparelho em que foi posta, e isso está escrito na seção. É a segunda parte.
+- "A mais recente" é pelo relógio de cada aparelho. Com um deles errado, pode valer a outra; a que perdeu está nos Apagados.
+- Com um "Desfazer" à vista, o que chegou espera ele sair (até uns 12 s).
+- Um compromisso com uma anotação acima de uns 200 mil caracteres fica só no aparelho dele, e não segura o resto.
+- Quem perder todos os aparelhos perde a chave: a cópia do servidor não serve de backup. O arquivo de backup continua sendo o caminho.
+- Numa tela de 320 px com zoom de 277%, o campo do código rola para o lado.
+
+### O que não dá para conferir aqui
+
+O celular de verdade, o Safari do iPhone e do iPad (inclusive quanto tempo ele deixa a página viva) e o leitor de tela.
+
+Para voltar: etiqueta `v27-antes-da-sincronizacao`. A v27 abre os dados da v28 sem perda, mas deixa de sincronizar; o servidor aceita as duas.
+
+### Pendências
+
+- As fotos, na mesma tranca.
+- O lembrete de backup à vista, que agora vale mais: a sincronia não substitui um backup.
+
 ## v27, 22/12/2026: o fim da auditoria da terceira rodada
 
 **De onde partiu.** A v26 foi ao ar com a última auditoria pela metade: faltavam o computador, o tablet de 820 e a letra grande. Ela foi refeita

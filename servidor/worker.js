@@ -4,11 +4,17 @@
 // aparelho e os instantes (epoch ms) em que deve acordá-lo. O push vai sem conteúdo:
 // o service worker do app lê o espelho local e mostra o aviso.
 //
+// E, para quem usa a mesma agenda em mais de um aparelho, guarda os dados trancados num cofre
+// (cofre.js) que só os aparelhos sabem abrir: as rotas /v1/cofre.
+//
 // Ambiente:
+//   COFRES         Durable Object (a classe Cofre): um por agenda e um por código de ligação.
 //   AVISOS         KV. "d:<dispositivo>" é o registro e só o PUT grava; "e:<dispositivo>" diz
 //                  até onde o aparelho já foi avisado e só o cron grava; "s:<dispositivo>" é a
 //                  última tentativa de push (o cron e o /v1/teste gravam); "r:<dispositivo>" é o
 //                  último recebimento que o aparelho confirmou (só o /v1/recebido grava);
+//                  "o:<dispositivo>" são os horários que outro aparelho da mesma agenda mandou para
+//                  este (só o /v1/cofre/avisos grava); vale o mais novo entre d: e o:;
 //                  "a:<dispositivo>" marca o aparelho já liberado (o SHA-256 da chave dele, sem prazo);
 //                  "liberacao" é uma entrada sem convite que o dono abre por pouco tempo;
 //                  "indice" lista os aparelhos como pares [dispositivo, criadoEm]; "falhas" guarda
@@ -19,7 +25,11 @@
 //   VAPID_SUB      var opcional com o "sub" do JWT (padrão: SUB_PADRAO).
 //   ORIGENS        var opcional com origens extras do CORS, separadas por vírgula.
 
-const VERSAO = '2.3.0';
+import { Cofre } from './cofre.js';
+
+export { Cofre };
+
+const VERSAO = '2.4.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -30,6 +40,7 @@ const DIA = 24 * 60 * MINUTO;
 
 // Pedidos
 const LIMITE_CORPO = 64 * 1024; // bytes; acima disso, 413
+const LIMITE_COFRE = 1024 * 1024; // o mesmo, nas rotas do cofre que levam dados
 const MAX_HORARIOS = 500;
 const MAX_APARELHOS = 20;
 const JANELA_PASSADO = DIA; // horários aceitos de agora − 1 dia...
@@ -40,6 +51,9 @@ const INTERVALO_TESTE = 10 * SEGUNDO; // /v1/teste: no máximo um a cada 10 s po
 // Liberação sem convite (a chave "liberacao" do KV, gravada pelo dono com liberar-aparelho.mjs)
 const MAX_LIBERACAO = 7 * DIA; // uma liberação mais longa que isso não vale: nunca fica aberta por engano
 const MAX_USOS_LIBERACAO = 5;
+
+// Cofre (/v1/cofre)
+const VALIDADE_CODIGO = 10 * MINUTO; // o código de ligação serve uma vez, por 10 minutos
 
 // Recibo (/v1/recebido)
 const INTERVALO_RECIBO = 3 * SEGUNDO; // no máximo uma gravação de r: a cada 3 s por aparelho
@@ -55,7 +69,7 @@ const MAX_FALHAS_DIA = 50; // ...e 50 vezes por dia (UTC)
 const LIMITE_DETALHE = 120; // caracteres do detalhe guardado
 
 // KV
-const VALIDADE = 45 * 24 * 60 * 60; // segundos: d:, e:, s:, r: e falhas somem 45 dias depois da última gravação
+const VALIDADE = 45 * 24 * 60 * 60; // segundos: d:, e:, s:, r:, o: e falhas somem 45 dias depois da última gravação
 const RENOVAR = 7 * DIA; // o PUT igual regrava d: quando a última gravação tem mais de 7 dias
 const CARENCIA_INDICE = 10 * MINUTO; // aparelho sem d: só sai do índice 10 min depois de criado
 const LEITURA = { cacheTtl: 30 }; // o mínimo do KV: uma leitura velha dura no máximo 30 s no local
@@ -111,8 +125,8 @@ const invalido = (detalhe) => new ErroHttp(400, { ok: false, erro: 'invalido', d
 const erroChave = () => new ErroHttp(403, { ok: false, erro: 'chave' });
 const erroConvite = () => new ErroHttp(403, { ok: false, erro: 'convite' });
 const semRegistro = () => new ErroHttp(404, { ok: false, erro: 'sem_registro' });
-const erroTamanho = () =>
-  new ErroHttp(413, { ok: false, erro: 'tamanho', detalhe: `o corpo passa de ${LIMITE_CORPO} bytes` });
+const erroTamanho = (limite) =>
+  new ErroHttp(413, { ok: false, erro: 'tamanho', detalhe: `o corpo passa de ${limite} bytes` });
 
 export default {
   async fetch(request, env, ctx) {
@@ -132,6 +146,12 @@ const ROTAS = new Map([
   ['/v1/teste', new Map([['POST', testar]])],
   ['/v1/estado', new Map([['POST', consultarEstado]])],
   ['/v1/recebido', new Map([['POST', confirmarRecebido]])],
+  ['/v1/cofre', new Map([['POST', criarCofre], ['DELETE', apagarCofre]])],
+  ['/v1/cofre/sinc', new Map([['POST', sincronizar]])],
+  ['/v1/cofre/codigo', new Map([['POST', guardarCodigo]])],
+  ['/v1/cofre/entrar', new Map([['POST', entrarComCodigo]])],
+  ['/v1/cofre/avisos', new Map([['POST', avisarOutro]])],
+  ['/v1/cofre/espelho', new Map([['POST', lerEspelho]])],
   ['/v1/saude', new Map([['GET', saude]])],
 ]);
 
@@ -234,12 +254,13 @@ async function registrar(request, env) {
 
   const chaveHash = await sha256Hex(chave);
   const anterior = await lerRegistro(kv, dispositivo);
-  let entrou = null; // por onde um aparelho sem registro entrou: 'marca', 'convite' ou 'liberacao'
-  if (anterior) {
-    // Registro que já existe: o convite é ignorado.
-    if (!igualTempoConstante(anterior.chaveHash, chaveHash)) throw erroChave();
-  } else {
-    entrou = await conferirEntrada(env, kv, dispositivo, chaveHash, dados.convite, agora);
+  // Registro que já existe: o convite é ignorado.
+  if (anterior && !igualTempoConstante(anterior.chaveHash, chaveHash)) throw erroChave();
+  const cofre = await conferirLigacao(env, dados.cofre, anterior);
+  let entrou = null; // por onde um aparelho sem registro entrou: 'cofre', 'marca', 'convite' ou 'liberacao'
+  if (!anterior) {
+    // Quem abre o cofre de uma agenda já liberada é outro aparelho da mesma pessoa: não precisa de convite.
+    entrou = cofre ? 'cofre' : await conferirEntrada(env, kv, dispositivo, chaveHash, dados.convite, agora);
     if (!endpoint) throw invalido('assinatura: obrigatória para registrar um aparelho novo');
   }
 
@@ -251,6 +272,7 @@ async function registrar(request, env) {
     criadoEm: anterior ? anterior.criadoEm : agora,
     atualizadoEm: agora,
   };
+  if (cofre) registro.cofre = cofre;
 
   // O aparelho tem de estar no índice com o criadoEm deste registro. Quem sumiu de lá
   // (corrida entre gravações) volta aqui; quem foi apagado e se registrou de novo ganha o
@@ -264,17 +286,18 @@ async function registrar(request, env) {
 
   // Sem mudança, não grava: o plano grátis tem só 1.000 gravações por dia. A exceção
   // renova a expiração de 45 dias.
-  if (!anterior || mudou(anterior, registro) || agora - anterior.atualizadoEm > RENOVAR) {
+  const vigentes = anterior && (await horariosVigentes(kv, dispositivo, anterior));
+  if (!anterior || mudou({ ...anterior, horarios: vigentes }, registro) || agora - anterior.atualizadoEm > RENOVAR) {
     await kv.put(chaveRegistro(dispositivo), JSON.stringify(registro), GRAVACAO);
   }
   if (!entrada || entrada[1] !== registro.criadoEm) {
     await gravarIndice(kv, [...indice.filter(([id]) => id !== dispositivo), [dispositivo, registro.criadoEm]]);
   }
-  // A marca vem antes de gastar a liberação: se a conta da liberação falhar, o aparelho já está dentro.
-  if (entrou === 'convite' || entrou === 'liberacao') await kv.put(chaveLiberado(dispositivo), chaveHash);
-  if (entrou === 'liberacao') await gastarLiberacao(kv, agora);
+  await anotarEntrada(kv, entrou, dispositivo, chaveHash, agora);
 
-  return { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
+  const resposta = { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
+  if (dados.cofre !== undefined) resposta.ligado = cofre !== null;
+  return resposta;
 }
 
 // DELETE /v1/dispositivo: 200 também quando o registro não existe.
@@ -286,7 +309,7 @@ async function remover(request, env) {
   const registro = await lerRegistro(kv, dispositivo);
   if (registro) {
     if (!igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
-    await apagarAparelho(kv, dispositivo);
+    await apagarAparelho(kv, dispositivo, registro);
     await tirarDoIndice(kv, dispositivo);
   }
   return { ok: true };
@@ -317,7 +340,7 @@ async function testar(request, env) {
   await anotarRecusaPush(kv, '/v1/teste', status, endpoint);
   // 404/410: a inscrição morreu. Apaga como o DELETE.
   if (status === 404 || status === 410) {
-    await apagarAparelho(kv, dispositivo);
+    await apagarAparelho(kv, dispositivo, registro);
     await tirarDoIndice(kv, dispositivo);
   } else {
     // s: é diagnóstico: se a gravação falhar, o push já saiu e a resposta não muda.
@@ -339,9 +362,10 @@ async function consultarEstado(request, env) {
   const { dispositivo, chave } = validarIdentidade(dados);
   const kv = env.AVISOS;
   const registro = await lerAparelho(kv, dispositivo, chave);
-  const [envio, recebido] = await Promise.all([
+  const [envio, recebido, horarios] = await Promise.all([
     lerObjeto(kv, chaveTentativa(dispositivo)),
     lerObjeto(kv, chaveRecibo(dispositivo)),
+    horariosVigentes(kv, dispositivo, registro),
   ]);
   return {
     ok: true,
@@ -350,8 +374,8 @@ async function consultarEstado(request, env) {
     registrado: true,
     criadoEm: registro.criadoEm,
     atualizadoEm: registro.atualizadoEm,
-    total: registro.horarios.length,
-    proximo: registro.horarios.find((h) => h > agora) ?? null,
+    total: horarios.length,
+    proximo: horarios.find((h) => h > agora) ?? null,
     servico: hostDoEndpoint(registro.endpoint),
     envio,
     recebido,
@@ -391,10 +415,126 @@ async function saude(request, env) {
   return { ok: true, versao: VERSAO, config: { vapid, convite } };
 }
 
+// ---------------------------------------------------------------- cofre
+
+// Quem prova que é da agenda traz { cofre, acesso }, os dois tirados do segredo que só os aparelhos têm. O
+// servidor guarda o SHA-256 do acesso, nunca ele.
+
+// POST /v1/cofre: abre o cofre de uma agenda. Só um aparelho liberado abre (o que já recebe avisos, ou quem
+// entraria no /v1/dispositivo); os outros aparelhos chegam pelo código, sem precisar de liberação.
+async function criarCofre(request, env) {
+  const agora = Date.now();
+  const dados = await lerJson(request);
+  const { dispositivo, chave } = validarIdentidade(dados);
+  const { cofre, acesso } = validarCofre(dados);
+  const kv = env.AVISOS;
+  const chaveHash = await sha256Hex(chave);
+  const registro = await lerRegistro(kv, dispositivo);
+  if (registro && !igualTempoConstante(registro.chaveHash, chaveHash)) throw erroChave();
+  const entrou = registro ? null : await conferirEntrada(env, kv, dispositivo, chaveHash, dados.convite, agora);
+  const resposta = await pedirAoCofre(env, cofre, 'criar', { acesso: await sha256Hex(acesso), agora });
+  await anotarEntrada(kv, entrou, dispositivo, chaveHash, agora);
+  return resposta;
+}
+
+// DELETE /v1/cofre: apaga tudo o que está no servidor. As agendas dos aparelhos não mudam.
+async function apagarCofre(request, env) {
+  const { cofre, acesso } = validarCofre(await lerJson(request));
+  return pedirAoCofre(env, cofre, 'apagar', { acesso: await sha256Hex(acesso) });
+}
+
+// POST /v1/cofre/sinc: leva as mudanças deste aparelho e traz as dos outros, numa ida só.
+async function sincronizar(request, env) {
+  const dados = await lerJson(request, LIMITE_COFRE);
+  const { cofre, acesso } = validarCofre(dados);
+  return pedirAoCofre(env, cofre, 'sinc', { acesso: await sha256Hex(acesso), desde: dados.desde, mudancas: dados.mudancas });
+}
+
+// POST /v1/cofre/codigo: guarda por 10 minutos a caixa que o código abre. O nome dela e o que a tranca saem do
+// código, que não passa por aqui.
+async function guardarCodigo(request, env) {
+  const agora = Date.now();
+  const dados = await lerJson(request);
+  const { cofre, acesso } = validarCofre(dados);
+  const caixa = validarCaixa(dados.caixa);
+  await pedirAoCofre(env, cofre, 'conferir', { acesso: await sha256Hex(acesso) });
+  const ate = agora + VALIDADE_CODIGO;
+  await pedirAoCofre(env, 'caixa:' + caixa, 'porCaixa', { corpo: dados.corpo, ate, agora });
+  return { ok: true, ate };
+}
+
+// POST /v1/cofre/entrar: entrega a caixa a quem tem o código, uma vez só.
+async function entrarComCodigo(request, env) {
+  const dados = await lerJson(request);
+  return pedirAoCofre(env, 'caixa:' + validarCaixa(dados.caixa), 'pegarCaixa', { agora: Date.now() });
+}
+
+// POST /v1/cofre/avisos: um aparelho da agenda diz o que outro, ligado ao mesmo cofre, deve avisar. O que o aviso
+// mostra fica trancado no cofre, para o service worker de lá buscar; aqui só entram os horários, em o:, porque d: é
+// só do próprio aparelho (gravar o registro dele com uma leitura velha poderia trocar o endereço de push).
+async function avisarOutro(request, env) {
+  const agora = Date.now();
+  const dados = await lerJson(request, LIMITE_COFRE);
+  const { cofre, acesso } = validarCofre(dados);
+  const dispositivo = validarDispositivo(dados.dispositivo);
+  const horarios = validarHorarios(dados.horarios, agora);
+  const kv = env.AVISOS;
+  const registro = await lerRegistro(kv, dispositivo);
+  if (!registro || !igualTempoConstante(registro.cofre, await sha256Hex(cofre))) throw semRegistro();
+  // o conteúdo antes dos horários: um push nunca chega antes do que ele tem a mostrar
+  await pedirAoCofre(env, cofre, 'porEspelho', { acesso: await sha256Hex(acesso), dispositivo, corpo: dados.espelho, agora });
+  const vigentes = await horariosVigentes(kv, dispositivo, registro);
+  if (agora - registro.atualizadoEm > RENOVAR) {
+    // o celular que só apita, sem ninguém abrir a agenda nele, não perde o registro aos 45 dias
+    await kv.put(chaveRegistro(dispositivo), JSON.stringify({ ...registro, horarios, atualizadoEm: agora }), GRAVACAO);
+  } else if (mudou({ ...registro, horarios: vigentes }, { ...registro, horarios })) {
+    await kv.put(chaveOutro(dispositivo), JSON.stringify({ em: agora, horarios }), GRAVACAO);
+  }
+  return { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
+}
+
+// POST /v1/cofre/espelho: o service worker de um aparelho busca o que outro deixou para ele avisar.
+async function lerEspelho(request, env) {
+  const dados = await lerJson(request);
+  const { cofre, acesso } = validarCofre(dados);
+  const dispositivo = validarDispositivo(dados.dispositivo);
+  return pedirAoCofre(env, cofre, 'lerEspelho', { acesso: await sha256Hex(acesso), dispositivo });
+}
+
+// A ligação de um aparelho que recebe avisos com o cofre da agenda dele, no PUT /v1/dispositivo. Devolve a marca que
+// vai no registro. Sem o campo (o app antigo), fica como estava; null desliga. Um cofre que não existe mais ou que
+// não responde não impede os avisos: o aparelho só fica sem a ligação, e a resposta diz.
+async function conferirLigacao(env, ligacao, anterior) {
+  const atual = anterior?.cofre ?? null;
+  if (ligacao === undefined) return atual;
+  if (ligacao === null) return null;
+  const { cofre, acesso } = validarCofre(ligacao);
+  const marca = await sha256Hex(cofre);
+  if (atual === marca) return marca;
+  try {
+    await pedirAoCofre(env, cofre, 'conferir', { acesso: await sha256Hex(acesso) });
+    return marca;
+  } catch (erro) {
+    console.error('ligação com o cofre não conferida:', descreverErro(erro));
+    return null;
+  }
+}
+
+// Uma recusa do cofre volta com o status e o erro dele; uma falha (cota do dia, objeto fora do ar) sobe como interna.
+async function pedirAoCofre(env, nome, operacao, dados) {
+  const resposta = await env.COFRES.get(env.COFRES.idFromName(nome)).fetch('https://cofre/' + operacao, {
+    method: 'POST',
+    body: JSON.stringify(dados),
+  });
+  const corpo = await resposta.json();
+  if (!resposta.ok) throw new ErroHttp(resposta.status, corpo);
+  return corpo;
+}
+
 // ---------------------------------------------------------------- corpo e validação
 
-async function lerJson(request) {
-  const texto = await lerCorpo(request);
+async function lerJson(request, limite = LIMITE_CORPO) {
+  const texto = await lerCorpo(request, limite);
   let dados;
   try {
     dados = JSON.parse(texto);
@@ -405,11 +545,11 @@ async function lerJson(request) {
   return dados;
 }
 
-// Lê no máximo LIMITE_CORPO bytes. Confere o Content-Length declarado e conta os bytes
+// Lê no máximo `limite` bytes. Confere o Content-Length declarado e conta os bytes
 // do stream: o cabeçalho pode faltar (chunked) ou mentir. Tudo antes do parse.
-async function lerCorpo(request) {
+async function lerCorpo(request, limite) {
   const declarado = request.headers.get('Content-Length');
-  if (declarado !== null && Number(declarado) > LIMITE_CORPO) throw erroTamanho();
+  if (declarado !== null && Number(declarado) > limite) throw erroTamanho(limite);
   if (!request.body) return '';
 
   const leitor = request.body.getReader();
@@ -419,9 +559,9 @@ async function lerCorpo(request) {
     const { done, value } = await leitor.read();
     if (done) break;
     total += value.byteLength;
-    if (total > LIMITE_CORPO) {
+    if (total > limite) {
       leitor.cancel().catch(() => {});
-      throw erroTamanho();
+      throw erroTamanho(limite);
     }
     partes.push(value);
   }
@@ -438,11 +578,28 @@ async function lerCorpo(request) {
   }
 }
 
-function validarIdentidade(dados) {
-  const { dispositivo, chave } = dados;
+function validarDispositivo(dispositivo) {
   if (typeof dispositivo !== 'string' || !RE_DISPOSITIVO.test(dispositivo)) {
     throw invalido('dispositivo: precisa ter 32 caracteres hex minúsculos');
   }
+  return dispositivo;
+}
+
+function validarCofre(dados) {
+  const { cofre, acesso } = eObjeto(dados) ? dados : {};
+  if (typeof cofre !== 'string' || !RE_DISPOSITIVO.test(cofre)) throw invalido('cofre: precisa ter 32 caracteres hex minúsculos');
+  if (typeof acesso !== 'string' || !RE_CHAVE.test(acesso)) throw invalido('acesso: precisa ter 64 caracteres hex minúsculos');
+  return { cofre, acesso };
+}
+
+function validarCaixa(caixa) {
+  if (typeof caixa !== 'string' || !RE_DISPOSITIVO.test(caixa)) throw invalido('caixa: precisa ter 32 caracteres hex minúsculos');
+  return caixa;
+}
+
+function validarIdentidade(dados) {
+  const { chave } = dados;
+  const dispositivo = validarDispositivo(dados.dispositivo);
   if (typeof chave !== 'string' || !RE_CHAVE.test(chave)) {
     throw invalido('chave: precisa ter 64 caracteres hex minúsculos');
   }
@@ -545,6 +702,14 @@ async function conferirEntrada(env, kv, dispositivo, chaveHash, convite, agora) 
   }
 }
 
+// O aparelho que entrou agora fica marcado, para voltar sem convite. A marca vem antes de gastar a liberação: se a
+// conta da liberação falhar, o aparelho já está dentro.
+async function anotarEntrada(kv, entrou, dispositivo, chaveHash, agora) {
+  if (entrou === null || entrou === 'marca') return;
+  await kv.put(chaveLiberado(dispositivo), chaveHash);
+  if (entrou === 'liberacao') await gastarLiberacao(kv, agora);
+}
+
 // A liberação aberta: { ate (epoch ms), usos }. O dono a grava por pouco tempo, para um aparelho dele
 // entrar sem digitar código. Vencida, gasta, malformada ou longa demais (mais de 7 dias ou 5 usos) não vale.
 async function lerLiberacao(kv, agora) {
@@ -588,6 +753,7 @@ const chaveEnviado = (dispositivo) => `e:${dispositivo}`;
 const chaveTentativa = (dispositivo) => `s:${dispositivo}`;
 const chaveRecibo = (dispositivo) => `r:${dispositivo}`;
 const chaveLiberado = (dispositivo) => `a:${dispositivo}`;
+const chaveOutro = (dispositivo) => `o:${dispositivo}`;
 
 // O registro de quem provou ser o dono do aparelho: sem registro, 404 "sem_registro"; com a chave
 // errada, 403 "chave".
@@ -627,6 +793,16 @@ function registroValido(r) {
     Number.isFinite(r.criadoEm) &&
     Number.isFinite(r.atualizadoEm)
   );
+}
+
+// Os horários que valem para o aparelho: os que ele mandou (d:) ou os que outro aparelho da mesma agenda mandou
+// depois (o:). Só quem está ligado a um cofre tem o:.
+async function horariosVigentes(kv, dispositivo, registro) {
+  if (!registro.cofre) return registro.horarios;
+  const outro = await lerObjeto(kv, chaveOutro(dispositivo));
+  const vale =
+    outro && outro.em > registro.atualizadoEm && Array.isArray(outro.horarios) && outro.horarios.every((h) => Number.isSafeInteger(h));
+  return vale ? outro.horarios : registro.horarios;
 }
 
 // e:<dispositivo>: até onde o aparelho já foi avisado. Ausente ou ilegível vale null.
@@ -699,19 +875,21 @@ async function liberarVaga(kv, indice, agora) {
   return indice.filter(([id]) => !ausentes.has(id));
 }
 
-// Apaga d:, e:, s: e r:. Quem chama decide o que fazer com o índice. A marca a: fica: o aparelho liberado
-// volta a se registrar sem convite (desligar e ligar os avisos, inscrição de push refeita).
-async function apagarAparelho(kv, dispositivo) {
+// Apaga d:, e:, s: e r:, e o o: de quem está ligado a um cofre. Quem chama decide o que fazer com o índice. A marca
+// a: fica: o aparelho liberado volta a se registrar sem convite (desligar e ligar os avisos, inscrição de push refeita).
+async function apagarAparelho(kv, dispositivo, registro) {
   await kv.delete(chaveRegistro(dispositivo));
   await kv.delete(chaveEnviado(dispositivo));
   await kv.delete(chaveTentativa(dispositivo));
   await kv.delete(chaveRecibo(dispositivo));
+  if (registro.cofre) await kv.delete(chaveOutro(dispositivo));
   enviadosNaMemoria.delete(dispositivo);
 }
 
 function mudou(anterior, novo) {
   return (
     anterior.endpoint !== novo.endpoint ||
+    anterior.cofre !== novo.cofre ||
     anterior.horarios.length !== novo.horarios.length ||
     anterior.horarios.some((h, i) => h !== novo.horarios[i])
   );
@@ -833,7 +1011,9 @@ async function rodarCron(env, agora) {
   const registros = new Map();
   await emParalelo(indice, CONEXOES, async ([id]) => {
     try {
-      registros.set(id, await lerRegistro(kv, id));
+      const registro = await lerRegistro(kv, id);
+      if (registro) registro.horarios = await horariosVigentes(kv, id, registro);
+      registros.set(id, registro);
     } catch (erro) {
       contarErro(resumo, erro); // leitura falhou: o aparelho fica no índice e fica para o minuto seguinte
     }
@@ -917,7 +1097,7 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
     const cobertos = registro.horarios.filter((h) => h > base && h <= agora + COBERTURA);
     await avancar(kv, dispositivo, Math.max(...cobertos));
   } else if (status === 404 || status === 410) {
-    await apagarAparelho(kv, dispositivo); // sai do índice na execução seguinte
+    await apagarAparelho(kv, dispositivo, registro); // sai do índice na execução seguinte
   } else if (status >= 400 && status <= 499 && status !== 429) {
     await avancar(kv, dispositivo, maisNovo); // recusado de vez: desiste na hora
   } else {

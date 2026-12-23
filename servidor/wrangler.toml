@@ -9,6 +9,15 @@ compatibility_date = "2026-11-01"
 binding = "AVISOS"
 id = "101cce60c92d4edc8c971a659099942f" # namespace "AVISOS" (npx wrangler kv namespace create AVISOS)
 
+# Os cofres da sincronização (cofre.js). SQLite é o tipo que o plano grátis aceita.
+[[durable_objects.bindings]]
+name = "COFRES"
+class_name = "Cofre"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Cofre"]
+
 [triggers]
 crons = ["* * * * *"]
 

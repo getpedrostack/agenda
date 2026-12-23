@@ -1,7 +1,7 @@
 # Agenda: instruções de desenvolvimento
 
 App de uma página, sem dependências: `index.html` (estilo, `<script id="nucleo">` com as regras puras e `<script id="ui">` com a
-tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos). Código, comentários e textos em português.
+tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos e da cópia trancada que liga os aparelhos). Código, comentários e textos em português.
 
 ## Desenho
 
@@ -14,7 +14,10 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 
 ## Regras que não mudam
 
-- Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências.
+- Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências. Só saem dele
+  trancados, e só se a pessoa ligar outro aparelho.
+- Campo novo num compromisso ou numa lista passa pela sincronização (`registrosDe` e `registroLido`, no núcleo), e o outro aparelho pode
+  estar numa versão de antes: ele não pode apagar o que não entende. O que o app muda sozinho vai dentro de `porContaPropria`.
 - Texto escrito pela pessoa entra na tela só por `textContent`.
 - Toda ação que muda ou apaga algo tem "Desfazer". Apagar nunca fica escondido atrás de "Editar".
 - Regra de negócio nova vai no núcleo, com teste; a tela só desenha.
@@ -23,6 +26,6 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 
 ## Testes e publicação
 
-- `node --test testes/*.test.mjs` e `node --test servidor/teste/worker.test.mjs`.
+- `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
 - Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.

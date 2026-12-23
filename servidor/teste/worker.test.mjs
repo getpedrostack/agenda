@@ -1398,7 +1398,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.3.0',
+      versao: '2.4.0',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -2017,11 +2017,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.3.0 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.4.0 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.3.0', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.4.0', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });
