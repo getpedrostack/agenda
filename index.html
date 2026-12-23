@@ -17143,7 +17143,7 @@ function desenharFicha() {
     if (document.activeElement === $fiAmanha) $fiMoverBt.focus({ preventScroll: true });
     $fiAmanha.disabled = destinos.amanha === t.data; // já é amanhã
   }
-  $fiSemana.textContent = '+1 semana · ' + Nucleo.diaCurto(destinos.semana, hoje);
+  $fiSemana.textContent = '+1 semana · ' + Nucleo.diaCurto(destinos.semana, hoje).replace(/ /g, '\u00a0'); // "seg 28" não se parte
   desenharFotosFicha(t);
   marcarNaAgenda();
 }
@@ -20410,7 +20410,7 @@ function outroLigou() {
 function textoDoQueHaAqui() {
   const n = new Set(estado.tarefas.map((t) => (t.serie ? 'serie:' + t.serie.id : t.id))).size, nl = dadosListas.listas.length;
   const tem = [n && plural(n, 'compromisso', 'compromissos'), nl && plural(nl, 'lista', 'listas')].filter(Boolean);
-  return tem.length ? 'Este ' + meuNome().toLowerCase() + ' já tem ' + tem.join(' e ') : '';
+  return tem.length ? 'Este ' + meuNome().toLowerCase() + ' já tem ' + tem.map((x) => x.replace(/ /g, '\u00a0')).join(' e ') : '';
 }
 // O código que o outro aparelho mostra. Se este já tem algo, antes dele vem o que fazer com isso.
 function elCampoSinc() {
