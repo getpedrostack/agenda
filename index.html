@@ -613,9 +613,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .li-ficha-and{flex:none;font-weight:400}
 :is(.li-por,.li-quais) .chip{max-width:100%;overflow-wrap:anywhere}
 .li-quais{margin-top:var(--e2)}
-.fi-acoes{flex:none;display:grid;grid-template-columns:repeat(4,minmax(max-content,1fr));column-gap:var(--e1);padding:var(--e3) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
-.fi-estado{grid-row:1;grid-column:1/-1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--e2);margin:0 var(--e2) var(--e1)}
-.fi-mover{grid-row:2;grid-column:1/-1;display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--e2);margin:var(--e2) var(--e2) var(--e1)}
+.fi-acoes{flex:none;display:flex;flex-wrap:wrap;column-gap:var(--e1);padding:var(--e3) calc(var(--margem) - var(--e2)) calc(var(--e2) + env(safe-area-inset-bottom));border-top:var(--fio) solid var(--linha)}
+.fi-estado,.fi-mover{flex:0 0 calc(100% - 2*var(--e2))}
+.fi-estado{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:var(--e2);margin:0 var(--e2) var(--e1)}
+.fi-mover{order:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(8rem,1fr));gap:var(--e2);margin:var(--e2) var(--e2) var(--e1)}
 .f-dup{margin:0}
 /* o calendário toma o lugar dos atalhos do grupo; numa tela baixa, quem rola são as ações, nunca o que se lê */
 .fi-mover:has(>.calendario)>.chip,.fi-acoes:has(.calendario)>.fi-estado{display:none}
@@ -624,8 +625,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .folha:has(.fi-mover>.calendario) .folha-campos{flex-shrink:9999}
 @media (max-height:480px){.folha:has(.fi-mover>.calendario) .folha-campos{display:none}} /* sobraria só uma tira com o texto cortado */
 .dup-rotulo{grid-column:1/-1;font:var(--t-rotulo);color:var(--texto-2)}
-.fi-acoes>.ba{grid-row:3}
-.fi-estado,.fi-mover{contain:inline-size} /* quem dá a largura das quatro colunas são as ações, não estes */
+.fi-acoes>.ba{order:2}
 
 /* ---------- 11. as listas ---------- */
 /* O índice: o anel de quanto já foi, o nome e o que falta. */
@@ -1027,8 +1027,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
    Pela tela, e não pela folha: o mesmo calendário sai igual no formulário e na ficha */
 @media (max-width:347px){.pts{gap:var(--e0)}}
 @media (max-width:239px){.pts>:nth-child(n+3){display:none}:is(.cell,.cal-dias) .pts>i:nth-child(2):not(:last-child){border-radius:0;background:var(--mais);box-shadow:none}.cal-nome{gap:var(--e1)}}
+@container painel (max-width:25ch){.fi-acoes>.ba{flex-basis:calc(33% - var(--e1))}} /* as cinco ações em duas filas: três e duas */
 @container painel (max-width:20ch){
-  .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}.fi-acoes>.ba{grid-row:auto;grid-column:span 2} /* as quatro ações, em duas filas */
+  .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}
+  .fi-acoes{flex-shrink:1;min-height:0;overflow-y:auto}#ficha .folha-campos{flex-shrink:9999} /* o que se lê cede primeiro; depois, as ações rolam */
   .fa-frase,.fa-ouvido{font:var(--t-secao);hyphens:auto}
 }
 @container painel (max-width:239px){.folha-acoes>:is(.btn,.btn-sec,.bt-apagar){padding-inline:var(--e2)}}
@@ -1500,6 +1502,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
       <button type="button" class="chip" data-dup="mes">Mês que vem</button>
       <button type="button" class="chip" id="fi-dup-escolher" aria-expanded="false">Escolher data…</button>
     </div>
+    <button type="button" class="ba" id="fi-enviar"><span>Enviar</span></button>
     <button type="button" class="ba perigo" id="fi-apagar-bt" aria-expanded="false" aria-controls="fi-apagar"><span>Apagar</span></button>
     <div class="fi-mover" id="fi-apagar" role="group" aria-labelledby="fi-apagar-rotulo" hidden>
       <span class="dup-rotulo" id="fi-apagar-rotulo">Apagar</span>
@@ -1838,12 +1841,21 @@ Ela aparece aqui sozinha.</p></div>
   // Dia e hora por extenso: "Hoje, segunda, 7 de dezembro · 15:00", "Sexta, 25 de dezembro · sem horário".
   // Ontem, hoje e amanhã vêm na frente; outro ano ganha "de 2027".
   function quandoPorExtenso(iso, hora, hojeIso, fim = null) {
-    const d = deIso(iso);
     const n = diasEntre(hojeIso, iso);
     const rel = n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n === -1 ? 'Ontem' : '';
-    const ano = d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' de ' + d.getFullYear() : '';
-    const dia = DIAS_EXT[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] + ano;
+    const dia = diaPorExtenso(iso, hojeIso);
     return (rel ? rel + ', ' + dia : dia[0].toUpperCase() + dia.slice(1)) + ' · ' + (hora || 'sem horário') + (terminoValido(hora, fim) ? ' às ' + fim : '');
+  }
+  function diaPorExtenso(iso, hojeIso) {
+    const d = deIso(iso);
+    return DIAS_EXT[d.getDay()] + ', ' + d.getDate() + ' de ' + MESES_EXT[d.getMonth()] + (d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' de ' + d.getFullYear() : '');
+  }
+  // O compromisso em texto, para mandar a alguém, no formato da lista: o nome, o dia (nunca "hoje": quem recebe pode ler amanhã), o
+  // lugar e o mapa dele. A anotação e as fotos são só da pessoa: não vão.
+  function textoDoCompromisso(t, hojeIso) {
+    const dia = diaPorExtenso(t.data, hojeIso), mapa = linkDoOnde(t.onde, false);
+    return ['*' + t.titulo + '*', dia[0].toUpperCase() + dia.slice(1) + (t.hora ? ' · ' + t.hora + (terminoValido(t.hora, t.fim) ? ' às ' + t.fim : '') : ''),
+      ...(mapa ? [normalizarOnde(t.onde), mapa.href] : [])].join('\n');
   }
   // Atalhos do "Mover" (a ficha e o menu rápido da Semana). D4/P2 (Onda 4): `hoje` só existe quando o compromisso não
   // é de hoje; Amanhã conta de hoje; +1 semana conta do dia do compromisso, mas, num dia que já passou (atrasado, feito
@@ -9314,7 +9326,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -13035,14 +13047,15 @@ function soltarLista(l) {
     render();
   });
 }
-async function enviarLista(l) {
-  const texto = Nucleo.textoParaEnviar(l);
+// Pela tela de compartilhar do aparelho; sem ela, o texto fica copiado.
+async function enviarTexto(texto, copiado, falhou) {
   try {
     if (typeof navigator.share === 'function') { await navigator.share({ text: texto }); return; }
     await navigator.clipboard.writeText(texto);
-    toast('Lista copiada');
-  } catch (e) { if (!e || e.name !== 'AbortError') toast('Não deu para enviar a lista.'); }
+    toast(copiado);
+  } catch (e) { if (!e || e.name !== 'AbortError') toast(falhou); }
 }
+const enviarLista = (l) => enviarTexto(Nucleo.textoParaEnviar(l), 'Lista copiada', 'Não deu para enviar a lista.');
 // "Agendar": a folha nova já com o nome da lista; ao salvar, a lista mora no compromisso (ligarListaAoSalvar).
 function listaNaAgenda(l) {
   const hoje = hojeIso(), cat = ultimaCat();
@@ -17799,6 +17812,14 @@ const $fDupBt = document.getElementById('f-dup-bt');
 const $fDup = document.getElementById('f-dup');
 const MSG_SALVE_ANTES = 'Salve as alterações antes de duplicar';
 $fiDupBt.prepend(icone('duplicar', ''));
+const $fiEnviar = document.getElementById('fi-enviar');
+$fiEnviar.prepend(icone('compartilhar', ''));
+$fiEnviar.addEventListener('click', () => {
+  const t = tarefaDaFicha();
+  if (!t) return;
+  fecharAtalhosFicha();
+  enviarTexto(Nucleo.textoDoCompromisso(t, hojeIso()), 'Compromisso copiado', 'Não deu para enviar o compromisso.');
+});
 
 // O rascunho com que a folha da cópia abre (abrirFolha). aoAbrir é o de uma folha nova vazia: a cópia conta como
 // algo escrito. A categoria que não existe mais vira a última usada (abrirFolha).
