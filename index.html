@@ -13872,10 +13872,9 @@ function moverPara(id, origem, destino, hora = null) {
 // para qua 9 dez, 14:15" ou, no mesmo dia, "Movido para 14:15". Desfazer devolve só a data e a hora (e o `solta` de antes, e o "não
 // rolou" que o mover tirou: eraNaoRolou), e só se elas ainda são as do destino.
 function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, horas = null) {
-  const quando = [...(destino === origem ? [] : [rotuloDataAvulsa(destino).toLowerCase()]), ...(horas ? [horas.nova] : [])].join(', ');
-  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + quando, {
+  const quando = [...(destino === origem ? [] : [rotuloDataAvulsa(destino).toLowerCase()]), ...(horas ? [horas.nova] : [])].join(', '), passo = ultimoPasso();
+  const desfazer = {
     rotulo: 'Desfazer',
-    ms: 5000,
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
       if (!x || x.data !== destino || (horas && x.hora !== horas.nova)) return; // mudou depois (editado, outra janela): não mexe
@@ -13903,7 +13902,10 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, 
       if (horas) folhaAcompanha(x, 'hora');
       if (voltaNaoRolou) folhaAcompanha(x, 'feito');
     },
-  });
+  };
+  // No computador, só a hora mudou: vale também para os próximos, como ao esticar. Mudar o dia da semana é mudar a regra, e isso é na folha.
+  const tambem = naMesa() && daSerie && horas && destino === origem ? [{ rotulo: 'Nos próximos também', acao: () => { desfazerComo(passo, desfazer.acao); mudarCompromisso(id, Nucleo.moverHora(horas, horas.nova), 'Movido para ' + horas.nova, 'proximos'); } }] : [];
+  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + quando, { ms: 5000, acoes: [...tambem, desfazer] });
 }
 // "Ver" do aviso de salvo: na aba atual, leva ao dia do compromisso, rola até o cartão e o realça (~1 s, só cor).
 // Linha: abre os Atrasados se ele está entre os escondidos, ou desenha o passado até ele e abre o dia dele (C3).
@@ -24155,7 +24157,7 @@ function duplicarEm(t, data, hora = t.hora) {
   const nova = Nucleo.novaTarefa(Object.assign(Nucleo.copiaPara(t, data), Nucleo.moverHora(t, hora)), new Date());
   if (!aplicarLista(estado.tarefas.concat(nova))) { toast(MSG_FALHA); return null; }
   render();
-  avisarMudanca('Copiado para ' + quandoCurto(data, hora));
+  avisarMudanca('Copiado para ' + quandoCurto(data, hora) + ((t.fotos || []).length ? ', sem as fotos' : ''));
   mostrarNovo(nova.id);
   return nova.id;
 }

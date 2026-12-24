@@ -99,7 +99,7 @@ dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não dis
 | F2 | muda o nome ali mesmo | |
 
 Ao arrastar, a prévia mostra o horário novo, a duração e com quem coincide, e anda de 5, 10, 15 ou 30 minutos. Menos de 4 px não é arrasto. Esc desiste. Toda mudança tem
-"Desfazer" e Ctrl+Z. Num compromisso que se repete, muda só o que foi tocado, e o aviso oferece "Este e os próximos".
+"Desfazer" e Ctrl+Z. Num compromisso que se repete, muda só o que foi tocado, e o aviso oferece "Nos próximos também" (a hora, a duração, o nome, a categoria). Mudar o dia da semana é mudar a regra, e isso é na folha; para mudar a série inteira, a partir do primeiro.
 
 **A folha pequena** (`#folha.compacta`) é o formulário de sempre com quatro coisas à vista: nome, dia, começo e fim, categoria. "Mais opções" abre o resto no lugar, com o que já foi escrito. O nome
 aceita a frase inteira ("dentista sexta 15h"), como no campo do alto e no secretário: a leitura é uma só, e o que ela entendeu aparece antes de salvar. O nome novo começa com maiúscula, como no teclado do

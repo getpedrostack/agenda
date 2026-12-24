@@ -204,6 +204,12 @@ def mouse(b):
     itens = a.js("[...document.querySelectorAll('#menu button')].map((x) => x.textContent)"); ok('o menu do compromisso, com Apagar no fim', len(itens) >= 8 and 'Apagar' in itens[-1], str(itens))
     a.p.locator('#menu button', has_text='Categoria').click(); a.passa(); a.p.locator('#menu button', has_text='Forró').click(); a.passa()
     ok('o menu troca a categoria', [t['cat'] for t in a.tarefas('Consulta') if t['id'] == alvo] == ['forro'])
+    # numa série, só o tocado muda; e o aviso oferece levar a hora aos próximos, que voltam juntos com Ctrl+Z
+    a.js("() => { const t = estado.tarefas.find((x) => x.titulo === 'Estudo de sanfona'); aplicarLista(Nucleo.editarOcorrencia(estado.tarefas, t.id, {}, { regra: { freq: 'semana', intervalo: 1, dias: [0], inicio: t.data, fim: { tipo: 'nunca' } } }, hojeIso(), new Date()).tarefas); render(); }"); a.passa()
+    horas = lambda: [t['hora'] for t in sorted(a.tarefas('Estudo de sanfona'), key=lambda t: t['data'])[:3]]; um = sorted(a.tarefas('Estudo de sanfona'), key=lambda t: t['data'])[0]['id']
+    x, y = a.ponto(4, '17:00'); a.arrasta(a.bloco(um), (x, y + 10)); ok('numa série, arrastar muda só este', horas() == ['17:00', '15:00', '15:00'], str(horas()))
+    a.p.locator('#toast button', has_text='Nos próximos também').click(); a.passa(); ok('"Nos próximos também" leva a hora aos próximos', horas() == ['17:00'] * 3, str(horas()))
+    a.tecla('Control+z'); ok('Ctrl+Z devolve a série inteira', horas() == ['15:00'] * 3, str(horas()))
     # o que não tem hora, da coluna do dia para a grade
     a.p.click('#bt-resumo') if not a.js("document.querySelector('#resumo').offsetWidth") else None; a.passa()
     r = a.p.locator('#resumo .mini', has_text='Comprar sacaria').first; r.scroll_into_view_if_needed(); r = r.bounding_box(); x, y = a.ponto(2, '16:00'); a.arrasta((r['x'] + 90, r['y'] + 10), (x, y + 4))
