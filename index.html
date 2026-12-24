@@ -530,9 +530,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .leitura.vazia{visibility:hidden;min-height:0;height:0;margin-top:0}
 .leitura-txt{position:relative;flex:1 1 11rem;min-width:0;padding-left:var(--e3);font:var(--t-meta);color:var(--texto-2)}
 .leitura-txt::before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:var(--rc);background:var(--agora)}
-.leitura-txt .l1,.leitura-txt .l2,.leitura-txt .l3{display:block;overflow-wrap:anywhere}
+.leitura-txt .l1,.leitura-txt .l2,.leitura-txt .l3,.leitura-txt .lv{display:block;overflow-wrap:anywhere}
+.leitura-txt .lv{color:var(--texto)} /* "Marca 2: qui 14 e qua 20 jan": o que o Salvar vai fazer */
 .leitura-txt .l3{color:var(--atencao)} /* a repetição que o app não sabe fazer: fica no título, e ele diz */
-.leitura-txt:has(.l3){flex-basis:100%} /* três linhas: os botões vão embaixo */
+.leitura-txt:has(.l3,.lv){flex-basis:100%} /* três linhas: os botões vão embaixo */
 .leitura.so-aviso .leitura-txt::before{background:var(--atencao)}
 .leitura .chip{flex:none;max-width:100%;font:var(--t-rotulo)}
 .f-dura{padding-top:var(--e4)}
@@ -3411,6 +3412,26 @@ Ela aparece aqui sozinha.</p></div>
     return lista;
   }
 
+  // v32: a frase disse mais de um quando ("dias 14 e 20 às 10h"): um compromisso para cada, sem nada que os prenda. Os outros são como a cópia
+  // do "Duplicar": levam a anotação, e as fotos ficam no primeiro.
+  function criarVarios(base, vezes, agora) {
+    return vezes.map((v, i) => novaTarefa(Object.assign({}, base, { data: v.data, hora: v.hora, fim: v.hora ? v.termina || null : null, fotos: i ? [] : base.fotos }), agora));
+  }
+  // O Desfazer deles, como o da série: o primeiro fica (com o que a pessoa escreveu e as fotos), e dos outros saem os que ainda estão como
+  // foram criados. retratos: id → retratoSemAte da criação. Não muta. Devolve { tarefas, mantidas }.
+  function desfazerVarios(tarefas, retratos) {
+    const deles = (t) => Object.prototype.hasOwnProperty.call(retratos, t.id), igual = (t) => retratoSemAte(t) === retratos[t.id];
+    return { tarefas: tarefas.filter((t) => !(deles(t) && igual(t))), mantidas: tarefas.filter((t) => deles(t) && !igual(t)).map((t) => t.id) };
+  }
+  // "qui 14 e qua 20 jan 2027, 10:00"; "amanhã, 08:00 e 20:00"; "seg 28 dez 09:00 e qua 30 dez 10:00". O mês só se repete quando muda.
+  function textoDasVezes(vezes, hojeIso) {
+    const lista = (l) => (l.length < 2 ? l.join('') : l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1]);
+    const hora = (v) => (v.hora ? v.hora + (terminoValido(v.hora, v.termina) ? ' às ' + v.termina : '') : ''), dias = [...new Set(vezes.map((v) => v.data))], horas = [...new Set(vezes.map(hora))];
+    const mes = (s) => (/^\S+ \d+( .+)$/.exec(s) || [])[1], ditos = dias.map((d) => diaRelativo(d, hojeIso)), curtos = ditos.map((d, i) => (mes(d) && mes(d) === mes(ditos[i + 1] || '') ? d.slice(0, -mes(d).length) : d));
+    if (horas.length === 1) return lista(curtos) + (horas[0] ? ', ' + horas[0] : '');
+    return dias.length === 1 ? ditos[0] + ', ' + lista(horas) : lista(vezes.map((v) => (diaRelativo(v.data, hojeIso) + ' ' + hora(v)).trim()));
+  }
+
   // Desfazer do aviso "Repete … · Desfazer" de uma série recém-criada (sid): a 1ª ocorrência (a do formulário, índice
   // 0) fica, como compromisso avulso (sem `serie`), com a anotação e as fotos. Das outras, saem só as que ainda estão
   // como foram geradas: `retratos` (id → retratoSemAte da criação) diz como eram; uma que o completar acrescentou
@@ -4623,6 +4644,8 @@ Ela aparece aqui sozinha.</p></div>
   const SEMANA_EXT = { domingo: 0, segunda: 1, terca: 2, quarta: 3, quinta: 4, sexta: 5, sabado: 6 };
   const SEMANA_ABREV = { dom: 0, seg: 1, qua: 3, qui: 4, sex: 5, sab: 6 }; // "ter" fica de fora: é verbo
   const MES_NOME = { janeiro: 1, fevereiro: 2, marco: 3, abril: 4, maio: 5, junho: 6, julho: 7, agosto: 8, setembro: 9, outubro: 10, novembro: 11, dezembro: 12 };
+  const MES_ABREV = { jan: 1, fev: 2, mar: 3, abr: 4, mai: 5, jun: 6, jul: 7, ago: 8, set: 9, out: 10, nov: 11, dez: 12 };
+  const MES_ESCRITO = Object.keys(MES_NOME).concat(Object.keys(MES_ABREV)).join('|'), mesEscrito = (s) => MES_NOME[s] || MES_ABREV[s] || Number(s);
   // "segunda via", "quarta parte", "quinta série": o nome do dia (sem "-feira") usado como ordinal.
   const ORDINAL_ANTES_DE = new Set(['via', 'vez', 'vezes', 'chamada', 'parte', 'serie', 'edicao', 'opcao', 'etapa', 'fase', 'dose', 'temporada', 'mao', 'classe', 'prova', 'turma', 'geracao', 'divisao', 'instancia', 'colocacao', 'lugar', 'rodada', 'aula', 'semana', 'sessao', 'versao', 'tentativa', 'pagina', 'linha', 'coluna', 'casa', 'marcha',
     // música e torra: "segunda voz", "sexta corda", "quinta faixa", "segunda sanfona"
@@ -4663,15 +4686,23 @@ Ela aparece aqui sozinha.</p></div>
   const FB_D = '(?![\\p{L}\\p{N}])';   // fronteira depois
   const PREP_DATA = '(?:(?:para\\s+o|pra\\s+o|para\\s+a|pra\\s+a|ate\\s+o|ate\\s+a|para|pra|pro|de|do|da|no|na|nesta|neste|nessa|nesse|esta|este|essa|esse|ate|em)\\s+)?';
   const RE_DDMM = new RegExp(FB_E + '(?<![/\\d])' + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![\\p{L}\\p{N}/])', 'gu');
-  const RE_DE_MES = new RegExp(FB_E + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2})\\s+de\\s+(' + Object.keys(MES_NOME).join('|') + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'gu');
-  const RE_DIA_N = new RegExp(FB_E + PREP_DATA + '(?:o\\s+)?dia\\s+(\\d{1,2})(?![\\p{L}\\p{N}/:.,]\\d)' + FB_D, 'gu');
+  // "26 de dezembro", "26 de dez", "26/dez", "26 dez", "1º de fevereiro", "primeiro de maio"
+  const RE_DE_MES = new RegExp(FB_E + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2}|primeiro)(?:\\s?[º°]|o(?=\\s))?(\\s+de\\s+|\\s*/\\s*|-|\\s+)(' + MES_ESCRITO + ')(?:(?:\\s+de\\s+|\\s*/\\s*|-|\\s+)(\\d{4}))?' + FB_D, 'gu');
+  const RE_DIA_N = new RegExp(FB_E + PREP_DATA + '(?:o\\s+)?dia\\s+(\\d{1,2}|primeiro)[º°]?(?![\\p{L}\\p{N}/:.,]\\d)' + FB_D, 'gu');
+  // "26.12", "26-12-2026" e "2026-12-26", como vêm colados de outro lugar
+  const RE_DD_MM = new RegExp(FB_E + '(?<![/.,:-])' + PREP_DATA + '(?:(?:o\\s+)?dia\\s+)?(\\d{1,2})([.-])(\\d{2})(?:\\2(\\d{4}|\\d{2}))?(?![\\p{L}\\p{N}/]|[.,:-]\\d)', 'gu');
+  const RE_ISO = /(?<![\p{L}\p{N}/.-])(20\d\d)-(\d\d)-(\d\d)(?![\p{L}\p{N}/-])/gu;
+  const RE_CONTA_ANTES = /(?:r\$|(?<!\p{L})(?:v|versao|nota|km|n[º°.]?|sala|apto|ap|casa|numero|pagina|pag|lote|codigo))\s*$/u, RE_CONTA_DEPOIS = /^\s*(?:%|(?:reais|r\$|kg|g|km|m|cm|l|ml|quilos?|litros?|metros?|graus|pessoas?|pontos?|x)(?!\p{L}))/u;
   const RE_DEPOIS = new RegExp(FB_E + '(?:(?:para|pra|de)\\s+)?depois\\s+de\\s+amanha' + FB_D, 'gu');
   const RE_AMANHA = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?amanha' + FB_D, 'gu');
   const RE_HOJE = new RegExp(FB_E + '(?:(?:para|pra|de|ate)\\s+)?hoje' + FB_D, 'gu');
   // "quinta da semana que vem", "sexta da outra semana": a da semana seguinte (grupo de captura próprio).
   const SEMANA_SEGUINTE = '(?:\\s+que\\s+vem' + FB_D + '|\\s+(?:da|na)\\s+(semana\\s+que\\s+vem|proxima\\s+semana|outra\\s+semana|semana\\s+seguinte)' + FB_D + ')?';
   const RE_SEMANA = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(segunda|terca|quarta|quinta|sexta|sabado|domingo)((?:-|\\s+)feira)?' + FB_D + SEMANA_SEGUINTE, 'gu');
-  const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom)' + FB_D + '\\.?' + SEMANA_SEGUINTE, 'gu');
+  const RE_SEMANA_ABREV = new RegExp(FB_E + PREP_DATA + '(?:proxim[ao]\\s+)?(seg|qua|qui|sex|sab|dom|ter(?=\\.?,?\\s+(?:\\d{1,2}(?:h|:[0-5]\\d|/\\d)|as\\s+\\d|dia\\s+\\d)))' + FB_D + '\\.?' + SEMANA_SEGUINTE, 'gu');
+  const RE_TER_VERBO = /(?:^|\s)(?:vou|vai|vamos|vao|ia|preciso|precisa|precisamos|quero|quer|queria|posso|pode|podemos|deve|devo|que|de|para|pra)\s+$/; // "vou ter às 19h"
+  // "2ª feira", "na 5ª às 15h": sem o "feira", só com o "na" antes e nada que seja contado depois ("na 5ª série", "na 2ª via")
+  const RE_SEMANA_N = new RegExp(FB_E + '(?:' + PREP_DATA + '(?:proxim[ao]\\s+)?([2-6])(?:\\s?ª|a)[-\\s]?feira' + FB_D + '|(?:na|nesta|nessa|pra|para\\s+a|pra\\s+a|ate(?:\\s+a)?|proxima|na\\s+proxima)\\s+([2-6])\\s?ª(?=$|\\s*[,.;:!?)]|\\s+(?:\\d|as|das|a\\s+(?:tarde|noite)|de\\s+(?:manha|tarde|noite)|pela|cedo|com|n[ao]|em|que\\s+vem|da\\s+(?:semana|proxima|outra))' + FB_D + '))' + SEMANA_SEGUINTE, 'gu');
   const PERIODO = '(?:\\s+(?:da|de)\\s+(manha|tarde|noite|madrugada)' + FB_D + ')?';
   const PREP_HORA = '(?:(a\\s+partir\\s+das|ate\\s+as|ate|pelas|das|as)\\s+)?';
   // Minutos ditos depois da hora: "às 10 e meia", "15h e 15", "meio-dia e meia", "às 9 e quarenta e cinco (min)".
@@ -4815,15 +4846,22 @@ Ela aparece aqui sozinha.</p></div>
   const PONTA = '(\\d{1,2})(?::([0-5]\\d)|(?: ?(h)(?:rs?|s|oras?)?([0-5]\\d)?))?(?: (?:da|de) (manha|tarde|noite|madrugada))?';
   const RE_INTERVALO = new RegExp('(?<![\\p{L}\\p{N}:/.,-])(?<!(?<![\\p{L}])dias? )(?:(das?|de) )?' + PONTA + '(?:(-|–)|( ?[-–] ?)| (as|ate as|ate|a) )' + PONTA + '(?![\\p{L}\\p{N}:/]|[.,]\\d)', 'u');
   const RE_NAO_CONTA = /^\s*(?:$|[,.;:!?)\-–]|(?:e|em|n[oa]s?|d[eao]s?|com|pra|para|hoje|amanha|depois|dia|tod[oa]s?|cada|seg|ter|qua|qui|sex|sab|dom|segunda|terca|quarta|quinta|sexta|sabado|domingo)(?![a-z]))/;
+  const RE_ATE_O_MEIO = new RegExp('(?<![\\p{L}\\p{N}:/.,-])(?:(das?|de|as) )?' + PONTA + ' (?:a|as|ao|ate|ate o|ate a|ate as) (meio|meia)[- ](?:dia|noite)(?![\\p{L}\\p{N}])', 'u');
   function intervaloNaFrase(texto) {
-    const n = dobrar(texto), m = RE_INTERVALO.exec(n);
+    const n = dobrar(texto), meio = RE_ATE_O_MEIO.exec(n);
+    if (meio && (meio[1] || meio[3] || meio[4] || meio[6])) { // "das 8 ao meio-dia", "22h à meia-noite"
+      const h = Number(meio[2]), noite = meio[7] === 'meia', ini = horaFalada(h, Number(meio[3] || meio[5] || 0), meio[6] || (h < 12 ? (noite ? 'noite' : 'manha') : null));
+      if (ini) return { ini: meio.index, fim: meio.index + meio[0].length, hora: ini, termina: noite ? '00:00' : '12:00' };
+    }
+    const m = RE_INTERVALO.exec(n);
     if (!m) return null;
     const ponta = (i) => ({ h: Number(m[i]), m: Number(m[i + 1] || m[i + 3] || 0), p: m[i + 4], exato: !!(m[i + 1] || m[i + 2]) });
     const a = ponta(2), b = ponta(10), liga = m[9], fim = m.index + m[0].length;
-    if (!(a.exato || a.p || m[1] === 'das' || m[1] === 'da' || (m[7] && b.exato))) return null;
+    if (!(a.exato || a.p || m[1] === 'das' || m[1] === 'da' || (m[1] === 'de' && /as$/.test(liga || '')) || (m[7] && b.exato))) return null;
     if (!(b.exato || b.p) && !(liga !== 'a' && (liga === 'as' || liga === 'ate as' || RE_NAO_CONTA.test(n.slice(fim))))) return null;
     if (m[7] && b.exato) a.exato = true; // "5-10h": o "h" é dos dois
     const par = parDeHoras(a, b);
+    if (par && m[1] !== 'das' && liga === 'as' && m[4] && a.h < 6 && !a.p && duracaoDe({ hora: par[0], fim: par[1] }) > 480) return { ini: m.index, fim, hora: par[1], termina: fimDepoisDe(par[1], a.h * 60 + a.m) }; // "Filme 1h40 às 20h": quanto dura, e a hora
     return par && { ini: m.index, fim, hora: par[0], termina: par[1] };
   }
   // A frase, com o intervalo reduzido ao começo (do mesmo tamanho, para os lugares dos trechos não mudarem). `termina`: a
@@ -4865,6 +4903,8 @@ Ela aparece aqui sozinha.</p></div>
     }
     const data = (valor) => (valor ? { tipo: 'data', valor } : null);
     const duvida = (valor) => (valor ? { tipo: 'duvida', valor } : null);
+    // "Entregar antes do dia 10": o dia vale, mas quem diz o que ele é fica no título
+    const noPrazo = (v, ini) => (v && v.tipo === 'data' && /(?<![\p{L}\p{N}])(?:antes|depois|apos)\s+$/u.test(n.slice(0, ini)) ? Object.assign(v, { fica: true }) : v);
     const NADA = { tipo: 'nada' };
     const maiuscula = (i) => /\p{Lu}/u.test(orig[i] || '');
     const naPrimeiraPalavra = (i) => !/[\p{L}\p{N}]/u.test(orig.slice(0, i));
@@ -4874,11 +4914,19 @@ Ela aparece aqui sozinha.</p></div>
       if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
       const d = +m[1], mes = +m[2];
       if (!m[3]) {
-        if (m[1].length === 1 && m[2].length === 1) return null; // "2/3" é fração
-        return data(diaMesAdiante(d, mes, hojeIso));
+        if (m[1].length === 1 && m[2].length === 1 && !/dia\s/.test(m[0])) return null; // "2/3" é fração; "dia 2/3", não
+        return noPrazo(data(diaMesAdiante(d, mes, hojeIso)), ini);
       }
       const ano = m[3].length === 2 ? 2000 + +m[3] : +m[3];
-      return data(dataValida(ano, mes, d));
+      return noPrazo(data(dataValida(ano, mes, d)), ini);
+    });
+    varrer(RE_ISO, (m) => data(dataValida(+m[1], +m[2], +m[3])));
+    varrer(RE_DD_MM, (m, ini, fim) => {
+      if (ehRepeticao(n, ini) || RE_CONTA_ANTES.test(n.slice(0, ini)) || RE_CONTA_DEPOIS.test(n.slice(fim))) return null;
+      const d = +m[1], mes = +m[3];
+      if (m[4]) return noPrazo(data(dataValida(m[4].length === 2 ? 2000 + +m[4] : +m[4], mes, d)), ini);
+      const valor = mes <= 12 ? diaMesAdiante(d, mes, hojeIso) : null;
+      return /dia\s/.test(m[0]) || d > 23 || (m[2] === '.' && d > 12) ? noPrazo(data(valor), ini) : duvida(valor && valor <= maisMeses(hojeIso, 6) ? valor : null); // "10-12" também é das 10 ao meio-dia
     });
     // Palavra de lugar ou de instituição entre as 2 palavras logo antes de i (os CONECTIVOS não contam; "Av." conta com
     // o ponto). Uma palavra de ANTES_DA_DATA antes dela já é da data: a procura para.
@@ -4896,18 +4944,20 @@ Ela aparece aqui sozinha.</p></div>
     };
     varrer(RE_DE_MES, (m, ini, fim) => {
       if (ehRepeticao(n, ini) || faixa(ini, fim, 'data')) return null;
-      const d = +m[1], mes = MES_NOME[m[2]];
-      const valor = m[3] ? dataValida(+m[3], mes, d) : diaMesAdiante(d, mes, hojeIso);
+      const d = +m[1] || 1, mes = mesEscrito(m[3]), solto = !/de|\//.test(m[2]);
+      // "26 dez" e "26-dez", só com o mês abreviado; "às 9 dez pessoas" é uma hora e uma conta
+      if (solto && (!(m[3] in MES_ABREV) || /(?:^|\s)(?:d?as|pelas)\s+$/.test(n.slice(0, ini)) || /^\s+de\s+\p{L}/u.test(n.slice(fim)))) return null; // "3 set de exercícios"
+      const valor = m[4] ? dataValida(+m[4], mes, d) : diaMesAdiante(d, mes, hojeIso);
       // Com palavra de lugar até 2 palavras antes do número ("Rua 25 de Março", "Escola Estadual 15 de Novembro",
       // "Av. 7 de Setembro"), o "N de <mês>" pode ser nome: com o mês em maiúscula, sempre; em minúscula, só se a data
       // passa de MESES_PERTO meses ("Missa na Igreja 24 de dezembro" é data). Nome na dúvida: só sugerido. Sem lugar,
       // a maiúscula não basta ("Prova Final 15 de Dezembro", "Aniversário do João 15 de Março" são datas).
-      const iNum = ini + m[0].search(/\d/);
-      const iMes = n.indexOf(m[2], iNum + m[1].length);
+      const iNum = ini + m[0].search(/\d|primeiro/);
+      const iMes = n.indexOf(m[3], iNum + m[1].length);
       const longe = !!valor && valor > maisMeses(hojeIso, MESES_PERTO);
-      return lugarAntes(iNum) && (maiuscula(iMes) || longe) ? duvida(valor) : data(valor);
+      return lugarAntes(iNum) && (maiuscula(iMes) || longe) ? duvida(valor) : noPrazo(data(valor), ini);
     });
-    varrer(RE_DIA_N, (m, ini, fim) => (ehRepeticao(n, ini) || faixa(ini, fim, 'data') ? null : data(diaNAdiante(+m[1], hojeIso))));
+    varrer(RE_DIA_N, (m, ini, fim) => (ehRepeticao(n, ini) || faixa(ini, fim, 'data') ? null : noPrazo(data(diaNAdiante(+m[1] || (m[1] === 'primeiro' ? 1 : 0), hojeIso)), ini)));
     varrer(RE_DEPOIS, () => data(somaDias(hojeIso, 2)));
     varrer(RE_AMANHA, () => data(somaDias(hojeIso, 1)));
     varrer(RE_HOJE, () => data(hojeIso));
@@ -4960,7 +5010,9 @@ Ela aparece aqui sozinha.</p></div>
       if (festaOuFaixa(iNome, fim)) return NADA;
       return comoDiaDaSemana(diaDaSemana(SEMANA_EXT[nome], m[3]), ini, iNome, iNome + nome.length + (m[2] ? m[2].length : 0), fim);
     });
+    varrer(RE_SEMANA_N, (m, ini, fim) => (ehRepeticao(n, ini, true) ? null : RE_FAIXA_DIAS_DEPOIS.test(n.slice(fim)) || RE_FAIXA_DIAS_ANTES.test(n.slice(0, ini)) ? NADA : data((m[3] ? naSemanaSeguinte : proximaSemana)(+(m[1] || m[2]) - 1, hojeIso))));
     varrer(RE_SEMANA_ABREV, (m, ini, fim) => {
+      if (m[1] === 'ter' && RE_TER_VERBO.test(n.slice(0, ini))) return null;
       if (ehRepeticao(n, ini, true) || depoisDeArtigo(m, ini)) return null;
       if (/\d\s*$/u.test(n.slice(0, ini))) return null; // "30 seg": segundos
       const iNome = n.indexOf(m[1], ini);
@@ -4970,7 +5022,7 @@ Ela aparece aqui sozinha.</p></div>
       if (/^\s+\p{Lu}/u.test(orig.slice(fimAbrev))) return null;
       const de = /^\s+d[eoa]s?\s+([\p{L}]+)/u.exec(n.slice(fimAbrev));
       if (de && !m[2] && !['manha', 'tarde', 'noite', 'madrugada'].includes(de[1])) return null; // "dom de tocar"
-      return comoDiaDaSemana(diaDaSemana(SEMANA_ABREV[m[1]], m[2]), ini, iNome, fimAbrev + (n[fimAbrev] === '.' ? 1 : 0), fim);
+      return comoDiaDaSemana(diaDaSemana(DIAS_3.indexOf(m[1]), m[2]), ini, iNome, fimAbrev + (n[fimAbrev] === '.' ? 1 : 0), fim);
     });
 
     const hora = (h, min, periodo) => {
@@ -5066,7 +5118,9 @@ Ela aparece aqui sozinha.</p></div>
     // amanhã" é amanhã, e o nome fica.
     const dataDuvida = datas.length ? null : unico(duvidas);
     const duvidaLida = dataDuvida ? { data: dataDuvida, trechos: duvidas.map((x) => ({ ini: x.ini, fim: x.fim, tipo: 'data' })) } : null;
-    return { data: dataLida, hora: horaLida, trechos, tituloLimpo: tirarTrechos(orig, trechos), duvida: duvidaLida };
+    const varias = (lista, lida) => !lida && lista.length > 1;
+    return Object.assign({ data: dataLida, hora: horaLida, trechos, tituloLimpo: tirarTrechos(orig, trechos), duvida: duvidaLida },
+      varias(contam, dataLida) || (varias(horas, horaLida) && !horaEmDuvida) ? { varias: true } : {});
   }
 
   // O título sem os trechos: espaços e pontuação arrumados, e a maiúscula do começo (se havia) mantida ("iPhone" fica).
@@ -5083,7 +5137,7 @@ Ela aparece aqui sozinha.</p></div>
     let s = '', pos = 0;
     for (const t of lista) {
       if (t.ini < pos) continue;
-      s += guardar(orig.slice(pos, t.ini)) + ' ';
+      if (!pos || !/^\s*(?:,\s*)?e\s+$/i.test(orig.slice(pos, t.ini))) s += guardar(orig.slice(pos, t.ini)) + ' '; // "dia 14 e 15h": o "e" que só ligava os dois sai com eles
       pos = t.fim;
     }
     s += guardar(orig.slice(pos));
@@ -5406,12 +5460,15 @@ Ela aparece aqui sozinha.</p></div>
   }
   // "…até 30/06", "até domingo", "até junho" (o último dia do mês), "até o fim do ano": { data, ini, fim }, ou null.
   const RE_ATE_MES = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+de\\s+)?(' + MESES_DITOS + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'u');
+  const RE_ATE_FESTA = new RegExp('^ate\\s+(?:[oa]\\s+)?(vespera\\s+d[eoa]\\s+)?(natal|ano\\s+novo|reveillon|carnaval|pascoa|sao\\s+joao|sao\\s+pedro|santo\\s+antonio|sexta[-\\s]feira\\s+santa)' + FB_D, 'u');
   const RE_ATE_FIM = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+(?:d[eo]\\s+)?(?:(ano|mes)(?:\\s+que\\s+vem)?|(\\d{4})))' + FB_D, 'u');
   function ateNaFrase(texto, hojeIso) {
     const n = dobrar(texto), h = deIso(hojeIso);
     for (const m of n.matchAll(/(?<![\p{L}\p{N}])ate(?=\s)/gu)) {
       const r = lerFrase(texto.slice(m.index), hojeIso), t = r.data && r.trechos.find((x) => x.tipo === 'data' && x.ini === 0);
       if (t) return { data: r.data, ini: m.index, fim: m.index + t.fim };
+      const festa = RE_ATE_FESTA.exec(n.slice(m.index)), dia = festa && feriadoDito(/^rev/.test(festa[2]) ? 'ano novo' : /^sexta/.test(festa[2]) ? 'paixao' : festa[2], hojeIso);
+      if (dia) return { data: somaDias(dia.data, (festa[1] ? -1 : 0) - (festa[2] === 'reveillon' ? 1 : 0)), ini: m.index, fim: m.index + festa[0].length };
       const mes = RE_ATE_MES.exec(n.slice(m.index)), f = RE_ATE_FIM.exec(n.slice(m.index)), vem = f && /vem$/.test(f[0]) ? 1 : 0;
       if (f) return { data: f[1] === 'mes' ? isoDia(new Date(h.getFullYear(), h.getMonth() + 1 + vem, 0)) : (f[2] || h.getFullYear() + vem) + '-12-31', ini: m.index, fim: m.index + f[0].length };
       if (!mes) continue;
@@ -5440,13 +5497,168 @@ Ela aparece aqui sozinha.</p></div>
     if (tipo === 'ano' && p.tipo === 'mes') return vezes(12 * tanto);
     return { fim: somaDias(tipo === 'dia' ? somaDias(inicio, tanto) : tipo === 'semana' ? somaDias(inicio, 7 * tanto) : maisMeses(inicio, (tipo === 'ano' ? 12 : 1) * tanto), -1) };
   }
+  // ---- v32: os dias escritos de outros jeitos ----
+  // O secretário já entendia "daqui a 3 semanas", "véspera de Natal" e "de 4 a 15 de janeiro"; a folha não, e calava. Aqui a frase
+  // escrita ganha as mesmas leituras, cada uma no lugar em que está.
+  const isoDeBr = (s) => { const d = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s || ''); return d && d[3] + '-' + d[2] + '-' + d[1]; };
+  // Os dias por extenso, pelas mesmas regras da fala (datasPorExtenso): { dias: [{ ini, fim, data }], invalida: { ini, fim } | null }.
+  function diasPorExtenso(texto, hojeIso) {
+    const n = dobrar(texto).replace(/\s/g, ' '), dias = [], extra = {};
+    let invalida = null;
+    datasPorExtenso((fonte, fn) => {
+      for (const m of n.matchAll(new RegExp('(?<![a-z0-9])' + fonte + '(?![a-z0-9])', 'g'))) {
+        const ini = m.index, fim = ini + m[0].length;
+        if (dias.some((d) => ini < d.fim && fim > d.ini)) continue;
+        const por = fn(m, n, texto), data = isoDeBr(por) || (por === 'hoje' && /hoje/.test(m[0]) ? hojeIso : por === 'amanhã' ? somaDias(hojeIso, 1) : null);
+        if (extra.invalida) { invalida = invalida || { ini, fim }; extra.invalida = null; }
+        else if (data) dias.push({ ini, fim, data });
+      }
+    }, deIso(hojeIso), (iso) => iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4), extra);
+    return { dias, invalida };
+  }
+  // Os dias em corrente: { ini, fim, datas, faixa }, ou null. faixa: do primeiro ao último ("de 26 a 30/12", "26/12 a 2/1", "de sexta a
+  // domingo"); senão, um por um ("dias 14, 15 e 20", "9 e 10 de janeiro"). O mês de um vale para os de antes, e tem de parecer data: o
+  // "dia" na frente, ou o mês em algum ("turma de 8 a 12 anos" não é).
+  const RE_ELO = new RegExp('(?<![\\p{L}\\p{N}/:.]|(?:^|\\s)(?:d?as|pelas)\\s)(?:(?:(?:n?os|[nd]?o|d[eo]s?|entre(?:\\s+os)?|entre\\s+o)\\s+)?(dias?)\\s+|(?:de|entre)\\s+)?(\\d{1,2}|primeiro)(?:\\s?[º°])?'
+    + '(?:\\s*/\\s*(\\d{1,2}|' + MES_ESCRITO + ')(?:/(\\d{4}|\\d{2}))?|\\s+de\\s+(' + MES_ESCRITO + ')(?:\\s+de\\s+(\\d{4}))?|\\s+(' + Object.keys(MES_ABREV).join('|') + '))?(?![\\p{L}\\p{N}:/%]|[.,]\\d{3})', 'gu');
+  const eloDeDias = (s) => { const x = s.replace(/\s+/g, ' ').trim(); return /^(?:e|, ?e)$/.test(x) ? 'e' : x === ',' ? ',' : /^(?:a|ao|ate|ate o|-|–)$/.test(x) ? 'a' : null; };
+  const RE_FAIXA_DA_SEMANA = new RegExp(FB_E + '(?:(?:d[eoa]|desde|n[oa])\\s+(?:a\\s+|o\\s+)?)?(' + DIA_DITO + ')(?:\\s+(?:a|ao|ate(?:\\s+[oa])?)\\s+|\\s*[-–]\\s*)(' + DIA_DITO + ')' + FB_D + SEMANA_SEGUINTE, 'u');
+  function correnteDeDias(texto, hojeIso) {
+    const n = dobrar(texto), santa = /(?<![\p{L}\p{N}])(?:n[ao]\s+)?quinta(?:[-\s]feira)?\s+e\s+(?:n?a\s+)?sexta(?:[-\s]feira)?\s+(?:santa|da\s+paixao)(?![\p{L}\p{N}])/u.exec(n);
+    if (santa) { const f = feriadoDito('paixao', hojeIso); if (f) return { ini: santa.index, fim: santa.index + santa[0].length, datas: [somaDias(f.data, -1), f.data], faixa: false }; }
+    const s = RE_FAIXA_DA_SEMANA.exec(n);
+    if (s && !(s[1] === 'ter' && s[2].length > 4)) {
+      const a = qualDia(s[1]), b = qualDia(s[2]), de = (s[3] ? naSemanaSeguinte : proximaSemana)(a, hojeIso);
+      if (a !== b && !(a === 1 && b > 4)) return { ini: s.index, fim: s.index + s[0].length, datas: [de, somaDias(de, (b - a + 7) % 7)], faixa: true };
+    }
+    const l = new RegExp(RE_DIAS_SOLTOS.source + SEMANA_SEGUINTE, 'u').exec(n); // "ter e qui": em lista, o "ter" é o dia
+    if (l && !/\s(?:ou|nem)\s/.test(l[0]) && !/^\s+(?:santa|via|parte)(?!\p{L})/u.test(n.slice(l.index + l[0].length)) && !/^(?:\p{Lu}\S*[\s,;/e]*)+$/u.test(texto.slice(l.index, l.index + l[0].length))) {
+      const ds = diasNoTexto(l[0]), vem = /que\s+vem$/.test(l[0]) || l[1];
+      if (ds.length > 1) return { ini: l.index, fim: l.index + l[0].length, datas: ds.map((d) => (vem ? naSemanaSeguinte : proximaSemana)(d, hojeIso)).sort(), faixa: false };
+    }
+    const itens = [...n.matchAll(RE_ELO)].map((m) => ({ ini: m.index, fim: m.index + m[0].length, dito: !!m[1], d: +m[2] || 1, mes: mesEscrito(m[3] || m[5] || m[7] || 0) || null, ano: m[4] || m[6] ? +('20' + (m[4] || m[6])).slice(-4) : null, curto: !!m[3] && m[2].length + m[3].length === 2 }));
+    for (let i = 0; i < itens.length - 1; i++) {
+      const elos = [];
+      let j = i;
+      while (j + 1 < itens.length) { const e = eloDeDias(n.slice(itens[j].fim, itens[j + 1].ini)); if (!e) break; elos.push(e); j++; }
+      if (j === i) continue;
+      const c = itens.slice(i, j + 1).map((x) => Object.assign({}, x)), dito = c[0].dito, k = c.length, faixa = k === 2 && elos[0] === 'a';
+      i = j;
+      if (!(dito || c.some((x) => x.mes && (!x.curto || c[0].d > 12))) || (!faixa && elos.includes('a')) || (!dito && !faixa && !elos.includes('e')) || (faixa && !dito && !c[1].mes)) continue;
+      if (!c[k - 1].mes && !/^dias/.test(n.slice(c[0].ini).replace(/^(?:n?os|[nd]?o|d[eo]s?|entre(?:\s+os)?|entre\s+o)\s+/, '')) && !itens.slice(i - k + 2, i + 1).some((x) => x.dito) && !RE_NAO_CONTA.test(n.slice(c[k - 1].fim).replace(/^\s+(?:as|das|pelas|a\s+partir|ate|cedo|\d{1,2}(?:h|:))(?!\p{L}).*/u, ''))) continue; // "dia 14 e 20 ovos"
+      const comMes = c.some((x) => x.mes), datas = [];
+      for (let x = k - 2; x >= 0; x--) if (!c[x].mes && c[x + 1].mes) { const volta = c[x].d > c[x + 1].d; c[x].mes = volta ? c[x + 1].mes - 1 || 12 : c[x + 1].mes; c[x].ano = c[x + 1].ano && c[x + 1].ano - (volta && c[x + 1].mes === 1 ? 1 : 0); }
+      if (!comMes) for (const x of c) datas.push(diaNAdiante(x.d, datas[datas.length - 1] || hojeIso));
+      else { // o último diz o ano dos outros: "26/12 a 2/1" atravessa, e "de 20 a 30/12", no dia 23, já começou
+        for (let x = 1; x < k; x++) if (!c[x].mes) c[x].mes = c[x].d > c[x - 1].d ? c[x - 1].mes : (c[x - 1].mes % 12) + 1;
+        const u = c[k - 1];
+        datas[k - 1] = u.ano ? dataValida(u.ano, u.mes, u.d) : diaMesAdiante(u.d, u.mes, c[0].ano ? c[0].ano + '-01-01' : hojeIso);
+        for (let x = k - 2; x >= 0; x--) { const [a, mm, d] = [Number((datas[x + 1] || '').slice(0, 4)), c[x].mes, c[x].d], este = dataValida(a, mm, d); datas[x] = !datas[x + 1] ? null : este && este < datas[x + 1] ? este : dataValida(a - 1, mm, d); }
+      }
+      if (datas.some((x, y) => !x || (y && x <= datas[y - 1]))) continue;
+      if (faixa && datas[0] < hojeIso) datas[0] = hojeIso;
+      return { ini: c[0].ini, fim: c[k - 1].fim, datas, faixa, fora: !faixa && (datas[0] < hojeIso || k > LIMITE_DIAS_SOLTOS) }; // com um dia que já passou, só o aviso
+    }
+    return null;
+  }
+  const LIMITE_DIAS_SOLTOS = 31, LIMITE_FAIXA = 31; // dias
+  // Vários quandos na mesma frase: { ini, fim, de: 'data' | 'hora', opcoes, vezes, naoBate }. Um depois do outro ("seg 9h e qua 10h", "dias
+  // 14 e 20 às 10h", "amanhã 8h e 20h"), `vezes` é um compromisso para cada: [{ data, hora, termina }]; o que um não diz, vale o do
+  // vizinho. Sem `vezes`, é um só, e quem escolhe é a pessoa: há palavra no meio ("21h, passagem de som 18h"), é um ou outro ("dia 10 ou
+  // dia 12"), um já passou ("20 e 28/12"), ou não bate ("quinta, dia 30", e o dia 30 é quarta). opcoes: cada um, com o lugar dele no texto.
+  const LIMITE_OPCOES = 4;
+  const chaveDoQuando = (v) => (v.data || '') + 'T' + (v.hora || '');
+  function variosQuandos(texto, hojeIso) {
+    const c = correnteDeDias(texto, hojeIso), lista = c && !c.faixa ? c : null, n = dobrar(texto);
+    if (c && c.faixa) return null; // "sexta a domingo" é um período
+    const escolher = (out, l) => Object.assign(out, { opcoes: l.length > LIMITE_OPCOES ? [] : l });
+    if (lista && lista.fora) return escolher({ ini: lista.ini, fim: lista.fim, de: 'data' }, lista.datas.filter((d) => d >= hojeIso).map((data) => ({ data, hora: null, termina: null, ini: lista.ini, fim: lista.fim })));
+    const qs = quandosDitos(lista ? tapar(texto, lista) : texto, hojeIso).concat(lista ? lista.datas.map((data) => ({ ini: lista.ini, fim: lista.fim, tipo: 'data', valor: data })) : []).sort((a, b) => a.ini - b.ini);
+    const muitos = (tipo) => new Set(qs.filter((q) => q.tipo === tipo).map((q) => q.valor)).size > 1;
+    const nomes = qs.filter((q) => q.nome); // "terça e quinta que vem": o "que vem" é dos dois
+    if (nomes.length > 1 && /(?:que\s+vem|semana(?:\s+seguinte)?)\s*$/.test(n.slice(0, nomes[nomes.length - 1].fim))) for (const q of nomes) q.valor = naSemanaSeguinte(deIso(q.valor).getDay(), hojeIso);
+    if (!muitos('data') && !muitos('hora')) return null;
+    const out = { ini: qs[0].ini, fim: qs[qs.length - 1].fim, de: muitos('data') ? 'data' : 'hora' }, ds = qs.filter((q) => q.tipo === 'data');
+    // "quinta, dia 30", e o dia 30 é quarta: não são dois dias, é um que não bate
+    if (ds.length === 2 && !ds[0].nome !== !ds[1].nome && !/\se\s/.test(n.slice(ds[0].fim, ds[1].ini) + ' ')) {
+      const hs = qs.filter((q) => q.tipo === 'hora'), h = hs.length === 1 ? hs[0] : {}, dois = ds[0].nome ? [ds[1], ds[0]] : ds;
+      return escolher(Object.assign(out, { naoBate: true }), dois.map((d) => ({ data: d.valor, hora: h.valor || null, termina: h.termina || null, ini: out.ini, fim: out.fim })));
+    }
+    const vezes = [];
+    let solto = false, ou = false;
+    qs.forEach((q, i) => {
+      const entre = i && q.ini > qs[i - 1].fim ? /^[\s,;&+]*(?:(e|ou)\s+)?(?:n?[oa]s?\s+)?$/.exec(n.slice(qs[i - 1].fim, q.ini)) : [];
+      let x = vezes[vezes.length - 1];
+      if (!entre) solto = true;
+      else if (entre[1] === 'ou') ou = true;
+      if (!x || !entre || x[q.tipo]) { x = { data: null, hora: null, termina: null, ini: q.ini, fim: q.fim }; vezes.push(x); }
+      x[q.tipo] = q.valor;
+      x.fim = q.fim;
+      if (q.termina) x.termina = q.termina;
+    });
+    const doVizinho = (campo, ordem) => ordem.forEach((x, i) => { if (!x[campo] && i && ordem[i - 1][campo]) { x[campo] = ordem[i - 1][campo]; if (campo === 'hora') x.termina = ordem[i - 1].termina; } });
+    const deTras = vezes.slice().reverse(), distintos = [...new Map(vezes.map((x) => [chaveDoQuando(x), x])).values()];
+    if (solto) return escolher(out, out.de === 'data' ? distintos.filter((x) => x.data) : distintos.filter((x) => x.hora)); // cada um com as palavras dele
+    doVizinho('data', vezes); doVizinho('data', deTras); doVizinho('hora', deTras); doVizinho('hora', vezes);
+    for (const x of vezes) Object.assign(x, { ini: out.ini, fim: out.fim });
+    vezes.sort((a, b) => (chaveDoQuando(a) < chaveDoQuando(b) ? -1 : 1));
+    if (ou || vezes.length > LIMITE_DIAS_SOLTOS || new Set(vezes.map(chaveDoQuando)).size < vezes.length) return escolher(out, [...new Map(vezes.map((x) => [chaveDoQuando(x), x])).values()]);
+    return Object.assign(escolher(out, vezes), { vezes });
+  }
+  // O dia que a frase só sugere: "fim do mês", "semana que vem", "no fim de semana" e a festa que é o nome ("Almoço de Natal", "Réveillon na
+  // praia"). A folha pergunta ("Talvez: sex 25 dez?") e não mexe no título. A cidade ("voo para Natal") não é festa.
+  const RE_NO_FIM = new RegExp(FB_E + '(?:(?:n?o|pro|para\\s+o|ate\\s+o)\\s+)?(?:fim|final)\\s+(?:d[eo]\\s+mes|de\\s+semana)' + FB_D + '(?!\\s+que)|' + FB_E + '(?:(?:na|pra|para\\s+a)\\s+)?(?:semana\\s+que\\s+vem|proxima\\s+semana)' + FB_D, 'u');
+  const RE_FESTA_NO_NOME = new RegExp('(?<=^\\s*|' + FB_E + '(ceia|almoco|jantar|cafe|cafe\\s+da\\s+manha|missa|culto|festa|churrasco|noite|dia|manha|tarde)\\s+d[eo]\\s+(?:dia\\s+de\\s+)?)(natal|reveillon|ano\\s+novo|pascoa|carnaval)' + FB_D, 'u');
+  function diaProvavel(texto, hojeIso) {
+    const n = dobrar(texto), h = deIso(hojeIso), f = RE_NO_FIM.exec(n), x = f ? null : RE_FESTA_NO_NOME.exec(n), dow = h.getDay();
+    if (f) return { data: /mes$/.test(f[0]) ? isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0)) : /de\s+semana$/.test(f[0]) ? (dow % 6 ? proximaSemana(6, hojeIso) : hojeIso) : naSemanaSeguinte(1, dow ? hojeIso : somaDias(hojeIso, -1)), trechos: [{ ini: f.index, fim: f.index + f[0].length, tipo: 'data' }] };
+    if (!x) return null;
+    const novo = /^(?:reveillon|ano)/.test(x[2]), noite = /^(?:ceia|noite)/.test(x[1] || '') || (novo && !/^(?:almoco|cafe|dia|manha|tarde|churrasco)/.test(x[1] || ''));
+    const dia = feriadoDito(novo ? 'ano novo' : x[2], hojeIso), data = dia && (noite ? somaDias(dia.data, -1) : dia.data);
+    return data && data >= hojeIso ? { data, trechos: [{ ini: x.index, fim: x.index + x[0].length, tipo: 'data' }] } : null;
+  }
+  // A frase escrita: a de lerFrase, com tudo isso. A mais: `faixa` { ini, fim, de, ate }; `maisDeUm`, os quandos que não cabem num compromisso só
+  // (variosQuandos); e `invalida`, o dia que não existe ("31/02"). "Quinta, dia 31" é um dia só, se o dia 31 cai mesmo numa quinta.
+  const RE_DAQUI_A = new RegExp(FB_E + '(?:daqui(?:\\s+a)?|dentro\\s+de)\\s+(?:(meia)\\s+hora|(' + N_FALADO + ')\\s*(h|horas?|min|minutos?)(?:\\s+e\\s+(meia|' + N_FALADO + ')(?:\\s+min(?:utos?)?)?)?)' + FB_D, 'u');
+  function lerEscrita(texto, hojeIso, agora = null) {
+    const p = agora ? RE_DAQUI_A.exec(dobrar(texto)) : null;
+    if (p) { // "daqui a 2 horas" diz o dia e a hora
+      const k = p[1] ? 30 : valorFalado(p[2]) * (p[3][0] === 'h' ? 60 : 1) + (p[4] ? (p[4] === 'meia' ? 30 : valorFalado(p[4])) : 0), min = Number(agora.slice(0, 2)) * 60 + Number(agora.slice(3)) + k, t = { ini: p.index, fim: p.index + p[0].length, tipo: 'hora' };
+      const r = lerEscrita(tapar(texto, t), hojeIso);
+      if (!r.data && !r.hora && !r.faixa && !r.maisDeUm) return Object.assign(r, { data: somaDias(hojeIso, Math.floor(min / 1440)), hora: hhmm(min % 1440), trechos: [t], duvida: null });
+    }
+    const c = correnteDeDias(texto, hojeIso), faixa = c && c.faixa ? c : null, s = faixa ? tapar(texto, faixa) : texto, x = diasPorExtenso(s, hojeIso);
+    const r = lerFrase(x.dias.concat(x.invalida || []).reduce(tapar, s), hojeIso), nomes = [], firmes = x.dias.slice();
+    if (r.varias && !r.data) for (const q of quandosDitos(x.dias.concat(x.invalida || []).reduce(tapar, s), hojeIso)) if (q.tipo === 'data') (q.nome ? nomes : firmes).push({ ini: q.ini, fim: q.fim, data: q.valor });
+    if (r.data) r.trechos.filter((t) => t.tipo === 'data').forEach((t) => (x.dias.length && /segunda|terca|quarta|quinta|sexta|sab|dom|seg|qua|qui|sex/.test(dobrar(texto.slice(t.ini, t.fim))) ? nomes : firmes).push({ ini: t.ini, fim: t.fim, data: r.data, fica: t.fica }));
+    const lido = (firmes[0] || nomes[0] || {}).data || null, um = !!lido && firmes.every((d) => d.data === lido) && nomes.every((d) => (firmes.length ? deIso(d.data).getDay() === deIso(lido).getDay() : d.data === lido));
+    const horas = !r.hora && (dobrar(s).match(/(?<![\p{L}\p{N}])\d{1,2}(?:h|:\d\d)/gu) || []).length > 1;
+    const fora = (c && !faixa) || (lido && !um) || (r.varias && !lido) || horas ? variosQuandos(s, hojeIso) : null;
+    if (fora || lido) {
+      r.data = um && !(fora && fora.de === 'data') ? lido : null;
+      r.trechos = r.trechos.filter((t) => t.tipo !== 'data').concat(r.data ? firmes.concat(nomes).map((d) => Object.assign({ ini: d.ini, fim: d.fim, tipo: 'data' }, d.fica ? { fica: true } : {})) : []);
+      r.duvida = null;
+    }
+    if (faixa) r.faixa = { ini: faixa.ini, fim: faixa.fim, de: faixa.datas[0], ate: faixa.datas[1] };
+    if (fora) {
+      r.maisDeUm = fora;
+      if (r.hora && fora.vezes && new Set(fora.vezes.map((v) => v.hora)).size > 1) { r.hora = null; delete r.termina; r.trechos = r.trechos.filter((t) => t.tipo !== 'hora'); }
+    }
+    if (x.invalida && !r.data) r.invalida = x.invalida;
+    if (!r.data && !faixa && !fora && !x.invalida && !r.duvida) r.duvida = diaProvavel(s, hojeIso);
+    return r;
+  }
   // A frase inteira do compromisso novo: a de lerFrase, mais `repete`: { tipo, dias, diaN, fim } ou null (e, só quando ditos,
   // cada, ultimoDia, ordem, parte e vezes). O que diz a repetição vira trecho do tipo 'rep' e sai do título como os outros; "até
   // 30/06" e "por 8 semanas" são onde ela termina, e a data que sobra ("a partir de 10/01") é o dia a partir do qual ela
   // começa. `naoEntendi`: { ini, fim } da repetição que o app não sabe fazer; ela fica no título, e a tela diz. `talvez`: { dias, ini,
   // fim } de "seg, qua e sex", que só a pessoa sabe se é toda semana; com o sim dela, a frase é lida de novo com `diasSoltos`.
-  function lerCompromisso(texto, hojeIso, { diasSoltos = false } = {}) {
-    const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig);
+  // "De 26 a 30/12" é todo dia até o dia 30, como na voz. `maisDeUm`: os quandos de "dias 14 e 20" (variosQuandos); `vezes`, o que se marca,
+  // um compromisso para cada (sem elas, a pessoa ainda tem de escolher), e o trecho é do tipo 'vez'. qual: a opção que ela escolheu
+  // (chaveDoQuando); aí `escolhida` é true, e é um só. `invalida`: { ini, fim } de "31/02". escrita: false é a frase que a fala já pôs em
+  // datas (normalizarFala). agora ('HH:MM'): o relógio de "daqui a 2 horas"; sem ele, isso fica no título.
+  function lerCompromisso(texto, hojeIso, { diasSoltos = false, qual = null, escrita = true, agora = null } = {}) {
+    const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig), ler = (s) => (escrita ? lerEscrita(s, hojeIso, agora) : lerFrase(s, hojeIso));
     let p = repeteNaFrase(orig, hojeIso, diasSoltos), resto = orig, ate = null, dura = null, r = null, naoEntendi = (p && p.naoEntendi) || null, repete = null;
     if (p && !p.tipo) p = null;
     if (p) {
@@ -5454,7 +5666,8 @@ Ela aparece aqui sozinha.</p></div>
       ate = ateNaFrase(resto, hojeIso);
       if (!ate) dura = quantoDura(resto, p);
       if (ate || dura) resto = tapar(resto, ate || dura);
-      r = lerFrase(resto, hojeIso);
+      r = ler(resto);
+      if (r.faixa) { p.de = p.de || r.faixa.de; p.ate = p.ate || r.faixa.ate; } // "toda terça de 4/2 a 28/3"
       const semHoras = r.trechos.filter((t) => t.tipo === 'hora').reduce(tapar, resto);
       // o que ficou entre dois dias da lista só pode ser a hora lida; "sexta e toda quarta" são dois pedidos, não um começo; e "todo
       // 31 de fevereiro" não tem dia
@@ -5463,8 +5676,22 @@ Ela aparece aqui sozinha.</p></div>
         p = null;
       }
     }
-    if (!p) r = lerFrase(orig, hojeIso);
-    else {
+    if (!p) {
+      r = naoEntendi ? lerFrase(orig, hojeIso) : ler(orig); // "toda qui 21h e sáb 22h": com o que ele não entendeu no meio, nenhuma das duas horas é a do compromisso
+      const f = r.faixa;
+      if (f && !r.data) {
+        r.data = f.de;
+        if (diasEntre(f.de, f.ate) > LIMITE_FAIXA) r.trechos.push({ ini: f.ini, fim: f.fim, tipo: 'data', fica: true }); // "contrato de 1/1 a 30/6": é no primeiro dia, e o título diz até quando
+        else { repete = { tipo: 'dia', dias: null, diaN: null, fim: f.ate }; r.trechos.push({ ini: f.ini, fim: f.fim, tipo: 'rep' }); }
+      }
+      const m = r.maisDeUm, uma = m && qual ? m.opcoes.find((x) => chaveDoQuando(x) === qual) : null, vs = uma ? [uma] : m && m.vezes;
+      if (vs) {
+        const onde = uma || m, completa = (x) => ({ data: x.data || r.data, hora: x.hora || r.hora, termina: x.hora ? x.termina : r.termina || null }), todas = vs.map(completa);
+        r.trechos = r.trechos.filter((t) => t.ini < onde.ini || t.fim > onde.fim).concat({ ini: onde.ini, fim: onde.fim, tipo: 'vez' });
+        delete r.termina;
+        Object.assign(r, { data: todas[0].data, hora: todas[0].hora }, todas[0].termina ? { termina: todas[0].termina } : {}, uma ? { escolhida: true } : { vezes: todas });
+      }
+    } else {
       repete = { tipo: p.tipo, dias: p.dias, diaN: p.diaN, fim: ate ? ate.data : p.ate || null };
       for (const k of ['cada', 'ultimoDia', 'ordem', 'parte']) if (p[k]) repete[k] = p[k];
       const base = r.data || p.de || hojeIso, inicio = p.de || (dura && dura.u) ? primeiraDoPadrao(regraDoFormulario(formularioDaFrase(repete, hojeIso), base), base) || base : base;
@@ -5481,12 +5708,12 @@ Ela aparece aqui sozinha.</p></div>
       const m = t.tipo === 'data' ? /(?<![\p{L}\p{N}])a\s+partir\s+$/u.exec(n.slice(0, t.ini)) : null;
       if (m) { t.ini = m.index; if (!p) t.fica = true; }
     }
-    if (p) for (const t of p.trechos.concat(ate || dura || [])) r.trechos.push(Object.assign({ ini: t.ini, fim: t.fim, tipo: 'rep' }, t.fica ? { fica: true } : {}));
+    if (p) for (const t of p.trechos.concat(ate || dura || [], r.faixa || [])) r.trechos.push(Object.assign({ ini: t.ini, fim: t.fim, tipo: 'rep' }, t.fica ? { fica: true } : {}));
     r.trechos.sort((a, b) => a.ini - b.ini);
     const q = p || naoEntendi || diasSoltos ? null : lerRepete(orig, hojeIso, true), da = q && q.dias && r.trechos.find((t) => t.tipo === 'data');
     // "Pilates às seg e qua": a data lida é um dos dias da lista. Não é ela que a pessoa quis dizer: a lista fica inteira, e a tela pergunta
     if (da && da.ini < q.trechos[0].fim && da.fim > q.trechos[0].ini) { r.data = null; r.trechos = r.trechos.filter((t) => t.tipo !== 'data'); }
-    const talvez = q && q.dias && !r.data ? { dias: q.dias, ini: q.trechos[0].ini, fim: q.trechos[0].fim } : null;
+    const talvez = q && q.dias && (!r.data || r.vezes) ? { dias: q.dias, ini: q.trechos[0].ini, fim: q.trechos[0].fim } : null;
     return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete }, naoEntendi ? { naoEntendi } : {}, talvez ? { talvez } : {});
   }
   // O formulário do "Repete" para o que a frase disse. O dia de "todo dia 10" vai pela âncora: o dia escolhido na folha não
@@ -6628,18 +6855,14 @@ Ela aparece aqui sozinha.</p></div>
     trocar('quando (?:for|forem|der|derem|bater|baterem|chegar)(?: (?:as|umas))?(?= (?:(?:' + N_FALADO + ')(?: horas?| e meia| da (?:manha|tarde|noite))|\\d{1,2}(?:h|:\\d\\d)|meio[- ]dia|meia[- ]noite)(?![a-z0-9]))', () => 'às');
     // "doze horas em jejum", "quatro horas de viagem": duram, não marcam a hora
     trocar('(' + N_FALADO + ') horas(?= (?:(?:em|de) jejum|sem comer|de (?:viagem|estrada|voo|sono|prova|trabalho|curso|antecedencia|descanso|atraso))(?![a-z]))', (m, n, t) => t.slice(m.index, m.index + m[0].length).replace(/ /g, '\u0007'));
-    const somaMeses = (n) => { const d = new Date(agora.getFullYear(), agora.getMonth() + n, 1); return isoDia(new Date(d.getFullYear(), d.getMonth(), Math.min(agora.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))); };
     datasPorExtenso(trocar, agora, dataBr, extra);
     trocar('(?:daqui(?: a)?|dentro de|em) meia hora', () => emMinutos(30));
     trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') (minutos?|min|horas?)(?: e (meia|' + N_FALADO + ')(?: minutos?)?)?', (m) => {
       const n = valorFalado(m[1]), horas = m[2][0] === 'h';
       return emMinutos(n * (horas ? 60 : 1) + (m[3] ? (m[3] === 'meia' ? 30 : valorFalado(m[3])) : 0));
     });
-    trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') (dias?|semanas?|mes|meses)', (m) => {
-      const n = valorFalado(m[1]);
-      return dataBr(m[2][0] === 'd' ? somaDias(hoje, n) : m[2][0] === 's' ? somaDias(hoje, 7 * n) : somaMeses(n));
-    });
     trocar('dia primeiro', () => 'dia 1');
+    trocar('dias ((?:' + N_FALADO + ')(?:(?:,| e|, e) ' + N_FALADO + ')+)', (m) => (/^[\d ,e]+$/.test(m[1]) ? null : 'dias ' + m[1].split(/, e |, | e (?!(?:um|dois|tres|quatro|cinco|seis|sete|oito|nove)(?![a-z])(?=,| e |$))/).map(valorFalado).join(', ').replace(/, (\d+)$/, ' e $1')));
     trocar('dia (' + N_FALADO + ')(?! (?:horas?|minutos?))', (m) => (/^\d/.test(m[1]) ? null : 'dia ' + valorFalado(m[1])));
     trocar('primeiro de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)', (m) => '1 de ' + m[1]);
     trocar('(' + N_FALADO + ') de (janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)', (m) => (/^\d/.test(m[1]) ? null : valorFalado(m[1]) + ' de ' + m[2]));
@@ -6652,6 +6875,14 @@ Ela aparece aqui sozinha.</p></div>
       const antes = n.slice(0, m.index).trimEnd(), v = /(?:^| )([a-z]+(?:ar|er|ir))$/.exec(antes);
       return valorFalado(m[1]) > 23 || (v && !/^(?:passar|chegar|ir|sair|aparecer|comecar|acordar|estar|ser|voltar|vir|fechar|abrir)$/.test(v[1])) || /(?:^| )(?:por|durante|de|leva|dura|demora|em|a|mais|quase|compra|compre|pega|tem|tenho|quero|preciso|faltam?|sao|vieram|foram|e|vendi|comprei|torrei|fiz)$/.test(antes) ? null : 'às ' + t.slice(m.index + 5, m.index + 5 + m[1].length);
     });
+    // "das 19:00 às 21:00", "19h às 21h", como o ditado escreve: fica o começo, e o término vai em extra.fins
+    for (let i = 0; i < 3; i++) {
+      const iv = intervaloNaFrase(t), dito = iv && t.slice(iv.ini, iv.fim);
+      if (!iv || !/\dh|:/.test(dito)) break;
+      const tarde = !cedo && iv.hora >= '01:00' && iv.hora < '07:00' && iv.termina > iv.hora && iv.termina < '12:00' && !/0\d:|manh|madrug/.test(dito), [ini, fim] = [iv.hora, iv.termina].map((h) => (tarde ? fimDepoisDe(h, 720) : h));
+      (extra.fins = extra.fins || []).push({ ini, fim });
+      t = t.slice(0, iv.ini) + 'às ' + ini + t.slice(iv.fim);
+    }
     // "às 3h", "às 3:30", sem dizer o período: de 1 a 6 é à tarde, como "às três"
     trocar('(as|pelas|ate as|a partir das) ([1-9]|1[01])(?:h|hs|hrs|:(?=[0-5]\\d))(?: ?([0-5]\\d)(?:min|h)?)?(?:(?: horas?)?(?:,? (?:da|de|a) ' + PERIODOS + ')?)', (m) => {
       const h = horaFalada(Number(m[2]), Number(m[3] || 0), m[4], cedo);
@@ -6748,12 +6979,14 @@ Ela aparece aqui sozinha.</p></div>
     const VEM = '(?:mes que vem|proximo mes|outro mes)', util = (iso) => { const s = deIso(iso).getDay(), f = feriadoDe(iso); return s > 0 && s < 6 && !(f && f.tipo === 'feriado'); };
     trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:d[eo]|n[eo]) ' + VEM, (m) => { const x = noMes(1, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && dataBr(x); });
     trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:deste|desse) mes', (m) => { const x = noMes(0, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && dataBr(x); });
-    trocar('(?:(?:no|pro|para o|ate o) )?(primeiro|ultimo) dia( util)?(?: d[eo] (' + VEM + '|mes|' + Object.keys(MES_NOME).join('|') + '))?', (m) => {
-      if (!m[2] && !m[3]) return null;
-      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : null, ultimo = m[1] === 'ultimo';
+    const ORDINAIS = ['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'setimo', 'oitavo', 'nono', 'decimo'];
+    trocar('(?:(?:no|pro|para o|ate o) )?(' + ORDINAIS.join('|') + '|(?:10|[1-9]) ?[º°]|ultimo) dia( util)?(?: d[eo] (' + VEM + '|mes|' + Object.keys(MES_NOME).join('|') + '))?', (m) => {
+      const ultimo = m[1] === 'ultimo', qual = ultimo ? 0 : ORDINAIS.includes(m[1]) ? ORDINAIS.indexOf(m[1]) : parseInt(m[1], 10) - 1;
+      if (!m[2] && (!m[3] || qual)) return null;
+      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : null;
       const acha = (a, k) => {
         const n = new Date(a, k + 1, 0).getDate(), dias = Array.from({ length: n }, (_, i) => isoDia(new Date(a, k, ultimo ? n - i : i + 1)));
-        return m[2] ? dias.find(util) : dias[0];
+        return m[2] ? dias.filter(util)[qual] : dias[0];
       };
       const k0 = alvo !== null ? alvo : mes + (m[3] && /que vem|proximo|outro/.test(m[3]) ? 1 : 0), x = acha(ano, k0);
       return dataBr(x >= hoje ? x : alvo !== null ? acha(ano + 1, k0) : acha(ano, k0 + 1));
@@ -6778,7 +7011,7 @@ Ela aparece aqui sozinha.</p></div>
     trocar('(?:(?:n|pr|para )?[ao] )?(sexta[- ]feira santa|sabado de aleluia|domingo de pascoa|domingo de ramos)', (m) => { const f = feriadoDito('paixao', hoje); return f && dataBr(somaDias(f.data, { sab: 1, dom: /ramos/.test(m[1]) ? -5 : 2 }[m[1].slice(0, 3)] || 0)); });
     trocar('(?:na|pela|de) parte da (manha|tarde|noite)', (m) => ({ manha: 'de manhã', tarde: 'de tarde', noite: 'de noite' }[m[1]]));
     trocar('antes d[oae]s?(?= (?:dia \\d|segunda|terca|quarta|quinta|sexta|sabado|domingo))', (m, n, t) => { (extra.notas = extra.notas || []).push(inicial(/^\S+ \S+ (?:dia \d+(?: de \S+)?|\S+)/.exec(t.slice(m.index))[0])); return ''; });
-    trocar('(?:n[oa]|pr[oa]|para [oa]) (?:dia (?:de|do|da) )?' + FESTA + '(?=$|[,.!?]| (?:as|a|eu|tem|vou|tenho|com|vai)(?![a-z]))', (m, n) => { const f = /\d{1,2}\/\d{1,2}|amanha|hoje/.test(n) ? null : festa(m[1]); return f && dataBr(f.data); });
+    trocar('(?:n[oa]|pr[oa]|para [oa]) (?:dia (?:de|do|da) )?' + FESTA + '(?=$|[,.!?]| (?:as|a|ao|pelas?|na|no|em|la|depois|cedo|eu|tem|vou|tenho|com|vai)(?![a-z])| \\d{1,2}(?:h|:))', (m, n) => { const f = /\d{1,2}\/\d{1,2}|amanha|hoje/.test(n) ? null : festa(m[1]); return f && dataBr(f.data); });
     // as repetições ditas por extenso, do jeito que lerCompromisso lê
     trocar('de (' + N_FALADO + ') em (' + N_FALADO + ') (dias|semanas)', (m) => (valorFalado(m[1]) !== valorFalado(m[2]) ? null : m[3] === 'dias' ? 'a cada ' + valorFalado(m[1]) + ' dias' : valorFalado(m[1]) === 2 ? 'a cada 15 dias' : null));
     trocar('(?:a cada (?:duas|2) semanas|(?:toda )?semana sim,? (?:e )?semana nao|(?:uma )?semana sim,? (?:e )?(?:a )?outra nao|quinzenalmente|toda quinzena)', () => 'a cada 15 dias');
@@ -6792,10 +7025,15 @@ Ela aparece aqui sozinha.</p></div>
     // "daqui a pouco", "mais tarde": é hoje, e a hora fica por dizer
     trocar('(?:daqui a pouco|daqui a pouquinho|mais tarde|logo mais|ja ja|ja ja ja|mais tardinha)', (m, n) => { extra.pedeHora = true; return /hoje|amanha|segunda|terca|quarta|quinta|sexta|sabado|domingo|\d{1,2}\/\d|dia \d/.test(n) ? '' : 'hoje'; });
     // o dia que não existe: não vira outro
-    trocar('(?:(?:no|pro|para o|ate o) )?(?:dia )?(\\d{1,2}) de (' + Object.keys(MES_NOME).join('|') + ')', (m) => { const k = MES_NOME[m[2]], d = Number(m[1]); if (d >= 1 && d <= new Date(2024, k, 0).getDate()) return null; extra.invalida = m[1] + ' de ' + MESES_EXT[k - 1]; return ''; });
+    trocar('(?:(?:no|pro|para o|ate o) )?(?:dia )?(\\d{1,2}) de (' + Object.keys(MES_NOME).join('|') + ')', (m) => { const k = MES_NOME[m[2]], d = Number(m[1]); if (diaMesAdiante(d, k, hoje)) return null; extra.invalida = m[1] + ' de ' + MESES_EXT[k - 1]; return ''; });
     trocar('(?:(?:no|pro|para o|ate o) )?dia (\\d{1,2})(?! (?:de|do) |/)', (m) => { const d = Number(m[1]); if (d >= 1 && d <= 31) return null; extra.invalida = 'dia ' + m[1]; return ''; });
-    trocar('(?:(?:no|pro|para o|ate o) )?(?:dia )?(\\d{1,2})/(\\d{1,2})(?![/\\d])', (m) => { const k = Number(m[2]), d = Number(m[1]); if (k < 1 || k > 12 || m[1].length + m[2].length < 3 || (d >= 1 && d <= new Date(2024, k, 0).getDate())) return null; extra.invalida = m[0].replace(/^\D+/, ''); return ''; });
+    trocar('(?:(?:no|pro|para o|ate o) )?(?:dia )?(\\d{1,2})/(\\d{1,2})(?:/(\\d{4}|\\d{2}))?(?![/\\d])', (m) => { const k = Number(m[2]), d = Number(m[1]), a = m[3] && Number(m[3].length === 2 ? '20' + m[3] : m[3]); if (k < 1 || k > 12 || m[1].length + m[2].length < 3 || (a ? dataValida(a, k, d) : diaMesAdiante(d, k, hoje))) return null; extra.invalida = m[0].replace(/^\D+/, ''); return ''; });
     trocar('amanha mesmo', () => 'amanhã');
+    trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') dias uteis', (m) => { let d = hoje; for (let k = valorFalado(m[1]); k > 0;) { d = somaDias(d, 1); if (util(d)) k--; } return dataBr(d); });
+    trocar('(?:daqui(?: a)?|dentro de|em) (' + N_FALADO + ') (dias?|semanas?|mes|meses)(?! ute?is)', (m) => {
+      const n = valorFalado(m[1]);
+      return dataBr(m[2][0] === 'd' ? somaDias(hoje, n) : m[2][0] === 's' ? somaDias(hoje, 7 * n) : maisMeses(hoje, n));
+    });
     trocar('agora(?= (?:as|a tarde|a noite|de tarde|de noite|de manha)(?![a-z]))', (m, n) => (/(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|feira) $/.test(n.slice(0, m.index)) ? null : 'hoje'));
   }
   // O que a pessoa fala antes e depois do pedido, sem querer dizer nada com isso.
@@ -6971,7 +7209,7 @@ Ela aparece aqui sozinha.</p></div>
   // leitura da folha (lerCompromisso): { rep: { tipo, dias } e, só quando ditos, cada, ultimoDia, ordem, vezes e fim; data: o
   // primeiro dia (de hoje em diante); texto: sem esse trecho }, ou null.
   function lerRepeticao(texto, hoje) {
-    const r = lerCompromisso(texto, hoje), p = r.repete;
+    const r = lerCompromisso(texto, hoje, { escrita: false }), p = r.repete;
     if (!p) return null;
     const resto = r.trechos.filter((t) => t.tipo === 'rep' && (!t.fica || p.parte)).reduceRight((s, t) => s.slice(0, t.ini) + (p.parte ? PARTE_FALADA[p.parte] : '') + ' ' + s.slice(t.fim), texto).replace(/\s+/g, ' ').trim();
     const comDia = p.tipo === 'dia' || p.tipo === 'diasUteis' || p.dias || p.diaN || p.ultimoDia || p.ordem;
@@ -7635,6 +7873,8 @@ Ela aparece aqui sozinha.</p></div>
   // "de sexta a domingo", "do dia 12 ao dia 14", "de 12 a 14 de abril": todo dia, do primeiro ao último. "De segunda a sexta" é a semana de trabalho.
   function periodoDeDias(t, hoje) {
     const m = RE_DE_DIA_A_DIA.exec(dobrar(t));
+    const c = m ? null : correnteDeDias(t, hoje); // "26/12 a 2/1", "sexta a domingo", como na folha
+    if (c && c.faixa && diasEntre(c.datas[0], c.datas[1]) <= LIMITE_FAIXA) return { de: c.datas[0], ate: c.datas[1], resto: (t.slice(0, c.ini) + ' ' + t.slice(c.fim)).replace(/\s+/g, ' ').trim() };
     if (!m) return null;
     let de, ate;
     if (m[1]) { if (/^segunda/.test(m[1]) && /^(?:sexta|sabado)/.test(m[2])) return null; de = proximaSemana(SEMANA_EXT[m[1]], hoje); ate = de; do ate = somaDias(ate, 1); while (deIso(ate).getDay() !== SEMANA_EXT[m[2]]); }
@@ -8318,7 +8558,7 @@ Ela aparece aqui sozinha.</p></div>
     let r = pedacosLidos.get(k);
     if (r === undefined) {
       const l = lerFrase(p, hoje), x = l.trechos.length === 1 && l.trechos[0].ini === 0 && l.trechos[0].fim >= p.replace(/[,.;!?]+$/, '').length ? l.trechos[0] : null;
-      r = x && { fim: x.fim, tipo: x.tipo, valor: l[x.tipo], nome: x.tipo === 'data' && /segunda|terca|quarta|quinta|sexta|sabado|domingo/.test(dobrar(p)) };
+      r = x && { fim: x.fim, tipo: x.tipo, valor: l[x.tipo], termina: l.termina, nome: x.tipo === 'data' && /segunda|terca|quarta|quinta|sexta|sabado|domingo/.test(dobrar(p)) };
       if (pedacosLidos.size > 4000) pedacosLidos.clear();
       pedacosLidos.set(k, r);
     }
@@ -8327,10 +8567,11 @@ Ela aparece aqui sozinha.</p></div>
   function quandosDitos(t, hoje) {
     const ps = [...t.matchAll(/\S+/g)].map((m) => ({ ini: m.index, fim: m.index + m[0].length })), out = [];
     for (let i = 0; i < ps.length;) {
-      let achou = null;
+      const ter = /^ter\.?,?(?=\s+(?:as\s+)?\d{1,2}(?:h|:))/.exec(dobrar(t.slice(ps[i].ini))); // "ter 19h, qui 20h": sozinho, o "ter" não é o dia
+      let achou = ter ? { ini: ps[i].ini, fim: ps[i].ini + ter[0].length, tipo: 'data', valor: proximaSemana(2, hoje), nome: true, j: i } : null;
       for (let j = Math.min(ps.length, i + 7) - 1; j >= i && !achou; j--) {
         const x = quandoDoPedaco(t.slice(ps[i].ini, ps[j].fim), hoje);
-        if (x) achou = { ini: ps[i].ini, fim: ps[i].ini + x.fim, tipo: x.tipo, valor: x.valor, nome: x.nome, j };
+        if (x) achou = { ini: ps[i].ini, fim: ps[i].ini + x.fim, tipo: x.tipo, valor: x.valor, nome: x.nome, termina: x.termina, j };
       }
       if (achou) { out.push(achou); i = achou.j + 1; } else i++;
     }
@@ -8363,6 +8604,7 @@ Ela aparece aqui sozinha.</p></div>
     let s = '', pos = 0;
     for (const x of trechos.slice().sort((a, b) => a.ini - b.ini)) { s += t.slice(pos, x.ini) + ' ' + M_QUANDO + ' '; pos = x.fim; }
     s = (s + t.slice(pos)).replace(/\s+/g, ' ').trim();
+    if (ambiguo) s = s.replace(new RegExp('(?<=' + M_QUANDO + ') ou (?=' + M_QUANDO + ')', 'g'), ' ');
     // "quarta no estúdio do Murilo às oito aula de dança": o lugar, dito antes da hora e do que é
     let lugar = '';
     const frente = new RegExp('^(?:' + M_QUANDO + '[ ,]*)?(?:l[áa] )?((?:em|n[oa]s?) [^' + M_QUANDO + ']{2,40}?)[ ,]*(?:' + M_QUANDO + '[ ,]*)+(?=[^' + M_QUANDO + ' ])(.{4,})$', 'i').exec(s);
@@ -8540,6 +8782,15 @@ Ela aparece aqui sozinha.</p></div>
   function variosPedidos(t, hoje, agora, op) {
     const marcar = (x, data) => pedidoDeMarcar(x, hoje, agora, Object.assign({}, op, { data }));
     const DIA = '(?:(?:n?[oa]|para|pra) )?(?:(?:segunda|terca|quarta|quinta|sexta)(?:-feira| feira)?|sabado|domingo|hoje|amanha|dia \\d{1,2})(?![a-z0-9])', n = dobrar(t);
+    // cada dia com a sua hora ("segunda às 9 e quarta às 10"), os dias do mês em lista ("dias 14 e 20 às 10h"), as horas de um dia ("8h e
+    // 20h") e os da semana que vem ("terça e quinta que vem"): a mesma leitura da folha
+    const v = lerRepeticao(t, hoje) ? null : variosQuandos(t, hoje), umPorUm = () => {
+      const resto = (t.slice(0, v.ini) + ' ' + t.slice(v.fim)).replace(/\s+/g, ' ').trim(), cs = lerFrase(resto, hoje).data ? [] : v.vezes.map((x) => marcar(resto + (x.hora ? ' às ' + x.hora : ''), x.data));
+      return cs.length && cs[0].titulo && cs.every((c, i) => c.data && (!v.vezes[i].data || c.data === v.vezes[i].data)) ? cs : null;
+    };
+    if (v && v.naoBate) return null; // "quinta, dia 30", e o dia 30 é quarta: quem diz é a pessoa
+    const daSemana = v && v.vezes && /(?:que vem|semana|santa)$/.test(n.slice(0, v.fim)) && umPorUm();
+    if (daSemana) return daSemana;
     let m = new RegExp('(?<![a-z0-9])' + DIA + '(?:(?:, | e |, e )' + DIA + ')+').exec(n);
     const semVirgula = new RegExp('(?<![a-z0-9])' + DIA + '(?: ' + DIA + ')+,? e ' + DIA).exec(n); // "terça quinta e sábado", como o ditado escreve
     if (semVirgula) m = semVirgula;
@@ -8552,6 +8803,8 @@ Ela aparece aqui sozinha.</p></div>
       const horas = [m[1]].concat(m[2].match(/\d\d:\d\d/g)), antes = t.slice(0, m.index), depois = t.slice(m.index + m[0].length), sobra = marcar('às ' + horas[horas.length - 1] + depois, null);
       if (new Set(horas).size === horas.length && !sobra.titulo) { const cs = horas.map((h) => marcar(antes + 'às ' + h + depois, null)); if (cs[0].titulo && cs.every((c) => c.data)) return cs; }
     }
+    const cada = v && v.vezes && umPorUm();
+    if (cada) return cada;
     // "toda segunda, quarta e sexta": os dias de uma repetição não se separam
     const DIAS = DIA.replace('(?:-feira| feira)?', 's?(?:[- ]feiras?)?').replace('sabado|domingo', 'sabados?|domingos?'), junta = (x) => trocarDito(x, new RegExp('(?<=tod[oa]s?(?: [oa]s)? )' + DIAS + '(?:(?:, | e |, e | )' + DIAS + ')+', 'g'), (m, s) => s.slice(m.index, m.index + m[0].length).replace(/ /g, '\u0005').replace(/,/g, '\u0006')), solta = (x) => x.replace(/\u0005/g, ' ').replace(/\u0006/g, ',');
     const ps = junta(t).split(/(\s*[,;.]\s+(?:e\s+)?|\s+e(?!\s+(?:vai|vou|termina|acaba|dura|começa|(?:leva|levar|tenho que levar|tem que levar)(?![^;.]*\s(?:n[aã]o sei|ainda n[aã]o)[^;.]*\s(?:dia|data|quando)(?![a-z])))\s)(?:\s+(?:depois|tamb[eé]m|a[ií]))?\s+)/i).map(solta), out = [], textos = [];
@@ -10084,7 +10337,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { criarVarios, desfazerVarios, textoDasVezes, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -15263,6 +15516,7 @@ function inicioDaFolha() {
 // não for nenhum deles, um chip com ela. O chip aceso é o do dia em que o compromisso fica (inicioDaFolha): numa série
 // nova fora do padrão, o 1º dia dele, com um chip próprio se não for nenhum desses.
 const DIAS_A_MAO = [0, 1, 2, 3, 4, 5];
+const MAX_ACESOS = 6; // de uma frase com mais dias que isso, a linha "Marca 12: …" diz quais
 function desenharDias() {
   const hoje = hojeIso();
   const opcoes = DIAS_A_MAO.map((n) => {
@@ -15275,16 +15529,18 @@ function desenharDias() {
   }
   const inicio = inicioDaFolha();
   if (!opcoes.some((o) => o.iso === inicio)) opcoes.push({ iso: inicio, rotulo: rotuloDataAvulsa(inicio) });
+  const vezes = vezesDaFolha(), acesos = new Set(vezes && vezes.length <= MAX_ACESOS ? vezes.map((v) => v.data) : [inicio]); // "dias 14 e 20": os dois
+  for (const iso of acesos) if (!opcoes.some((o) => o.iso === iso)) opcoes.push({ iso, rotulo: rotuloDataAvulsa(iso) });
   const focado = $dias.contains(document.activeElement) ? document.activeElement.dataset.iso : undefined;
   const L = folha.leitura;
   $dias.querySelectorAll('.chip-dia').forEach((b) => b.remove());
   opcoes.forEach((o, i) => {
     // o chip além dos dias à mão, tocado, fica como a data avulsa da folha (o do 1º dia da série inclusive)
-    const b = elChip(o.rotulo, o.iso === inicio, () => { fecharQuadroDe('f-outra-bt'); escolherDia(o.iso, i >= fixos); });
+    const b = elChip(o.rotulo, acesos.has(o.iso), () => { fecharQuadroDe('f-outra-bt'); escolherDia(o.iso, i >= fixos); });
     b.classList.add('chip-dia');
     if (i >= fixos) b.classList.add('larga'); // "Seg 28 dez": duas colunas
     b.dataset.iso = o.iso;
-    if (L && o.iso === inicio && (inicio === folha.data ? L.data : L.rep)) marcarLido(b); // o dia lido, ou o 1º do padrão lido
+    if (L && acesos.has(o.iso) && (inicio === folha.data ? L.data : L.rep)) marcarLido(b); // o dia lido, ou o 1º do padrão lido
     $outraBt.before(b);
     if (o.iso === focado) b.focus();
   });
@@ -15323,17 +15579,17 @@ function desenharHora() {
   $semHora.setAttribute('aria-pressed', folha.hora ? 'false' : 'true');
   const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
   const L = folha.leitura;
-  const lida = !!(L && L.hora);
+  const lida = !!(L && L.hora), vezes = vezesDaFolha(), duas = vezes && vezes.some((v) => v.hora !== vezes[0].hora), acesas = new Set(duas ? vezes.map((v) => v.hora) : [folha.hora]);
   $horas.querySelectorAll('.chip-hora').forEach((b) => b.remove());
-  for (const h of folha.horas) {
-    const b = elChip(h, folha.hora === h, () => { fecharQuadroDe('f-outra-hora-bt'); escolherHora(h); });
+  for (const h of duas ? [...new Set([...folha.horas, ...acesas])].filter(Boolean).sort() : folha.horas) { // "8h e 20h": as duas acesas, cada uma no lugar dela
+    const b = elChip(h, acesas.has(h), () => { fecharQuadroDe('f-outra-hora-bt'); escolherHora(h); });
     b.classList.add('chip-hora');
     b.dataset.hora = h;
-    if (lida && folha.hora === h) marcarLido(b);
+    if (lida && acesas.has(h)) marcarLido(b);
     $outraHoraBt.before(b);
     if (h === focada) b.focus();
   }
-  const avulsa = !!folha.hora && !folha.horas.includes(folha.hora);
+  const avulsa = !!folha.hora && !duas && !folha.horas.includes(folha.hora);
   $outraHoraBt.textContent = avulsa ? folha.hora : 'Outra hora…';
   $outraHoraBt.classList.toggle('lido', avulsa && lida);
   $outraHoraBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
@@ -15364,7 +15620,8 @@ function desenharDuracao() {
     if (String(min) === focada) b.focus();
   }
   const fim = fimDaFolha(), avulsa = !!folha.dur && !DURACOES.includes(folha.dur);
-  $duraAte.textContent = fim ? 'até ' + fim + (fim < folha.hora ? ' do dia seguinte' : '') : '';
+  const vezes = vezesDaFolha(), duas = vezes && vezes.some((v) => v.hora !== vezes[0].hora); // cada uma termina na sua hora: a frase lida diz
+  $duraAte.textContent = duas ? '' : fim ? 'até ' + fim + (fim < folha.hora ? ' do dia seguinte' : '') : '';
   $outroFimBt.textContent = avulsa ? 'Até ' + fim : 'Até…';
   $outroFimBt.classList.toggle('lido', avulsa && lida);
   $outroFimBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
@@ -15378,10 +15635,11 @@ $outroFimBt.addEventListener('click', () => {
 // Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
 const $conflito = document.getElementById('f-conflito'), $livres = document.getElementById('f-livres');
 function desenharConflito() {
-  const texto = folha ? Nucleo.textoConflito(estado.tarefas, Object.assign({}, folha, { fim: fimDaFolha() })) : '';
+  const vezes = vezesDaFolha(), conflitos = vezes ? vezes.map((v) => ({ v, texto: Nucleo.textoConflito(estado.tarefas, { data: v.data, hora: v.hora, fim: v.termina }) })).filter((c) => c.texto) : null;
+  const texto = vezes ? (conflitos.length ? conflitos[0].texto + ' (' + Nucleo.diaRelativo(conflitos[0].v.data, hojeIso()) + ')' : '') : folha ? Nucleo.textoConflito(estado.tarefas, Object.assign({}, folha, { fim: fimDaFolha() })) : '';
   if ($conflito.textContent !== texto) $conflito.textContent = texto;
   $conflito.hidden = !texto;
-  const horas = texto ? Nucleo.horasPerto(estado.tarefas, { id: folha.id, data: folha.data, hora: folha.hora, fim: fimDaFolha(), desde: folha.data === hojeIso() ? horaAgora() : null }) : [];
+  const horas = texto && !vezes ? Nucleo.horasPerto(estado.tarefas, { id: folha.id, data: folha.data, hora: folha.hora, fim: fimDaFolha(), desde: folha.data === hojeIso() ? horaAgora() : null }) : [];
   $livres.replaceChildren(...horas.map((h) => chipLista('Livre às ' + h, () => {
     escolherHora(h);
     const b = $horas.querySelector('[aria-pressed="true"]');
@@ -15636,6 +15894,9 @@ function escolherHora(h) {
   const L = folha.leitura;
   if (L) {
     if (leituraTimer) lerTitulo(); // o estado em dia antes de decidir
+    if (h && ficarSoCom('hora', h)) return;
+    const aviso = avisoDaFrase(L);
+    if (aviso && aviso.de === 'hora') L.visto = aviso.chave;
     if (L.sug.hora && L.sug.hora === h) { L.hora = { base: folha.hora }; L.sug.hora = null; }
     else if (L.hora) {
       if (h !== folha.hora) { L.cala.hora = L.chave.hora; L.hora = null; }
@@ -15653,6 +15914,9 @@ function escolherDia(iso, avulsa = false) {
   const L = folha.leitura;
   if (L) {
     if (leituraTimer) lerTitulo();
+    if (ficarSoCom('data', iso)) return;
+    const aviso = avisoDaFrase(L);
+    if (aviso && aviso.de === 'data') L.visto = aviso.chave;
     if (L.sug.data && L.sug.data === iso) { aceitarDiaLido(); return; }
     if (L.data) {
       if (iso !== folha.data) { L.cala.data = L.chave.data; L.data = null; }
@@ -15699,12 +15963,39 @@ function porDiaLido(iso) {
 //   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
 //   sug.duvida: o sug.data é a data na dúvida (pode ser nome; chip "Talvez: sáb 12?"): aceitar só escolhe o dia;
 //   diasSoltos (v32): a pessoa disse que "seg, qua e sex" é toda semana (chip "Toda semana: seg, qua e sex?");
+//   qual (v32): dos vários quandos da frase, o que ela escolheu (Nucleo.chaveDoQuando); null: um compromisso para cada, se der;
+//   visto (v32): a chave do aviso ("Qual vale?") que ela já respondeu escolhendo o dia ou a hora;
+//   relogio (v32): a hora em que o texto foi lido ("daqui a 2 horas" dá o mesmo resultado ao salvar);
 //   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
 const ESPERA_LEITURA = 250; // ms depois da última tecla
-const lerDaFolha = (texto, L) => Nucleo.lerCompromisso(texto, hojeIso(), { diasSoltos: !!(L && L.diasSoltos) });
+function lerDaFolha(texto, L) {
+  if (L && (!L.relogio || L.relogio.texto !== texto)) L.relogio = { texto, hora: horaAgora() };
+  return Nucleo.lerCompromisso(texto, hojeIso(), { diasSoltos: !!(L && L.diasSoltos), qual: (L && L.qual) || null, agora: L ? L.relogio.hora : null });
+}
+// Os vários quandos da frase valem na folha f? O dia (ou a hora) que ela pôs tem de estar de pé; e, sendo um compromisso para cada, sem
+// "Repete".
+const valemOsQuandos = (r, L, f) => !!r && !!r.maisDeUm && (!!r.escolhida || (!!r.vezes && f.rep.tipo === 'nao')) && (r.maisDeUm.de === 'data' ? !!L.data && r.data === f.data : !!L.hora && r.hora === f.hora);
+// Os que o Salvar vai marcar, um compromisso para cada: [{ data, hora, termina }], ou null (é um só). A hora e a duração escolhidas à mão
+// valem para todos.
+function vezesDaFolha(f = folha) {
+  const L = f && !f.id ? f.leitura : null;
+  if (!L || !L.r || !L.r.vezes || !valemOsQuandos(L.r, L, f)) return null;
+  return L.r.vezes.map((v) => {
+    const hora = L.hora ? v.hora : f.hora;
+    return { data: L.r.maisDeUm.de === 'data' ? v.data : f.data, hora, termina: !hora ? null : L.hora && !f.duraTocada ? v.termina : f.dur ? Nucleo.fimDepoisDe(hora, f.dur) : null };
+  });
+}
+// Tocar um dos dias (ou das horas) acesos é ficar só com ele.
+function ficarSoCom(campo, valor) {
+  const L = folha.leitura, v = vezesDaFolha() && L.r.maisDeUm.de === campo ? L.r.maisDeUm.opcoes.find((x) => x[campo] === valor) : null;
+  if (!v) return false;
+  L.qual = Nucleo.chaveDoQuando(v);
+  lerTitulo();
+  return true;
+}
 let leituraTimer = 0;
 function novaLeitura(diaEscolhido) {
-  return { diaEscolhido, horaEscolhida: false, repEscolhido: false, data: null, hora: null, rep: null, cala: { data: null, hora: null, rep: null }, sug: { data: null, hora: null, duvida: false }, manter: false, r: null, texto: '', chave: { data: null, hora: null, rep: null } };
+  return { diaEscolhido, horaEscolhida: false, repEscolhido: false, data: null, hora: null, rep: null, cala: { data: null, hora: null, rep: null }, sug: { data: null, hora: null, duvida: false }, qual: null, visto: null, manter: false, r: null, texto: '', chave: { data: null, hora: null, rep: null } };
 }
 function agendarLeitura() {
   clearTimeout(leituraTimer);
@@ -15717,7 +16008,8 @@ function lerTitulo() {
   if (!L || folha.salvando) return;
   const texto = $titulo.value;
   const r = lerDaFolha(texto, L);
-  const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
+  if (!r.escolhida) L.qual = null; // o texto mudou: a opção não está mais nele
+  const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo || (t.tipo === 'vez' && tipo !== 'rep')).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
   L.r = r;
   L.texto = texto;
   if (!folha.catTocada && texto.trim()) {
@@ -15739,7 +16031,7 @@ function lerTitulo() {
   L.sug.data = null;
   if (L.data && dia !== folha.data) { folha.data = L.data.base.data; folha.avulsa = L.data.base.avulsa; L.data = null; }
   if (dia && !L.data) {
-    if (L.diaEscolhido && dia !== folha.data) L.sug.data = dia;
+    if (L.diaEscolhido && !L.qual && dia !== folha.data) L.sug.data = dia;
     else { L.data = { base: { data: folha.data, avulsa: folha.avulsa } }; porDiaLido(dia); }
   }
   // A data que pode ser nome ("Av. 7 de Setembro", "Bar do Sábado", "Cine Sexta") nunca é aplicada nem sai do título:
@@ -15752,7 +16044,7 @@ function lerTitulo() {
   L.sug.hora = null;
   if (L.hora && hora !== folha.hora) { folha.hora = L.hora.base; L.hora = null; }
   if (hora && !L.hora) {
-    if (L.horaEscolhida && hora !== folha.hora) L.sug.hora = hora;
+    if (L.horaEscolhida && !L.qual && hora !== folha.hora) L.sug.hora = hora;
     else { L.hora = { base: folha.hora }; folha.hora = hora; }
   }
   // o término lido junto ("das 14h às 16h") vira a duração, enquanto ninguém a escolheu
@@ -15768,7 +16060,20 @@ function lerTitulo() {
 // Os trechos que a frase aplicou (dia, hora e repetição em vigor), na leitura mais recente.
 function trechosAplicados(L) {
   if (!L || !L.r) return [];
-  return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora) || (t.tipo === 'rep' && L.rep));
+  return L.r.trechos.filter((t) => (t.tipo === 'data' && L.data && L.r.data === folha.data) || (t.tipo === 'hora' && L.hora && L.r.hora === folha.hora) || (t.tipo === 'rep' && L.rep) || (t.tipo === 'vez' && valemOsQuandos(L.r, L, folha)));
+}
+// O que a frase disse e o app não pode decidir sozinho (v32): { chave, de, texto, opcoes }, ou null. Some quando a pessoa escolhe.
+function avisoDaFrase(L) {
+  const r = L && L.r, trecho = (t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”';
+  if (!r) return null;
+  const m = r.maisDeUm, onde = r.invalida || (m && !r.vezes && !r.escolhida ? m : null);
+  if (!onde) return null;
+  const chave = trecho(onde), de = r.invalida ? 'data' : m.de, um = m && m.opcoes && m.opcoes[0];
+  if (L.visto === de + chave) return null;
+  const texto = r.invalida ? chave + ' não existe. Escolha o dia.'
+    : m.naoBate ? 'Dia ' + Nucleo.deIso(um.data).getDate() + ' é ' + DIAS_LONGOS[Nucleo.deIso(um.data).getDay()].toLowerCase() + '. Qual vale?'
+      : (de === 'data' ? 'Mais de um dia: ' : 'Mais de uma hora: ') + chave + '. ' + (m.opcoes.length ? 'Qual vale?' : 'Escolha ' + (de === 'data' ? 'o dia.' : 'a hora.'));
+  return { chave: de + chave, de, texto, opcoes: r.invalida ? [] : m.opcoes };
 }
 // Faixa abaixo do título (só no compromisso novo; sem nada lido, não ocupa lugar): o que foi lido e se sai do
 // título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos), "Talvez: ter 7 set
@@ -15784,11 +16089,13 @@ function desenharLeitura() {
   const tr = trechosAplicados(L);
   const mexeu = !!L && (L.repEscolhido || folha.rep.tipo !== 'nao'), trecho = (t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”';
   const fora = L && L.r && !L.repEscolhido ? L.r.naoEntendi || null : null, talvez = L && L.r && !mexeu ? L.r.talvez || null : null;
-  const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora && !fora && !talvez);
+  const aviso = avisoDaFrase(L), vezes = vezesDaFolha();
+  const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora && !fora && !talvez && !aviso);
   $leitura.classList.toggle('vazia', vazia);
-  $leitura.classList.toggle('so-aviso', !!fora && !tr.length && !L.sug.data && !L.sug.hora);
+  $leitura.classList.toggle('so-aviso', !!(fora || aviso) && !tr.length && !L.sug.data && !L.sug.hora);
   if (vazia) { $leituraTxt.replaceChildren(); $manter.hidden = true; return; }
-  const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && !L.sug.duvida && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora));
+  const sugVez = L.r && L.r.vezes && (L.r.maisDeUm.de === 'data' ? L.sug.data && !L.sug.duvida : L.sug.hora) ? L.r.vezes : null; // "Ler: os 2 dias?"
+  const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && !L.sug.duvida && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora) || (t.tipo === 'vez' && (L.sug.data || L.sug.hora) && !tr.includes(t)));
   const duvidaTr = L.sug.duvida && L.r && L.r.duvida ? L.r.duvida.trechos : [];
   const entreAspas = (lista) => lista.map(trecho).join(', ');
   const saem = tr.filter((t) => !t.fica);
@@ -15802,8 +16109,9 @@ function desenharLeitura() {
   const l1 = lido ? 'Lido: ' + entreAspas(tr.length ? tr : sugTr) : duvidaTr.length ? entreAspas(duvidaTr) : talvez ? trecho(talvez) : '';
   const l2 = !daPraTirar || L.manter ? 'fica no título' : saem.length < tr.length ? entreAspas(saem) + ' sai do título' : 'sai do título ao salvar';
   $leituraTxt.replaceChildren(...(l1 ? [el('span', 'l1', l1), el('span', 'so-leitor', ' · '), el('span', 'l2', l2)] : []),
-    ...(fora ? [el('span', 'so-leitor', l1 ? ' · ' : ''), el('span', 'l3', 'Não sei repetir ' + trecho(fora) + '. Fica no título.')] : []));
-  const hoje = hojeIso();
+    ...(vezes ? [el('span', 'so-leitor', ' · '), el('span', 'lv', 'Marca ' + vezes.length + ': ' + Nucleo.textoDasVezes(vezes, hojeIso()))] : []),
+    ...(fora || aviso ? [el('span', 'so-leitor', l1 ? ' · ' : ''), el('span', 'l3', fora ? 'Não sei repetir ' + trecho(fora) + '. Fica no título.' : aviso.texto)] : []));
+  const hoje = hojeIso(), osN = (n) => (n === 2 && L.r.maisDeUm.de === 'hora' ? 'as 2 horas' : L.r.maisDeUm.de === 'hora' ? 'as ' + n + ' horas' : 'os ' + n + ' dias');
   const ler = (tipo, rotulo, aria, aoTocar) => {
     const b = elChip(rotulo, false, aoTocar);
     b.classList.add('chip-ler');
@@ -15817,12 +16125,31 @@ function desenharLeitura() {
   if (L.sug.data) {
     const iso = L.sug.data, rel = Nucleo.diaRelativo(iso, hoje);
     const aceitar = () => { aceitarDiaLido(); focarSeSolto($dias.querySelector('.chip-dia[data-iso="' + iso + '"]')); };
-    if (L.sug.duvida) ler('data', 'Talvez: ' + rel + '?', entreAspas(duvidaTr) + ' pode ser data: usar ' + rel, aceitar);
+    if (sugVez && L.r.maisDeUm.de === 'data') ler('data', 'Ler: ' + osN(sugVez.length) + '?', 'Usar ' + osN(sugVez.length) + ' lidos do texto: ' + Nucleo.textoDasVezes(sugVez, hoje), aceitar);
+    else if (L.sug.duvida) ler('data', 'Talvez: ' + rel + '?', entreAspas(duvidaTr) + ' pode ser data: usar ' + rel, aceitar);
     else ler('data', 'Ler: ' + rel + '?', 'Usar o dia lido do texto: ' + rel, aceitar);
   }
   if (L.sug.hora) {
     const h = L.sug.hora;
-    ler('hora', 'Ler: ' + h + '?', 'Usar a hora lida do texto: ' + h, () => { escolherHora(h); focarSeSolto($horas.querySelector('.chip.lido') || $outraHoraBt); });
+    const asDuas = sugVez && L.r.maisDeUm.de === 'hora' ? osN(sugVez.length) : '';
+    ler('hora', 'Ler: ' + (asDuas || h) + '?', asDuas ? 'Usar ' + asDuas + ' lidas do texto: ' + Nucleo.textoDasVezes(sugVez, hoje) : 'Usar a hora lida do texto: ' + h, () => { escolherHora(h); focarSeSolto($horas.querySelector('.chip.lido') || $outraHoraBt); });
+  }
+  // "Qual vale?": um toque escolhe, e só o que foi escolhido sai do título
+  const mesmaHora = aviso && aviso.de === 'data' && aviso.opcoes.every((v) => v.hora === aviso.opcoes[0].hora); // ela já está acesa em "Hora": o chip diz só o dia
+  if (aviso) aviso.opcoes.forEach((v, i) => {
+    const rotulo = maiuscula([v.data ? Nucleo.diaRelativo(v.data, hoje) : '', mesmaHora ? '' : v.hora || ''].filter(Boolean).join(' '));
+    ler('op' + i, rotulo, 'Usar ' + rotulo, () => {
+      L.qual = Nucleo.chaveDoQuando(v);
+      if (v.data) L.cala.data = null;
+      if (v.hora) L.cala.hora = null;
+      lerTitulo();
+      focarSeSolto(aviso.de === 'data' ? $dias.querySelector('.chip-dia[aria-pressed="true"]') : $horas.querySelector('.chip.lido') || $outraHoraBt);
+    });
+  });
+  // ficou só com um dos dias: os dois continuam a um toque
+  if (L.r && L.r.escolhida && L.r.maisDeUm.vezes && tr.some((t) => t.tipo === 'vez')) {
+    const n = L.r.maisDeUm.vezes.length;
+    ler('vez', maiuscula(osN(n)) + '?', 'Marcar ' + osN(n) + ': ' + Nucleo.textoDasVezes(L.r.maisDeUm.vezes, hoje), () => { L.qual = null; L.diaEscolhido = L.horaEscolhida = false; lerTitulo(); focarSeSolto($dias.querySelector('.chip-dia[aria-pressed="true"]')); });
   }
   if (talvez) {
     const dias = [1, 2, 3, 4, 5, 6, 0].filter((d) => talvez.dias.includes(d)), diz = (nomes) => (dias.slice(0, -1).map((d) => nomes[d]).join(', ') + ' e ' + nomes[dias[dias.length - 1]]).toLowerCase();
@@ -15848,7 +16175,7 @@ function tituloParaSalvar(minha) {
   const L = minha.leitura;
   if (!L || L.manter || (!L.data && !L.hora && !L.rep)) return texto.trim();
   const r = lerDaFolha(texto, L);
-  const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora) || (t.tipo === 'rep' && L.rep && Nucleo.formularioDiz(minha.rep, r.repete)));
+  const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora) || (t.tipo === 'rep' && L.rep && Nucleo.formularioDiz(minha.rep, r.repete)) || (t.tipo === 'vez' && valemOsQuandos(r, L, minha)));
   return tirar.length ? Nucleo.tirarTrechos(texto, tirar) : texto.trim();
 }
 // C8: um chip por categoria (todas, até as 30 que um backup pode trazer), quebrando em linhas; um nome longo corta com
@@ -16210,7 +16537,7 @@ function usarSugestao(s) {
   const L = folha.leitura;
   if (L && leituraTimer) lerTitulo();
   const r = L ? lerDaFolha($titulo.value, L) : null;
-  const frase = r ? r.trechos.map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
+  const frase = r ? r.trechos.concat(r.invalida || [], r.maisDeUm && !r.vezes && !r.escolhida ? r.maisDeUm : []).sort((a, b) => a.ini - b.ini).map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
   $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
   if (!folha.horaTocada && !(L && (L.hora || L.sug.hora))) { folha.hora = s.hora; if (!folha.duraTocada) folha.dur = Nucleo.duracaoDe({ hora: s.hora, fim: s.fim }); desenharHora(); }
@@ -17303,6 +17630,22 @@ function avisarSerieCriada(serie) {
     ],
   });
 }
+// Vários de uma vez ("dias 14 e 20"): o Desfazer deixa só o primeiro, como o da série (Nucleo.desfazerVarios).
+function avisarVarios(varios, vezes) {
+  const primeiro = varios[0], retratos = Object.fromEntries(varios.slice(1).map((t) => [t.id, Nucleo.retratoSemAte(t)]));
+  toast('Salvos ' + varios.length + ': ' + Nucleo.textoDasVezes(vezes, hojeIso()), {
+    ms: 8000,
+    acoes: [
+      { rotulo: 'Ver', acao: () => { fecharLeitura(); verSalvo(primeiro.id); } },
+      { rotulo: 'Desfazer', acao: () => {
+        const res = Nucleo.desfazerVarios(estado.tarefas, retratos), m = res.mantidas.length;
+        if (!aplicarLista(res.tarefas)) { toast(MSG_FALHA); return; }
+        render();
+        toast(m ? (m === 1 ? 'Ficou 1 que tinha mudado' : 'Ficaram ' + m + ' que tinham mudado') : 'Ficou só o de ' + Nucleo.diaRelativo(primeiro.data, hojeIso()) + (vezes[1].data === primeiro.data && primeiro.hora ? ', ' + primeiro.hora : ''));
+      } },
+    ],
+  });
+}
 function desfazerSerieCriada(sid, retratos) {
   const res = Nucleo.desfazerSerieNova(estado.tarefas, sid, retratos);
   if (res.tarefas === estado.tarefas) return; // a série não existe mais (apagada, outra janela)
@@ -17486,6 +17829,7 @@ async function salvarFolha(e) {
   const dados = {
     campos, feito, lista, novas, ids, mudancas,
     regra: minha.id ? (regraMudou ? regraForm : undefined) : regraForm,
+    vezes: vezesDaFolha(minha), // "dias 14 e 20": um compromisso para cada
     // a edição passa pelo núcleo da série: ocorrência (com o Desfazer exato) ou avulso que passa a repetir
     serie: !!(t && (t.serie || (regraMudou && regraForm))),
   };
@@ -17558,6 +17902,17 @@ async function gravarFolha(minha, dados, modo) {
       render();
       fecharPainel();
       avisarSerieCriada(serie);
+      return;
+    } else if (dados.vezes) {
+      // A frase disse mais de um quando: um compromisso para cada, todos numa gravação só, ou nenhum.
+      const varios = Nucleo.criarVarios(Object.assign({}, campos, { fotos: ids }), dados.vezes, new Date());
+      persistido = aplicarLista(estado.tarefas.concat(varios));
+      if (!persistido) { apagarFotosSemEsperar(gravadas); liberarFolha(minha); mostrarFalhaFolha(); return; }
+      if (campos.cat) { try { localStorage.setItem(CHAVE_ULTIMA_CAT, campos.cat); } catch (e) { /* tudo bem */ } }
+      ligarListaAoSalvar(varios[0], minha);
+      render();
+      fecharPainel();
+      avisarVarios(varios, dados.vezes);
       return;
     } else {
       r = Nucleo.aplicarOuDesfazer(estado.tarefas, { nova: Nucleo.novaTarefa(Object.assign({}, campos, { fotos: ids }), new Date()) }, salvar);

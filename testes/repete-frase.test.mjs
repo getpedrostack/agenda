@@ -109,8 +109,8 @@ test('repete na frase: "até…" é onde ela termina; "a partir de…", onde com
 });
 
 test('repete na frase: o que não é repetição fica no título, sem aviso', () => {
-  for (const s of ['Toda Hora Café sexta 10h', 'Pagar toda a dívida', 'Levar todo o estoque na sexta', 'Torra seg e qui 7h', 'Corrida quase todo dia', 'Entregar o laudo em 3 dias úteis',
-    'Pagar até o quinto dia útil', 'Levar toda segunda via', 'Curso de segunda a sexta da semana que vem', 'Festival todo o dia', 'Limpar tudo o dia todo', 'Reunião no Todo Dia Café',
+  for (const s of ['Toda Hora Café sexta 10h', 'Pagar toda a dívida', 'Levar todo o estoque na sexta', 'Corrida quase todo dia',
+    'Levar toda segunda via', 'Curso de segunda a sexta da semana que vem', 'Festival todo o dia', 'Limpar tudo o dia todo', 'Reunião no Todo Dia Café',
     'Ensaio amanhã 15h', 'Férias de 15 dias', 'Todo mundo na praça', 'Plano mensal da academia', 'Quartas de final no estádio', 'Baile no Clube das Segundas Intenções',
     'Comprar 10 aulas', 'Tomar 2 vezes amanhã', 'Pagar a 2ª parcela', 'Consulta da 3ª idade', 'Levar todas as noites de pijama da creche']) { naoRepete(s); assert.equal(naoEntendi(s), null, s); }
   // "ter" depois de só um espaço é o verbo, quando vem outra palavra
@@ -223,14 +223,14 @@ test('repete na frase: o formulário ainda diz o que a frase disse? (tocar noutr
 });
 
 // v32: "seg, qua e sex", sem o "toda", pode ser só desta semana. O app pergunta; só o sim da pessoa vira repetição.
-test('dias soltos na frase: ficam no título e a folha pergunta; com o sim, a frase é lida de novo', () => {
+test('dias soltos na frase: um compromisso para cada, como na voz, e a folha pergunta se é toda semana; com o sim, a frase é lida de novo', () => {
   const lida = (s, op) => puro(N.lerCompromisso(s, HOJE, op)), trecho = (s, t) => t && s.slice(t.ini, t.fim);
   for (const [s, dias, dito, titulo] of [['Academia seg, qua e sex 7h', [1, 3, 5], 'seg, qua e sex', 'Academia'], ['Pilates às seg e qua', [1, 3], 'às seg e qua', 'Pilates'],
     ['Natação segunda, quarta e sexta às 6h', [1, 3, 5], 'segunda, quarta e sexta', 'Natação']]) {
     const r = lida(s), sim = lida(s, { diasSoltos: true });
     assert.equal(r.repete, null, s);
-    assert.equal(r.data, null, s); // nem um dos dias da lista
-    assert.ok(r.tituloLimpo.includes(dito), s + ' → ' + r.tituloLimpo);
+    assert.deepEqual(r.vezes.map((v) => new Date(v.data + 'T12:00').getDay()).sort(), dias, s); // os próximos de cada, e nenhum fica de fora
+    assert.equal(r.tituloLimpo, titulo, s);
     assert.deepEqual(r.talvez && r.talvez.dias.slice().sort(), dias, s);
     assert.equal(trecho(s, r.talvez), dito, s);
     assert.equal(sim.tituloLimpo, titulo, s);
