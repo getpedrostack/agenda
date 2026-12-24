@@ -33,11 +33,13 @@ deles formam uma superfície só, sem canto nem sombra entre elas.
 
 ## Cores
 
-Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o papel, nunca o gosto.
+Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o papel, nunca o gosto. São doze temas, e todos dão valor aos mesmos
+tokens; a tabela traz os dois originais (Petróleo e Papel), e o `THEMES.md`, os outros dez e como se faz um novo.
 
-| Papel | Token | Escuro | Papel |
+| Papel | Token | Petróleo | Papel |
 |---|---|---|---|
-| Fundo da tela | `--fundo` | #0c1315 | #faf7f2 |
+| Fundo do calendário e da tela | `--fundo` | #0c1315 | #faf7f2 |
+| Barra do alto e colunas do computador; abas e barra de escrever do celular | `--painel` | #0c1315 | #faf7f2 |
 | Superfície erguida (presente, folhas) | `--sup-1` | #151f22 | #ffffff |
 | Controle em repouso (campo, opção, botão secundário) | `--sup-2` | #1e2a2e | #f2ece3 |
 | Controle apertado, trilho | `--sup-3` | #2a383d | #e6ddd0 |
@@ -49,18 +51,19 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 | Véu atrás de uma folha (no computador, só atrás dos comandos e dos atalhos) | `--veu` | | |
 | Texto principal, secundário, auxiliar (e o que já passou) | `--texto`, `--texto-2`, `--texto-3` | | |
 | Contorno de controle (círculo, chave) | `--contorno` | #72807f | #8c7f72 |
-| **Petróleo**: o que se toca e o que está escolhido | `--acao`, `--acao-suave` | #66c3c6 | #0f6068 |
+| O que se toca e o que está escolhido (nos originais, **petróleo**) | `--acao`, `--acao-suave` | #66c3c6 | #0f6068 |
 | Texto sobre cor cheia | `--tinta` | #06191b | #ffffff |
-| **Cobre**: o presente (hoje, agora, "Em 40 min", o microfone aberto) | `--agora` | #ee9668 | #ab4a22 |
+| O presente em letra e em linha: agora, "Em 40 min", a linha da hora (nos originais, **cobre**) | `--agora` | #ee9668 | #ab4a22 |
+| O presente em cor cheia (o disco de hoje, o microfone aberto), e o que se escreve nele | `--hoje`, `--tinta-hoje` | #ee9668, #06191b | #ab4a22, #ffffff |
 | **Âmbar**: pede atenção (atrasado, conflito, aviso que não chega) | `--atencao` | #e6b95f | #855600 |
 | **Vermelho**: apaga ou falhou; e o feriado, como na folhinha | `--perigo`, `--perigo-suave` | #f28b82 | #b3261e |
 | Concluído | `--feito` | #3d7f83 | #4b8a8e |
 | O achado da busca | `--marca` | | |
 | O aviso do pé da tela | `--aviso`, `--aviso-texto`, `--aviso-acao` | | |
 
-- O cobre vem do ícone do app: o anel que marca o compromisso de agora. Nada além do presente usa cobre.
+- O cobre dos originais vem do ícone do app: o anel que marca o compromisso de agora. Em todo tema, nada além do presente usa a cor do presente.
 - O que já passou **recua pela cor** (`--texto-3`, título riscado), nunca por opacidade, para o contraste continuar garantido.
-- Texto tem no mínimo 4,5:1 com o fundo dele, e marca, 3:1, nos dois temas (`testes/tema.test.mjs`).
+- Texto tem no mínimo 4,5:1 com o fundo dele, e marca, 3:1, em todos os temas (`testes/tema.test.mjs`).
 - Nenhum estado depende só da cor: o feito tem ✓ e risco; o escolhido, contorno e peso; o atrasado, o lugar e a palavra.
 - No alto contraste do sistema (`forced-colors`), fundo e sombra somem: todo controle ganha contorno (o presente, um mais forte), e
   o escolhido, o "hoje", a linha de agora e as linhas das horas usam as cores do sistema. Componente novo com estado só de fundo

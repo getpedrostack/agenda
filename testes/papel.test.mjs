@@ -17,5 +17,5 @@ test('no papel: o período por extenso, sem repetir o mês nem o ano, e com o an
 test('no papel: a tela só some quando a folha impressa existe, e a folha sai depois de imprimir', () => {
   assert.match(HTML, /body:has\(>#impresso\)>:not\(#impresso\)\{display:none\}/); // sem ela, o navegador imprime a tela, e não uma página em branco
   assert.match(HTML, /addEventListener\('afterprint', tirarImpresso\)/);
-  assert.match(HTML, /:root\[data-tema="papel"\],#impresso\{/); // as cores do papel, com qualquer tema na tela
+  assert.match(HTML, /\n\[data-tema="papel"\],#impresso\{/); // as cores do papel, com qualquer tema na tela (v35: o bloco do Papel perdeu o :root; a exigência é a mesma)
 });

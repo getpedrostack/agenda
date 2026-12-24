@@ -8,16 +8,25 @@ import { carregarNucleo } from './nucleo.mjs';
 // primeira pintura (concorda com o núcleo), e os tokens de cor dos dois temas no CSS: o Papel tem os seus, e os contrastes
 // (texto ≥ 4.5:1; elementos de interface ≥ 3:1) valem nos dois. O que já passou recua pela cor, nunca por opacidade, e
 // corEsmaecida dá o tom esmaecido das categorias. A escala de letra, espaço e canto é de testes/design.test.mjs.
+// v35 (os temas): o que se exigia dos dois temas passou a ser exigido dos doze, sem afrouxar nada. As expectativas que mudaram, e por quê:
+// a lista de temas cresceu (COR_BARRA, FUNDOS_CATS); o script do <head> lê também a agenda.aparencia, que diz qual tema vale em cada modo;
+// e os seletores dos blocos perderam o :root, porque a miniatura de um tema se pinta com os tokens dele.
 const N = carregarNucleo();
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const CSS = HTML.match(/<style>([\s\S]*?)<\/style>/)[1];
 const HEX = /^#[0-9a-f]{6}$/;
 
 // ---------- temaEfetivo ----------
-test('TEMAS e COR_BARRA: as três escolhas e a cor da barra de cada tema, congeladas', () => {
+const IDS = Object.keys(N.VISUAIS), NOVOS = IDS.filter((t) => t !== 'escuro' && t !== 'papel');
+const CLAROS = IDS.filter((t) => N.VISUAIS[t].tom === 'claro'), ESCUROS = IDS.filter((t) => N.VISUAIS[t].tom === 'escuro');
+test('TEMAS, VISUAIS e COR_BARRA: os três modos, os temas e a cor da barra de cada um, congelados', () => {
   assert.deepEqual([...N.TEMAS], ['escuro', 'papel', 'auto']);
   assert.ok(Object.isFrozen(N.TEMAS) && Object.isFrozen(N.COR_BARRA));
-  assert.deepEqual(Object.keys(N.COR_BARRA).sort(), ['escuro', 'papel']);
+  assert.deepEqual(Object.keys(N.COR_BARRA), IDS);
+  assert.deepEqual(IDS.slice(0, 2), ['escuro', 'papel'], 'os dois originais continuam, e vêm primeiro');
+  assert.ok(Object.isFrozen(N.VISUAIS) && IDS.every((t) => Object.isFrozen(N.VISUAIS[t]) && Object.isFrozen(N.VISUAIS[t].fundos)));
+  assert.equal(new Set(IDS.map((t) => N.VISUAIS[t].nome)).size, IDS.length, 'nenhum nome repetido');
+  assert.ok(CLAROS.length >= 2 && ESCUROS.length >= 2);
   for (const c of Object.values(N.COR_BARRA)) assert.match(c, HEX);
 });
 
@@ -47,6 +56,51 @@ test('temaEfetivo e normalizarTema: escolha ausente ou desconhecida é o escuro,
   for (const p of N.TEMAS) assert.equal(N.normalizarTema(p), p);
 });
 
+// ---------- a aparência (v35) ----------
+const cru = (x) => JSON.parse(JSON.stringify(x)); // o núcleo roda noutro contexto: compara-se o conteúdo
+test('lerAparencia: o que falta ou não vale volta ao de costume, campo a campo; um tema claro nunca fica no lugar do escuro', () => {
+  const padrao = { ...N.APARENCIA_PADRAO, destaque: [] };
+  for (const x of [null, undefined, '', '{', '[]', '7', 'null', '"valhalla"', '{}', '{"escuro":7,"claro":null}', '{"escuro":"sumido","claro":"toString"}', '{"escuro":"__proto__"}', '{"escuro":"sertao","claro":"carbon"}']) assert.deepEqual(cru(N.lerAparencia(x)), padrao, String(x));
+  assert.equal(N.lerAparencia('{"escuro":"valhalla"}').escuro, 'valhalla');
+  assert.equal(N.lerAparencia('{"escuro":"valhalla","claro":"carbon"}').claro, 'papel');
+  for (const t of IDS) assert.equal(N.lerAparencia(JSON.stringify({ [N.VISUAIS[t].tom]: t }))[N.VISUAIS[t].tom], t);
+  const cheia = { escuro: 'coffee', claro: 'sertao', destaque: ['coffee', 'sertao'], letra: 'maior', calmo: true, antes: { modo: 'papel', escuro: 'escuro', claro: 'nordic', destaque: [] }, em: 1700000000000, juntos: true };
+  assert.deepEqual(cru(N.lerAparencia(JSON.stringify(cheia))), cheia, 'a que se grava é a que se lê');
+  const torta = N.lerAparencia('{"destaque":["sumido","valhalla","valhalla",3],"letra":"toString","calmo":"sim","antes":[1],"em":-5,"juntos":1}');
+  assert.deepEqual(cru(torta), { ...padrao, destaque: ['valhalla'] });
+  assert.equal(N.lerAparencia('{"letra":"200%"}').letra, 'normal');
+  assert.equal(N.LETRAS.normal, 100);
+});
+test('escolher um tema: vai para o modo dele e leva o modo junto; no automático, só guarda o lado; o anterior fica à mão, e o destaque não conta', () => {
+  const ap = cru(N.lerAparencia(null)), hoje = cru(N.escolhaDe(ap, 'escuro'));
+  assert.deepEqual(cru(N.comTema(hoje, 'valhalla')), { modo: 'escuro', escuro: 'valhalla', claro: 'papel', destaque: [] });
+  assert.deepEqual(cru(N.comTema(hoje, 'sertao')), { modo: 'papel', escuro: 'escuro', claro: 'sertao', destaque: [] });
+  assert.deepEqual(cru(N.comTema({ ...hoje, modo: 'auto' }, 'sertao')), { modo: 'auto', escuro: 'escuro', claro: 'sertao', destaque: [] });
+  const um = cru(N.comEscolha(ap, 'escuro', N.comTema(hoje, 'valhalla'), 1000));
+  assert.deepEqual([um.escuro, um.em, um.antes], ['valhalla', 1000, hoje]);
+  const volta = N.comEscolha(um, 'escuro', um.antes, 900);
+  assert.deepEqual([volta.escuro, volta.antes.escuro], ['escuro', 'valhalla'], 'voltar duas vezes é ir e vir');
+  assert.ok(volta.em > um.em, 'com o relógio atrasado, a escolha de agora ainda é a mais nova');
+  const cor = cru(N.comEscolha(um, 'escuro', { ...N.escolhaDe(um, 'escuro'), destaque: ['valhalla'] }, 2000));
+  assert.deepEqual([cor.destaque, cor.antes, cor.em], [['valhalla'], hoje, 2000]);
+  assert.deepEqual([cor.letra, cor.calmo, cor.juntos], [ap.letra, ap.calmo, ap.juntos], 'o resto fica');
+});
+test('o mesmo tema nos aparelhos: a escolha mais nova manda, e nunca a do próprio registro nem a de um tema que esta versão não conhece', () => {
+  const reg = (id, aparencia) => ['ap:' + id, { d: { id, nome: id, desde: 1, aparencia } }], de = (...x) => N.aparelhosDe(new Map(x), 'eu');
+  const ap = { ...N.lerAparencia(null), em: 100 }, la = (em, mais) => ({ em, juntos: true, modo: 'escuro', escuro: 'ocean', claro: 'nordic', destaque: ['ocean'], ...mais });
+  assert.equal(N.temaDeLa(de(reg('eu', la(900)), reg('b', la(90)), reg('c', undefined), reg('d', la('x'))), 'eu', ap), null);
+  const nova = N.temaDeLa(de(reg('b', la(200)), reg('c', la(300, { escuro: 'carbon' })), reg('d', la(250))), 'eu', ap);
+  assert.deepEqual(cru(nova), { modo: 'escuro', escuro: 'carbon', claro: 'nordic', destaque: ['ocean'], em: 300, juntos: true });
+  assert.equal(N.temaDeLa(de(reg('b', la(200, { juntos: 'sim' }))), 'eu', ap).juntos, false);
+  assert.equal(N.temaDeLa(de(reg('b', la(200, { escuro: 'do-futuro' }))), 'eu', ap).escuro, 'escuro');
+  assert.equal(de(['ap:v34', { d: { id: 'v34', nome: 'Celular', desde: 1, avisos: null } }])[0].aparencia, null, 'o registro da versão de antes');
+});
+test('visualEfetivo: o modo diz o lado, a aparência diz o tema; sem aparência guardada, os dois de sempre', () => {
+  const de = { ...N.APARENCIA_PADRAO, escuro: 'imperium', claro: 'nordic' };
+  for (const [pref, s, quer] of [['escuro', false, 'imperium'], ['papel', true, 'nordic'], ['auto', true, 'imperium'], ['auto', false, 'nordic'], ['auto', null, 'imperium'], [null, false, 'imperium'], ['valhalla', false, 'imperium']]) assert.equal(N.visualEfetivo(pref, s, de), quer, `${pref} ${s}`);
+  for (const pref of [...N.TEMAS, null, 'x']) for (const s of [true, false, null]) assert.equal(N.visualEfetivo(pref, s, N.lerAparencia(null)), N.temaEfetivo(pref, s), `${pref} ${s}`);
+});
+
 // ---------- o script do <head> ----------
 const SCRIPT_TEMA = HTML.match(/<script id="tema">([\s\S]*?)<\/script>/);
 
@@ -63,32 +117,36 @@ test('o script "tema" fica no <head>, em linha, antes do CSS e do corpo: roda an
 });
 
 // Roda o script do <head> com um armazenamento e um celular de mentira. armazenado: o valor de agenda.tema (ou um erro
-// para lançar); escuro: o que o matchMedia diz (true/false), 'erro' (lança) ou 'sem' (não existe).
-function rodarHead(armazenado, escuro) {
-  const atributos = {};
+// para lançar); escuro: o que o matchMedia diz (true/false), 'erro' (lança) ou 'sem' (não existe); aparencia: a agenda.aparencia.
+function rodarHead(armazenado, escuro, aparencia = null) {
+  const atributos = {}, style = {};
   const metas = { 'meta[name="theme-color"]': { content: '#0c1315' }, 'meta[name="color-scheme"]': { content: 'dark' } };
   for (const m of Object.values(metas)) m.setAttribute = function (k, v) { this[k] = v; };
   const lidas = [];
   const ctx = {
-    localStorage: { getItem(k) { lidas.push(k); if (armazenado instanceof Error) throw armazenado; return armazenado; } },
-    document: { documentElement: { setAttribute(k, v) { atributos[k] = v; } }, querySelector: (s) => metas[s] || null },
+    localStorage: { getItem(k) { lidas.push(k); if (armazenado instanceof Error) throw armazenado; return k === 'agenda.tema' ? armazenado : aparencia; } },
+    document: { documentElement: { style, setAttribute(k, v) { atributos[k] = v; } }, querySelector: (s) => metas[s] || null },
   };
   if (escuro === 'erro') ctx.matchMedia = () => { throw new Error('sem'); };
   else if (escuro !== 'sem') ctx.matchMedia = (q) => { assert.equal(q, '(prefers-color-scheme: dark)'); return { matches: escuro }; };
   vm.runInNewContext(SCRIPT_TEMA[1], ctx);
-  return { tema: atributos['data-tema'], barra: metas['meta[name="theme-color"]'].content, esquema: metas['meta[name="color-scheme"]'].content, lidas };
+  return { tema: atributos['data-tema'], tom: atributos['data-tom'], destaque: 'data-destaque' in atributos, calmo: 'data-calmo' in atributos, letra: style.fontSize, barra: metas['meta[name="theme-color"]'].content, esquema: metas['meta[name="color-scheme"]'].content, lidas };
 }
 
-test('o script "tema" faz a mesma conta do Nucleo.temaEfetivo, com as cores do Nucleo.COR_BARRA', () => {
+test('o script "tema" faz a mesma conta do Nucleo.visualEfetivo, com as cores do Nucleo.COR_BARRA, e só lê as duas chaves da aparência', () => {
   const prefs = [null, 'escuro', 'papel', 'auto', '', 'claro', 'PAPEL', 'Automático'];
   for (const p of prefs) {
     for (const [escuro, sist] of [[true, true], [false, false], ['erro', null], ['sem', null]]) {
-      const r = rodarHead(p, escuro);
-      const esperado = N.temaEfetivo(p, sist);
-      assert.equal(r.tema, esperado, `${p} / ${escuro}`);
-      assert.equal(r.barra, N.COR_BARRA[esperado], `${p} / ${escuro}`);
-      assert.equal(r.esquema, esperado === 'papel' ? 'light' : 'dark', `${p} / ${escuro}`);
-      assert.deepEqual(r.lidas, ['agenda.tema']);
+      for (const ap of [null, '', '{', '[]', '7', '{"escuro":7}', '{"escuro":"toString","claro":"sumido"}', '{"escuro":"sertao","claro":"carbon"}', ...IDS.map((t) => JSON.stringify({ [N.VISUAIS[t].tom]: t })), '{"escuro":"scandalli","claro":"sertao","destaque":["scandalli"],"letra":"grande","calmo":true}', '{"destaque":["papel"],"letra":"menor"}', '{"destaque":"escuro","letra":"toString","calmo":1}', '{"letra":"maior"}']) {
+        const r = rodarHead(p, escuro, ap), quem = `${p} / ${escuro} / ${ap}`;
+        const quer = N.lerAparencia(ap), esperado = N.visualEfetivo(p, sist, quer);
+        assert.deepEqual([r.destaque, r.calmo, r.letra], [quer.destaque.includes(esperado), quer.calmo, quer.letra === 'normal' ? undefined : N.LETRAS[quer.letra] + '%'], quem);
+        assert.equal(r.tema, esperado, quem);
+        assert.equal(r.tom, N.VISUAIS[esperado].tom, quem);
+        assert.equal(r.barra, N.COR_BARRA[esperado], quem);
+        assert.equal(r.esquema, N.VISUAIS[esperado].tom === 'claro' ? 'light' : 'dark', quem);
+        assert.deepEqual(r.lidas, ['agenda.tema', 'agenda.aparencia']);
+      }
     }
   }
   // sem armazenamento (erro ao ler): o padrão, sem quebrar
@@ -107,10 +165,16 @@ function bloco(seletor) {
   for (const m of corpo.matchAll(/(?:^|[;{\s])color-scheme\s*:\s*([^;]+);?/g)) t['color-scheme'] = m[1].trim();
   return t;
 }
-const ESC = bloco(':root,:root[data-tema="papel"] .visor');
-const SO_PAPEL = ':root[data-tema="papel"],#impresso'; // v32: a folha impressa usa as cores do Papel, com qualquer tema na tela; os valores exigidos são os mesmos
+const SO_ESCURO = ':root,[data-tema="escuro"],:root[data-tom="claro"] .visor';
+const ESC = bloco(SO_ESCURO);
+const SO_PAPEL = '[data-tema="papel"],#impresso'; // v32: a folha impressa usa as cores do Papel, com qualquer tema na tela; os valores exigidos são os mesmos
+const seletor = (t) => (t === 'escuro' ? SO_ESCURO : t === 'papel' ? SO_PAPEL : `[data-tema="${t}"]`);
 const PAP = Object.assign({}, ESC, bloco(SO_PAPEL)); // no <html>, o Papel por cima do escuro
-const TEMA = { escuro: ESC, papel: PAP };
+const TEMA = Object.fromEntries(IDS.map((t) => [t, t === 'escuro' ? ESC : t === 'papel' ? PAP : Object.assign({}, ESC, bloco(seletor(t)))]));
+const ORIGINAIS = { escuro: ESC, papel: PAP };
+// Cada tema também com a outra cor do que se toca (o "Destaque" da Aparência): os mesmos pares valem para as duas.
+const OUTRO = Object.fromEntries(IDS.map((t) => [t, bloco(`[data-tema="${t}"][data-destaque]`)]));
+const COM_DESTAQUE = Object.fromEntries(IDS.map((t) => [t, Object.assign({}, TEMA[t], OUTRO[t])]));
 // O valor do token no tema, seguindo os var(--x).
 function tok(T, nome) {
   const v = T[nome];
@@ -123,33 +187,57 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const CORES = Object.keys(ESC).filter((n) => /^(#|rgba?\()/.test(ESC[n]));
 const proprio = bloco(SO_PAPEL);
 
-test('tokens: o visualizador de fotos fica com os do escuro no Papel; o Papel redefine cada cor do escuro', () => {
-  assert.match(CSS, /:root,:root\[data-tema="papel"\] \.visor\{/);
+test('tokens: o visualizador de fotos fica com os do escuro em todo tema claro; cada tema redefine cada cor do escuro, e nenhuma a mais', () => {
   assert.equal(ESC['color-scheme'], 'dark');
   assert.equal(proprio['color-scheme'], 'light');
-  for (const nome of CORES.concat(['--sombra-1', '--sombra-2'])) assert.ok(nome in proprio, `o Papel não define ${nome} (ficaria com o do escuro)`);
-  assert.deepEqual(Object.keys(proprio).filter((n) => !(n in ESC)), [], 'o Papel não tem token que o escuro não tenha');
+  for (const t of IDS.filter((x) => x !== 'escuro')) {
+    const seu = bloco(seletor(t));
+    assert.equal(seu['color-scheme'], N.VISUAIS[t].tom === 'claro' ? 'light' : 'dark', t);
+    for (const nome of CORES.concat(['--sombra-1', '--sombra-2'])) assert.ok(nome in seu, `${t} não define ${nome} (ficaria com o do escuro)`);
+    assert.deepEqual(Object.keys(seu).filter((n) => !(n in ESC)), [], t + ' não tem token que o escuro não tenha');
+  }
+  const noCss = [...CSS.matchAll(/^(?:\S*,)?\[data-tema="([\w-]+)"\](?!\[data-destaque)\S*\{/gm)].map((m) => m[1]).filter((t) => t !== 'escuro');
+  assert.deepEqual(noCss, IDS.filter((t) => t !== 'escuro'), 'os temas do CSS são os do núcleo, na mesma ordem');
+  assert.ok(CSS.lastIndexOf('[data-tema="') < CSS.indexOf('@media (prefers-contrast:more)'), 'o contraste maior do sistema vem depois, e vale em todos');
   // o CSS não tem cor solta fora dos tokens, a não ser o visualizador (escuro de propósito)
-  const fora = CSS.replace(/:root,:root\[data-tema="papel"\] \.visor\{[^}]*\}/, '').replace(/:root\[data-tema="papel"\],#impresso\{[^}]*\}/, '')
+  const fora = IDS.flatMap((t) => [seletor(t), `[data-tema="${t}"][data-destaque]`]).reduce((css, s) => { const i = css.indexOf(s + '{'); return css.slice(0, i) + css.slice(css.indexOf('}', i) + 1); }, CSS)
     .split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(l) && !/^\.visor/.test(l) && !/mask:/.test(l));
   assert.deepEqual(fora, []);
 });
 
 test('COR_BARRA e FUNDOS_CATS são os do CSS: a barra é o --fundo; as categorias, o --fundo, o --sup-1 e o --sup-2', () => {
-  for (const tema of ['escuro', 'papel']) {
+  for (const tema of IDS) {
     const T = TEMA[tema];
     assert.equal(N.COR_BARRA[tema], tok(T, '--fundo'), tema);
     assert.deepEqual([...N.FUNDOS_CATS[tema]], [tok(T, '--fundo'), tok(T, '--sup-1'), tok(T, '--sup-2')], tema);
+    assert.equal(N.VISUAIS[tema].painel, tok(T, '--painel'), tema);
+    assert.equal(N.VISUAIS[tema].texto2, tok(T, '--texto-2'), tema);
   }
   const manifesto = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.equal(manifesto.background_color, tok(ESC, '--fundo')); // a tela de abertura do app instalado
   assert.equal(manifesto.theme_color, tok(ESC, '--fundo'));
 });
 
-test('cada cor tem um papel: o petróleo toca, o cobre é o presente, o âmbar pede atenção, o vermelho apaga; e as quatro não se confundem', () => {
+// a distância entre duas cores como o olho as vê (OKLab)
+const dist = (a, b) => { const p = (h) => { const [L, C, H] = N.paraOklch(h); return [L, C * Math.cos(H), C * Math.sin(H)]; }, x = p(a), y = p(b); return Math.hypot(...x.map((v, i) => v - y[i])); };
+test('nos temas novos, o que se toca, o agora, a atenção e o perigo não se confundem entre si, nem com o texto', () => {
+  const papeis = ['--acao', '--agora', '--atencao', '--perigo'];
+  for (const t of NOVOS) for (const T of [TEMA[t], COM_DESTAQUE[t]]) for (const [i, a] of papeis.entries()) for (const b of papeis.slice(i + 1)) assert.ok(dist(tok(T, a), tok(T, b)) >= 0.069, `${t}: ${a} e ${b} = ${dist(tok(T, a), tok(T, b)).toFixed(3)}`); // (nos originais, o agora e o perigo ficam a 0,049 e 0,060)
+  for (const t of IDS) for (const b of papeis.slice(1)) assert.ok(dist(tok(COM_DESTAQUE[t], '--acao'), tok(COM_DESTAQUE[t], b)) >= 0.069, `${t}, a outra cor do que se toca e ${b}`);
+  // as duas cores se distinguem, e o destaque só mexe em cor, nunca nas superfícies nem no texto
+  for (const t of IDS) {
+    assert.ok(dist(tok(TEMA[t], '--acao'), tok(OUTRO[t], '--acao')) >= 0.069, t);
+    assert.deepEqual(Object.keys(OUTRO[t]).filter((n) => /^--(?:fundo|painel|sup|texto|linha|contorno|recuo|veu|sombra|perigo|feito)/.test(n)), [], t);
+    assert.ok(N.VISUAIS[t].destaques.length === 2 && N.VISUAIS[t].destaques.every((x) => typeof x === 'string' && x), t);
+  }
+  // o disco de hoje, o ponto mais forte da tela, é da mesma família do agora
+  for (const t of NOVOS) { const [, , h1] = N.paraOklch(tok(TEMA[t], '--agora')), [, , h2] = N.paraOklch(tok(TEMA[t], '--hoje')), d = Math.abs(Math.atan2(Math.sin(h1 - h2), Math.cos(h1 - h2))) * 180 / Math.PI; assert.ok(d <= 20, `${t}: o agora e o hoje, ${d.toFixed(0)}° de diferença`); }
+});
+
+test('cada cor tem um papel, nos dois originais: o petróleo toca, o cobre é o presente, o âmbar pede atenção, o vermelho apaga; e as quatro não se confundem', () => {
   const matiz = (h) => { const [r, g, b] = rgb(h).map((v) => v / 255), mx = Math.max(r, g, b), d = mx - Math.min(r, g, b); const m = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; return (m * 60 + 360) % 360; };
   const longe = (a, b) => { const d = Math.abs(a - b); return Math.min(d, 360 - d); };
-  for (const [tema, T] of Object.entries(TEMA)) {
+  for (const [tema, T] of Object.entries(ORIGINAIS)) {
     const m = Object.fromEntries(['--acao', '--agora', '--atencao', '--perigo'].map((n) => [n, matiz(tok(T, n))]));
     assert.ok(m['--acao'] > 170 && m['--acao'] < 200, `${tema}: a ação é um petróleo (${m['--acao'].toFixed(0)}°)`);
     assert.ok(m['--agora'] > 12 && m['--agora'] < 30, `${tema}: o presente é cobre (${m['--agora'].toFixed(0)}°)`);
@@ -165,12 +253,16 @@ test('as superfícies sobem em degraus: no escuro, cada uma mais clara; no Papel
   for (let i = 1; i < e.length; i++) assert.ok(e[i] > e[i - 1], 'escuro: degrau ' + i);
   const [f, s1, s2, s3] = ['--fundo', '--sup-1', '--sup-2', '--sup-3'].map((n) => L(tok(PAP, n)));
   assert.ok(s1 > f && f > s2 && s2 > s3, 'papel');
+  for (const t of NOVOS) {
+    const [f, s1, s2, s3] = ['--fundo', '--sup-1', '--sup-2', '--sup-3'].map((n) => L(tok(TEMA[t], n)));
+    if (N.VISUAIS[t].tom === 'claro') assert.ok(s1 > f && f > s2 && s2 > s3, t); else assert.ok(f < s1 && s1 < s2 && s2 < s3, t);
+  }
   const quente = (h) => { const [r, g, b] = rgb(h); return r > g && g > b; };
   for (const n of ['--fundo', '--sup-2', '--sup-3', '--texto']) assert.ok(quente(tok(PAP, n)), n + ' quente');
 });
 
 // Os pares de cor que a tela usa: [texto ou marca, fundo, mínimo, onde].
-const FUNDOS = ['--fundo', '--sup-1', '--sup-2'];
+const FUNDOS = ['--fundo', '--sup-1', '--sup-2', '--painel']; // (v35: o das barras e das colunas)
 const PARES = [
   ['--agora', '--decorrido', 4.5, 'a hora do que está acontecendo, na parte que já passou'], ['--texto', '--decorrido', 4.5, 'o nome dele'], ['--texto-2', '--decorrido', 4.5, 'o lugar dele'],
   ...FUNDOS.concat(['--sup-3', '--acao-suave', '--marca']).map((f) => ['--texto', f, 4.5, 'o texto principal']),
@@ -181,16 +273,16 @@ const PARES = [
   ...FUNDOS.concat(['--acao-suave']).map((f) => ['--agora', f, 4.5, 'o dia de hoje, a hora de agora, "Em 40 min"']),
   ...FUNDOS.concat(['--acao-suave']).map((f) => ['--atencao', f, 4.5, 'a hora do atrasado e o conflito']),
   ...FUNDOS.concat(['--perigo-suave']).map((f) => ['--perigo', f, 4.5, 'apagar e os erros']),
-  ['--tinta', '--acao', 4.5, 'o botão principal'], ['--tinta', '--agora', 4.5, 'hoje no Mês, o microfone aberto'], ['--tinta', '--perigo', 4.5, '"Apagar" passado do limite'],
+  ['--tinta', '--acao', 4.5, 'o botão principal'], ['--tinta-hoje', '--hoje', 4.5, 'o dia de hoje, o microfone aberto'], ['--tinta', '--perigo', 4.5, '"Apagar" passado do limite'],
+  ...FUNDOS.map((f) => ['--hoje', f, 3, 'o disco de hoje']),
   ['--feito', '--fundo', 3, 'o círculo do feito'], ['--feito', '--sup-1', 3, 'o círculo do feito'], ['--tinta', '--feito', 3, 'o ✓ dentro dele'],
   ['--aviso-texto', '--aviso', 4.5, 'o aviso'], ['--aviso-acao', '--aviso', 4.5, 'o "Desfazer" do aviso'],
 ];
 
-test('contraste dos tokens nos dois temas: texto ≥ 4.5:1, elementos de interface ≥ 3:1', () => {
-  for (const tema of ['escuro', 'papel']) {
-    const T = TEMA[tema];
+test('contraste dos tokens em todos os temas, com cada destaque: texto ≥ 4.5:1, elementos de interface ≥ 3:1', () => {
+  for (const [tema, TT] of IDS.flatMap((t) => [[t, TEMA[t]], [t + ' com a outra cor', COM_DESTAQUE[t]]])) {
     for (const [fg, bg, min, onde] of PARES) {
-      const a = tok(T, fg), b = tok(T, bg);
+      const a = tok(TT, fg), b = tok(TT, bg);
       assert.match(a, HEX, fg);
       assert.match(b, HEX, bg);
       const c = N.contraste(a, b);
@@ -249,7 +341,7 @@ const caminho = (base, sup, n) => Array.from({ length: n + 1 }, (_, i) => hexDe(
 
 test('corEsmaecida: o tom esmaecido tem ≥ 3:1 com a página e com o cartão, no Papel e no escuro (com qualquer fração)', () => {
   for (const cor of AMOSTRA) {
-    for (const [tema, fracao] of [['papel', undefined], ['papel', 1], ['escuro', undefined], ['escuro', 0.5], ['escuro', 1]]) {
+    for (const [tema, fracao] of [['papel', undefined], ['papel', 1], ['escuro', undefined], ['escuro', 0.5], ['escuro', 1], ...NOVOS.map((t) => [t, undefined])]) {
       const e = N.corEsmaecida(cor, tema, fracao), [bg, sup] = N.FUNDOS_CATS[tema];
       assert.match(e, HEX, cor);
       assert.ok(N.contraste(e, bg) >= N.CONTRASTE_CAT && N.contraste(e, sup) >= N.CONTRASTE_CAT, `${cor} → ${e} (${tema}, ${fracao})`);
@@ -306,4 +398,44 @@ test('a paleta das categorias tem ≥ 3:1 com os fundos do Papel de verdade (os 
     const v = N.corNoTema(cor, 'papel');
     for (const f of fundos) assert.ok(N.contraste(v, f) >= 3, `${cor} → ${v} / ${f}`);
   }
+});
+
+// ---------- as categorias em cada tema (v35) ----------
+// Machado 2009, severidade 1: como quem não distingue vermelho e verde vê a cor
+const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, des = (v) => { const x = Math.min(1, Math.max(0, v)); return Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)); };
+const VISAO = { comum: null, protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]] };
+const visto = (h, m) => (m ? hexDe(m.map((l) => des(l.reduce((s, k, i) => s + k * lin(rgb(h)[i]), 0)))) : h);
+
+test('em cada tema, a cor da categoria guarda o matiz, tem 3:1 com os quatro fundos, e as quatro de fábrica não se confundem, nem para quem não distingue vermelho e verde', () => {
+  const quatro = N.CATS_PADRAO.map((c) => c.cor);
+  for (const t of IDS) {
+    const fundos = FUNDOS.map((n) => tok(TEMA[t], n)), lado = N.VISUAIS[t].tom === 'claro' ? 'papel' : 'escuro';
+    for (const p of N.PALETA_CATS) {
+      const c = N.corNoTema(p.escuro, t), [, C1, h1] = N.paraOklch(p[lado]), [, C2, h2] = N.paraOklch(c);
+      for (const f of fundos) assert.ok(N.contraste(c, f) >= 3, `${t}: ${p.nome} ${c} / ${f}`);
+      const giro = Math.abs(Math.atan2(Math.sin(h1 - h2), Math.cos(h1 - h2))) * 180 / Math.PI;
+      if (C1 > 0.04) assert.ok(giro <= 6, `${t}: ${p.nome} girou ${giro.toFixed(1)}°`);
+      assert.ok(C2 <= C1 + 0.004, `${t}: ${p.nome} nunca fica mais forte do que na paleta`);
+    }
+    for (const [visao, m] of Object.entries(VISAO)) for (const [i, a] of quatro.entries()) for (const b of quatro.slice(i + 1)) {
+      const d = dist(visto(N.corNoTema(a, t), m), visto(N.corNoTema(b, t), m));
+      assert.ok(d >= (m ? 0.06 : 0.08), `${t}, ${visao}: ${a} e ${b} = ${d.toFixed(3)}`);
+    }
+  }
+});
+
+test('em cada tema, o fundo suave dos blocos deixa ler a hora e o lugar (4.5:1), o realce sobe um degrau e a barra se destaca (3:1)', () => {
+  for (const t of IDS) for (const p of N.PALETA_CATS.map((x) => x.escuro).concat(N.COR_PADRAO)) {
+    const s = N.corSuave(p, t), r = N.corSuave(p, t, true), c = N.corNoTema(p, t);
+    for (const f of [s, r]) for (const n of ['--texto', '--texto-2']) assert.ok(N.contraste(tok(TEMA[t], n), f) >= 4.5, `${t}: ${n} sobre ${f}`);
+    assert.notEqual(s, tok(TEMA[t], '--fundo'), t + ' ' + p);
+    assert.ok(N.contraste(r, tok(TEMA[t], '--fundo')) >= N.contraste(s, tok(TEMA[t], '--fundo')), t + ' ' + p);
+    assert.ok(N.contraste(c, s) >= 2.5, `${t}: a barra ${c} sobre ${s}`);
+  }
+});
+
+test('paraOklch e deOklch: a volta dá a mesma cor, e um croma que não cabe em sRGB encolhe sem mudar o matiz', () => {
+  for (const cor of AMOSTRA) assert.equal(N.deOklch(N.paraOklch(cor)), cor);
+  const [L, , H] = N.paraOklch('#ba744d'), forte = N.paraOklch(N.deOklch([L, 0.4, H]));
+  assert.ok(Math.abs(forte[2] - H) < 0.05 && forte[1] > 0.1, forte.join(' '));
 });
