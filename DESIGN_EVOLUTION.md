@@ -179,6 +179,9 @@ O mesmo gesto, com os mesmos dados:
 - **Dois aparelhos ligados:** 24 cenas, com 282 conferências, e mais 12 de desfazer uma mudança que o outro aparelho já recebeu.
 - **Um aparelho ainda na v31:** 1.647 séries da v32 passaram por ela e voltaram inteiras; 5.376 mudanças foram desfeitas e refeitas sem sobrar diferença.
 - **Quem só atualiza:** abre na v32 os dados das versões 12, 18 e 21 a 31, sem perda.
+- **No ar, em 24/12/2026:** um navegador com a v31 instalada antes de publicar passou sozinho para a v32 em 4 segundos, com os mesmos dados e na mesma aba, e
+  abriu de novo sem internet. O site publicado, num navegador limpo: 55 conferências como celular, 62 como computador e 9 com a conversa por voz.
+- **Voltar:** ensaiado antes de publicar. Quem passa pela v32, escreve nela e volta para a v31 não perde nada.
 
 ### Limites aceitos
 
