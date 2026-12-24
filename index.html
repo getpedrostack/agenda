@@ -4892,7 +4892,7 @@ Ela aparece aqui sozinha.</p></div>
   const RE_REPETICAO_DIA = new RegExp(LISTA_REPETICAO(true) + '$', 'u');
   const RE_TODA_ORDINAL = /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?(?:mes\s+n[ao]\s+)?(?:(?:primeir|terceir|ultim|penultim)[ao]s?|[1-5]\s?[ªº°])\s+$/u;
   function ehRepeticao(n, ini, dia = false) {
-    return (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
+    return /tod[ao]/.test(n) && (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
   }
 
   // v19: um intervalo escrito ("das 14h às 16h", "19:00-22:00", "19-21h", "das 2 às 4 da tarde"), no lugar em que está:
@@ -5395,7 +5395,10 @@ Ela aparece aqui sozinha.</p></div>
       achados.push(Object.assign(x, { trechos }));
       for (const t of trechos) n = tapar(n, t);
     };
-    const varrer = (re, ler) => {
+    // pista: o que a frase precisa ter para valer a pena procurar. Montar estas expressões custa: sem ela, o primeiro dia lido no título
+    // ("dentista qui…") segurava a tela de um celular lento por quase 1 s.
+    const varrer = (pista, re, ler) => {
+      if (!pista.test(n)) return;
       for (const m of n.matchAll(re)) {
         const ini = m.index, fim = ini + m[0].length;
         if (n.slice(ini, fim).includes(TAPADO)) continue;
@@ -5408,97 +5411,97 @@ Ela aparece aqui sozinha.</p></div>
       if (tipo === 'dia' && (c === 7 || c === 14 || c === 15)) return { tipo: 'semana', cada: c === 7 ? 1 : 2 };
       return c >= 1 && c <= LIMITE_CADA ? { tipo, cada: c } : null;
     };
-    varrer(RE_SIM_NAO, (m) => (/^(?:dia|noite|manha|tarde)$/.test(m[1]) ? { tipo: 'dia', cada: 2 } : m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'semana', cada: 2, dias: [qualDia(m[1])] }));
-    varrer(RE_ALTERNADOS, (m) => (m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'dia', cada: 2 }));
-    varrer(RE_CADA_HORAS, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
-    varrer(RE_DE_N_EM_N, (m, depois, antes, ini, fim) => {
+    varrer(/sim/, RE_SIM_NAO, (m) => (/^(?:dia|noite|manha|tarde)$/.test(m[1]) ? { tipo: 'dia', cada: 2 } : m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'semana', cada: 2, dias: [qualDia(m[1])] }));
+    varrer(/alternad/, RE_ALTERNADOS, (m) => (m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'dia', cada: 2 }));
+    varrer(/cada|\sem\s/, RE_CADA_HORAS, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    varrer(/cada|\sem\s/, RE_DE_N_EM_N, (m, depois, antes, ini, fim) => {
       if (m[2] && valorFalado(m[2]) !== valorFalado(m[3])) return null;
       const x = m[4] in UNIDADES_DE_TEMPO && !/^\s+ute?is/u.test(depois) ? intervalo(valorFalado(m[1] || m[2]), m[4]) : null;
       if (!x) recusar(ini, fim);
       return x;
     });
-    varrer(RE_VEZES_POR, (m, depois, antes, ini, fim) => {
+    varrer(/vez|\d\s?x/, RE_VEZES_POR, (m, depois, antes, ini, fim) => {
       const k = m[1] ? valorFalado(m[1]) : Number(m[2]);
       if (k === 1) return intervalo(1, m[3]);
       vezesPor = { ini, fim, k: m[3] === 'semana' ? k : 0 };
       return null;
     });
-    varrer(RE_ORDINAL_UTIL, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
-    varrer(RE_ORDEM_TODA, (m, depois, antes, ini, fim) => {
+    varrer(/util/, RE_ORDINAL_UTIL, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    varrer(/tod[ao]/, RE_ORDEM_TODA, (m, depois, antes, ini, fim) => {
       if (!m[3] && (/^(?:segunda|quarta|quinta)s?$/.test(m[1]) || (/^\d/.test(m[1]) && /^\d/.test(m[2])))) return null; // "toda segunda quarta e sexta", ditado sem a vírgula
       const ordem = ordemDita(m[1], m[2]);
       if (!ordem) recusar(ini, fim);
       return ordem && { tipo: 'mes', ordem };
     });
-    varrer(RE_ORDEM_DO_MES, (m, depois, antes, ini, fim) => {
+    varrer(/mes|mensal/, RE_ORDEM_DO_MES, (m, depois, antes, ini, fim) => {
       const ordem = ordemDita(m[1] || m[3], m[2] || m[4]);
       if (!ordem) recusar(ini, fim);
       return ordem && { tipo: 'mes', ordem };
     });
     const naPonta = (s) => (/^(?:ult|fi)/.test(s) ? { tipo: 'mes', ultimoDia: true } : { tipo: 'mes', diaN: 1 });
-    varrer(RE_PONTA_DO_MES, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1] || m[2] || m[3] || m[4])));
-    varrer(RE_TODO_ANO_NA_DATA, () => ({ tipo: 'ano', naData: true }));
-    varrer(RE_DOIS_DIAS_DO_MES, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    varrer(/tod[ao]|mes|mensal/, RE_PONTA_DO_MES, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1] || m[2] || m[3] || m[4])));
+    varrer(/tod[ao]/, RE_TODO_ANO_NA_DATA, () => ({ tipo: 'ano', naData: true }));
+    varrer(/mes|mensal/, RE_DOIS_DIAS_DO_MES, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
     const noDia = (s, depois, ini, fim) => {
       const d = s === 'primeiro' ? 1 : valorFalado(s), outro = RE_OUTRO_DIA_N.exec(depois);
       if (d >= 1 && d <= 31 && !outro) return { tipo: 'mes', diaN: d };
       recusar(ini, fim + (outro ? outro[0].length : 0));
       return null;
     };
-    varrer(RE_TODO_DIA_N, (m, depois, antes, ini, fim) => {
+    varrer(/tod[ao]/, RE_TODO_DIA_N, (m, depois, antes, ini, fim) => {
       const prox = palavraDepois(m[0] + depois, m[0].length);
       if (/^\s*(?:h|hs|hrs?|horas?|[-–]\s*\d)(?![\p{L}])/u.test(depois) || (!m[1] && prox && !DEPOIS_DA_HORA.has(prox) && (QUANTIDADES.has(prox) || (prox.length > 3 && prox.endsWith('s'))))) return null; // é "todo dia"
       if (/^uma?$/.test(m[2]) && !/mes$/.test(m[0]) && !/^\s*(?:$|[,.;!?]|as\s|\d)/u.test(depois)) return null; // "todo dia um remédio"
       return noDia(m[2], depois, ini, fim);
     });
-    varrer(RE_DIA_N_DO_MES, (m, depois, antes, ini, fim) => noDia(m[1] || m[2], depois, ini, fim));
-    varrer(RE_DIAS_UTEIS, (m, depois, antes) => {
+    varrer(/mes|mensal/, RE_DIA_N_DO_MES, (m, depois, antes, ini, fim) => noDia(m[1] || m[2], depois, ini, fim));
+    varrer(/ut[ei]|semana|(?:seg|2[ªa])[^]*(?:sex|sab|6[ªa])/, RE_DIAS_UTEIS, (m, depois, antes) => {
       if (RE_NUMERO_ANTES.test(antes) || /(?<![\p{L}])da\s+$/u.test(antes) || /^\s+(?:que\s+vem|(?:d[ae]|n[ao]|dess[ae]|dest[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) return null;
       return m[1] ? { tipo: 'semana', dias: [1, 2, 3, 4, 5, 6] } : { tipo: 'diasUteis' };
     });
-    const lista = listaDeDias(n, orig); // antes das quinzenas: "toda quinzena na sexta"
+    const lista = /tod[ao]/.test(n) ? listaDeDias(n, orig) : null; // antes das quinzenas: "toda quinzena na sexta"
     if (lista && lista.recusa) recusar(lista.recusa.ini, lista.recusa.fim);
     else if (lista) por({ tipo: 'semana', cada: lista.cada, dias: lista.dias, vaos: lista.vaos }, lista.trechos);
-    varrer(RE_QUINZENAL, () => ({ tipo: 'semana', cada: 2 }));
-    varrer(RE_AOS_DIAS, (m, depois, antes) => {
+    varrer(/quinzena/, RE_QUINZENAL, () => ({ tipo: 'semana', cada: 2 }));
+    varrer(/(?:segund|terc|quart|quint|sext)as|domingos|sabados|ªs/, RE_AOS_DIAS, (m, depois, antes) => {
       if (ORDINAL_ANTES_DE.has((palavraDepois(m[0] + depois, m[0].length) || '').replace(/s$/, ''))) return null;
       // sem o "às", só o plural solto: "Natação terças e quintas às 7h", e não "segundas intenções" nem "os sábados do clube"
       if (!/^(?:as|aos|nas|nos)\s/.test(m[0]) && (!RE_DEPOIS_DE_PLURAL.test(depois) || /(?<![\p{L}\p{N}])(?:[ao]s|d[ao]s|n?ess[ae]s|n?est[ae]s|\d+|duas|dois|tres|quatro|cinco|poucas|poucos|muit[ao]s|algumas|alguns|outr[ao]s|proxim[ao]s|primeir[ao]s|ultim[ao]s|noss[ao]s|minhas|meus)\s+$/u.test(antes))) return null;
       return { tipo: 'semana', dias: diasNoTexto(m[0]) };
     });
-    varrer(RE_DIAS_COM_BARRA, (m) => { const ds = diasNoTexto(m[0]); return ds.length > 2 || (ds.length === 2 && ![1, 6].includes(ds[1] - ds[0])) ? { tipo: 'semana', dias: ds } : null; }); // "sex/sáb" pode ser um ou outro
-    varrer(RE_DIAS_EM_NUMERO, (m) => ({ tipo: 'semana', dias: diasNoTexto(m[0]) }));
-    if (diasSoltos && !achados.length) varrer(RE_DIAS_SOLTOS, (m, depois, antes) => {
+    varrer(/\//, RE_DIAS_COM_BARRA, (m) => { const ds = diasNoTexto(m[0]); return ds.length > 2 || (ds.length === 2 && ![1, 6].includes(ds[1] - ds[0])) ? { tipo: 'semana', dias: ds } : null; }); // "sex/sáb" pode ser um ou outro
+    varrer(/ª/, RE_DIAS_EM_NUMERO, (m) => ({ tipo: 'semana', dias: diasNoTexto(m[0]) }));
+    if (diasSoltos && !achados.length) varrer(/[,;/]|\s(?:e|ou|nem)\s/, RE_DIAS_SOLTOS, (m, depois, antes) => {
       const ds = diasNoTexto(m[0]), nome = /^(?:\p{Lu}\S*[\s,;/e]*)+$/u.test(orig.slice(antes.length, antes.length + m[0].length)); // "Banda Sexta e Quinta"
       // "sex e sáb", juntos, é um fim de semana só; "sábado ou domingo" é um ou outro; "que vem" e "desta semana" dizem qual
       if (nome || ds.length < 2 || (ds.length === 2 && [1, 6].includes(ds[1] - ds[0])) || /\s(?:ou|nem)\s/.test(m[0]) || /^\s+(?:que\s+vem|santa|(?:d[ae]|dess[ae]|dest[ae]|n[ae]st?[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) return null;
       return { tipo: 'semana', dias: ds };
     });
-    varrer(RE_FINS_DE_SEMANA, () => ({ tipo: 'semana', dias: [0, 6] }));
-    varrer(RE_TODA_PARTE, (m, depois) => (m[2] ? { tipo: 'semana', dias: [qualDia(m[2])], parte: m[1] } : RE_DE_OUTRA_COISA.test(depois) ? null : { tipo: 'dia', parte: m[1] }));
-    varrer(RE_TODO_DIA, (m, depois, antes, ini, fim) => {
+    varrer(/semana/, RE_FINS_DE_SEMANA, () => ({ tipo: 'semana', dias: [0, 6] }));
+    varrer(/toda/, RE_TODA_PARTE, (m, depois) => (m[2] ? { tipo: 'semana', dias: [qualDia(m[2])], parte: m[1] } : RE_DE_OUTRA_COISA.test(depois) ? null : { tipo: 'dia', parte: m[1] }));
+    varrer(/tod[ao]|diariamente/, RE_TODO_DIA, (m, depois, antes, ini, fim) => {
       const nome = /\p{Lu}\p{Ll}+$/u.test(orig.slice(antes.length, antes.length + m[0].length)) && /^\s+\p{Lu}\p{Ll}/u.test(orig.slice(antes.length + m[0].length)); // "Todo Dia Café"
       if (nome || /^de\s/.test(m[0]) || /^\s+\d{1,2}(?:\s*,\s*|\s+e\s+)(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:])/u.test(depois)) return null;
       const outra = !RE_NO_MES.test(depois) && RE_DE_OUTRA_COISA.exec(depois);
       if (outra) { recusar(ini, fim + (/^\s+\S+(?:\s+\p{L}+)?/u.exec(depois) || [''])[0].length); return null; }
       return { tipo: 'dia' };
     });
-    varrer(RE_TODO_PERIODO, (m, depois, antes, ini, fim) => {
+    varrer(/tod[ao]|almente/, RE_TODO_PERIODO, (m, depois, antes, ini, fim) => {
       const santa = /^\s+santa(?![\p{L}])/u.exec(depois);
       if (santa) recusar(ini, fim + santa[0].length);
       return RE_DE_OUTRA_COISA.test(depois) && !RE_NO_MES.test(depois) ? null : intervalo(1, m[1] || DO_ADJETIVO[m[2]]);
     });
-    varrer(RE_FEITO_SEMPRE, (m) => Object.assign(m[1] ? intervalo(1, DO_ADJETIVO[m[1]]) : { tipo: 'dia' }, { fica: true })); // "Relatório mensal" é também o nome dele
-    varrer(RE_CADA_UM, (m, depois, antes, ini, fim) => {
+    varrer(/a(?:l|is)|diari/, RE_FEITO_SEMPRE, (m) => Object.assign(m[1] ? intervalo(1, DO_ADJETIVO[m[1]]) : { tipo: 'dia' }, { fica: true })); // "Relatório mensal" é também o nome dele
+    varrer(/cada|vez|1\s?x/, RE_CADA_UM, (m, depois, antes, ini, fim) => {
       if (!/cada\s|vez\s|^1\s?x/u.test(m[0])) return null; // "ao dia", "por mês", sozinhos: não dizem quantas vezes
       if (!(m[1] in UNIDADES_DE_TEMPO)) { recusar(ini, fim); return null; }
       return RE_DE_OUTRA_COISA.test(depois) ? null : intervalo(1, m[1]);
     });
-    varrer(RE_DE_EM, (m) => intervalo(1, m[1]));
+    varrer(/\sem\s/, RE_DE_EM, (m) => intervalo(1, m[1]));
     // "a cada 2 meses, na última sexta": o dia dito à parte
     const meses = achados.length === 1 && achados[0].tipo === 'mes' && !achados[0].diaN && !achados[0].ultimoDia && !achados[0].ordem;
-    if (meses) varrer(RE_ORDEM_SOLTA, (m) => { const ordem = ordemDita(m[1], m[2]); return ordem && { tipo: 'mes', ordem }; });
-    if (meses && achados.length === 1) varrer(RE_PONTA_SOLTA, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1])));
+    if (meses) varrer(/\sn[ao]\s/, RE_ORDEM_SOLTA, (m) => { const ordem = ordemDita(m[1], m[2]); return ordem && { tipo: 'mes', ordem }; });
+    if (meses && achados.length === 1) varrer(/o\s/, RE_PONTA_SOLTA, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1])));
     if (desiste) return perdida ? { naoEntendi: perdida } : null;
     let x = achados[0];
     for (const y of achados.slice(1)) x = x && unirRepeticoes(x, y);
