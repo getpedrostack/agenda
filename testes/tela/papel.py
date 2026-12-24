@@ -80,6 +80,7 @@ with sync_playwright() as p:
         nomes = [t['titulo'] for t in TAREFAS]
         tx = imprime('linha', nomes + ['Atrasados', '19:00–21:00', 'Clube do Sol', '23 de dezembro de 2026 a 20 de janeiro de 2027', 'Janeiro 2027'])
         ver(f'{largura} linha: só os dias com compromisso', 'Livre' not in tx)
+        ver(f'{largura} linha: o nome da cor que saiu, e só dela', 'Pessoal' in tx and 'Saúde' not in tx, tx[:200])
         aba('semana'); tx = imprime('semana', nomes[1:-1] + ['23 a 29 de dezembro de 2026', 'Sexta 25', 'Natal', 'Livre'])
         ver(f'{largura} semana: os sete dias', all(d in tx for d in ('Quarta 23', 'Quinta 24', 'Sexta 25', 'Sábado 26', 'Domingo 27', 'Segunda 28', 'Terça 29')))
         aba('mes'); imprime('mes', nomes[:-1] + ['Dezembro de 2026', 'Natal'])

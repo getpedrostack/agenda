@@ -1294,7 +1294,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .im-dia{display:grid;grid-template-columns:7.5rem minmax(0,1fr);column-gap:var(--e4);padding:var(--e2) 0;border-top:var(--fio) solid var(--contorno);break-inside:avoid}
   .im-fer{display:block;font:var(--t-meta);color:var(--perigo)}
   .im-comp{display:grid;grid-template-columns:6rem var(--barra) minmax(0,1fr);column-gap:var(--e3);padding-bottom:var(--e1);break-inside:avoid}
-  .im-comp>i{border-radius:var(--r0);background:var(--c)}
+  :is(.im-comp,.im-cats span)>i{border-radius:var(--r0);background:var(--c)}
+  .im-cats{display:flex;flex-wrap:wrap;gap:var(--e1) var(--e4);margin-bottom:var(--e4);font:var(--t-apoio);color:var(--texto-2)} /* de quem é cada cor: no papel não há ficha para abrir */
+  .im-cats>span{display:grid;grid-template-columns:var(--barra) auto;column-gap:var(--e2)}
   .im-comp small,.im-livre{font:var(--t-apoio);color:var(--texto-2)}
   .im-livre{padding-left:calc(6rem + var(--barra) + 2*var(--e3))}
   .im-pronto{color:var(--texto-3);text-decoration:line-through}
@@ -12622,6 +12624,7 @@ function imCompromisso(t) {
   pintarNoTema(cor, cat ? cat.cor : COR_SEM_CAT, 'papel');
   if (t.onde) tx.append(el('small', '', ' · ' + t.onde));
   li.append(el('span', '', t.hora ? t.hora + (Nucleo.duracaoDe(t) !== null ? '–' + t.fim : '') : ''), cor, tx);
+  if (cat) li.dataset.cat = cat.id;
   return li;
 }
 function imDia(iso, tarefas, comMes = false) {
@@ -12688,6 +12691,13 @@ function noPapel() {
       if (primeiroDoMes(d.data) !== mes) { mes = primeiroDoMes(d.data); folha.append(el('h2', '', nomeMes(mes))); }
       folha.append(imDia(d.data, d.tarefas));
     }
+  }
+  // o nome de cada cor que saiu nesta folha
+  const cores = new Set([...folha.querySelectorAll('[data-cat]')].map((e) => e.dataset.cat));
+  if (cores.size) {
+    const nomes = el('p', 'im-cats');
+    for (const c of estado.cats.filter((x) => cores.has(x.id))) { const s = el('span'), i = el('i'); pintarNoTema(i, c.cor, 'papel'); s.append(i, c.nome); nomes.append(s); }
+    folha.children[1].after(nomes);
   }
   return folha;
 }
