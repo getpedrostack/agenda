@@ -63,7 +63,8 @@ test('todo token usado existe, e todo token da escala é usado', () => {
   // postos pelo script, por elemento: a cor da categoria, o andamento, e o lugar de cada bloco na grade de horas da semana
   const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--cabe', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem', '--preso',
     // v33, a grade do computador: os tons da categoria (Nucleo.corSuave), quantos dias, o lugar de cada bloco (Nucleo.disporBlocos) e o período de costume
-    '--c-suave', '--c-realce', '--dias', '--x', '--rx', '--l', '--rl', '--real', '--uso-de', '--uso-ate']);
+    '--c-suave', '--c-realce', '--dias', '--x', '--rx', '--l', '--rl', '--real', '--uso-de', '--uso-ate',
+    '--f']); // v35, a Rotina: a parte de uma barra que foi marcada como feita
   for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
   const lidoPeloScript = (t) => UI.includes("px('" + t + "')"); // as medidas da grade de horas, que o script lê para dividir a tela
   for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || lidoPeloScript(t) || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
@@ -89,7 +90,7 @@ test('nenhum símbolo escrito com letra no lugar de um ícone ("+", "×", "‹",
 
 test('toda folha tem o fechar no mesmo canto, e todo botão só de ícone tem nome', () => {
   const folhas = [...CORPO.matchAll(/<div class="folha-topo" id="([\w-]+)">([\s\S]*?)<\/div>(?=\s*\n)/g)];
-  assert.equal(folhas.length, 6);
+  assert.equal(folhas.length, 7); // a sétima é a Rotina (v35)
   for (const [, id, dentro] of folhas) assert.match(dentro, /<button type="button" class="bt-ic" (?:data-fecha|id="aj-fechar") aria-label="Fechar">/, id);
   for (const m of CORPO.matchAll(/<button([^>]*)>\s*<svg[^>]*><use[^>]*\/><\/svg>\s*<\/button>/g)) assert.match(m[1], /aria-label="/, m[0].slice(0, 90));
 });

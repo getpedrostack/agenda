@@ -525,7 +525,7 @@ test('a busca espera 150 ms depois da última tecla, refaz com outra janela e nu
   assert.doesNotMatch(bloco, /innerHTML|insertAdjacentHTML|outerHTML/);
   assert.match(bloco, /p\.marca \? el\('mark', '', p\.texto\) : document\.createTextNode\(p\.texto\)/);
   // outra janela: a busca não fecha (o render() a refaz)
-  assert.match(UI, /else if \(painel && painel !== \$ficha && painel !== \$busca && painel !== \$lista\) while \(painel\) fecharPainel\(\);/); // a folha da lista também só acompanha
+  assert.match(UI, /else if \(painel && painel !== \$ficha && painel !== \$busca && painel !== \$lista && painel !== \$rotina\) while \(painel\) fecharPainel\(\);/); // a folha da lista também só acompanha; a Rotina (v35), que só lê, idem
   assert.match(trechoUI('function render() {', '// ---- navegação ----'), /acompanharBusca\(\);/);
 });
 

@@ -3,13 +3,13 @@
 # "Desfazer" e continua depois de recarregar e na outra janela; e nenhuma troca toca num compromisso, no que está sendo escrito, na rolagem,
 # no dia escolhido nem na escuta do secretário. Com a letra maior, nada sai pela lateral.
 # E, nos doze temas e nas duas cores de cada um, todo texto à vista é lido contra o fundo que está mesmo atrás dele (WCAG 2.2, AA).
-# Uma parte só: aparencia.py celular | computador | atalhos | movimento | contraste-celular | contraste-computador
+# Uma parte só: aparencia.py celular | computador | atalhos | movimento | contraste-celular | contraste-folhas | contraste-computador
 import json, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'contraste-celular', 'contraste-computador']
+partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'contraste-celular', 'contraste-folhas', 'contraste-computador']
 certas = erradas = 0
 
 
@@ -228,10 +228,10 @@ with sync_playwright() as p:
 
     ESTADOS = {
         'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
-                              'formulário': lambda pg: (pg.click('#bt-novo'), passa(pg), pg.fill('#f-titulo', 'Reunião com o fornecedor amanhã 11h30 até 12h30 torrefação')),
-                              'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria}],
+                              'formulário': lambda pg: (pg.click('#bt-novo'), passa(pg), pg.fill('#f-titulo', 'Reunião com o fornecedor amanhã 11h30 até 12h30 torrefação'))}],
+        'contraste-folhas': [(412, 915), {'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria, 'rotina': lambda pg: pg.evaluate('() => abrirRotina()'), 'rotina de uma categoria': lambda pg: (pg.evaluate('() => abrirRotina()'), passa(pg), pg.locator('.ro-cat').first.click())}],
         'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
-                                 'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa'))}],
+                                 'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa')), 'rotina': lambda pg: (pg.keyboard.press('r'), passa(pg), pg.locator('.ro-cat').first.click())}],
     }
     for parte, ((largura, altura), estados) in ESTADOS.items():
         if parte not in partes: continue
