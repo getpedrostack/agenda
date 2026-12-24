@@ -1364,6 +1364,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .escala{position:sticky;z-index:var(--z-fixo);grid-area:1/1;display:flex;align-items:center;justify-content:center;background:var(--fundo)}
   .escala button{display:flex;align-items:center;justify-content:center;width:var(--e6);height:var(--e6);color:var(--texto-3);border-radius:var(--r1)}
   .escala button:disabled{opacity:.45}
+  /* o que está preso no alto já está à vista: sem isto, o foco do teclado nele rolava a grade até a meia-noite */
+  .horas :is(.colh,.col-itens,.escala,.regua-sem) :is(button,.abrir){scroll-margin:calc(-1*var(--preso,0px)) 0 var(--preso,0px)}
   .regua-horas span{left:auto;right:var(--e2)}
   .regua-horas .ag{right:0;padding:var(--e0) var(--e2) var(--e0) var(--e1)}
   .col-horas{background-image:repeating-linear-gradient(to bottom,var(--linha) 0 var(--fio),transparent var(--fio) calc(var(--hora-h)/2),var(--linha-fina) calc(var(--hora-h)/2) calc(var(--hora-h)/2 + var(--fio)),transparent calc(var(--hora-h)/2 + var(--fio)) var(--hora-h))}
@@ -1506,12 +1508,12 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .menu-item{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:var(--alvo);padding:0 var(--e2);font:var(--t-apoio);color:var(--texto);text-align:left;border-radius:var(--r2)}
   .menu-item>.i:first-child{color:var(--texto-2)}
   .menu-item>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .menu-item>.riscado{color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
+  .menu-item>.riscado{color:var(--texto-2);text-decoration:line-through;text-decoration-thickness:1px}
   .menu-item>small{flex:none;font:var(--t-meta);color:var(--texto-2)}
   .menu-item>.i:last-child{color:var(--texto-3)}
   .menu-item[aria-checked="true"]{color:var(--acao)}
   .menu-item[aria-checked="true"]>.i:last-child{color:var(--acao)}
-  .menu-item kbd{flex:none;font:var(--t-legenda);font-weight:400;color:var(--texto-3)}
+  .menu-item kbd{flex:none;font:var(--t-legenda);font-weight:400;color:var(--texto-2)} /* lê-se também na linha acesa */
   .menu-item.perigo,.menu-item.perigo>.i:first-child{color:var(--perigo)}
   .menu-item:is(:hover,:focus-visible){background:var(--sup-2);outline-offset:-2px}
   .menu-volta{font:var(--t-rotulo)}
@@ -1572,6 +1574,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
     #app[data-densidade]{--alvo:var(--toque)}
     .lc-so,.rs-vao .i,.lc-topo .lc-nenhuma{opacity:1}
     .lc-so{background:none}
+    .lc-topo button{min-height:var(--toque)}
     .resumo :is(.rs-vao,.ck){min-height:var(--toque)}
     .horas .colh .livre{display:none} /* tocar na hora vazia marca */
   }
@@ -11726,7 +11729,7 @@ function voltarAtrasNaTela(refazer) {
   const r = voltarAtras(refazer);
   if (!r || !r.foi) { toast(r ? r.texto : refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
   const naTela = r.id && $corpo.querySelector('[data-id="' + CSS.escape(r.id) + '"]'), cartao = naTela && naTela.closest('.task,.mini,.bloco');
-  if (cartao) realcar(cartao);
+  if (cartao) { if (naMesa()) mostrarCartao(r.id, !reduzirMovimento()); realcar(cartao); }
   toast(r.texto, { ms: 8000, acoes: [...(r.id && !naTela && !painel ? [{ rotulo: 'Ver', acao: () => verSalvo(r.id) }] : []), { rotulo: refazer ? 'Desfazer' : 'Refazer', acao: () => voltarAtrasNaTela(!refazer), doPasso: true }] });
 }
 document.addEventListener('keydown', (e) => {
@@ -13872,7 +13875,7 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, 
         if (!naMesa()) $corpo.scrollTop = 0;
       }
       render();
-      if (aba === 'semana') mostrarColuna(origem);
+      if (aba === 'semana') { mostrarColuna(origem); if (naMesa()) mostrarCartao(id, !reduzirMovimento()); }
       folhaAcompanha(x, 'data');
       if (horas) folhaAcompanha(x, 'hora');
       if (voltaNaoRolou) folhaAcompanha(x, 'feito');
@@ -13933,12 +13936,12 @@ function mostrarNaTela(achar, suave) {
   const sec = alvo.closest('section.dia.cv');
   if (sec) sec.classList.remove('cv'); // a seção dele desenhada de verdade: as medidas abaixo valem
   // No Mês com a grade fixa, a área à vista começa abaixo dela (fixoMes).
-  const rc = $corpo.getBoundingClientRect(), r0 = alvo.getBoundingClientRect();
-  if (r0.top < rc.top + fixoMes || r0.bottom > rc.bottom - FOLGA_DOCK_PX) {
+  const rc = $corpo.getBoundingClientRect(), r0 = alvo.getBoundingClientRect(), preso = naMesa() && aba === 'semana' ? parseFloat($corpo.style.scrollPaddingTop) || 0 : fixoMes, pe = naMesa() ? 0 : FOLGA_DOCK_PX;
+  if (r0.top < rc.top + preso || Math.min(r0.bottom, r0.top + $corpo.clientHeight / 3) > rc.bottom - pe) {
     rolarAte(() => {
       const c = alvo.isConnected ? alvo : achar();
       if (!c) return null;
-      return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - fixoMes - ($corpo.clientHeight - fixoMes) / 3);
+      return Math.max(0, $corpo.scrollTop + c.getBoundingClientRect().top - $corpo.getBoundingClientRect().top - preso - ($corpo.clientHeight - preso) / 3);
     }, suave);
   }
   return alvo;
@@ -14035,7 +14038,7 @@ function realcar(cartao) {
 // Rola a Semana só se o dia não estiver inteiro à vista.
 function mostrarColuna(iso) {
   const c = $corpo.querySelector('.col[data-data="' + iso + '"]');
-  if (!c) return;
+  if (!c || c.closest('.horas')) return; // na grade de horas os dias estão lado a lado, todos à vista: o alto da coluna é a primeira hora do dia
   const barra = $corpo.querySelector('.wkbar'), rc = $corpo.getBoundingClientRect(), b = c.getBoundingClientRect(), topo = rc.top + (barra ? barra.offsetHeight : 0);
   if (b.top < topo || b.bottom > rc.bottom - FOLGA_DOCK_PX) { rolagemDoCodigo(); $corpo.scrollTop += b.top - topo; }
 }
@@ -19246,6 +19249,15 @@ document.addEventListener('pointerdown', largarFocoDoBotao);
 // Nas tiras que rolam de lado, o navegador não traz inteiro o botão que já aparece pela beirada: com o foco do teclado, ele vem.
 document.addEventListener('focusin', (e) => {
   if (e.target.matches('.sugestoes *,.li-sug *,.bu-cats *') && e.target.matches(':focus-visible')) e.target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+});
+// v33: no teclado do computador, o nome novo começa com maiúscula, como o do celular (e o secretário) já faz. Só a primeira letra, à vista de quem
+// escreve, e uma vez por folha: apagada e escrita de novo, fica como a pessoa quis.
+let subiuNesta = 0;
+$titulo.addEventListener('input', (e) => {
+  if (!naMesa() || !folha || folha.id || e.isComposing || subiuNesta === compactaEm || $titulo.value.length !== 1) return;
+  subiuNesta = compactaEm;
+  const M = maiuscula($titulo.value);
+  if (M !== $titulo.value && M.length === 1) { $titulo.value = M; $titulo.setSelectionRange(1, 1); }
 });
 $titulo.addEventListener('input', () => { atualizarSalvar(); atualizarSugestoes(); agendarLeitura(); });
 // Enter no título avança para o Dia (o teclado mostra "próximo"); o envio implícito também cai em avancarParaDia.
@@ -24665,7 +24677,7 @@ function criarNoDiaCom(texto) {
   if (aba === 'listas') verVista('semana');
   criarNoDia();
   if (painel !== $folha || !folha) return;
-  $titulo.value = texto;
+  $titulo.value = maiuscula(texto);
   $titulo.dispatchEvent(new Event('input', { bubbles: true }));
   lerTitulo();
 }
@@ -24702,7 +24714,7 @@ $paQ.addEventListener('keydown', (e) => {
 
 // ---- os atalhos ----
 const $atalhos = el('dialog', 'paleta atalhos');
-$atalhos.setAttribute('aria-labelledby', 'at-titulo');
+$atalhos.setAttribute('aria-label', 'Atalhos do teclado');
 document.body.append($atalhos);
 for (const d of [$paleta, $atalhos]) d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // o clique fora
 const ATALHOS = [
@@ -24714,7 +24726,6 @@ const ATALHOS = [
 function abrirAtalhos() {
   if ($atalhos.open || $paleta.open || (painel && !comCartao())) return;
   const topo = el('div', 'at-topo'), h = el('h2', '', 'Atalhos do teclado'), x = el('button', 'bt-ic'), cols = el('div', 'at-grupos'), pe = el('div', 'at-pe');
-  h.id = 'at-titulo';
   x.type = 'button';
   x.setAttribute('aria-label', 'Fechar');
   x.append(icone('fechar', 'm'));

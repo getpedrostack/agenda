@@ -31,7 +31,10 @@ Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma l
 | 640 a 1023 | por cima da agenda | por cima da agenda | as visualizações num menu |
 
 A coluna aberta ou fechada pela pessoa fica como ela deixou; a que abre por cima é de passagem e não muda a preferência. Fechada a coluna do dia, a
-ficha é um cartão ao lado do compromisso.
+ficha é um cartão ao lado do compromisso; numa linha da largura toda, embaixo ou em cima dela, sem cobrir o nome (`lugarDoCartao`).
+
+**O que a pessoa está vendo não sai do lugar.** Marcar, mudar, apagar, desfazer, esconder uma categoria, abrir uma coluna, passar o foco do teclado pela barra dos
+dias ou ir e voltar de visualização não rolam a grade; ela só anda quando o que mudou ficaria fora da vista.
 
 ## As visualizações
 
@@ -43,12 +46,12 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque.
-- **Listas**: abertas lado a lado, para riscar sem entrar em nenhuma.
+- **Listas**: todas abertas, em colunas, cada uma na coluna mais curta (`repartirListas`), para riscar sem entrar em nenhuma. Riscar não muda lista nenhuma de coluna.
 
 ## A grade de horas
 
 - De 00 a 24 h, sempre. Ao abrir, a primeira linha é a do período de costume, ou antes, se houver compromisso mais cedo ou se a hora de agora ficar de fora
-  (`horaDoAlto`). O que fica fora da vista é contado em cima e embaixo ("1 antes", "2 depois").
+  (`horaDoAlto`). As duas horas depois de agora, ou o que resta do dia, sempre cabem na primeira vista. O que fica fora dela é contado em cima e embaixo ("1 antes", "2 depois").
 - O tempo é o espaço: 60 minutos têm o dobro da altura de 30, em qualquer hora e escala. A linha da hora é `--linha`; a da meia hora, `--linha-fina`.
 - A altura da hora é a que põe o período de costume inteiro na janela, entre 40 e 72 px, ou uma das sete escolhas (32 a 120), por − e +, por Alt com a roda
   do mouse ou em "Exibição". A hora do meio da tela não sai do lugar.
@@ -56,7 +59,7 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 - Quem coincide fica lado a lado se dá para ler o nome (45 minutos de diferença no começo separam dois níveis); senão, por cima e recuado, em cascata
   (`disporBlocos`). Ninguém cobre o nome de ninguém: 3.000 dias sorteados, no teste.
 - O que atravessa a meia-noite continua no dia seguinte, no alto dele, com o mesmo clique e o mesmo menu.
-- Sem término dito, o compromisso termina em degradê: a hora a mais é suposição do app, e não um fim.
+- Sem término dito, o compromisso termina em degradê, na altura de uma hora: a hora é suposição do app, e não um fim. Só passa dela se o nome precisar.
 - "Sem hora" fica na faixa acima das horas. Não há compromisso "de dia inteiro" que feche 24 horas.
 
 ## Um compromisso, do menor ao maior
@@ -98,15 +101,20 @@ Ao arrastar, a prévia mostra o horário novo, a duração e com quem coincide, 
 "Desfazer" e Ctrl+Z. Num compromisso que se repete, muda só o que foi tocado, e o aviso oferece "Este e os próximos".
 
 **A folha pequena** (`#folha.compacta`) é o formulário de sempre com quatro coisas à vista: nome, dia, começo e fim, categoria. "Mais opções" abre o resto no lugar, com o que já foi escrito. O nome
-aceita a frase inteira ("dentista sexta 15h"), como no campo do alto e no secretário: a leitura é uma só, e o que ela entendeu aparece antes de salvar.
+aceita a frase inteira ("dentista sexta 15h"), como no campo do alto e no secretário: a leitura é uma só, e o que ela entendeu aparece antes de salvar. O nome novo começa com maiúscula, como no teclado do
+celular; corrigida a letra, fica como a pessoa quis.
 
 ## Teclado
 
 T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
-Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um compromisso ou uma frase para marcar.
+Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um compromisso, uma frase para marcar ou um pedido ("cancela a consulta de amanhã"). O pedido vai ao secretário, **por escrito e com o
+microfone desligado**, e vale a mesma conversa da voz: ele mostra o que entendeu e espera o sim. Quem decide que é pedido é `entenderPedido`, o mesmo de sempre; aqui não há outra leitura.
 
 As letras não valem num campo de texto, com uma folha aberta ou com Ctrl, Alt ou a tecla do Windows; desligam-se todas num botão, em "?". A letra dos comandos se troca ali, e as que são do navegador ou do
 sistema são recusadas. Alt com as setas fica com o navegador.
+
+O nome falado de cada botão contém o que está escrito nele e acrescenta o que se vê em volta: "Quarta, 16 de dezembro, hoje, 1 h com compromisso: ver o dia ao lado"; "Pessoal, 9 h 15 em 8 compromissos
+no período".
 
 ## Filtros
 
@@ -160,5 +168,5 @@ Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Ca
 
 ## Como conferir
 
-`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: geometria em tamanhos e zoom, mouse, teclado, filtros, preferências). Depois, **olhar**: 1366×768 e 1920×1080, nos dois temas,
+`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado` e `filtros`; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, nos dois temas,
 nas seis visualizações, com a semana de costume e com a lotada; uma janela de 900 px; e 1366 com 200 % de zoom.

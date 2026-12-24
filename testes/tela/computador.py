@@ -189,6 +189,8 @@ def mouse(b):
     alvo = a.tarefas('Consulta')[0]['id']; ve = lambda: [(t['data'], t['hora'], t.get('fim')) for t in a.tarefas('Consulta')]
     a.arrasta(a.bloco(alvo, True), a.ponto(0, '15:30')); ok('a borda de baixo muda o fim', ve() == [(dia(0), '14:00', '15:30')], str(ve()))
     a.tecla('Control+z'); ok('Ctrl+Z devolve', ve() == [(dia(0), '14:00', '14:45')], str(ve()))
+    alto = a.js('$corpo.scrollTop'); x, y = a.ponto(0, '16:00'); a.arrasta(a.bloco(alvo), (x, y + 10)); a.tecla('Control+z')
+    ok('desfazer não tira a grade do lugar', ve() == [(dia(0), '14:00', '14:45')] and alto > 0 and a.js('$corpo.scrollTop') == alto, str((alto, a.js('$corpo.scrollTop'), ve())))
     x, y = a.bloco(alvo); m.move(x, y); m.down(); m.move(x + 2, y + 2); m.up(); a.passa(); ok('tremer a mão não muda nada', ve() == [(dia(0), '14:00', '14:45')]); a.tecla('Escape')
     x, y = a.ponto(1, '14:00'); a.arrasta(a.bloco(alvo), (x, y + 10)); ok('arrastar leva a outro dia, com a mesma duração', ve() == [(dia(1), '14:00', '14:45')], str(ve()))
     x, y = a.ponto(4, '14:00'); a.arrasta(a.bloco(alvo), (x, y + 10), 'Control'); ok('Ctrl e arrastar deixa uma cópia', sorted(ve()) == [(dia(1), '14:00', '14:45'), (dia(4), '14:00', '14:45')], str(ve()))
@@ -244,7 +246,9 @@ def teclado(b):
     a.tecla('?'); ok('? mostra os atalhos', a.js("document.querySelector('.atalhos').open")); a.tecla('Escape')
     a.tecla('/'); a.escreve('feira'); a.tecla('ArrowDown', 'Enter'); ok('a busca leva até o dia e destaca', a.js("document.querySelector('#corpo .na-ficha .ti')?.textContent") == 'Feira de cafés')
     a.tecla('Escape'); ok('fechar o achado volta à busca, com o que se escreveu', a.js("document.querySelector('#busca').classList.contains('aberta') && document.querySelector('#bu-q').value") == 'feira'); a.tecla('Escape')
-    a.tecla('c'); a.escreve('wma'); ok('as letras não valem enquanto se escreve', a.js("document.querySelector('#f-titulo').value") == 'wma' and a.vista().startswith('Semana')); a.tecla('Escape')
+    a.tecla('c'); a.escreve('wma'); ok('as letras não valem enquanto se escreve, e o nome começa com maiúscula', a.js("document.querySelector('#f-titulo').value") == 'Wma' and a.vista().startswith('Semana'))
+    a.tecla('Control+a', 'Delete'); a.escreve('eBay'); ok('corrigida a primeira letra, fica como a pessoa quis', a.js("document.querySelector('#f-titulo').value") == 'eBay'); a.tecla('Escape', 'Escape')
+    ok('o foco do teclado no que está preso no alto não rola a grade', a.js("() => { if (folha) return 'folha aberta'; $corpo.scrollTop = 200; for (const b of document.querySelectorAll('.colh-dia,.colh .livre')) b.focus(); return $corpo.scrollTop; }") == 200)
     a.fecha()
     a = App(b, 1600, 900, prefs={'agenda.mesa': json.dumps({'teclas': False})}); a.tecla('m'); ok('desligadas, as letras não fazem nada', a.vista().startswith('Semana')); a.tecla('Control+k'); ok('e o Ctrl+K continua', a.js("document.querySelector('.paleta').open")); a.fecha()
 
