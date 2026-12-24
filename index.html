@@ -7389,7 +7389,7 @@ Ela aparece aqui sozinha.</p></div>
   const RE_RODEIO = new RegExp('^(?:(?:(?:voce|vc|tu) )?(?:sabe|sabia|consegue|pode|poderia)(?: me)?(?: dizer| falar| informar)?|(?:me )?(?:diz|diga|fala|fale|conta|conte|lembra|lembre|responde|responda|mostra|mostre|explica)(?: (?:ai|aqui|(?:pra|para) mim))?|(?:(?:eu )?(?:quero|queria|gostaria de|preciso) )?saber|por acaso),? (?=(?:' + INTERROGA + '|se)(?= |$))');
   const RE_INTERROGA = new RegExp('^(?:(?:e|mas|entao) )*' + INTERROGA + '(?= |$)'), RE_INTERROGA_FIM = / (?:(?:a |ate )?que horas?|quando|a?onde|(?:em )?que dia(?: da semana)?|com quem|daqui a quant[oa]s?(?: [a-z]+)?)$/;
   // "quando eu sair do serviço", "quando for dez horas": conta uma condição, e não pergunta
-  const RE_QUANDO_CONTA = /^quando (?:(?:eu|a gente|ele|ela|nos|voce|os?|as?|meu|minha)(?: [a-z]+)? )?(?:tava|estava|tavam|fui|fomos|cheguei|chegou|sai|saiu|ia|vi|vinha|passei|acabou|voltei|tiv[a-z]+|for|der|puder|quiser|vier|estiver|souber|(?:cheg|pass|acab|termin|volt|lig|termin|peg|entreg|acord|almoc|jant|pag|cheg)ar|(?:sa|abr|v)ir|(?:receb|faz|vend)er)(?=[ ,]|$)/;
+  const RE_QUANDO_CONTA = /^quando (?:(?:eu|a gente|ele|ela|nos|voce|os?|as?|meu|minha)(?: [a-z]+)? )?(?:tava|estava|tavam|fui|fomos|cheguei|chegou|sai|saiu|ia|vi|vinha|passei|acabou|voltei|tiv[a-z]+|for|der|puder|quiser|vier|estiver|souber|(?:cheg|pass|acab|termin|volt|lig|peg|entreg|acord|almoc|jant|pag)ar|(?:sa|abr|v)ir|(?:receb|faz|vend)er)(?=[ ,]|$)/;
   const RE_FOI = /(?<![a-z])(?:fiz|fizemos|tive|tivemos|tinha|tinhamos|teve|tiveram|fui|fomos|foi|foram|era|eram|aconteceu|aconteceram|rolou|rolaram|trabalhei|toquei|ensaiei|terminei|acabei|passou)(?![a-z])/;
   const noPassado = (n) => RE_FOI.test(n.replace(/(?<![a-z])que foi que(?![a-z])/g, 'que')); // "o que foi que eu marquei pra sexta"
   const DA_SEMANA = 'segunda|terca|quarta|quinta|sexta|sabado|domingo';
@@ -7648,7 +7648,7 @@ Ela aparece aqui sozinha.</p></div>
       const nome = m[1] || m[2] ? t.slice(t.length - (m[1] || m[2]).length) : '', l = nome ? listaDita(listas, nome) : listaDeCompras(listas) || listas[0] || null;
       if (l || m[2] || !m[1]) return { tipo: 'verLista', id: l ? l.id : null, nome: l ? l.nome : inicial(nome) };
     }
-    const foi = noPassado(n), px2 = periodoDaPergunta(t, hoje, foi), pd = px2 && px2[0];
+    const foi = noPassado(n), noTempo = periodoDaPergunta(t, hoje, foi), pd = noTempo && noTempo[0];
     if (/\b(?:livres?|vagos?|disponive(?:l|is)|tempo livre|brecha)\b/.test(n) && /^(?:quando|quais?|que|estou|to|tou|tenho|tem|horarios?|hora|tempo|onde|ver|mostra)\b/.test(n) || soLivre(t, hoje)) {
       return pd ? Object.assign({ tipo: 'agenda', livre: true }, pd) : { tipo: 'agenda', livre: true, de: hoje, ate: somaDias(hoje, 2), rotulo: 'Próximos 3 dias', periodo: null };
     }
@@ -7663,7 +7663,7 @@ Ela aparece aqui sozinha.</p></div>
     const aberta = /^(?:e )?(?:me (?:diz|diga|fala|fale|conta|conte|mostra|mostre|lembra|lembre) )?(?:(?:o que|oque)(?! (?:(?:e|eh)(?! que(?: |$))|significa|quer dizer|sao)(?: |$))|quais|quantos (?:compromissos?|eventos?)|quantas (?:coisas|tarefas)|que (?:compromissos?|eventos?)|como (?:esta|ta|fica|vai ser)|tenho (?:alguma? |algo|alguma|compromissos?|nada)|tem (?:algum|algo|alguma|compromissos?|nada))\b/.test(n);
     if (aberta) return Object.assign({ tipo: 'agenda' }, daAgenda);
     // "agenda de amanhã", "minha semana", "compromissos de sexta", "e amanhã": só o dia, sem mais nada
-    let sobra = ' ' + dobrar(nomeDito(px2 ? px2[1] : t, hoje).nome) + ' ';
+    let sobra = ' ' + dobrar(nomeDito(noTempo ? noTempo[1] : t, hoje).nome) + ' ';
     sobra = sobra.replace(/ (?:me|mostra|mostrar|ver|abre|abrir|fala|diz|le|ler|resumo|agenda|minha|meus?|compromissos?|eventos?|tarefas?|dia|semana|mes|fim|final|de|do|da|no|na|o|a|os|as|e|para|pra|pro|esta|essa|este|esse|nesta|neste|proxim[oa]|que vem|manha|tarde|noite)(?= )/g, '').replace(/ (?:me|minha|de|do|da|o|a|e|que vem)(?= )/g, '').trim();
     if (pd && !sobra) return Object.assign({ tipo: 'agenda' }, pd);
     if (!sobra && /\b(?:agenda|compromissos?|dia)\b/.test(n)) return Object.assign({ tipo: 'agenda' }, daAgenda);
@@ -10865,7 +10865,7 @@ function salvar() {
 }
 
 // ---- voltar atrás (v32) ----
-// Cada mudança que a pessoa faz nesta abertura é um passo: os textos gravados antes e depois dela. O Ctrl+Z e o "desfaz" do secretário
+// Cada mudança que a pessoa faz nesta abertura é um passo: os textos gravados antes e depois dela (null: ainda não havia nada). O Ctrl+Z e o "desfaz" do secretário
 // a desfazem sobre o que há agora (Nucleo.desfazerMudanca): o que mudou depois, aqui ou no outro aparelho, fica. Não é passo o que o app
 // faz sozinho (e com ele os de antes acabam: as séries podem ter crescido) nem o que chega de lá; e o que a pessoa apaga de vez não volta.
 const MAX_PASSOS = 20;
@@ -10876,7 +10876,7 @@ const ultimoPasso = () => passos[passos.length - 1];
 function esquecerPassos() { passos = []; adiante = []; passoAberto = null; }
 // campo: o que está sendo escrito (cada letra grava): enquanto a pessoa escreve nele, é um passo só.
 function guardarPasso(parte, antes, depois, campo = '') {
-  if (antes === null || antes === depois || adotando) return;
+  if (antes === depois || adotando) return;
   if (sozinho) { esquecerPassos(); return; }
   if (!contrario) adiante = [];
   const pilha = contrario || passos, ultimo = pilha[pilha.length - 1];

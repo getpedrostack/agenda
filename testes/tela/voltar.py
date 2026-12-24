@@ -1,11 +1,11 @@
 # voltar.py: voltar atrás (Ctrl+Z no computador, "desfaz" ao secretário) e levar um item para outra lista, num navegador de verdade.
-# Precisa do Playwright: python testes/tela/voltar.py [desfazer|abertos|listas|secretario|celular]. Com dados inventados; nada sai do computador.
+# Precisa do Playwright: python testes/tela/voltar.py [vazio|desfazer|abertos|listas|secretario|celular]. Com dados inventados; nada sai do computador.
 import json, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-QUAIS = sys.argv[1:] or ['desfazer', 'abertos', 'listas', 'secretario', 'celular']
+QUAIS = sys.argv[1:] or ['vazio', 'desfazer', 'abertos', 'listas', 'secretario', 'celular']
 certas = erradas = 0
 
 
@@ -107,6 +107,20 @@ def desfazer(b):
     x.passa(9000); x.tecla('Control+z')
     ver('o apagado de vez não volta', 'Comprar pão' not in x.ts() and x.aviso() == 'Nada para desfazer', [x.aviso(), list(x.ts())])
     ver('sem erros', not x.erros, x.erros); x.c.close()
+
+
+def vazio(b):
+    # o primeiro compromisso e a primeira lista de um app vazio: antes deles não havia nada guardado
+    x = Tela(b, 1366, 768); pg = x.pg
+    pg.evaluate('localStorage.clear()'); x.abrir()
+    x.tecla('Control+z'); ver('vazio: nada para desfazer', 'Nada para desfazer' in x.aviso(), x.aviso()); x.passa(12000)
+    pg.evaluate("abrirFolhaCom({ titulo: '', data: '2026-12-24', hora: null })"); x.passa()
+    pg.locator('#f-titulo').fill('Dentista às 15h'); x.passa(); pg.locator('#f-salvar').click(); pg.wait_for_timeout(200); x.passa(12000)
+    ver('vazio: salvou, e o aviso já saiu', list(x.ts()) == ['Dentista'] and not x.aviso(), [x.ts(), x.aviso()])
+    pg.evaluate('document.activeElement && document.activeElement.blur()'); x.tecla('Control+z')
+    ver('vazio: o primeiro compromisso sai', x.ts() == {} and 'saiu da agenda' in x.aviso(), [x.ts(), x.aviso()])
+    x.tecla('Control+y'); ver('vazio: e volta', list(x.ts()) == ['Dentista'], [x.ts(), x.aviso()])
+    ver('vazio: sem erro', not x.erros, x.erros[:2]); x.c.close()
 
 
 # Com algo aberto por cima: o que se vê acompanha, e o Desfazer do que não é da agenda não gasta um passo.
