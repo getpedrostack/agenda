@@ -2,13 +2,14 @@
 # Confere, com dados inventados: experimentar não grava nada e cancelar devolve o de antes por todos os caminhos; aplicar vale, volta com
 # "Desfazer" e continua depois de recarregar e na outra janela; e nenhuma troca toca num compromisso, no que está sendo escrito, na rolagem,
 # no dia escolhido nem na escuta do secretário. Com a letra maior, nada sai pela lateral.
-# Uma parte só: aparencia.py celular | computador | atalhos | movimento
+# E, nos doze temas e nas duas cores de cada um, todo texto à vista é lido contra o fundo que está mesmo atrás dele (WCAG 2.2, AA).
+# Uma parte só: aparencia.py celular | computador | atalhos | movimento | contraste-celular | contraste-computador
 import json, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento']
+partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'contraste-celular', 'contraste-computador']
 certas = erradas = 0
 
 
@@ -35,6 +36,27 @@ TUDO = '() => JSON.stringify(Object.entries(localStorage).sort())'
 DADOS = '() => localStorage["agenda.v1"] + localStorage["agenda.listas"]'
 TEMA = '() => document.documentElement.dataset.tema'
 ESCUTA = '''window.pedidos = []; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { pedidos.push('start'); setTimeout(() => this.onstart && this.onstart(), 1); } stop() { pedidos.push('stop'); } abort() { pedidos.push('abort'); } };'''
+
+# [quantos textos foram medidos, os que ficam abaixo de 4,5:1 (3:1 nos títulos grandes)]
+MEDE = r'''() => {
+  const cor = (s) => { const m = s.match(/[\d.]+/g).map(Number); if (s.startsWith('color(')) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] === undefined ? 1 : m[3]]; return [m[0], m[1], m[2], m[3] === undefined ? 1 : m[3]]; };
+  const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
+  const lum = (c) => { const f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
+  const fundo = (e) => { const pilha = []; for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x), c = cor(s.backgroundColor); if (c[3] > 0) pilha.push(c); if (c[3] === 1) break; } let r = cor(getComputedStyle(document.documentElement).backgroundColor); if (!r[3]) r = cor(getComputedStyle(document.body).backgroundColor); for (const c of pilha.reverse()) r = sobre(c, r); return r; };
+  const ruins = {}; let n = 0;
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+  while (w.nextNode()) {
+    const t = w.currentNode, e = t.parentElement; if (!t.data.trim() || !e || /^(SCRIPT|STYLE)$/.test(e.tagName)) continue;
+    const s = getComputedStyle(e); if (s.visibility !== 'visible' || +s.opacity === 0 || e.closest('[inert]') || e.closest('svg')) continue;
+    const r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.right < 0 || b.bottom < 0 || b.left > innerWidth || b.top > innerHeight) continue;
+    const topo = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2))); if (!topo || !(topo === e || e.contains(topo) || topo.contains(e))) continue;
+    if (e.disabled || e.closest('button:disabled,[aria-disabled="true"]')) continue;
+    const f = fundo(e), c = sobre(cor(s.color), f), a = lum(c), d = lum(f), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); n++;
+    const grande = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
+    if (k < (grande ? 3 : 4.5)) { const q = (e.className || e.tagName) + ' < ' + (e.parentElement.className || e.parentElement.tagName); if (!ruins[q] || ruins[q][0] > k) ruins[q] = [+k.toFixed(2), t.data.trim().slice(0, 30)]; }
+  }
+  return [n, ruins];
+}'''
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -199,6 +221,33 @@ with sync_playwright() as p:
         ver('o secretário continua ouvindo', pg.evaluate(TEMA) == 'carbon' and pg.evaluate('() => [pedidos.join(), !!document.querySelector("#fala.aberta")].join()') == ouvindo and 'start' in ouvindo, ouvindo)
         ver('sem erros com movimento', not pg.erros, pg.erros)
         pg.context.close()
+    # o contraste, na tela de verdade
+    def digita(pg, onde, texto, enter=False):
+        pg.click(onde); passa(pg); pg.keyboard.type(texto)
+        if enter: pg.keyboard.press('Enter')
+
+    ESTADOS = {
+        'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
+                              'formulário': lambda pg: (pg.click('#bt-novo'), passa(pg), pg.fill('#f-titulo', 'Reunião com o fornecedor amanhã 11h30 até 12h30 torrefação')),
+                              'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria}],
+        'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
+                                 'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa'))}],
+    }
+    for parte, ((largura, altura), estados) in ESTADOS.items():
+        if parte not in partes: continue
+        for estado, ir in estados.items():
+            pg = abrir(largura, altura)
+            ir(pg); passa(pg, 700)
+            ruins, medidos = [], []
+            for segunda in (False, True):
+                for tema in pg.evaluate('() => Object.keys(Nucleo.VISUAIS)'):
+                    pg.evaluate('([id, d]) => { const n = Nucleo.comTema({ modo: "escuro", escuro: "escuro", claro: "papel", destaque: d ? [id] : [] }, id); aparencia = Object.assign({}, Nucleo.APARENCIA_PADRAO, n); temaSemGravar = n.modo; aplicarTema(); }', [tema, segunda])
+                    passa(pg, 60)
+                    n, r = pg.evaluate(MEDE); medidos.append(n); ruins += [[tema, segunda, q, v] for q, v in r.items()]
+            ver(f'{estado}: todo texto se lê, em todos os temas', len(medidos) == 24 and min(medidos) > 10 and not ruins, [min(medidos), ruins])
+            pg.evaluate('() => document.documentElement.style.setProperty("--texto-2", getComputedStyle(document.documentElement).getPropertyValue("--contorno"))')
+            ver(f'{estado}: a medida acusa um texto apagado', pg.evaluate(MEDE)[1])
+            pg.context.close()
     b.close()
 
 print(f'{certas} certas, {erradas} erradas')
