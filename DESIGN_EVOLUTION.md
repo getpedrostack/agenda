@@ -63,6 +63,222 @@ quem desenvolve, e nada disto foi visto na mão de quem usa nem numa impressora 
 | Voltar atrás | M | 5 | 8 | O "Desfazer" tinha 8 segundos de vida, e o de uma lista levava junto o que veio depois |
 | No papel | M | 2 | 8 | A Semana saía sem o nome de nenhum compromisso, e a Agenda parava na primeira página |
 
+### O que a v33 passou a cobrar, no computador
+
+As tabelas de cima julgam o app inteiro. Esta olha só o computador, nas dimensões pedidas pela pessoa, com a mesma rotina inventada nas duas versões. Vale a
+regra de sempre: o que depende de uma mão, de um ouvido ou de um uso de verdade para no 8.
+
+| Dimensão | | v32 | v33 | Por quê |
+|---|---|---|---|---|
+| Identidade | J | 7 | 8 | O mesmo cobre no presente e o mesmo petróleo no toque; as quatro áreas agora fazem parte dela |
+| Composição | J | 5,5 | 8,5 | Quase metade da Agenda era vazio em 1920; três regiões, com a agenda como a maior |
+| Geometria | M | 8 | 9 | Nenhum desvio entre o nome do dia, a coluna, a hora e o bloco em 27 combinações de tamanho e zoom, seis visualizações |
+| Alinhamento | M | 8 | 9 | A barra não muda de lugar em sete larguras e seis visualizações |
+| Tipografia | J | 8 | 8,5 | A mesma escala; o nome passa na frente da hora quando não cabem os dois |
+| Cor | M | 5,5 | 8,5 | Três das quatro áreas eram marrons; nenhum texto abaixo de 4,5:1 em 20 estados, nos dois temas |
+| Aproveitamento da tela | M | 5 | 8,5 | Em 1366: a Semana foi de 61 % para 76 % da janela, e o Mês, de 32 % para 76 % |
+| Densidade | M | 6 | 8,5 | Em 1366, de 10,7 para 15,8 horas à vista, com o mesmo tamanho de letra |
+| Hierarquia | J | 7,5 | 8,5 | Um "agora" só; o dia cheio em letra forte |
+| Organização do tempo | J | 6,5 | 8,5 | De 0 a 24 h, com o que ficou fora contado; vãos, coincidências e falta de folga escritos |
+| Legibilidade | M | 6,5 | 8 | Nomes cortados na Semana: em 1366, de 8 para 4; em 1024, de 21 para 10 |
+| Semana | J | 7 | 8,5 | Coincidentes que se leem, áreas à vista, altura da hora escolhida por quem usa |
+| Mês | M | 4,5 | 8,5 | Nomes à vista em 1366: de 49 para 65; em 1024, de nenhum para 65 |
+| Planejamento | J | 4 | 8 | Encontrar horário, vãos, encaixe do que não tem hora, filtros. Falta o uso |
+| Rapidez de marcar | M | 6 | 8 | De 4 cliques para um arrasto, ou uma frase |
+| Edição | M | 6 | 8 | Duração, hora e dia num gesto; o nome, ali mesmo |
+| Mouse | M | 5 | 8 | Arrastar, esticar, copiar, botão direito, roda. Falta a mão de alguém |
+| Teclado | M | 3 | 8 | Tudo o que se arrasta tem tecla; 102 paradas do Tab na Semana, todas à vista, com nome e anel |
+| Acessibilidade | M | 7,5 | 8 | Falta ouvir um leitor de tela |
+| Responsividade | M | 8 | 9 | De 640 a 3840 px, e zoom de 90 % a 200 %, sem corte nem rolagem de lado |
+| Desempenho | M | 8 | 8 | Igual até 1.000 compromissos; com 5.000, abrir passou de 0,33 para 0,42 s |
+| Prevenção de erros | J | 7 | 8,5 | A prévia diz a hora, a duração e com quem coincide antes de soltar; menos de 4 px não move nada; o escondido nunca parece livre |
+| Estabilidade | M | 8 | 9 | Em 33 de 34 ações, a grade ficou onde estava; na outra, o Tab trouxe à vista um bloco meio escondido, 19 px |
+| Consistência | M | 8 | 8,5 | Uma leitura do que se escreve e uma regra de salvar, por qualquer caminho |
+| Acabamento | J | 7,5 | 8,5 | |
+
+O que se fez com as mesmas tarefas:
+
+| Tarefa | v32 | v33 |
+|---|---|---|
+| Marcar quarta, das 19 às 20, no Forró | 4 cliques, e escrever | 1 arrasto e escrever; a categoria vem do nome. Ou C, uma frase e Enter |
+| Mudar a duração | 4 cliques | 1 arrasto, ou Ctrl com a seta |
+| Mudar de dia ou de hora | 1 arrasto | 1 arrasto, no Mês também; ou Shift com as setas |
+| Achar um compromisso e vê-lo na agenda | 1 clique, escrever, 1 clique | /, escrever, Enter; e a busca volta como estava |
+| Fazer tudo isso sem o mouse | não dava | dá |
+
+## v33, 24/12/2026: sexta rodada, o computador
+
+**De onde partiu.** Um pedido da pessoa: uma versão de computador com decisões próprias, com o calendário no centro, as quatro áreas dela à vista e o mouse e o
+teclado valendo de verdade. A v32 no computador era a do celular com mais largura: bem alinhada, e com pouco dentro. Antes de mexer, seis telas foram
+fotografadas e medidas com uma rotina inventada (três torras numa manhã, acordeão na quarta, treino cinco vezes na semana, uma feira de 12 horas, três
+compromissos na mesma hora). Doze agendas e nove sistemas de desenho foram lidos; a comparação está em `DESKTOP_DESIGN.md`, com o que ficou de fora.
+
+### Problemas e mudanças
+
+| Medido na v32, no computador | O que mudou | Por quê |
+|---|---|---|
+| A agenda usava pouco da tela: em 1366 × 768, a Semana mostrava 10,7 horas e o Mês ocupava 32 % da janela; em 1024, o Mês só tinha pontos; em 1920, quase metade da Agenda era vazio | Uma barra no alto, o mês pequeno e as categorias à esquerda, o dia à direita, e a agenda com todo o resto, de uma borda à outra | O calendário é a tela; o resto serve a ele |
+| Três das quatro cores de fábrica eram da mesma família marrom, e só apareciam numa barra de 3 px | Índigo, cobre, ameixa e verde-água, no fundo do bloco em tom baixo e na barra em tom cheio | As quatro áreas têm de se achar de relance. A cor nunca vai sozinha: há a barra, o nome e a forma |
+| Não havia como ver uma área só | Caixas por categoria, "só", "Esconder tudo" e até 8 combinações com nome | O que está escondido vira uma faixa riscada: nunca parece livre, e continua valendo para conflito e horário livre |
+| Três na mesma hora viravam "De…", "I", "Vi…" | Lado a lado só quando dá para ler; senão, em cascata, com o nome de todos à vista | |
+| Marcar quarta, das 19 às 20, no Forró: 4 cliques, e escrever. Mudar a duração: 4 cliques | Arrastar no vazio marca do começo ao fim; a borda do bloco muda a duração; F2 e E, o nome e o resto | O que se faz com uma mão no mouse não pede formulário |
+| Pelo teclado, só Ctrl+Z, Ctrl+Y e as setas dos calendários | Letras para ir, criar e pesquisar; setas para mudar a hora, o dia e a duração; Ctrl+K para o resto | Tudo o que se arrasta tem tecla |
+| O botão direito era o do navegador | O menu do compromisso, do vazio e do dia, com a letra de cada ação ao lado | |
+| Quanto tempo livre havia, só perguntando ao secretário | A coluna do dia: o que acontece agora e quanto falta, o que vem, os vãos, o que coincide e o que ficou sem folga. "Encontrar horário", com a duração | |
+| Um compromisso aberto tapava a agenda ou ficava em cima dela | Com largura, ele abre na coluna do dia, e a grade fica inteira à vista | |
+| As setas da semana ficavam a 1.570 px uma da outra, e o título não dizia o ano | Anterior e próximo juntos, à esquerda, no mesmo lugar em todas as visualizações | |
+| As visualizações eram três, e a Semana não mostrava as horas de antes das 6 | Dia, 3 dias, Semana, Mês, Agenda e Listas; de 0 a 24 h, abrindo no período de costume, com o que ficou fora contado em cima e embaixo | |
+| As Listas eram uma coluna de nomes, uma tela por lista | Todas abertas, em colunas, para riscar sem entrar em nenhuma | |
+
+### Escolhas, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| A Semana continua começando hoje | Domingo ou segunda | Foi a escolha da pessoa, na segunda onda. As outras estão em "Exibição" |
+| A folha pequena é o formulário de sempre com quatro campos à vista | Um editor novo | Uma leitura só do que se escreve, uma regra só de salvar. "Mais opções" abre o resto no lugar, com tudo o que já foi escrito |
+| Ctrl+K leva um pedido ao secretário por escrito, com o microfone desligado | Entender pedidos na janela de comandos | Quem marca, muda e apaga falando ou escrevendo é uma conversa só, com a mesma confirmação |
+| As preferências da tela ficam no aparelho | Viajar para o celular | Altura da hora e colunas são da tela, e não da agenda |
+| As letras vêm ligadas | Pedir para ligar | Nenhuma vale num campo de texto; um botão desliga todas |
+| Três recusas da v31 revistas: as letras, esticar o bloco e uma coluna que divide a tela com a agenda | Manter a recusa | Lá, ninguém tinha pedido, e o "cartão" bastava. Agora foram pedidas, e a coluna tem o que mostrar mesmo sem nada escolhido |
+| As cores de fábrica mudam nos dois aparelhos, uma vez, e só onde a pessoa nunca escolheu outra | Só no computador | A mesma área com duas cores, uma em cada aparelho, seria pior do que a mudança |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas com perguntas diferentes (composição, geometria, tipografia, calendário, produtividade, ergonomia, acessibilidade,
+código, testes, uso). Não é uma revisão independente. Cada achado foi reproduzido antes de corrigido.
+
+- **Desfazer um arrasto levava a grade à meia-noite**, e o bloco que se esticasse logo depois ia longe demais, porque a grade rolava sozinha com o mouse na borda.
+- **Andar com o Tab pela barra dos dias** rolava a grade para o começo do dia, sete vezes numa volta. Sobrou uma: um bloco que começa mesmo à meia-noite.
+- **Aberta tarde da noite, a Semana escondia o que ainda vinha.** As duas horas depois de agora passaram a caber sempre na primeira vista.
+- **O aviso com "Desfazer" cobria a noite na grade.** Mora agora no pé da coluna da esquerda.
+- **Os dois cliques no Mês não faziam nada:** o primeiro redesenha a grade, e o navegador deixa de avisar o segundo.
+- **Imprimir do celular trocava a tela para o desenho do computador** no meio da impressão, porque a largura passa a ser a da folha.
+- **Nomes cortados com uma linha inteira ocupada pela hora.** O nome vale mais: em 1366, de 9 para 4 cortados entre 28; em 1024, de 14 para 10.
+- **A hora dos blocos curtos não chegava a quem ouve a tela.** Sai da vista, mas não do nome falado.
+- **"Agora" aparecia duas vezes na coluna do dia**, e um dia com 17 horas de compromisso não se distinguia de um com 5.
+- **A linha de agora parecia tracejada** por cima da faixa do que o filtro esconde; **a prévia mostrava a frase crua**, com a data e a hora que saem do nome ao salvar.
+- **Trocar de semana com 5.000 compromissos** estava mais lento do que na v32. Medido e corrigido.
+- **O contraste da letra do atalho** na linha acesa do menu era 4,23:1.
+- **Nada na tela dizia o que o mouse faz.** Uma dica, uma vez só, embaixo das categorias.
+- **Arrastar uma ocorrência de série para outra hora mudava só ela, e não dizia o caminho para as outras.** O aviso oferece "Nos próximos também", como já
+  oferecia ao esticar; os dois passos voltam juntos com Ctrl+Z.
+- **Uma cópia ia sem as fotos em silêncio.** O aviso passou a dizer.
+- **O bloco sem término crescia uma linha à toa** quando o nome já tinha tomado a da hora. Quem achou foi um roteiro da v20, de propósito mantido na bateria.
+- **Três enganos nos próprios roteiros**, e não no app: um acusava a prévia, que ninguém toca; outro cobrava a hora de blocos em que ela já não cabia; e um clique
+  de mentira rolava a grade antes de clicar.
+
+Contestado e mantido, com motivo:
+
+- *No Dia, um bloco atravessa a tela.* A largura é a do dia inteiro; o que importa ali, o tempo, é a altura, e a lista está ao lado.
+- *A coluna do dia continua aberta na Agenda, que já é uma lista.* Fechar e abrir a cada troca mudaria a barra e a agenda de lugar.
+
+### Expectativas de teste mudadas, e por quê
+
+Mudou o que o teste descreve, porque a tela mudou de propósito. O motivo está escrito em cada um. Uma regra foi **aberta a pedido**: a paleta não tinha nada na
+faixa do roxo, e o Forró e o Pessoal passaram a ameixa e índigo. Só esses dois entram nela; a distância do coral, do lilás e da lavanda vale para todos.
+
+No repositório:
+
+- `papel.py` e `voltar.py` já não contam que o app abra na Agenda: no computador, quem nunca escolheu abre na Semana.
+- `estado.test.mjs` e `categorias.test.mjs`: as cores de fábrica, e a regra de cima.
+- `busca.test.mjs`: a consulta também é lida como um período, o que a normaliza até 8 vezes em vez de uma. A exigência é a mesma: o trabalho é da consulta, e não
+  dos 500 compromissos. E, no computador, a agenda acompanha com a busca aberta, porque está à vista.
+- `design.test.mjs`: as medidas que o script escreve na grade nova, e o corte do computador, que agora inclui a janela estreita com mouse.
+- `sw.test.mjs`: o número da versão.
+
+Nos roteiros de fora do repositório:
+
+- As cores de quem atualiza: as três de fábrica mudam uma vez, e abrir de novo não muda nada. O roteiro cobra as duas coisas, e que nada mais mude.
+- "Hoje", as setas e o período ficam na barra do alto, sempre; o dia escolhido no Mês é contado na coluna do dia; Ajustes é só o ícone, com o nome falado.
+- O compromisso abre na coluna do dia a partir de 1500 px; numa linha da largura toda, o cartão fica embaixo ou em cima dela; uma janela estreita com mouse é
+  computador, e a ficha não vira folha.
+- A dica da primeira vez saiu do alto da grade.
+- O nome de um bloco pode tomar a linha da hora: são até 4 linhas, no mesmo tamanho de bloco. O limite passou a ser esse tamanho (78 px), como na v32.
+- Um roteiro desta rodada ainda esperava o nome em minúscula, depois que a inicial passou a ser maiúscula.
+- A rede lenta: só o prazo do roteiro, porque o servidor dele não comprime e a página cresceu.
+
+### Evidências
+
+A mesma rotina inventada, nas duas versões, na Semana e no Mês:
+
+| | v32 | v33 |
+|---|---|---|
+| 1366 × 768, Semana: parte da janela, horas à vista, nomes cortados de 28 | 61 %, 10,7 h, 8 | 76 %, 15,8 h, 4 |
+| 1920 × 1080 | 71 %, 17,6 h, 5 | 66 %, 15,8 h, 1, com as duas colunas abertas |
+| 1024 × 768 | 54 %, 10,4 h, 21 | 70 %, 15,8 h, 10 |
+| 1366 × 768, Mês: parte da janela, nomes escritos, dias com "mais" | 32 %, 49, 7 | 76 %, 65, 2 |
+| 1024 × 768, Mês | 12 %, nenhum | 70 %, 65, 2 |
+
+O tempo, em milésimos de segundo, no Chromium, em 1920 × 1080, medianas, as duas versões alternadas na mesma hora:
+
+| Compromissos | 10 | 100 | 500 | 1.000 | 5.000 |
+|---|---|---|---|---|---|
+| Abrir a Semana (aba) | 11 → 21 | 22 → 35 | 24 → 25 | 29 → 34 | 63 → 66 |
+| Abrir o Mês (aba) | 6 → 11 | 17 → 21 | 12 → 13 | 18 → 22 | 53 → 48 |
+| Semana seguinte | 6 → 15 | 26 → 16 | 11 → 13 | 13 → 15 | 51 → 75 |
+| Da tecla à lista, na busca | 158 → 158 | 161 → 162 | 166 → 167 | 166 → 169 | 166 → 170 |
+| Abrir o app, já na Semana | | 210 → 210 | | | 330 → 420 |
+
+Até 1.000 compromissos, a diferença fica em 13 milésimos; na busca, quase tudo é a espera de 150 ms por mais uma letra. Com 5.000, abrir leva 0,09 s a mais: há
+duas colunas e filtros para montar. Tirar o segundo desenho que o app faz ao abrir foi tentado e não mudou nada que se medisse: ficou como estava.
+
+- **Testes:** 997 do app e 121 do servidor, todos passando (na v32, 963 e 121). Dos novos, 32 são das regras da mesa, em `mesa.test.mjs`.
+- **A tela do computador**, `computador.py`: 393 conferências. Com 10 defeitos plantados de propósito, um por vez, ele acusou os 10.
+- **Geometria:** 27 combinações de janela (640 a 3840 px) e zoom (90 % a 200 %), em seis visualizações, sem corte, sem desvio e sem rolagem de lado.
+- **Acessibilidade medida:** 20 estados da tela em cada tema, sem texto abaixo de 4,5:1, controle sem nome ou foco sem anel. E 4.111 alvos, em três densidades:
+  o menor tem 24 px.
+- **Roteiros no navegador, de todas as rodadas:** 126, com 4.091 conferências. As conversas por voz, as 65, certas; o papel (276), o voltar atrás (69) e a régua (420).
+- **O celular ficou como estava:** 72 telas, em cinco tamanhos, claro e escuro, comparadas ponto a ponto com a v32: nenhuma diferença, com as mesmas cores
+  escolhidas nas duas. O que muda lá são as três cores de fábrica.
+- **Dois aparelhos ligados:** 29 cenas, 330 conferências, com um servidor só do teste nesta máquina: ligar, mudar e apagar dos dois lados, séries, listas,
+  fotos, avisos, queda da rede, troca de versão e parar. Rodaram depois de publicar, quando deviam ter rodado antes: um defeito foi ao ar, e a v34 o corrige.
+- **Quem só atualiza:** abre na v33 os dados das versões 12, 18 e 21 a 32, sem perda.
+- **Nos programas instalados:** Chrome 159 e Edge 159.
+- **No ar, em 24/12/2026:** dois navegadores com a v32 instalada antes de publicar, um como celular e um como computador, passaram sozinhos para a v33 em 3 a 4
+  segundos, com os mesmos dados e na mesma aba, e abriram sem internet. Num aparelho limpo: 55 conferências no celular, 14 no Chrome e 14 no Edge.
+
+### v34, no mesmo dia: as cores com outro aparelho ligado
+
+**O defeito.** Com o celular e o computador ligados, as cores novas apareciam ao abrir e voltavam às de antes na primeira ida ao servidor. Ao trocar de versão o
+app relê tudo, para entender o que a versão de antes deixava de lado, e nessa releitura o que ele mesmo tinha mudado ao abrir perdia até para um registro igual
+ao combinado, em que ninguém tinha mexido. A limpeza dos Apagados voltava do mesmo jeito. Nenhum compromisso, lista ou foto se perdia.
+
+**O que mudou.** O que chega igual ao combinado não é mudança de ninguém: a daqui fica, tenha sido da pessoa ou do app. O que a pessoa fez no outro aparelho
+continua valendo mais do que o que o app mudou sozinho. Num aparelho ligado que passou pela v33, as cores de fábrica são trocadas de novo, uma vez; a que a pessoa
+escolheu fica.
+
+**Por que passou.** A bateria de antes de publicar olhava um aparelho por vez. Três testes novos em `sincronia.test.mjs` seguram a regra (dois falham no código da
+v33), e as cenas de dois aparelhos passam a rodar antes de publicar.
+
+**Conferido.** 1.000 testes do app e 121 do servidor; as 29 cenas, com os dois aparelhos atualizados em ordens diferentes e com os dois vindos da v33; de novo, a
+tela do computador (393), as 65 conversas, o papel, o voltar atrás e a régua; e, no ar, a passagem da v33 para a v34 em 4 segundos, nas duas telas.
+
+**Três expectativas das cenas mudaram.** Duas cobravam que a foto não saísse do aparelho, regra que a v30 mudou a pedido da pessoa (a v32 já falhava nelas); agora
+cobram que ela viaje. E "nada mudou no aparelho" aceita a marca `agenda.cores`, e só ela.
+
+### Limites aceitos
+
+- Um compromisso de vários dias continua sendo a ida e a volta, ou uma repetição: seria um campo novo, que um celular na versão de antes não entenderia.
+- Em 1024 px, com as duas colunas e sete dias, cada dia tem 103 px: 10 de 28 nomes ainda se cortam. Passar o mouse, focar ou abrir mostra o nome inteiro.
+- Numa janela baixa, o cartão de uma linha larga pode cobrir a ponta direita da linha ao lado; o nome e a hora ficam à vista.
+- Alvos de 32 px na barra e nas colunas (28 na densidade compacta) e de 24 ou mais na grade e no mês pequeno, que é o que a WCAG 2.2 AA pede. Com o dedo, 44.
+- A primeira abertura desta versão baixa 545 KB, 9 % a mais do que a v32. Depois, o app abre da cópia guardada.
+- Não se escolhem vários compromissos de uma vez, e não há visão do ano.
+
+### O que não dá para conferir aqui
+
+O mouse e o teclado foram os de um navegador comandado por programa, no Chrome e no Edge instalados. Falta a mão de alguém: o trackpad de um notebook, um monitor
+largo de verdade, um leitor de tela falando, a tela ampliada do Windows e a agenda real, com os nomes dela.
+
+### Pendências
+
+- O retorno da pessoa sobre o secretário por voz e sobre esta versão no computador dela.
+- O teste com três pessoas que nunca viram o app.
+- Compromisso de vários dias, quando os dois aparelhos estiverem na mesma versão.
+- Escolher vários de uma vez, se o uso pedir.
+- Trazer as cenas de dois aparelhos para o repositório: hoje rodam de fora dele, e ninguém é lembrado de rodá-las.
+- Para voltar à v32: a marca `v32-antes-do-computador` no repositório.
+
 ## v32, 24/12/2026: quinta rodada
 
 **De onde partiu.** Na régua de sempre a v31 não tinha defeito novo. Horas de uso simuladas, sem fechar o app, e a rolagem num celular 4 vezes mais lento
