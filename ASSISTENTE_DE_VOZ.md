@@ -97,11 +97,27 @@ vira repetição.
 | `feriados`, `temNaLista`, `horas` | "tem feriado em janeiro?", "tem café na lista da feira?", "que horas são?" |
 | `naoSei` | "quanto custa a oficina?", "será que vai chover?", "a sala está livre?" |
 
-- **O ponto de interrogação sozinho não faz uma pergunta**: "marca dentista amanhã às 15h?" é um pedido. E uma afirmação continua mandando: "já paguei a
-  conta de luz" marca como feito.
+- **Com o "?", é pergunta**, mesmo dita de um jeito que o app nunca viu. Continua pedido o que manda ("marca dentista amanhã às 15h?", "você muda a reunião
+  pra sexta?"), o nome sem verbo ("dentista amanhã às 10?"), o "pode ser?" no fim e o convite ("vamos ao cinema sábado?").
+- **Sem o "?"**, que o microfone quase nunca escreve, só vira resposta o que fala de um compromisso que está na agenda, sem dizer uma hora: "já passou o
+  dentista". Uma afirmação continua mandando: "já paguei a conta de luz" marca como feito.
+- "Posso ir ao cinema sábado às 20h?", "dá pra viajar sexta?": diz se está livre.
 - "Posso marcar", "dá para marcar", "tem como marcar" + **algo**, "alguma coisa": pergunta pelos horários livres. Com um nome ("posso marcar uma reunião sexta
   às 15h?"), é um pedido, e ele confere a hora antes de marcar.
 - O título traz só a resposta; a linha embaixo, de qual compromisso; a nota, só o que for novo. A voz diz tudo.
+
+## Mudar e desmarcar
+
+| O que se diz | O que acontece |
+|---|---|
+| "muda a reunião pras 11", "joga o café pras cinco", "atrasa o ensaio meia hora" | Muda o que está na agenda, depois do sim |
+| "o dentista não é mais quinta, é sexta", "a reunião vai ser às 16h", "a Ana pediu pra passar o café pras 17" | Contar também muda, se ele está na agenda e não houver dúvida de qual é |
+| "das 10 pras 11" | Mudando, de uma hora para a outra, e o das 10 é que muda; marcando, começo e fim |
+| "muda o balé pras 11", sem balé na agenda | Marca o balé, na hora nova |
+| "apaga o balé", "adia o balé", sem balé na agenda | "Não achei", com "Marcar assim mesmo". Com o dia ou a hora ("apaga a luz do quintal às 22"), é uma tarefa |
+| "cancela tudo de amanhã" | Diz que de uma vez não sabe e mostra o dia. Passar tudo de um dia para outro ele sabe |
+
+"As" antes de um número pode ser hora ou quantidade: "pegar **as duas caixas**" são duas caixas; "dentista **às duas**" é hora (`saoQuantas`).
 
 "Desfaz", "volta como estava" ou "me enganei, desfaz" voltam a última mudança, feita em qualquer tela; "refaz" a traz de volta. "Desfazer a mala" e "refazer o
 orçamento do Beto" continuam compromissos.
@@ -177,11 +193,13 @@ estimativa do que acontece com uma fala nova.
 - As respostas curtas ("confirma", "deixa quieto") foram a parte mais fraca dos conjuntos 3 a 5, e por isso ganharam uma regra de pistas. Depois
   dela, 85 respostas novas, escritas antes de medir: 79 certas (93%).
 
-**Os mesmos gabaritos hoje**, já usados para corrigir: 293 de 296 casos inteiros, 235 respostas em 235, 23 conversas em 23. Isto não mede
+**Os mesmos gabaritos hoje**, já usados para corrigir: 315 de 318 casos inteiros, 235 respostas em 235, 23 conversas em 23. Isto não mede
 inteligência; serve para nada voltar atrás. Os 3 que faltam estão em `CONHECIDOS`, em `testes/voz.test.mjs`, com o motivo.
 
 **Perguntas e repetições, na v32.** Dois conjuntos de 45 frases, escritos antes de mexer no código e medidos uma vez só, na v31 e na v32: perguntas com a
-resposta esperada, 6 → 38; repetições entendidas na fala, 14 → 42. O que essa medida apontou foi corrigido depois, e as frases viraram testes.
+resposta esperada, 6 → 38; repetições entendidas na fala, 14 → 42. No fim da rodada, mais três, também medidos uma vez só: das 40 perguntas com verbo no meio,
+viravam compromisso 30 → 2; das 20 maneiras de mudar um compromisso, mudavam mesmo 4 → 10; das 14 contas ("as duas caixas"), entendidas 0 → 14. O que essas
+medidas apontaram foi corrigido depois, e as frases viraram testes.
 
 **As conversas no navegador**: 65 roteiros, todos certos, entre eles os cenários A a H do pedido.
 
@@ -224,6 +242,7 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | Silêncio, queda da rede e troca de app nunca marcam nada | cenas F, G1 a G8 |
 | Nada é inventado: hora, dia, repetição | `voz.test.mjs` |
 | Uma pergunta nunca marca nem muda nada; um pedido com "?" continua pedido | `perguntas.test.mjs`; cenas V1 a V5 |
+| Mandar mudar ou apagar o que não existe não cria "Apaga o balé"; uma conta não vira hora | `mudar-falando.test.mjs`, `validacao-6.json` |
 | A repetição que o app não sabe fazer é dita, nunca calada | `repete-frase.test.mjs`, `repete-mais.test.mjs` |
 | Um dia só provável é perguntado, nunca vira hoje | `datas-escritas.test.mjs` |
 | "Desfaz" volta uma mudança só, e o que veio depois fica | `voltar-atras.test.mjs`; `testes/tela/voltar.py` |

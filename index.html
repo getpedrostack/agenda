@@ -7521,7 +7521,7 @@ Ela aparece aqui sozinha.</p></div>
     + '|^(?:sera que )?(?:alguem|voce|vc) (?:desmarcou|cancelou|remarcou|adiou|mudou) (?!.* (?:pra|para|pro)s? )|^(?:e )?mudou (?:a hora|o horario|o dia|a data) d[ao]s? (?!.* (?:pra|para|pro)s? )| comeca (?:muito )?(?:cedo|tarde)$|^(?:e )?ficou (?:pra|para) quando ');
   const RE_NAO_E_NOME = /(?:^| )(?:que|me|eu|voce|vc|como|mais|nada|ninguem|to|tou|estou|(?!fern|orl|arm|hern|rol|bern)[a-z]{2,}(?:ando|endo|indo))(?= |$)/;
   // "dá pra eu viajar sexta?", "posso ir ao cinema sábado às 20h?": pergunta se cabe, e a resposta é o que está livre
-  const RE_SE_CABE = new RegExp('^(?:(?:e|mas|entao|sera que) )*(?:(?:eu|a gente) )?(?:(?:da|daria)(?: pra| para)|tem como|posso|podemos|consigo)(?: (?:eu|a gente|nos|mim))? (?!(?:marc|agend|anot|coloc|bot|adicion|registr|cri|encaix|inclu|lembr|avis|mud|pass|remarc|adi|antecip|adiant|atras|transfer|troc|alter|desmarc|cancel|apag|tir|exclu|remov|risc|desfaz|refaz|repet|perguntar|falar|dizer|usar|ouvir)[a-z]*(?![a-z]))(?=[a-z]*(?:ar|er|ir)(?![a-z]))');
+  const RE_SE_CABE = new RegExp('^(?:(?:e|mas|entao|sera que) )*(?:(?:eu|a gente) )?(?:(?:da|daria)(?: pra| para)|tem como|posso|podemos|consigo|(?<=a gente )(?:pode|consegue))(?: (?:eu|a gente|nos|mim))? (?!(?:marc|agend|anot|coloc|bot|adicion|registr|cri|encaix|inclu|lembr|avis|mud|pass|remarc|adi|antecip|adiant|atras|transfer|troc|alter|desmarc|cancel|apag|tir|exclu|remov|risc|desfaz|refaz|repet|perguntar|falar|dizer|usar|ouvir)[a-z]*(?![a-z]))(?=[a-z]*(?:ar|er|ir)(?![a-z]))');
   // "essa semana tá cheia?", "tá tudo certo pra amanhã?": mostra o período
   const RE_COMO_ESTA = /(?:^| )(?:cheia?o?|corrid[oa]|puxad[oa]|apertad[oa]|lotad[oa]|tranquil[oa]|folgad[oa]|calm[oa]|pesad[oa]|vazi[oa]|tudo (?:certo|ok|em ordem))(?= |$)/, SO_COMO_ESTA = /^(?:(?:e|a|o|minha|meu|dia|semana|mes|agenda|esta|ta|vai|ser|estar|muito|bem|bastante|meio|cheia?o?|corrid[oa]|puxad[oa]|apertad[oa]|lotad[oa]|tranquil[oa]|folgad[oa]|calm[oa]|pesad[oa]|vazi[oa]|tudo|certo|ok|em|ordem|pra|para|de|na|no|mesmo)(?: |$))+$/;
   const RE_JA_FOI = /(?<![a-z])(?:ja|ainda nao) (?:passou|foi|acabou|terminou|comecou|aconteceu|rolou)(?![a-z])/;
@@ -8450,7 +8450,7 @@ Ela aparece aqui sozinha.</p></div>
     const solta = respostaSolta(String(texto)); // "exatamente", "tá certo", "não era isso": uma resposta, e não o nome de um compromisso
     if (solta) return { tipo: solta === 'confirmar' ? 'sim' : solta === 'cancelar' || solta === 'rejeitar' ? 'fechar' : 'vazio' };
     const extra = {};
-    const falado = trocarDito(trocarDito(normalizarFala(cru, agora, extra), / a as (?=\d)/g, ' às '), / mais (?:cedo|tarde),? (?=(?:(?:para|pra) )?as \d)/g, ' ');
+    const falado = trocarDito(trocarDito(normalizarFala(cru, agora, extra), / a as (?=\d)/g, ' às '), / mais (?:cedo|tarde),? (?=as \d)/g, ' para ');
     let t = semCorrecao(falado, hoje), n = dobrar(t);
     if (/^(?:nada|nao|deixa(?: pra la| para la)?|esquece|obrigad[oa]|valeu|tchau|so isso|e so isso|fechar|fecha)$/.test(n)) return { tipo: 'fechar' };
     if (/^(?:(?:me enganei|errei|opa|nao)[, ]+)?(?:pode )?(?:(?:desfaz|desfazer|desfaca|volta|volta atras)(?: isso)?|(?:desfaz|desfazer|desfaca) (?:(?:o|a) ultim[oa]|(?:a|essa) (?:mudanca|alteracao))(?: (?:coisa|mudanca|alteracao))?|(?:desfaz|desfazer|desfaca) o que (?:eu )?(?:fiz|acabei de fazer)|volta como (?:estava|era)(?: antes)?)$/.test(n)) return { tipo: 'desfazer' };
@@ -8502,16 +8502,21 @@ Ela aparece aqui sozinha.</p></div>
     if (m && /^ (?:vai|sera)/.test(m[2])) { const d = lerFrase(pedacos(falado, m)[2], hoje); if (!d.hora || d.data) m = null; } // só a hora: o dia é o dele
     const pediu = m || perguntou ? null : /^(?:(?:o|a|os|as) )?[a-z][a-z ']{1,40}? (?:pediu|quer|queria|perguntou se (?:da|pode|tem como|dava|podia))(?: (?:pra|para))?(?: eu)? (?=(?:mudar|passar|remarcar|adiar|antecipar|transferir|adiantar|atrasar|trocar) )/.exec(n);
     const outra = m ? pedidoDeMover('passa ' + pedacos(falado, m)[0] + ' para ' + pedacos(falado, m)[2], tarefas, hoje, cru, agora) : pediu ? pedidoDeMover(t.slice(pediu[0].length), tarefas, hoje, t.slice(pediu[0].length), agora) : null;
-    if (outra && outra.destinos) return outra;
+    // "muda o dentista pras 15h", e ele já é às 15h: diz quando é
+    const jaEsta = (p) => { const x = p.destinos && !p.todos && p.itens.length === 1 ? tarefas.find((y) => y.id === p.itens[0]) : null; return x && x.data === p.destinos[0].data && (x.hora || null) === (p.destinos[0].hora || null) ? { feriado: null, tipo: 'achar', nome: x.titulo, itens: [x.id] } : p; };
+    if (outra && outra.destinos) return jaEsta(outra);
     const contou = mudancaContada(t);
     if (contou) {
       const passar = pedidoDeMover('passa ' + contou.coisa + ' para ' + contou.destino, tarefas, hoje, cru, agora) || pedidoDeMover('passa ' + contou.coisa + ' para ' + quandoSo(contou.destino, hoje), tarefas, hoje, cru, agora);
-      if (passar && passar.destinos) return passar;
+      if (passar && passar.destinos) return jaEsta(passar);
       const quem = quemInteressa(contou.quem), coisa = trocarDito(contou.coisa, new RegExp(' das (?:' + N_FALADO + ')$', 'g'), ''); // "a reunião das 10 mudou pras 11": a nova é às 11
       t = coisa + (quem && !dobrar(coisa).includes(dobrar(quem)) ? ' com ' + quem : '') + ' ' + contou.destino; n = dobrar(t);
     }
     const mover = contou || new RegExp('^(?:eu )?(?:fui|fomos) ').test(n) ? null : pedidoDeMover(t, tarefas, hoje, cru, agora);
-    if (mover) return mover;
+    if (mover) return jaEsta(mover);
+    // "cancela tudo de amanhã": tudo de uma vez ele não desmarca; diz isso e mostra o dia, em vez de marcar "Cancela tudo"
+    const tudo = !semPergunta && new RegExp('^' + V_TIRAR + ' (?:tudo|tod[oa]s?(?: [oa]s)?(?: meus| minhas)? (?:compromissos?|coisas)|(?:meus|os) compromissos)(?= )').test(n) ? periodoDaPergunta(t, hoje, false) : null;
+    if (tudo) return Object.assign({ tipo: 'agenda', semTudo: true }, tudo[0]);
     m = new RegExp('^(' + V_TIRAR + ' )(.+)$').exec(n) || /^(nao (?:vou|vamos|vai|tenho|tem)(?: mais)?(?: ter)?(?: (?:no|na|ao|pro|pra|para o|para a))? )(.+)$/.exec(n);
     if (m) {
       const dito = pedacos(t, m)[1], { nome, data } = nomeDito(dito, hoje), c = acharDito(tarefas, nome, data, hoje, dito);
@@ -9998,7 +10003,8 @@ Ela aparece aqui sozinha.</p></div>
     if (p.tipo === 'agenda') {
       const r = respostaAgenda(tarefas, p, agora), um = p.de === p.ate, soLivres = p.livre && !p.hora;
       const acoes = r.acoes || (p.livre ? [] : r.dias.length ? [{ tipo: 'abrir', rotulo: 'Abrir na agenda', data: r.dias[0].data > hoje || p.passado ? r.dias[0].data : p.de }] : p.passado ? [] : [{ tipo: 'marcar', rotulo: 'Marcar algo', titulo: '', data: p.de, hora: null }]);
-      return pronta(Object.assign({}, r, { acoes, dias: r.dias.map((d) => ({ rotulo: um || d.comDia ? '' : d.rotulo, data: d.data, itens: soLivres ? [] : d.itens, livres: soLivres ? d.livres : null, comDia: !!d.comDia, marcar: !!p.passado })) }));
+      const umPorUm = p.semTudo && r.dias.length ? 'Desmarcar tudo de uma vez eu não sei. Toque em um para abrir e apagar.' : '';
+      return pronta(Object.assign({}, r, umPorUm ? { nota: umPorUm, fala: umPorUm + ' ' + (r.fala || r.titulo) } : {}, { acoes, dias: r.dias.map((d) => ({ rotulo: um || d.comDia ? '' : d.rotulo, data: d.data, itens: soLivres ? [] : d.itens, livres: soLivres ? d.livres : null, comDia: !!d.comDia, marcar: !!p.passado })) }));
     }
     if (p.tipo === 'achar') return pronta(respostaAchar(tarefas, p, agora));
     if (p.tipo === 'feriados') return pronta(respostaFeriados(p, hoje));

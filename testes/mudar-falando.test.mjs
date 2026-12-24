@@ -31,7 +31,7 @@ test('contar a mudança muda: "não é mais… é", "agora é", "vai ser às", "
   for (const [f, quer] of [
     ['o dentista não é mais quinta, é sexta', 'den 2026-12-25 15:00'], ['o baile não é mais dia 26, é dia 27', 'baile 2026-12-27 22:00'], ['o dentista agora é às 16', 'den 2026-12-24 16:00'], ['o dentista vai ser às 16h', 'den 2026-12-24 16:00'],
     ['o café de amanhã vai ser ao meio-dia', 'cafe 2026-12-21 12:00'], ['a Ana pediu pra passar o café pras 17', 'cafe 2026-12-21 17:00'],
-    ['atrasa o café meia hora', 'cafe 2026-12-21 16:30'], ['adianta o dentista uma hora', 'den 2026-12-24 14:00'], ['atrasa o café em meia hora', 'cafe 2026-12-21 16:30'],
+    ['põe o dentista mais cedo, às 14', 'den 2026-12-24 14:00'], ['atrasa o café meia hora', 'cafe 2026-12-21 16:30'], ['adianta o dentista uma hora', 'den 2026-12-24 14:00'], ['atrasa o café em meia hora', 'cafe 2026-12-21 16:30'],
   ]) assert.equal(vai(f), quer, f);
   // com o dia, ou sem estar na agenda, é um compromisso novo
   assert.deepEqual([pede('o jantar vai ser às 20h').tipo, pede('o ensaio vai ser sexta às 20h').tipo, pede('a senha agora é 1234').tipo, pede('a Ana pediu pra comprar pão amanhã').tipo], ['compromisso', 'compromisso', 'compromisso', 'compromisso']);
@@ -65,4 +65,16 @@ test('"a consulta de terça", e nesta terça não há: a da terça mais perto', 
   assert.deepEqual([p('apaga a consulta de terça').tipo, p('apaga a consulta de terça').itens], ['desmarcar', ['con']]);
   assert.deepEqual(p('muda a consulta de terça pra quarta').destinos, [{ data: '2026-12-23', hora: '14:00' }]);
   assert.equal(p('apaga a consulta de amanhã').tipo, 'naoAchei');
+});
+test('mudar para onde ele já está: diz quando é, em vez de perguntar', () => {
+  for (const f of ['muda o dentista pras 15h', 'o dentista vai ser às 15h', 'o dentista mudou pra quinta']) { const p = pede(f); assert.deepEqual([p.tipo, p.itens], ['achar', ['den']], f); }
+});
+test('"cancela tudo de amanhã": tudo de uma vez não sabe; diz isso e mostra o dia, sem marcar "Cancela tudo"', () => {
+  for (const f of ['cancela tudo de amanhã', 'apaga meus compromissos de amanhã', 'cancela todos os compromissos de amanhã']) {
+    const p = pede(f), r = N.respostaDaPergunta(p, { tarefas: TAREFAS, listas: [], agora: AGORA });
+    assert.deepEqual([p.tipo, p.de, p.semTudo, r.titulo, r.dias[0].itens.length], ['agenda', '2026-12-21', true, 'Amanhã: 3 compromissos', 3], f);
+    assert.match(r.nota, /^Desmarcar tudo de uma vez eu não sei\./);
+    assert.match(r.fala, /^Desmarcar tudo de uma vez eu não sei\./);
+  }
+  assert.equal(pede('passa tudo de amanhã pra terça').todos, true, 'passar tudo ele sabe');
 });
