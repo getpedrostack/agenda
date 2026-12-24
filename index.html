@@ -13195,12 +13195,13 @@ function elNovaNoDia(iso) {
   return bt;
 }
 
+const textoDeTrazer = () => 'Trazer a agenda do ' + (meuNome() === 'Computador' ? 'celular' : 'outro aparelho');
 // Agenda sem nenhum compromisso: o que fazer, com um exemplo do que ela entende.
 function elBoasVindas() {
   const caixa = el('div', 'sem-nada');
   caixa.append(icone('agenda', ''), el('b', '', 'Sua agenda está vazia'), el('p', '', 'Diga ou escreva do seu jeito, como “dentista quinta às 15h”, ou toque no +.'));
   if (sincDisponivel() && !ligacao) {
-    const b = el('button', 'bt-texto', 'Trazer a agenda do ' + (meuNome() === 'Computador' ? 'celular' : 'outro aparelho'));
+    const b = el('button', 'bt-texto', textoDeTrazer());
     b.type = 'button';
     b.addEventListener('click', trazerAgenda);
     caixa.append(b);
@@ -21711,7 +21712,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v34';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v35';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -25971,6 +25972,8 @@ if (leituraFalhou) toast('Não foi possível ler os dados do aparelho.', { ms: 6
 if (textoCorrompido !== null) {
   toast(guardarCorrompido() ? 'Dados antigos ilegíveis foram guardados à parte.' : MSG_FALHA, { ms: 6000 });
 }
+// v35: o computador abre no calendário, onde não há boas-vindas: num aparelho novo, é este aviso que oferece trazer a agenda. Qualquer outro o substitui.
+if (!leituraFalhou && textoCorrompido === null && aba !== 'linha' && !estado.tarefas.length && sincDisponivel() && !ligacao) toast('Sua agenda está vazia aqui.', { acoes: [{ rotulo: textoDeTrazer(), acao: trazerAgenda }], semPrazo: true });
 // C1: o texto compartilhado (a URL já foi limpa no começo do script) e o rascunho que sobreviveu a um recarregar.
 // Indo para outra entrada do app (indoReceber), nada abre aqui: a outra página abre o texto e o rascunho.
 // T9: ou o alvo de um aviso tocado ("?abrir=<id>", "?dia=<iso>").
