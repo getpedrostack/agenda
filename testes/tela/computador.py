@@ -4,13 +4,15 @@
 #   mouse      marcar, arrastar, esticar, copiar, botão direito e o Mês
 #   teclado    ir, marcar, mover, esticar, renomear, desfazer, comandos, e as letras que não valem enquanto se escreve
 #   filtros    o escondido continua ocupando; combinações; horário livre; o que fica guardado
+#   colunas    a largura das duas colunas: com o mouse, com as teclas, de volta à de fábrica, guardada, e nunca no lugar da agenda
+#   varios     o que dura vários dias é uma faixa só, na mesma linha em todas as colunas
 # Precisa do Playwright: python testes/tela/computador.py [parte] [pasta do app]
 import json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros']
+PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros', 'colunas', 'varios']
 args = sys.argv[1:]
 parte, _, fatia = (args.pop(0) if args and args[0].split(':')[0] in PARTES else '').partition(':')
 RAIZ = Path(args[0]) if args else Path(__file__).resolve().parents[2]
@@ -284,6 +286,68 @@ def filtros(b):
     p.evaluate("mudarEscala(1)"); a.tecla('3', '['); p.reload(wait_until='domcontentloaded'); p.wait_for_selector('.week.horas'); a.passa(600)
     ok('ao voltar, tudo como estava', a.vista().startswith('3 dias') and a.js(riscos) > 0 and not a.js("document.querySelector('#lado').offsetWidth") and a.js("JSON.parse(localStorage['agenda.mesa']).combos[0].nome") == 'Sem forró', a.vista())
     ok('e nenhum compromisso mudou', a.tarefas() == dados)
+    a.fecha()
+
+
+def colunas(b):
+    a = App(b, 1600, 900); p = a.p
+    larg = lambda: a.js("['lado', 'resumo', 'corpo'].map((i) => document.getElementById(i).offsetWidth)")
+    def puxa(qual, dx, solta=True):
+        c = p.locator('#divisa-' + qual).bounding_box(); x = c['x'] + c['width'] / 2
+        p.mouse.move(x, 500); p.mouse.down(); p.mouse.move(x + dx / 2, 520); a.passa(50); p.mouse.move(x + dx, 520); a.passa(50)
+        if solta: p.mouse.up(); a.passa()
+    antes, agenda, vista = a.tarefas(), larg()[2], a.vista()
+    ok('as duas começam na largura de fábrica', larg()[:2] == [248, 328], str(larg()))
+    puxa('lado', 80); ok('puxar a borda da esquerda alarga a coluna, e a agenda cede o mesmo tanto', larg() == [328, 328, agenda - 80], str(larg()))
+    puxa('resumo', -72); ok('a da direita cresce para a esquerda', larg() == [328, 400, agenda - 152], str(larg()))
+    ok('puxar não marca nem muda nada na agenda, nem sai do lugar', a.tarefas() == antes and a.vista() == vista and not a.js("document.querySelector('#folha').matches('.aberta')"))
+    p.reload(wait_until='domcontentloaded'); p.wait_for_selector('.week.horas'); a.passa(600)
+    ok('ao voltar, cada uma está como ficou', larg()[:2] == [328, 400], str(larg()))
+    puxa('lado', -60, solta=False); p.keyboard.press('Escape'); a.passa(); p.mouse.up(); a.passa()
+    ok('Esc, puxando, devolve a de antes', larg()[:2] == [328, 400], str(larg()))
+    p.focus('#divisa-lado')
+    valor = lambda: a.js("(() => { const d = document.getElementById('divisa-lado'); return ['now', 'min', 'max'].map((k) => Number(d.getAttribute('aria-value' + k))); })()")
+    a.tecla('ArrowRight'); ok('com as setas, de 16 em 16', larg()[0] == 344 and valor() == [344, 216, 400], str([larg(), valor()]))
+    a.tecla('ArrowLeft', 'ArrowLeft'); ok('para os dois lados', larg()[0] == 312, str(larg()))
+    a.tecla('Home'); um = larg()[0]; a.tecla('End'); ok('Home e End vão aos limites', [um, larg()[0]] == [216, 400], str([um, larg()]))
+    p.focus('#divisa-resumo'); a.tecla('ArrowLeft'); ok('na da direita, a seta anda com a borda', larg()[1] == 416, str(larg()))
+    ok('as setas na borda não mexem na agenda', a.vista() == vista and a.tarefas() == antes)
+    p.dblclick('#divisa-resumo', position={'x': 4, 'y': 300}); a.passa(); p.focus('#divisa-lado'); a.tecla('Enter')
+    ok('dois cliques, ou o Enter, voltam à de fábrica', larg()[:2] == [248, 328] and a.js("JSON.parse(localStorage['agenda.mesa']).largLado") == 0, str(larg()))
+    p.focus('#divisa-lado'); a.tecla('End'); p.focus('#divisa-resumo'); a.tecla('End')
+    p.set_viewport_size({'width': 1210, 'height': 800}); a.passa(500); p.evaluate("abrirColuna('painel', true)"); a.passa()
+    ok('numa janela menor, as colunas cedem e a agenda guarda o lugar dela', larg()[2] >= 480 and a.js('document.documentElement.scrollWidth <= innerWidth'), str(larg()))
+    p.set_viewport_size({'width': 1600, 'height': 900}); a.passa(500); ok('e na janela grande voltam à largura escolhida', larg()[:2] == [400, 520], str(larg()))
+    p.set_viewport_size({'width': 1000, 'height': 800}); a.passa(500)
+    ok('com a coluna por cima da agenda, não há borda para puxar', a.js("[...document.querySelectorAll('.divisa')].every((d) => !d.offsetWidth)"))
+    p.set_viewport_size({'width': 1600, 'height': 900}); a.passa(500); p.evaluate('abrirAparencia()'); a.passa(500)
+    p.click('#ap-colunas [data-v="normais"]'); a.passa(); um = larg()[:2]; p.click('#ap-colunas [data-v="largas"]'); a.passa()
+    ok('em Aparência, as larguras prontas fazem o mesmo sem arrastar', [um, larg()[:2]] == [[248, 328], [320, 440]] and p.get_attribute('#ap-colunas [data-v="largas"]', 'aria-pressed') == 'true', str([um, larg()]))
+    ok('sem erro na página', not a.erros, str(a.erros)[:300])
+    a.fecha()
+
+
+def varios(b):
+    def viagem(sid, titulo, de, n, cat='casa'):
+        regra = {'freq': 'dia', 'intervalo': 1, 'inicio': dia(de), 'fim': {'tipo': 'data', 'data': dia(de + n - 1)}}
+        return [{'id': f'{sid}{i}', 'titulo': titulo, 'data': dia(de + i), 'hora': None, 'cat': cat, 'feito': False, 'criadoEm': 1800000000000 + i, 'nota': '', 'fotos': [], 'serie': {'id': sid, 'regra': regra, 'indice': i, 'ate': dia(de + n - 1), 'campos': True}} for i in range(n)]
+    dados = semana() + viagem('ant', 'Oficina', -2, 4, 'forro') + viagem('via', 'Viagem para a serra', 1, 4) + viagem('fei', 'Feira de cafés especiais', 3, 5, 'torra')
+    a = App(b, 1440, 900, prefs={'agenda.v1': json.dumps({'versao': 1, 'tarefas': dados, 'cats': CATS})}); p = a.p
+    faixa = lambda sid: a.js("""(sid) => [...document.querySelectorAll('.week.horas .varios')].filter((m) => m.dataset.id.startsWith(sid)).map((m) => {
+        const r = m.getBoundingClientRect(), v = (s) => { const x = m.querySelector(s); return !!x && x.getClientRects().length > 0 && getComputedStyle(x).clipPath === 'none' ? x.textContent : ''; };
+        return { dia: m.closest('.col').dataset.data, topo: Math.round(r.top), e: r.left, d: r.right, col: m.closest('.col').getBoundingClientRect().right, nome: v('.ti'), conta: v('.mk-dia'), fala: m.querySelector('.abrir').textContent, dica: m.title }; })""", sid)
+    via, ant, fei = faixa('via'), faixa('ant'), faixa('fei')
+    ok('varios: os quatro dias, na mesma linha', [x['dia'] for x in via] == [dia(n) for n in (1, 2, 3, 4)] and len({x['topo'] for x in via}) == 1, str(via)[:300])
+    ok('varios: um dia encosta no outro, com só a linha da coluna no meio', all(0 <= y['e'] - x['d'] <= 2 for x, y in zip(via, via[1:])), str([(x['d'], x['e']) for x in via]))
+    ok('varios: o nome uma vez, e depois em que dia está', [(x['nome'], x['conta']) for x in via] == [('Viagem para a serra', ''), ('', 'dia 2 de 4'), ('', 'dia 3 de 4'), ('', 'dia 4 de 4')], str([(x['nome'], x['conta']) for x in via]))
+    ok('varios: quem ouve a tela sabe o nome em todos', all('Viagem para a serra' in x['fala'] and f'dia {i + 1} de 4' in x['fala'] for i, x in enumerate(via)), str([x['fala'] for x in via]))
+    ok('varios: o que começou antes da vista mostra o nome no primeiro dia à vista', [(x['dia'], x['nome'], x['conta']) for x in ant] == [(dia(0), 'Oficina', ''), (dia(1), '', 'dia 4 de 4')], str(ant)[:300])
+    ok('varios: a outra viagem fica na linha dela, mesmo onde a primeira já acabou', len({x['topo'] for x in fei}) == 1 and fei[0]['topo'] != via[0]['topo'], str([(x['dia'], x['topo']) for x in fei]))
+    ok('varios: nada passa por cima de nada', a.js("""[...document.querySelectorAll('.week.horas .col-itens')].every((c) => { const rs = [...c.children].filter((x) => !x.hidden).map((x) => x.getBoundingClientRect()); return rs.every((r, i) => !i || r.top >= rs[i - 1].bottom - .5); })"""))
+    p.click('.varios[data-id="via2"] .abrir'); a.passa()
+    ok('varios: cada dia abre o compromisso daquele dia', a.js("document.querySelector('#ficha').matches('.aberta')") and 'dia 3 de 4' in a.js("document.querySelector('#fi-repete').textContent"), a.js("document.querySelector('#fi-repete').textContent"))
+    a.tecla('Escape')
+    ok('varios: sem erro na página', not a.erros, str(a.erros)[:300])
     a.fecha()
 
 

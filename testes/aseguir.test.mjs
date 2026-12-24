@@ -258,7 +258,10 @@ test('o "a seguir" no estilo: uma linha só com reticências, a área de toque m
   const css = CSS.replace(/\/\*[\s\S]*?\*\//g, '');
   const regra = (sel) => [...css.matchAll(new RegExp('(?:^|})\\s*' + sel.replace(/[.*+?^${}()|[\]\\#]/g, '\\$&') + '\\{([^}]*)\\}', 'g'))].map((m) => m[1]).join(';');
   for (const d of ['white-space:nowrap', 'overflow:hidden', 'text-overflow:ellipsis', 'max-width:100%']) assert.ok(regra('.a-seguir').includes(d), d);
-  assert.match(regra('.a-seguir::after'), /position:absolute;inset:-8px 0/); // 28 px de linha e 8 de cada lado: 44
+  // v35: os 44 de toque (28 de linha e 8 de cada lado) são o próprio botão. Até a v34 eram um ::after que saía dele, e o overflow:hidden das
+  // reticências o cortava: o teste lia a regra, e no aparelho o alvo tinha 28. Quem mede no navegador é testes/tela/celular.py.
+  assert.match(regra('.a-seguir'), /margin:calc\(-1\*var\(--e2\)\) 0;padding:var\(--e3\) 0/);
+  assert.equal(regra('.a-seguir::after'), '');
   assert.match(regra('.a-seguir.destaque .as-pre'), /color:var\(--agora\)/);
 });
 

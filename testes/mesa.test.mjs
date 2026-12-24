@@ -178,8 +178,8 @@ test('lerMesa: o que falta ou não vale volta ao de costume, campo a campo', () 
   const padrao = plano(N.MESA_PADRAO);
   for (const x of [null, '', '{lixo', '[]', '42', 'null', '{}']) assert.deepEqual(plano(N.lerMesa(x)), padrao, String(x));
   const le = (o) => plano(N.lerMesa(JSON.stringify(o)));
-  assert.deepEqual(le({ dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro', 'forro', 3], teclas: false, paleta: 'p', combos: [{ nome: ' Trabalho ', mostra: ['torrefacao'] }] }),
-    { dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro'], teclas: false, paleta: 'p', combos: [{ nome: 'Trabalho', mostra: ['torrefacao'] }] });
+  assert.deepEqual(le({ dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro', 'forro', 3], teclas: false, paleta: 'p', combos: [{ nome: ' Trabalho ', mostra: ['torrefacao'] }], largLado: 300, largPainel: 400 }),
+    { dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro'], teclas: false, paleta: 'p', combos: [{ nome: 'Trabalho', mostra: ['torrefacao'] }], largLado: 300, largPainel: 400 });
   assert.deepEqual(le({ dias: 4, comeco: 'ter', lado: 'x', densidade: 1, escala: 55, passo: 7, de: '22:00', ate: '08:00', ocultas: 'forro', teclas: 'não', paleta: 'kk', combos: [{ nome: '' }, 3, { nome: 'x' }] }), padrao);
   assert.equal(le({ combos: Array.from({ length: 30 }, (_, i) => ({ nome: 'c' + i, mostra: [] })) }).combos.length, 8);
   const a = N.lerMesa(null); a.ocultas.push('x'); a.combos.push(1);
@@ -369,4 +369,23 @@ test('tempoPorCategoria: quantos e quanto tempo, por categoria, sem contar em do
   assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'torra', feito: true, estado: 'feito' }), t('b', '11:00', '12:00', { cat: 'torra', estado: 'naoRolou' })]), { torra: { n: 2, min: 60 } }, 'o feito conta, o que não rolou não');
   assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'apagada' })]), { '': { n: 1, min: 60 } }, 'a categoria que não existe mais é a "Sem categoria"');
   assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'torra', apagadoEm: 5 })]), {}, 'na lixeira, não conta');
+});
+
+test('v35: a largura das colunas fica entre o que se lê e o que deixa lugar para a agenda, e a escolhida não se perde numa janela menor', () => {
+  const l = (qual, px, janela, outra) => N.larguraDaColuna(qual, px, { janela, outra });
+  assert.equal(l('lado', 0, 1440), N.COLUNAS.lado.padrao, '0 é a de fábrica');
+  assert.equal(l('painel', 0, 1440, 248), N.COLUNAS.painel.padrao);
+  assert.deepEqual([l('lado', 50, 1440), l('lado', 300, 1440), l('lado', 900, 1440)], [N.COLUNAS.lado.min, 300, N.COLUNAS.lado.max]);
+  assert.equal(l('painel', 520, 1200, 400), 320, 'a agenda guarda os 480 dela');
+  assert.equal(l('painel', 520, 2560, 400), 520, 'na janela grande, a escolhida volta');
+  // na menor janela em que as duas cabem, com as duas no máximo, a agenda ainda tem o lugar dela
+  const lado = l('lado', 400, 1200, N.COLUNAS.painel.min);
+  assert.ok(1200 - lado - l('painel', 520, 1200, lado) >= 480);
+});
+
+test('v35: a largura guardada só vale inteira e dentro dos limites; o resto volta à de fábrica', () => {
+  const le = (x) => { const m = N.lerMesa(JSON.stringify(x)); return [m.largLado, m.largPainel]; };
+  assert.deepEqual(le({}), [0, 0]);
+  assert.deepEqual(le({ largLado: 300, largPainel: 440 }), [300, 440]);
+  for (const v of ['300', 300.5, -1, 100, 9999, null, {}]) assert.deepEqual(le({ largLado: v, largPainel: v }), [0, 0], String(v));
 });

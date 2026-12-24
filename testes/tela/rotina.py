@@ -148,8 +148,7 @@ with sync_playwright() as p:
             if largura > 700: pg.evaluate('() => abrirRotina()')
             else: pg.locator('.wkbar b button').click()
             passa(pg)
-            m = pg.evaluate('''() => { const c = document.getElementById('rotina-corpo'), r = c.getBoundingClientRect(); return { sobra: getComputedStyle(c).overflowX === 'hidden' ? 0 : c.scrollWidth - c.clientWidth, // (as setas encostam para fora da margem, sem rolar; o texto é medido a seguir)
-             
+            m = pg.evaluate('''() => { const c = document.getElementById('rotina-corpo'), r = c.getBoundingClientRect(); return { sobra: c.scrollWidth - c.clientWidth,
               fora: [...c.querySelectorAll('small,b,span,p,h3')].filter((e) => { const x = e.getBoundingClientRect(); return x.width && (x.right > r.right + 1 || x.left < r.left - 1); }).map((e) => e.textContent.slice(0, 30)),
               passa: [...c.querySelectorAll('.ro-dia')].flatMap((d) => { const w = d.getBoundingClientRect(); return [...d.querySelectorAll('small,b')].filter((e) => e.scrollWidth > w.width + 6).map((e) => e.textContent); }) }; }''')
             ver(f'{largura}×{altura}, letra {letra}: nada sai pelo lado nem passa por cima do vizinho', m['sobra'] <= 0 and not m['fora'] and not m['passa'], m)
