@@ -1397,6 +1397,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   @container (max-width:200px){.bloco.curto .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}}
   .bloco.so-nome .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
   .bloco.so-nome .lin{grid-row:1/3;padding-top:0}
+  .bloco.sem-fim.so-nome{height:max(calc(var(--dura)*var(--hora-h) - var(--e0)),min(calc(var(--cabe)*var(--hora-h) - var(--e0)),calc(var(--linhas)*1rem + 3*var(--e1) + var(--e0))))} /* a linha da hora já está nas do nome */
   .bloco .ti{text-wrap:pretty} /* "lote / 25": a última linha não fica com uma palavra só */
   @media (hover:hover){ /* 30 círculos vazios pesavam mais do que os nomes: o de marcar aparece com o mouse ou o foco (e pela tecla F e o menu), e fica no feito e no que já passou */
     .horas .mini:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.ck{opacity:0}
