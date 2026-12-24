@@ -1,0 +1,164 @@
+// v32: as perguntas. Uma pergunta só responde: nunca marca nem muda nada, e a que não tem resposta diz isso. Até a v31, "qual o primeiro
+// compromisso de amanhã?" virava um compromisso novo, "já paguei a luz?" marcava a conta como paga, e "o que eu fiz ontem?" mostrava hoje.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { carregarNucleo } from './nucleo.mjs';
+
+const N = carregarNucleo();
+const AGORA = new Date(2026, 11, 23, 10); // quarta-feira, 23/12/2026, 10:00
+const puro = (x) => JSON.parse(JSON.stringify(x === undefined ? null : x));
+const tar = (id, titulo, data, hora = null, extra = {}) => Object.assign({ id, titulo, data, hora, cat: 'pessoal', feito: false, criadoEm: 1, nota: '', fotos: [] }, extra);
+const TAREFAS = [
+  tar('den1', 'Dentista', '2026-05-05', '09:00', { feito: true }), tar('den0', 'Dentista', '2026-11-03', '09:00', { feito: true }),
+  tar('show0', 'Show no Clube do Sol', '2026-11-28', '21:00', { feito: true }), tar('torra', 'Torra lote Catuaí', '2026-12-10', '14:00', { feito: true }),
+  tar('ens0', 'Ensaio com o trio', '2026-12-17', '19:00', { feito: true }), tar('luz', 'Pagar conta de luz', '2026-12-20'),
+  tar('reu0', 'Reunião com Paulo', '2026-12-22', '10:00', { fim: '11:30', feito: true }), tar('zab', 'Aula de zabumba', '2026-12-23', '19:00'),
+  tar('ens', 'Ensaio com o trio', '2026-12-24', '19:00', { fim: '21:00', onde: 'Casa Verde' }), tar('alm', 'Almoço com a família', '2026-12-25', '12:30'),
+  tar('reu', 'Reunião com Paulo', '2026-12-28', '10:00', { fim: '11:30' }), tar('ofi', 'Levar o carro na oficina', '2026-12-29', '09:00'),
+  tar('den', 'Dentista', '2026-12-29', '15:00', { onde: 'Rua do Futuro, 120' }), tar('show', 'Show no Clube do Sol', '2026-12-31', '22:00', { onde: 'Clube do Sol' }),
+  tar('vac', 'Vacina do cachorro', '2027-01-12', '10:00'), tar('lixo', 'Ensaio velho', '2026-12-24', '08:00', { apagadoEm: 5 }),
+];
+const LISTAS = [
+  { id: 'fe', nome: 'Feira', itens: [{ id: 'a', texto: 'Arroz', feito: false }, { id: 'b', texto: 'Café', feito: true }, { id: 'c', texto: 'Leite', feito: false }], vinculos: [], criadaEm: 1, mudadaEm: 1 },
+  { id: 'ma', nome: 'Mala de viagem', itens: [{ id: 'm', texto: 'Chinelo', feito: false }], vinculos: [], criadaEm: 1, mudadaEm: 1 },
+];
+const CTX = { tarefas: TAREFAS, listas: LISTAS, agora: AGORA, cats: [] };
+const pede = (f, o) => puro(N.entenderPedido(f, Object.assign({}, CTX, o)));
+const responde = (f, o) => { const p = pede(f, o); return puro(N.respostaDaPergunta(p, Object.assign({}, CTX, o))); };
+const SO_LE = /^(?:agenda|achar|feriados|temNaLista|estado|horas|naoSei|proximo|atrasados|verLista)$/;
+
+// [a pergunta, o título da resposta, a linha de baixo (se importa), a fala (se diz mais do que o título)]
+const RESPOSTAS = [
+  // o dia e o período
+  ['o que eu tenho amanhã?', 'Amanhã: 1 compromisso'], ['tenho alguma coisa sexta à noite?', 'Sexta, 25 de dezembro à noite: nada marcado'],
+  ['agenda de janeiro', 'Janeiro de 2027: 1 compromisso'], ['o que tenho em janeiro?', 'Janeiro de 2027: 1 compromisso'], ['o que tenho até sexta', 'Até sexta, 25 de dezembro: 3 compromissos'],
+  ['agenda dos próximos 10 dias', 'Próximos 10 dias: 7 compromissos'], ['qual é minha agenda de amanhã', 'Amanhã: 1 compromisso'], ['será que eu tenho alguma coisa amanhã', 'Amanhã: 1 compromisso'],
+  // o que passou: entram os feitos
+  ['o que eu fiz ontem?', 'Ontem: 1 compromisso, feito'], ['o que eu tinha ontem?', 'Ontem: 1 compromisso, feito'], ['o que eu fiz na semana passada?', 'Semana passada: 2 compromissos, 1 feito'],
+  ['o que eu fiz em novembro?', 'Novembro: 2 compromissos, todos feitos'], ['o que eu fiz dia 17?', 'Quinta, 17 de dezembro: 1 compromisso, feito'], ['como foi minha semana passada', 'Semana passada: 2 compromissos, 1 feito'],
+  ['o que eu fiz nos últimos 5 dias', 'Últimos 5 dias: 2 compromissos, 1 feito'], ['o que aconteceu no sábado passado', 'Sábado, 19 de dezembro: nada marcado'],
+  // o primeiro e o último
+  ['qual o primeiro compromisso de amanhã?', 'Amanhã: o primeiro é Ensaio com o trio, das 19:00 às 21:00.'], ['que horas eu começo na terça?', 'Terça, 29 de dezembro: o primeiro é Levar o carro na oficina, às 09:00.'],
+  ['que horas eu termino hoje', 'Hoje: o último é Aula de zabumba, às 19:00.'], ['até que horas eu tenho compromisso amanhã', 'Amanhã: o último é Ensaio com o trio, das 19:00 às 21:00.'],
+  // um compromisso
+  ['quando é o próximo ensaio?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.', 'Onde: Casa Verde'], ['próximo ensaio', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['quando é que eu tenho ensaio', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'],
+  ['o ensaio é que horas', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['me lembra que horas é o almoço de sexta', 'Almoço com a família: sexta, 25 de dezembro, às 12:30.'], ['que dia eu tenho que ir ao dentista', 'Dentista: terça, 29 de dezembro, às 15:00.'],
+  ['quando que eu levo o carro na oficina', 'Levar o carro na oficina: terça, 29 de dezembro, às 09:00.'], ['quando eu vejo o Paulo', 'Reunião com Paulo: segunda, 28 de dezembro, das 10:00 às 11:30.'], ['quando é a viagem?', 'Não achei “viagem” na agenda.'],
+  ['quando vence a conta de luz?', 'Pagar conta de luz foi domingo, 20 de dezembro.', 'Faz 3 dias. Ainda está em aberto.'], ['a reunião com o Paulo foi cancelada?', 'Reunião com Paulo: segunda, 28 de dezembro, das 10:00 às 11:30.'],
+  // quanto falta, há quanto tempo, a última vez
+  ['quanto falta pro show?', 'Faltam 8 dias.', 'Onde: Clube do Sol', 'Faltam 8 dias: Show no Clube do Sol, quinta, 31 de dezembro, às 22:00.'], ['quantos dias faltam pro show?', 'Faltam 8 dias.'],
+  ['quanto falta pra aula de zabumba?', 'Faltam 9 h.', null, 'Faltam 9 h: Aula de zabumba, hoje, às 19:00.'], ['daqui a quanto tempo é o ensaio', 'Falta 1 dia.', null, 'Falta 1 dia: Ensaio com o trio, amanhã, das 19:00 às 21:00.'],
+  ['quando foi a última vez que fui ao dentista?', 'Dentista foi terça, 3 de novembro, às 09:00.', 'Faz 50 dias.'], ['último ensaio', 'Ensaio com o trio foi quinta, 17 de dezembro, às 19:00.', 'Faz 6 dias.'], ['qual foi o último show', 'Show no Clube do Sol foi sábado, 28 de novembro, às 21:00.'],
+  ['faz quanto tempo que eu fui no dentista?', 'Faz 50 dias.', null, 'Faz 50 dias: Dentista, terça, 3 de novembro, às 09:00.'], ['quando eu fui ao dentista pela última vez', 'Dentista foi terça, 3 de novembro, às 09:00.'], ['quando foi a vacina do cachorro?', 'Ainda não foi. Vacina do cachorro: terça, 12 de janeiro de 2027, às 10:00.'],
+  // o término, a duração, o lugar, com quem
+  ['a que horas termina a reunião com o Paulo?', 'Termina às 11:30.', null, 'Reunião com Paulo termina às 11:30.'], ['quanto tempo dura a reunião com o Paulo?', 'Dura 1 h 30.', 'Das 10:00 às 11:30.', 'Reunião com Paulo dura 1 h 30, das 10:00 às 11:30.'], ['que horas acaba o dentista', 'Não tem término marcado.', null, 'Dentista não tem término marcado. É terça, 29 de dezembro, às 15:00.'],
+  ['onde é o ensaio?', 'Casa Verde', null, 'Ensaio com o trio: Casa Verde.'], ['qual o endereço do dentista?', 'Rua do Futuro, 120', null, 'Dentista: Rua do Futuro, 120.'], ['onde é a aula de zabumba', 'Não tem lugar marcado.', null, 'Aula de zabumba não tem lugar marcado. É hoje, às 19:00.'],
+  ['com quem é a reunião de segunda?', 'Reunião com Paulo: segunda, 28 de dezembro, das 10:00 às 11:30.'], ['quem é que vai no almoço', 'Almoço com a família: sexta, 25 de dezembro, às 12:30.'], ['o dentista é com quem?', 'Não está escrito com quem.', null, 'Em Dentista não está escrito com quem.'],
+  // quantos, e se tem
+  ['eu tenho ensaio essa semana?', 'Próximos 7 dias: Ensaio com o trio, amanhã, das 19:00 às 21:00.'], ['quantas reuniões eu tenho semana que vem', 'Semana que vem: Reunião com Paulo, segunda, 28 de dezembro, das 10:00 às 11:30.'],
+  ['tem show no fim de semana?', 'Fim de semana: não achei “show”.', 'O próximo é quinta, 31 de dezembro, às 22:00.'], ['o que eu tenho com o Paulo', 'Daqui em diante: Reunião com Paulo, segunda, 28 de dezembro, das 10:00 às 11:30.'],
+  // a hora
+  ['tenho algo às 19h amanhã?', 'Sim: amanhã, às 19:00, tem Ensaio com o trio, das 19:00 às 21:00.'], ['estou livre sexta às 15h?', 'Sim: sexta, 25 de dezembro, às 15:00, está livre.'], ['eu tô livre dia 28 às 10 horas', 'Não: segunda, 28 de dezembro, às 10:00, tem Reunião com Paulo, das 10:00 às 11:30.'],
+  ['estou livre dia 29 às 14h30?', 'Terça, 29 de dezembro, às 14:30, está livre, mas às 15:00 tem Dentista.'], ['quando eu posso marcar uma reunião de 2 horas?', 'Onde cabem 2 h'], ['tenho tempo pra uma reunião de uma hora na segunda', 'Segunda, 28 de dezembro: onde cabe 1 h'],
+  // o calendário
+  ['que dia é hoje?', 'Hoje é quarta, 23 de dezembro.', '1 compromisso.'], ['que dia da semana é 15 de janeiro?', '15 de janeiro de 2027 é sexta.', 'Nada marcado.'], ['dia 31 cai em que dia da semana', '31 de dezembro é quinta.'], ['amanhã é que dia', 'Amanhã é quinta, 24 de dezembro.'],
+  ['que horas são?', 'Agora são 10:00.'], ['que dia cai o Natal?', 'Natal é sexta, 25 de dezembro.', 'Faltam 2 dias.'], ['quando é o carnaval?', 'Carnaval é segunda e terça, 8 e 9 de fevereiro de 2027.'], ['quando é o carnaval de 2028', 'Carnaval é segunda e terça, 28 e 29 de fevereiro de 2028.'],
+  ['tem feriado semana que vem?', 'Semana que vem: Ano-Novo, sexta, 1 de janeiro de 2027.'], ['amanhã é feriado?', 'Amanhã não é feriado.', 'O próximo é Natal, sexta, 25 de dezembro.'], ['sexta é feriado?', 'Sexta, 25 de dezembro é feriado: Natal.'], ['tem feriado em agosto?', 'Agosto de 2027: nenhum feriado.'],
+  // as listas
+  ['tem leite na lista?', 'Sim: leite está na lista Feira.'], ['o chinelo tá na lista', 'Sim: chinelo está na lista Mala de viagem.'], ['tem macarrão na lista?', 'Não: macarrão não está em nenhuma lista.'], ['falta leite?', 'Sim: leite está na lista Feira.'],
+  ['já comprei o leite?', 'Ainda não: leite continua na lista Feira.'], ['já comprei o café?', 'Sim: café está nos prontos da lista Feira.'], ['tem leite e macarrão na lista?', 'Leite está na lista Feira. Macarrão não está em nenhuma lista.'],
+  // o estado
+  ['já paguei a conta de luz?', 'Ainda não: está em aberto.', null, 'Ainda não: Pagar conta de luz está em aberto.'], ['eu já fiz a torra do Catuaí?', 'Sim: está feito.', null, 'Sim: Torra lote Catuaí está feito.'], ['a conta de luz foi paga?', 'Ainda não: está em aberto.'], ['já paguei o aluguel?', 'Não achei “aluguel” na agenda.'],
+  // o que ele não sabe
+  ['quem ganhou o jogo?', 'Isso eu não sei responder. Não marquei nada.'], ['vai chover amanhã', 'Isso eu não sei responder. Não marquei nada.'], ['quanto custa a passagem?', 'Isso eu não sei responder. Não marquei nada.'], ['o que é cupping', 'Isso eu não sei responder. Não marquei nada.'],
+];
+
+test('cada pergunta tem a sua resposta', () => {
+  for (const [f, titulo, nota, fala] of RESPOSTAS) {
+    const r = responde(f);
+    assert.equal(r.titulo, titulo, f);
+    if (nota) assert.equal(r.nota, nota, f);
+    if (fala) { assert.equal(r.fala, fala, f); assert.equal(r.dias[0].itens.length, 1, f + ': a linha diz de qual compromisso é a resposta'); }
+    assert.ok(r.fala && !/undefined|null|NaN/.test(r.fala + r.titulo + r.nota), f + ': ' + r.fala);
+  }
+});
+
+test('uma pergunta nunca marca nem muda nada, mesmo com a agenda e as listas vazias', () => {
+  const antes = JSON.stringify([TAREFAS, LISTAS]);
+  for (const [f] of RESPOSTAS) for (const o of [{}, { tarefas: [], listas: [] }]) {
+    const com = f.replace(/\?$/, '') + '?', p = pede(com, o);
+    assert.match(p.tipo, SO_LE, com + (o.tarefas ? ' (agenda vazia)' : ''));
+    assert.ok(responde(com, o).titulo || /^(?:proximo|atrasados|verLista)$/.test(p.tipo), com);
+  }
+  assert.equal(JSON.stringify([TAREFAS, LISTAS]), antes, 'responder não mexe na agenda nem nas listas');
+});
+
+test('o que é para marcar, pôr na lista ou dar como feito continua sendo', () => {
+  const novo = {
+    'tem ensaio quinta às 19h': ['Ensaio', '2026-12-24', '19:00'], 'tenho dentista sexta às 10': ['Dentista', '2026-12-25', '10:00'], 'último ensaio do ano dia 30 às 19h': ['Último ensaio do ano', '2026-12-30', '19:00'],
+    'próximo ensaio é dia 30 às 19h': ['Próximo ensaio', '2026-12-30', '19:00'], 'mostra de cinema sexta às 19h': ['Mostra de cinema', '2026-12-25', '19:00'], 'feriado na sexta viajar pra praia': ['Viagem de feriado para praia', '2026-12-25', null],
+    'marca dentista amanhã às 10?': ['Dentista', '2026-12-24', '10:00'], 'dentista amanhã às 10?': ['Dentista', '2026-12-24', '10:00'], 'pode marcar dentista amanhã às 10?': ['Dentista', '2026-12-24', '10:00'], 'posso marcar dentista quinta às 15h?': ['Dentista', '2026-12-24', '15:00'],
+    'perguntar quando chega a encomenda': ['Perguntar quando chega a encomenda', null, null], 'ver que dia o Paulo pode': ['Ver que dia o Paulo pode', null, null], 'como foi combinado reunião quinta às 14h': ['Reunião', '2026-12-24', '14:00'],
+    'o que eu tenho que fazer amanhã é ligar pro banco': ['Ligar para banco', '2026-12-24', null], 'quando for dez horas me lembra de tomar o remédio': ['Tomar remédio', '2026-12-24', '10:00'],
+    'quando for 20h ligar pra Ana': ['Ligar para Ana', '2026-12-23', '20:00'], 'quando der ligar pra Ana': ['Ligar para Ana', null, null], 'quando a Ana chegar, ligar pro banco': ['Ligar para banco', null, null], 'quando eu chegar em casa ligar pro Carlos': ['Ligar para Carlos', null, null],
+    'já marquei o dentista pra sexta às 10': ['Dentista', '2026-12-25', '10:00'],
+  };
+  for (const [f, quer] of Object.entries(novo)) { const p = pede(f); assert.deepEqual([p.tipo, p.titulo, p.data, p.hora], ['compromisso', ...quer], f); }
+  const outros = { 'já paguei a conta de luz': 'feito', 'já levei o carro na oficina': 'feito', 'a conta de luz foi paga': 'feito', 'comprei o leite': 'riscar', 'acabou o café': 'lista', 'falta leite': 'lista', 'tem que comprar leite': 'lista', 'a reunião com o Paulo ficou pra sexta': 'mover' };
+  for (const [f, tipo] of Object.entries(outros)) assert.equal(pede(f).tipo, tipo, f);
+});
+
+test('"quando é" mostra os que ainda vêm; o que já passou só aparece na pergunta sobre o que passou', () => {
+  const ids = (f) => responde(f).dias[0].itens.map((t) => t.id);
+  assert.deepEqual([ids('quando é o ensaio?'), ids('quando foi o ensaio?'), ids('quando é a reunião com o Paulo?')], [['ens'], ['ens0'], ['reu']]);
+});
+
+test('a que não tem resposta tem saída: "Marcar assim mesmo"', () => {
+  const p = pede('o Paulo vem jantar amanhã?');
+  assert.equal(p.tipo, 'naoSei');
+  assert.deepEqual(responde('o Paulo vem jantar amanhã?').acoes, [{ tipo: 'assim', rotulo: 'Marcar assim mesmo', texto: 'o Paulo vem jantar amanhã?' }]);
+  const q = pede(p.texto, { semPergunta: true });
+  assert.deepEqual([q.tipo, q.data], ['compromisso', '2026-12-24']);
+});
+
+test('o que passou leva o círculo de feito; o que falta, o botão que resolve', () => {
+  assert.deepEqual(responde('o que eu fiz na semana passada?').dias.map((d) => [d.rotulo, d.marcar, d.itens.map((t) => t.id)]), [['Quinta, 17 de dezembro', true, ['ens0']], ['Domingo, 20 de dezembro', true, ['luz']]]);
+  assert.equal(responde('o que eu tenho amanhã?').dias[0].marcar, false);
+  const acao = (f) => responde(f).acoes.map((a) => [a.tipo, a.rotulo, a.id || a.data || null]);
+  assert.deepEqual(acao('já paguei a conta de luz?'), [['feito', 'Já fiz', 'luz']]);
+  assert.deepEqual(acao('quando vence a conta de luz?'), [['feito', 'Já fiz', 'luz']]);
+  assert.deepEqual(acao('eu já fiz a torra do Catuaí?'), []);
+  assert.deepEqual(acao('tem macarrão na lista?'), [['por', 'Pôr na lista Feira', 'fe']]);
+  assert.deepEqual(acao('estou livre sexta às 15h?'), [['marcar', 'Marcar às 15:00', '2026-12-25']]);
+  assert.deepEqual(acao('quando é a viagem de sexta?'), [['marcar', 'Marcar', '2026-12-25']], 'o dia perguntado vai no botão');
+  assert.deepEqual(responde('quando eu posso marcar uma reunião de 2 horas?').dias.map((d) => d.livres[0]), [['10:00', '19:00'], ['08:00', '19:00'], ['08:00', '12:30'], ['08:00', '20:00']]);
+});
+
+test('a hora de agora conta: o de hoje que já passou não é o próximo, e o que ainda vem não é o último', () => {
+  const hoje = [tar('cedo', 'Corrida', '2026-12-23', '06:00'), tar('noite', 'Corrida', '2026-12-23', '18:00'), tar('ont', 'Corrida', '2026-12-21', '06:00', { feito: true })], o = { tarefas: hoje };
+  assert.deepEqual([pede('quando é a próxima corrida?', o).itens[0], pede('quando é a corrida?', o).itens[0], pede('quando foi a última corrida?', o).itens[0]], ['noite', 'noite', 'cedo']);
+  assert.equal(responde('quando foi a última corrida?', o).titulo, 'Corrida foi hoje, às 06:00.');
+  const so = { tarefas: [hoje[2]] };
+  assert.deepEqual([responde('quando é a próxima corrida?', so).titulo, responde('quando é a próxima corrida?', so).nota], ['Corrida foi segunda, 21 de dezembro, às 06:00.', 'Daqui em diante não há outro marcado.']);
+  // o que está acontecendo não terminou
+  const agora = { tarefas: [tar('ja', 'Reunião geral', '2026-12-23', '09:30', { fim: '11:00' })] };
+  assert.equal(responde('quanto falta pra reunião geral?', agora).titulo, 'É agora, até 11:00.');
+});
+
+test('de uma série, todos os do período são contados; "não rolou" não é feito', () => {
+  const serie = ['24', '26', '28', '30'].map((d) => tar('s' + d, 'Treino', '2026-12-' + d, '06:00', { serie: { id: 'x' } })), o = { tarefas: serie.concat(tar('n', 'Aula', '2026-12-22', '08:00', { estado: 'naoRolou' })) };
+  const r = responde('quantos treinos eu tenho esse mês?', o);
+  assert.deepEqual([r.titulo, r.dias[0].itens.length, r.dias[0].comDia], ['Este mês: 4 com “treinos” no nome.', 4, true]);
+  assert.equal(responde('o que eu fiz ontem?', o).titulo, 'Ontem: nada marcado');
+});
+
+test('no meio de uma conversa, a pergunta nova é respondida, e a resposta ao que está na mesa continua valendo', () => {
+  const op = Object.assign({ etapa: 'confirmacao', rascunho: { titulo: 'Corte de cabelo', data: '2026-12-26', hora: '09:00' } }, CTX), le = (f) => puro(N.lerResposta(f, op));
+  for (const [f, tipo] of [['quanto falta pro show?', 'achar'], ['tem feriado semana que vem?', 'feriados'], ['que horas eu termino hoje?', 'agenda'], ['tem leite na lista?', 'temNaLista'], ['já paguei a conta de luz?', 'estado'], ['faz quanto tempo que eu fui no dentista', 'achar']]) {
+    const r = le(f);
+    assert.deepEqual([r.tipo, r.pedido && r.pedido.tipo], ['pergunta', tipo], f);
+  }
+  assert.equal(le('pode marcar').tipo, 'confirmar');
+  assert.equal(le('não, às dez').tipo, 'corrigir');
+  assert.notEqual(le('quem ganhou o jogo?').tipo, 'confirmar', 'a pergunta sem resposta não é um sim');
+});

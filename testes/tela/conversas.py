@@ -219,6 +219,26 @@ def _(c):
 @cena('Q pergunta da agenda no meio', tarefas=[{'id': 'x1', 'titulo': 'Reunião', 'data': '2026-12-25', 'hora': '09:00', 'cat': 'pessoal', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}])
 def _(c):
     c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('O que eu tenho na sexta?'); c.anda(500); na_tela(c, 'Reunião'); na_tela(c, 'Torra do Bourbon Amarelo'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo')
+def feita(i, titulo, data, hora=None, feito=False, **x): return dict({'id': i, 'titulo': titulo, 'data': data, 'hora': hora, 'cat': 'pessoal', 'nota': '', 'fotos': [], 'feito': feito, 'criadoEm': 1700000000000}, **x)
+LUZ = [feita('luz', 'Pagar conta de luz', '2026-12-20'), feita('show', 'Show no Clube do Sol', '2026-12-31', '22:00'), feita('ens', 'Ensaio com o trio', '2026-12-22', '19:00', True)]
+@cena('V1 pergunta não marca: já paguei a conta de luz?', tarefas=LUZ)
+def _(c):
+    c.abrir(); c.falar('já paguei a conta de luz?'); c.anda(3000); na_tela(c, 'Ainda não: está em aberto.'); quer('Ainda não: Pagar conta de luz está em aberto.' in c.tel()['falou'], 'falou: %s' % c.tel()['falou'])
+    quer(not c.js("() => estado.tarefas.find((t) => t.id === 'luz').feito"), 'a pergunta marcou como feita'); c.tocar('#fala .fa-acoes .chip', 'Já fiz'); c.anda(600); quer(c.js("() => estado.tarefas.find((t) => t.id === 'luz').feito"), 'o botão não marcou'); acabou(c, 0, fechada=False)
+@cena('V2 pergunta sobre o que falta, no meio da confirmação', tarefas=LUZ)
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('quanto falta pro show?'); c.anda(500); na_tela(c, 'Faltam 8 dias.'); na_tela(c, 'Torra do Bourbon Amarelo'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo', data='2026-12-24', hora='14:00')
+@cena('V5 estou livre, no meio da confirmação: mostra os horários', tarefas=LUZ)
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('estou livre na sexta?'); c.anda(500); na_tela(c, '08:00 às 20:00'); quer(c.js("() => [...document.querySelectorAll('#fala .fa-livres button')].every((b) => b.disabled)"), 'o horário livre abriria outro formulário'); c.falar('pode marcar'); acabou(c)
+@cena('V3 não sabe responder: diz isso, e marca só com o toque')
+def _(c):
+    c.abrir(); c.falar('quem ganhou o jogo de ontem'); c.anda(5000); na_tela(c, 'Isso eu não sei responder. Não marquei nada.'); quer(not c.tel()['ouvindo'] and not c.salvos(), 'marcou, ou ficou ouvindo'); c.tocar('#fala .fa-acoes .chip', 'Marcar assim mesmo'); c.anda(2500); na_tela(c, 'Para qual dia?'); quer(not c.salvos(), 'marcou sem perguntar')
+@cena('V4 o que fiz ontem: o círculo desmarca e volta', tarefas=LUZ)
+def _(c):
+    feito = "() => estado.tarefas.find((t) => t.id === 'ens').feito"
+    c.abrir(); c.falar('o que eu fiz ontem?'); c.anda(3000); na_tela(c, 'Ontem: 1 compromisso, feito'); quer(c.js("() => [...document.querySelectorAll('#fala .fa-ck')].length") == 1, 'falta o círculo de feito')
+    c.tocar('#fala .fa-ck'); c.anda(600); quer(not c.js(feito), 'não desmarcou'); na_tela(c, 'ainda em aberto'); quer(c.js("() => document.activeElement.classList.contains('fa-ck')"), 'o foco saiu do círculo'); c.tocar('#fala .fa-ck'); c.anda(600); quer(c.js(feito), 'não marcou de novo'); acabou(c, 0, fechada=False)
 DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
 @cena('R qual deles, e desmarca', tarefas=DENT)
 def _(c):
