@@ -9,10 +9,11 @@ const tar = (id, extra = {}) => ({ id, titulo: id, data: '2026-11-19', hora: nul
 
 test('CATS_PADRAO tem as 4 categorias', () => {
   assert.deepEqual(plano(N.CATS_PADRAO), [
-    { id: 'pessoal', nome: 'Pessoal', cor: '#5bb8bd' },
+    // v33 (pedido de 24/12/2026: azul, cobre, ameixa e verde): antes, três das quatro eram da mesma família de laranja
+    { id: 'pessoal', nome: 'Pessoal', cor: '#7f9ff0' },
     { id: 'torrefacao', nome: 'Torrefação', cor: '#ba744d' },
-    { id: 'forro', nome: 'Forró', cor: '#da9c5e' },
-    { id: 'saude', nome: 'Saúde', cor: '#fad9b8' },
+    { id: 'forro', nome: 'Forró', cor: '#c4659a' },
+    { id: 'saude', nome: 'Saúde', cor: '#80dcb0' },
   ]);
 });
 
@@ -56,7 +57,7 @@ test('carregar devolve objetos novos a cada chamada', () => {
   a.cats[0].cor = '#000';
   a.cats.pop();
   assert.equal(N.carregar(null).estado.cats.length, 4);
-  assert.equal(N.carregar(null).estado.cats[0].cor, '#5bb8bd');
+  assert.equal(N.carregar(null).estado.cats[0].cor, '#7f9ff0');
 });
 
 test('carregar mantém tarefa com categoria ausente nas cats', () => {

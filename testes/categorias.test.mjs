@@ -49,7 +49,7 @@ test('PALETA_CATS deriva da marca: os tons dela no tema em que são legíveis, e
   // as cores das 4 categorias de sempre são tons da paleta (ganham o tom papel dela)
   for (const c of N.CATS_PADRAO) assert.ok(esc.includes(c.cor), c.nome);
   const nomes = N.PALETA_CATS.map((p) => p.nome);
-  for (const n of ['Petróleo', 'Petróleo claro', 'Cobre', 'Caramelo', 'Pêssego', 'Café', 'Musgo', 'Oliva', 'Areia', 'Terracota', 'Verde-água', 'Mostarda', 'Vinho-café']) {
+  for (const n of ['Petróleo', 'Petróleo claro', 'Cobre', 'Caramelo', 'Pêssego', 'Café', 'Musgo', 'Oliva', 'Areia', 'Terracota', 'Verde-água', 'Mostarda', 'Vinho-café', 'Ameixa', 'Índigo']) {
     assert.ok(nomes.includes(n), n);
   }
 });
@@ -94,13 +94,16 @@ test('os tons ficam distintos entre si nos dois temas (distância OKLab ≥ 5)',
   }
 });
 
-test('sem lilás e sem coral: nenhum tom na faixa do roxo/lilás, e os tons derivados longe do coral e do lilás', () => {
+// v33: o pedido de 24/12/2026 quer violeta ou ameixa para o Forró e azul ou índigo para o Pessoal. Os dois tons novos entram na faixa que
+// era proibida, e só eles; a distância do coral, do lilás e da lavanda continua a mesma para todos, eles inclusive.
+const PEDIDOS_NO_ROXO = ['Ameixa', 'Índigo'];
+test('sem lilás e sem coral: só a ameixa e o índigo na faixa do roxo, e os tons derivados longe do coral e do lilás', () => {
   const MARCA = ['#104a53', '#5bb8bd', '#ba744d', '#da9c5e', '#fad9b8', '#5d3007']; // os tons da marca são como são
   const refs = [['coral', '#ff7f50'], ['coral claro', '#f08080'], ['salmão', '#fa8072'], ['lilás', '#c8a2c8'], ['lavanda', '#b57edc']];
   for (const tema of ['escuro', 'papel']) {
     for (const p of N.PALETA_CATS) {
       const h = matiz(p[tema]);
-      assert.ok(!(croma(p[tema]) > 0.03 && h > 250 && h < 350), `${p.nome} ${tema}: matiz ${h.toFixed(0)}°`);
+      if (!PEDIDOS_NO_ROXO.includes(p.nome)) assert.ok(!(croma(p[tema]) > 0.03 && h > 250 && h < 350), `${p.nome} ${tema}: matiz ${h.toFixed(0)}°`);
       if (MARCA.includes(p[tema])) continue;
       for (const [nome, ref] of refs) {
         assert.ok(distancia(p[tema], ref) >= 10, `${p.nome} ${tema} perto do ${nome}: ${distancia(p[tema], ref).toFixed(1)}`);
@@ -118,9 +121,9 @@ test('corNoTema: um tom da paleta dá o tom do tema (sem diferença de maiúscul
   }
   // tema desconhecido conta como escuro
   assert.equal(N.corNoTema('#da9c5e', 'outro'), '#da9c5e');
-  // Saúde (pêssego) fica em pêssego escurecido no papel
+  // Saúde (verde-água) fica em verde-água escurecido no papel
   const saude = N.CATS_PADRAO.find((c) => c.id === 'saude');
-  assert.equal(N.corNoTema(saude.cor, 'papel'), N.PALETA_CATS.find((p) => p.nome === 'Pêssego').papel);
+  assert.equal(N.corNoTema(saude.cor, 'papel'), N.PALETA_CATS.find((p) => p.nome === 'Verde-água').papel);
 });
 
 test('corNoTema: uma cor de fora da paleta ganha a variante calculada, sempre com contraste ≥ 3:1 nos dois temas', () => {
@@ -314,7 +317,7 @@ test('apagarCat: os compromissos dela (vivos, na lixeira e cada ocorrência de s
   const movidos = e.tarefas.filter((t) => t.cat === 'forro').map((t) => t.id);
   assert.equal(movidos.length, 2 + 5);
   assert.deepEqual(plano(r.desfazer.ids), movidos);
-  assert.deepEqual(plano(r.desfazer.cat), { id: 'forro', nome: 'Forró', cor: '#da9c5e' });
+  assert.deepEqual(plano(r.desfazer.cat), { id: 'forro', nome: 'Forró', cor: '#c4659a' });
   assert.equal(r.desfazer.indice, 2);
   assert.equal(r.desfazer.destino, 'pessoal');
   r.tarefas.forEach((t, i) => {
