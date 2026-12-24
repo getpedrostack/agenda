@@ -1035,7 +1035,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .sugestoes>.sugestao{max-width:100%}.sug .sh{display:none} /* o título inteiro vale mais: a hora aparece no campo dela */
   .li-marca{display:none}.li-edita .fld{margin-left:var(--sangra)}.li-levar{padding-left:var(--sangra)} /* na edição, o texto fica com o lugar do círculo (riscar é na leitura) */
   .bu-quando,.fa-h{grid-area:1/3;white-space:normal}
-  .bu-item::before,.fa-linha::before{grid-area:1/1/3/2}
+  .bu-item::before,.fa-linha::before{grid-area:1/1/3/2;height:auto;align-self:stretch} /* a barra acompanha a linha inteira, como nas outras */
   .bu-tx,.fa-t{grid-area:2/3}
   .sem-nada{grid-template-columns:auto minmax(0,1fr);column-gap:var(--e4)}
   #fi-onde{flex-wrap:wrap;row-gap:0}.fi-onde-txt{flex-basis:50%}.bt-mapa{margin-left:calc(var(--i-m) + var(--e3))} /* "Abrir no mapa" desce quando o lugar não cabe ao lado */
@@ -1045,6 +1045,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
    Pela tela, e não pela folha: o mesmo calendário sai igual no formulário e na ficha */
 @media (max-width:347px){.pts{gap:var(--e0)}}
 @media (max-width:239px){.pts>:nth-child(n+3){display:none}:is(.cell,.cal-dias) .pts>i:nth-child(2):not(:last-child){border-radius:0;background:var(--mais);box-shadow:none}.cal-nome{gap:var(--e1)}}
+@container painel ((max-width:306px) or (max-width:25ch)){.bu-item.de-lista{grid-template-columns:auto var(--e3) minmax(0,1fr)}} /* na busca, a lista achada: o nome junto do ícone, quando o dia dos outros resultados já desceu para cima do título */
 @container painel (max-width:25ch){.fi-acoes>.ba{flex-basis:calc(33% - var(--e1))}} /* as cinco ações em duas filas: três e duas */
 @container painel (max-width:20ch){
   .barra-acoes>.ba{flex-basis:calc(50% - var(--e1))}
