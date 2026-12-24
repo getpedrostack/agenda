@@ -5658,11 +5658,12 @@ Ela aparece aqui sozinha.</p></div>
   }
   // O dia que a frase só sugere: "fim do mês", "semana que vem", "no fim de semana" e a festa que é o nome ("Almoço de Natal", "Réveillon na
   // praia"). A folha pergunta ("Talvez: sex 25 dez?") e não mexe no título. A cidade ("voo para Natal") não é festa.
-  const RE_NO_FIM = new RegExp(FB_E + '(?:(?:n?o|pro|para\\s+o|ate\\s+o)\\s+)?(?:fim|final)\\s+(?:d[eo]\\s+mes|de\\s+semana)' + FB_D + '(?!\\s+que)|' + FB_E + '(?:(?:na|pra|para\\s+a)\\s+)?(?:semana\\s+que\\s+vem|proxima\\s+semana)' + FB_D, 'u');
+  const RE_NO_FIM = new RegExp(FB_E + '(?:(?:n?o|pro|para\\s+o|ate\\s+o)\\s+)?(?:fim|final)\\s+(?:d[eo]\\s+mes|de\\s+semana|de\\s+(' + Object.keys(MES_NOME).join('|') + '))' + FB_D + '(?!\\s+que)|' + FB_E + '(?:(?:na|pra|para\\s+a)\\s+)?(?:semana\\s+que\\s+vem|proxima\\s+semana)' + FB_D, 'u');
   const RE_FESTA_NO_NOME = new RegExp('(?<=^\\s*|' + FB_E + '(ceia|almoco|jantar|cafe|cafe\\s+da\\s+manha|missa|culto|festa|churrasco|noite|dia|manha|tarde)\\s+d[eo]\\s+(?:dia\\s+de\\s+)?)(natal|reveillon|ano\\s+novo|pascoa|carnaval)' + FB_D, 'u');
   function diaProvavel(texto, hojeIso) {
     const n = dobrar(texto), h = deIso(hojeIso), f = RE_NO_FIM.exec(n), x = f ? null : RE_FESTA_NO_NOME.exec(n), dow = h.getDay();
-    if (f) return { data: /mes$/.test(f[0]) ? isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0)) : /de\s+semana$/.test(f[0]) ? (dow % 6 ? proximaSemana(6, hojeIso) : hojeIso) : naSemanaSeguinte(1, dow ? hojeIso : somaDias(hojeIso, -1)), trechos: [{ ini: f.index, fim: f.index + f[0].length, tipo: 'data' }] };
+    const mes = f && f[1] ? MES_NOME[f[1]] : 0;
+    if (f) return { data: mes ? isoDia(new Date(h.getFullYear() + (mes <= h.getMonth() ? 1 : 0), mes, 0)) : /mes$/.test(f[0]) ? isoDia(new Date(h.getFullYear(), h.getMonth() + 1, 0)) : /de\s+semana$/.test(f[0]) ? (dow % 6 ? proximaSemana(6, hojeIso) : hojeIso) : naSemanaSeguinte(1, dow ? hojeIso : somaDias(hojeIso, -1)), trechos: [{ ini: f.index, fim: f.index + f[0].length, tipo: 'data' }] };
     if (!x) return null;
     const novo = /^(?:reveillon|ano)/.test(x[2]), noite = /^(?:ceia|noite)/.test(x[1] || '') || (novo && !/^(?:almoco|cafe|dia|manha|tarde|churrasco)/.test(x[1] || ''));
     const dia = feriadoDito(novo ? 'ano novo' : x[2], hojeIso), data = dia && (noite ? somaDias(dia.data, -1) : dia.data);
@@ -7074,7 +7075,7 @@ Ela aparece aqui sozinha.</p></div>
     trocar('(?:(?:n|pr|para )?[ao] )?(sexta[- ]feira santa|sabado de aleluia|domingo de pascoa|domingo de ramos)', (m) => { const f = feriadoDito('paixao', hoje); return f && dataBr(somaDias(f.data, { sab: 1, dom: /ramos/.test(m[1]) ? -5 : 2 }[m[1].slice(0, 3)] || 0)); });
     trocar('(?:na|pela|de) parte da (manha|tarde|noite)', (m) => ({ manha: 'de manhã', tarde: 'de tarde', noite: 'de noite' }[m[1]]));
     trocar('antes d[oae]s?(?= (?:dia \\d|segunda|terca|quarta|quinta|sexta|sabado|domingo))', (m, n, t) => { (extra.notas = extra.notas || []).push(inicial(/^\S+ \S+ (?:dia \d+(?: de \S+)?|\S+)/.exec(t.slice(m.index))[0])); return ''; });
-    trocar('(?:n[oa]|pr[oa]|para [oa]) (?:dia (?:de|do|da) )?' + FESTA + '(?=$|[,.!?]| (?:as|a|ao|pelas?|na|no|em|la|depois|cedo|eu|tem|vou|tenho|com|vai)(?![a-z])| \\d{1,2}(?:h|:))', (m, n) => { const f = /\d{1,2}\/\d{1,2}|amanha|hoje/.test(n) ? null : festa(m[1]); return f && dataBr(f.data); });
+    trocar('(?:(?:n[oa]|pr[oa]|para [oa]) (?:dia d[eoa] )?|(?:d[oa] )?dia d[eoa] )' + FESTA + '(?=$|[,.!?]| (?:as|a|ao|pelas?|na|no|em|la|depois|cedo|eu|tem|vou|tenho|com|vai)(?![a-z])| \\d{1,2}(?:h|:))', (m, n) => { const f = /\d{1,2}\/\d{1,2}|amanha|hoje/.test(n) ? null : festa(m[1]); return f && dataBr(f.data); });
     // as repetições ditas por extenso, do jeito que lerCompromisso lê
     trocar('de (' + N_FALADO + ') em (' + N_FALADO + ') (dias|semanas)', (m) => (valorFalado(m[1]) !== valorFalado(m[2]) ? null : m[3] === 'dias' ? 'a cada ' + valorFalado(m[1]) + ' dias' : valorFalado(m[1]) === 2 ? 'a cada 15 dias' : null));
     trocar('(?:a cada (?:duas|2) semanas|(?:toda )?semana sim,? (?:e )?semana nao|(?:uma )?semana sim,? (?:e )?(?:a )?outra nao|quinzenalmente|toda quinzena)', () => 'a cada 15 dias');
@@ -7100,7 +7101,7 @@ Ela aparece aqui sozinha.</p></div>
     trocar('agora(?= (?:as|a tarde|a noite|de tarde|de noite|de manha)(?![a-z]))', (m, n) => (/(?:segunda|terca|quarta|quinta|sexta|sabado|domingo|feira) $/.test(n.slice(0, m.index)) ? null : 'hoje'));
   }
   // O que a pessoa fala antes e depois do pedido, sem querer dizer nada com isso.
-  const RE_FALA_ANTES = /^(?:ok|oi|ola|ei|opa|olha|entao|bem|bom|secretari[oa]|por favor|por gentileza|eu(?! (?:e|mais) )|voce (?:pode|poderia)|(?:sera que )?(?:da|daria) (?:pra|para)|(?:poderia|pode)(?! ser )|(?:quero|queria|preciso|gostaria de) saber|gostaria (?:de|que voce)|(?:quero|queria|preciso) que voce|tambem|(?:me )?(?:fala|fale|diz|diga|conta|conte)(?: ai)?(?: (?:pra|para) mim)?(?= (?:o que|qual|quais|quando|que|se|a minha|minha|os? meus?|meus?) ))[,!.:]* (?=\S)/;
+  const RE_FALA_ANTES = /^(?:ok|oi|ola|ei|opa|olha|entao|bem|bom|secretari[oa]|por favor|por gentileza|eu(?! (?:e|mais) )|voce (?:pode|poderia)|(?:sera que )?(?:da|daria) (?:pra|para)(?! [a-z]+ar (?:mais )?(?:algo|alguma coisa|algum compromisso|outr[oa] (?:compromisso|coisa))(?![a-z]))|(?:poderia|pode)(?! ser )|(?:quero|queria|preciso|gostaria de) saber|gostaria (?:de|que voce)|(?:quero|queria|preciso) que voce|tambem|(?:me )?(?:fala|fale|diz|diga|conta|conte)(?: ai)?(?: (?:pra|para) mim)?(?= (?:o que|qual|quais|quando|que|se|a minha|minha|os? meus?|meus?) ))[,!.:]* (?=\S)/;
   const RE_FALA_DEPOIS = /[,.]? (?:por favor|por gentileza|faz favor|obrigad[oa]|brigad[oa]|valeu|viu|visse|hein|ta bom|ta certo|ta|ok|pra mim|para mim|pra gente|ne|beleza|certo|entendeu|entende|(?<!nao )sabe|e tal|sem falta|se deus quiser|pelo amor de deus|eu acho|se nao me engano|salvo engano|(?:nao|num) (?:me |se )?(?:esquece|esqueca|esquecer|va esquecer|vai esquecer)(?: (?:nao|disso))*)$/;
   // As muletas da fala, que não dizem nada: "né", "tipo assim", "deixa eu ver", "hum". Saem de qualquer lugar da frase. O "né"
   // só em minúscula: "Seu Né" pode ser gente.
@@ -7134,7 +7135,7 @@ Ela aparece aqui sozinha.</p></div>
     '(?:e )?(?:tem )?(?:outra|mais uma) (?:coisa|tarefa)(?: (?:tambem|que|e que|e))?',
     '(?:so )?(?:para|pra)(?: eu)? nao(?: me)? esquecer(?: (?:de|que))?|antes que eu(?: me)? esqueca(?: (?:de|que))?',
     '(?:me )?fa(?:z|ca|zer)(?: ai)? (?:um|o) favor(?: (?:para|pra) mim)?(?: e)?',
-    'sera que|(?:(?:voce|vc|tu|ce) )?(?:pode(?:ria|s|rias)?|consegue)(?: (?:voce|vc|tu))?(?= (?:me |nos )?(?:lembr|avis|marc|agend|anot|coloc|bot|por|cri|adicion|registr))|(?:(?:eu|a gente) )?(?:posso|podemos|consigo)(?= (?:marc|agend|anot|coloc|bot|encaix))|(?:da|daria|tem como|teria como)(?: (?:para|pra))?(?: (?:voce|vc|tu))?(?= (?:me |nos )?(?:lembr|avis|marc|agend|anot|coloc|bot|por|cri|adicion|registr))',
+    'sera que|(?:(?:voce|vc|tu|ce) )?(?:pode(?:ria|s|rias)?|consegue)(?: (?:voce|vc|tu))?(?= (?:me |nos )?(?:lembr|avis|marc|agend|anot|coloc|bot|por|cri|adicion|registr))|(?:(?:eu|a gente) )?(?:posso|podemos|consigo)(?= (?:marc|agend|anot|coloc|bot|encaix)(?![a-z]* (?:mais )?(?:algo|alguma coisa|algum compromisso|outr[oa] (?:compromisso|coisa))(?![a-z])))|(?:da|daria|tem como|teria como)(?: (?:para|pra))?(?: (?:voce|vc|tu))?(?= (?:me |nos )?(?:lembr|avis|marc|agend|anot|coloc|bot|por|cri|adicion|registr)(?![a-z]* (?:mais )?(?:algo|alguma coisa|algum compromisso|outr[oa] (?:compromisso|coisa))(?![a-z])))',
     '(?:(?:sao|e|eh|sao so) )?(?:eu )?(?:(?:tenho|tem|quero|queria|preciso(?: de)?) )?(?:(?:marcar|anotar|agendar|falar) )?(?:umas |outras |mais )?(?:duas|tres|quatro|varias|algumas|2|3|4) (?:coisas|tarefas|compromissos)(?: (?:pra|para) (?:marcar|anotar|agendar|fazer|resolver|te falar|voce marcar|voce anotar|tu marcar|tu anotar|hoje))*(?: ai| aqui)?(?:,? (?:a )?primeir[oa](?: e)?)?',
     '(?:eu )?(?:acho|creio) que',
     '(?:eu )?(?:solicito|solicitamos|peco|venho solicitar|gostaria de solicitar)(?: que)?(?= [a-z]+(?:ar|er|ir|e|a) )',
@@ -7383,7 +7384,7 @@ Ela aparece aqui sozinha.</p></div>
   // ---- as perguntas (v32) ----
   // Uma pergunta nunca marca nem muda nada: tem resposta, ou "não sei". Pela voz não vem o "?": quem diz que é pergunta é o começo
   // ("quando", "que horas", "quanto falta"), o fim ("o dentista é que horas") ou o rodeio ("me lembra que horas é o almoço").
-  const INTERROGA = '(?:(?:a |ate |de |em |com |pra |para )?(?:que (?:horas?|dia|mes|semana|data)|quem|qual|quais|quando|quant[oa]s?|o que|oque|onde)|aonde|cade|por que)';
+  const INTERROGA = '(?:(?:a |ate |de |em |com |pra |para |por )?(?:que (?:horas?|dia|mes|semana|data|horario|lugar|local|endereco)|quem|qual|quais|quando|quant[oa]s?|o que|oque|onde)|aonde|cade|por que)';
   const RE_RODEIO = new RegExp('^(?:(?:(?:voce|vc|tu) )?(?:sabe|sabia|consegue|pode|poderia)(?: me)?(?: dizer| falar| informar)?|(?:me )?(?:diz|diga|fala|fale|conta|conte|lembra|lembre|responde|responda|mostra|mostre|explica)(?: (?:ai|aqui|(?:pra|para) mim))?|(?:(?:eu )?(?:quero|queria|gostaria de|preciso) )?saber|por acaso),? (?=(?:' + INTERROGA + '|se)(?= |$))');
   const RE_INTERROGA = new RegExp('^(?:(?:e|mas|entao) )*' + INTERROGA + '(?= |$)'), RE_INTERROGA_FIM = / (?:(?:a |ate )?que horas?|quando|a?onde|(?:em )?que dia(?: da semana)?|com quem|daqui a quant[oa]s?(?: [a-z]+)?)$/;
   // "quando eu sair do serviço", "quando for dez horas": conta uma condição, e não pergunta
@@ -7452,7 +7453,7 @@ Ela aparece aqui sozinha.</p></div>
   }
   // O nome do que se pergunta, sem os verbos e as palavras da pergunta: "eu tenho que pagar o aluguel" → "pagar o aluguel".
   const RE_NOME_ANTES = /^(?:(?:coisas?|compromissos?|eventos?)(?= com )|a gente|que|e|eh|eu|nos|ja|ainda|so|tenho|tem|temos|tive|tinha|teve|vou|vamos|vai|ter|ser|sera|esta|ta|fica|ficou|foi|fui|fomos|fiz|fizemos|era|marquei|marcamos|marcad[oa]s?|agendad[oa]s?|comecar?|comecou|cai|caiu|vence|venceu|acontece|rola|rolou|proxim[oa]s?|ultim[oa]s?|vez|meus?|minhas?|noss[oa]s?|algum|alguma|alguns|algumas|[oa]s?|aos?|n[oa]s?|em|pr[oa]s?|para|um|uma|uns|umas|d[oa]s?|de|com)(?= )/;
-  const RE_NOME_DEPOIS = / (?:mesmo|la|ai|entao|ne|agora|marcad[oa]s?|agendad[oa]s?|anotad[oa]s?|e|eh|que|vai ser|sera|fica|comeca|vai|foi|esta|ta|eu tenho|tenho|tem|na (?:minha )?agenda|pela ultima vez|pra|para)$/;
+  const RE_NOME_DEPOIS = / (?:mesmo|la|ai|entao|ne|agora|marcad[oa]s?|agendad[oa]s?|anotad[oa]s?|e|eh|que|vai ser|sera|fica|comeca|vai|foi|esta|ta|eu tenho|tenho|tem|na (?:minha )?agenda|pela ultima vez|pra|para|que (?:(?:eu|a gente|nos) )?(?:ja )?[a-z]*(?:[aeiou]i|iz|ez|ive|eve|ou|eu|[aei]mos))$/;
   function nomeDaPergunta(dito) {
     let s = aparar(dito);
     for (let i = 0; i < 12; i++) {
@@ -7472,6 +7473,12 @@ Ela aparece aqui sozinha.</p></div>
     const ts = tokensDe(nome);
     if (!ts.length || !(ehVerbo(ts[0], 0) || /[a-z]{2}(?:ei|i|amos|emos|imos)$/.test(ts[0].w) || (ts.length > 1 && RE_EU_FACO.test(ts[0].w)))) return '';
     return ts.length > 1 ? nomeDaPergunta(nome.slice(ts[1].ini)) : /ei$/.test(ts[0].w) && ts[0].w.length > 5 ? ts[0].w.slice(0, -2) : '';
+  }
+  // "tá livre dia 30 de tarde?", "sexta às 15h está livre?": fora o dia e a hora, não sobra nome nenhum ("a sala está livre?" é outra coisa)
+  function soLivre(t, hoje) {
+    if (!/(?<![a-z])(?:livre|vag[oa]|disponivel|desocupad[oa])(?![a-z])/.test(dobrar(t))) return false;
+    const x = periodoDaPergunta(t, hoje, false), s = x ? x[1] : t, resto = lerFrase(s, hoje).trechos.filter((y) => y.tipo === 'hora').reduceRight((a, y) => a.slice(0, y.ini) + ' ' + a.slice(y.fim), s);
+    return !dobrar(resto).replace(/(?<![a-z])(?:e|ou|eu|a gente|nos|estou|to|tou|ta|esta|estamos|tamo|vou|vai|vamos|estar|fico|fica|ficar|tenho|tem|ter|algum|alguma|meu|minha|[oa]s?|n[oa]|d[eoa]|dia|agenda|livre|vag[oa]|disponivel|desocupad[oa]|horario|tempo|hora|ainda|ja|mesmo|sera|que)(?![a-z])/g, ' ').replace(/[^a-z0-9]+/g, '');
   }
   function perguntaDita(texto, perguntou, tarefas, listas, hoje, agoraH) {
     const rodeio = RE_RODEIO.exec(dobrar(texto));
@@ -7535,9 +7542,10 @@ Ela aparece aqui sozinha.</p></div>
     }
     // quanto falta: "quantos dias faltam pro show", "daqui a quanto tempo é o dentista"
     m = /^(?:(?:ainda )?faltam? (?:quant[oa]s?(?: [a-z]+)?|muito(?: tempo)?)|quant[oa]s?(?: [a-z]+)?(?: ainda)?(?: que)? faltam?)(?: ainda)?(?: (?:pr[oa]s?|para(?: [oa]s?)?|ate(?: [oa]s?)?|d[oa]s?))? (.+)$/.exec(n) || /^(?:daqui a|em) quant[oa]s?(?: [a-z]+)? (?:e|eh|vai ser|sera|tem|comeca) (.+)$/.exec(n) || /^quanto tempo (?:(?:eu )?(?:ainda )?tenho|tem|ate)(?: ate)?(?: [oa])? (.+)$/.exec(n);
-    if (m) return soDia(fim(m)) || achar(fim(m), 'falta', '');
+    const falta = (dito) => { const x = soDia(dito); return x ? Object.assign(x, { falta: true }) : achar(dito, 'falta', ''); };
+    if (m) return falta(fim(m));
     m = /^(.+?) (?:e|eh|vai ser|sera|comeca) (?:daqui a|em) quant[oa]s?(?: [a-z]+)?$/.exec(n);
-    if (m) return achar(t.slice(0, m[1].length), 'falta', '');
+    if (m) return falta(t.slice(0, m[1].length));
     // há quanto tempo, e a última vez
     m = /^(?:(?:faz|tem|ha|fazem) (?:quanto tempo|quant[oa]s [a-z]+)|(?:quanto tempo|quant[oa]s [a-z]+) (?:faz|fazem|tem|ha))(?: que| desde(?: que)?)? (?:(?:eu|a gente|nos) )?(?:nao )?(.+)$/.exec(n);
     if (m) return achar(fim(m), 'faz', 'foi');
@@ -7566,7 +7574,7 @@ Ela aparece aqui sozinha.</p></div>
     if (m) return achar(fim(m), 'quem');
     m = /^quem(?: (?:e|eh) que)? (?:vai|vem|vao|foi|foram|esta|ta|participa)(?: (?:n[oa]s?|ao|pr[oa]s?|para [oa]s?|d[oa]s?))+ (.+)$/.exec(n);
     if (m) { const r = achar(fim(m), 'quem'); if (r && r.itens.length) return r; }
-    m = /^(?:em )?(quando|(?:a |ate )?que horas?|que dia|a?onde|cade|qual(?: (?:e|eh|vai ser|sera|foi))?(?: [oa])? (?:dia|horario|hora|data|endereco|lugar|local)) (.+)$/.exec(n);
+    m = /^(?:em )?(quando|(?:a |ate )?que horas?|a?onde|cade|(?:qual|que)(?: (?:e|eh|vai ser|sera|foi))?(?: [oa])? (?:dia|horario|hora|data|endereco|lugar|local)) (.+)$/.exec(n);
     if (m && !/(?<![a-z])(?:livres?|posso|consigo|da (?:pra|para)|cabem?|caberia|encaixa)(?![a-z])/.test(n)) { const r = achar(fim(m), /onde|cade|endereco|lugar|local/.test(m[1]) ? 'onde' : 'quando', /(?<![a-z])proxim[oa] (?!semana|mes)/.test(m[2]) ? 'vem' : foi ? 'foi' : ''); if (r) return r; }
     m = /^(.+?)(?: (?:e|eh|vai ser|sera|fica|comeca|foi|(?:ta|esta) marcad[oa]))? ((?:a |ate )?que horas?|quando|(?:em )?que dia|a?onde|com quem)$/.exec(n);
     if (m) { const r = achar(t.slice(0, m[1].length), /onde/.test(m[2]) ? 'onde' : /quem/.test(m[2]) ? 'quem' : 'quando'); if (r) return r; }
@@ -7575,7 +7583,14 @@ Ela aparece aqui sozinha.</p></div>
     if (m && !new RegExp('^(?:' + DA_SEMANA + '|semana|mes|ano|fim|feriado|dia|hora)(?= |$)').test(m[1])) { const r = achar(fim(m), 'quando', 'vem'), q = lerFrase(t, hoje); if (r && (pergunta || (r.itens.length && !q.data && !q.hora))) return r; }
     // o horário livre: "estou livre sexta às 15h?", "quando eu posso marcar uma reunião de 2 horas?"
     const cabe = /^(?:quando|(?:em )?que (?:dia|horas?)|qual(?: [oa])? (?:dia|horario))(?: (?:e|eh) que)? (?:(?:eu|a gente) )?(?:posso|consigo|da (?:pra|para)|daria (?:pra|para)|tem como) (?:marcar|fazer|encaixar|agendar|ter|colocar|botar|por)(?= |$)/.test(n) || /^(?:onde|quando|(?:em )?que (?:dia|horas?))(?: (?:e|eh) que)? (?:cabe|cabem|caberia|encaixa) /.test(n);
-    const estou = /^(?:(?:eu )?(?:estou|to|tou|vou estar|tenho|fico)|ta|esta) .*(?<![a-z])(?:livre|disponivel|desocupad[oa]|(?:tempo|horario)(?: livre| vago)?)(?![a-z])/.test(n);
+    // "posso marcar algo sexta de manhã?", sem dizer o quê, pergunta se há tempo livre; com o nome ("posso marcar a reunião sexta?"), é um pedido, e
+    // o secretário confere antes de marcar
+    const posso = /^(?:(?:e|mas|entao) )*(?:(?:eu|a gente|nos) )?(?:posso|consigo|podemos|conseguimos|da|daria|tem como|teria como)(?: (?:pra|para))?(?: eu)? (?:marcar|agendar|encaixar|colocar|botar) (?:mais )?(?:algo|alguma coisa|algum compromisso|outr[oa] (?:compromisso|coisa))(?: (.+))?$/.exec(n);
+    const estou = /^(?:(?:eu )?(?:estou|to|tou|vou estar|tenho|fico)|ta|esta) .*(?<![a-z])(?:livre|disponivel|desocupad[oa]|(?:tempo|horario)(?: livre| vago)?)(?![a-z])/.test(n) || soLivre(t, hoje);
+    if (posso) {
+      const q = semHora(posso[1] ? fim(posso) : ''), x = q.resto ? periodoDaPergunta(q.resto, hoje, false) : null, dia = !x && q.hora ? (q.hora > agoraH ? hoje : somaDias(hoje, 1)) : null;
+      return Object.assign({ tipo: 'agenda', livre: true }, x ? x[0] : dia ? { de: dia, ate: dia, rotulo: rotuloDoDiaDito(dia, hoje), periodo: null } : { de: hoje, ate: somaDias(hoje, 2), rotulo: 'Próximos 3 dias', periodo: null }, q.hora && (dia || x[0].de === x[0].ate) ? { hora: q.hora } : {});
+    }
     if (cabe || estou) {
       const x = periodoDaPergunta(t, hoje, false), q = lerFrase(t, hoje), d = new RegExp('(?<![a-z0-9])(?:de |por |com |durante )?(?:(meia hora)|(' + N_FALADO + ') (horas?|minutos?)(?: e (meia))?)(?![a-z0-9])').exec(n);
       const dura = d ? (d[1] ? 30 : valorFalado(d[2]) * (d[3][0] === 'h' ? 60 : 1) + (d[4] ? 30 : 0)) : 0;
@@ -7633,7 +7648,7 @@ Ela aparece aqui sozinha.</p></div>
       if (l || m[2] || !m[1]) return { tipo: 'verLista', id: l ? l.id : null, nome: l ? l.nome : inicial(nome) };
     }
     const foi = noPassado(n), px2 = periodoDaPergunta(t, hoje, foi), pd = px2 && px2[0];
-    if (/\b(?:livres?|vagos?|disponive(?:l|is)|tempo livre|brecha)\b/.test(n) && /^(?:quando|quais?|que|estou|to|tou|tenho|tem|horarios?|hora|tempo|onde|ver|mostra)\b/.test(n)) {
+    if (/\b(?:livres?|vagos?|disponive(?:l|is)|tempo livre|brecha)\b/.test(n) && /^(?:quando|quais?|que|estou|to|tou|tenho|tem|horarios?|hora|tempo|onde|ver|mostra)\b/.test(n) || soLivre(t, hoje)) {
       return pd ? Object.assign({ tipo: 'agenda', livre: true }, pd) : { tipo: 'agenda', livre: true, de: hoje, ate: somaDias(hoje, 2), rotulo: 'Próximos 3 dias', periodo: null };
     }
     const daAgenda = pd || Object.assign({ de: hoje, ate: hoje, rotulo: 'Hoje', periodo: null }, foi ? { passado: true } : {});
@@ -8782,7 +8797,7 @@ Ela aparece aqui sozinha.</p></div>
     if (hora) periodo = null;
     if (!data) data = s ? s.data || hoje : herdada;
     if (hora && extra.meiaNoite && hora < '01:00') { virada = true; data = somaDias(data || hoje, 1); }
-    else if (!data && !vago && !q.ambiguo && !extra.invalida && hora) data = hora > agoraH ? hoje : somaDias(hoje, 1);
+    else if (!data && !vago && !q.ambiguo && !extra.invalida && hora) data = lerFrase(t, hoje).duvida || diaProvavel(t, hoje) ? null : hora > agoraH ? hoje : somaDias(hoje, 1);
     else if (hora && data === hoje && hora <= agoraH && !s) passou = true;
     else if (s && s.rep && hora && !q.data && data === hoje && hora <= agoraH) {
       const amanha = somaDias(hoje, 1), semana = /^semana/.test(s.rep.tipo), dias = semana ? (s.rep.dias && s.rep.dias.length ? s.rep.dias : [deIso(hoje).getDay()]) : null;
@@ -9757,7 +9772,9 @@ Ela aparece aqui sozinha.</p></div>
     if (p.dia) { // "que dia é hoje", "que dia da semana é 15 de janeiro"
       const d = deIso(p.de), semana = DIAS_EXT[d.getDay()], resto = d.getDate() + ' de ' + MESES_EXT[d.getMonth()] + (d.getFullYear() === agora.getFullYear() ? '' : ' de ' + d.getFullYear()), f = feriadoDe(p.de);
       const titulo = (/,/.test(p.rotulo) ? resto + (p.de < hoje ? ' foi ' : ' é ') + semana : p.rotulo + (p.de < hoje ? ' foi ' : ' é ') + semana + ', ' + resto) + '.', ha = n ? nCompromissos(n) : 'Nada marcado';
-      return { titulo, nota: (f ? f.nome + (f.tipo === 'facultativo' ? ', ponto facultativo' : '') + '. ' : '') + ha + '.', fala: titulo + (f ? ' ' + f.nome + '.' : '') + (n ? ' ' + (p.de < hoje ? 'Você teve ' : 'Você tem ') + ha + '.' : ''), dias };
+      const nota = (f ? f.nome + (f.tipo === 'facultativo' ? ', ponto facultativo' : '') + '. ' : '') + ha + '.', fala = titulo + (f ? ' ' + f.nome + '.' : '') + (n ? ' ' + (p.de < hoje ? 'Você teve ' : 'Você tem ') + ha + '.' : ''), faltam = p.falta ? diasEntre(hoje, p.de) : 0;
+      if (faltam > 0) return { titulo: (faltam === 1 ? 'Falta ' : 'Faltam ') + nDias(faltam) + '.', nota: titulo + ' ' + nota, fala: (faltam === 1 ? 'Falta ' : 'Faltam ') + nDias(faltam) + '. ' + fala, dias };
+      return { titulo, nota, fala, dias };
     }
     if (p.hora) { // "tenho algo às 19h", "estou livre sexta às 15h": o que ocupa essa hora, e o que vem dentro da hora seguinte
       const m = minutosDe(p.hora), o = ocupadosEm(tarefas, p.de).filter((x) => x.de < m + 60 && x.ate > m).sort((a, b) => a.de - b.de), nela = o.filter((x) => x.de <= m).map((x) => x.t), depois = o.filter((x) => x.de > m).map((x) => x.t);

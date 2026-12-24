@@ -162,3 +162,19 @@ test('no meio de uma conversa, a pergunta nova é respondida, e a resposta ao qu
   assert.equal(le('não, às dez').tipo, 'corrigir');
   assert.notEqual(le('quem ganhou o jogo?').tipo, 'confirmar', 'a pergunta sem resposta não é um sim');
 });
+
+// 45 perguntas escritas antes do código e medidas uma vez só, no fim da rodada: 6 certas na v31, 38 na v32. As que faltaram, e parecidas com elas.
+test('as que a medição às cegas pegou: "em que lugar", "faltam quantos dias pro Carnaval", "tá livre dia 30?", "posso marcar algo sexta?"', () => {
+  for (const [f, titulo] of [
+    ['em que lugar vai ser o ensaio?', 'Casa Verde'], ['em qual horário é o ensaio?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['que horário é o dentista', 'Dentista: terça, 29 de dezembro, às 15:00.'],
+    ['quantos dias faltam pro carnaval?', 'Faltam 47 dias.'], ['faltam quantos dias pro réveillon?', 'Faltam 8 dias.'], ['quanto falta para o natal?', 'Faltam 2 dias.'], ['quanto falta pra amanhã?', 'Falta 1 dia.'],
+    ['qual foi o último show que eu fiz?', 'Show no Clube do Sol foi sábado, 28 de novembro, às 21:00.'], ['qual foi a última torra que a gente fez?', 'Torra lote Catuaí foi quinta, 10 de dezembro, às 14:00.'],
+    ['tá livre dia 30 de tarde?', 'Quarta, 30 de dezembro à tarde: seus horários livres'], ['está livre amanhã?', 'Amanhã: seus horários livres'], ['amanhã às 15h tá livre', 'Sim: amanhã, às 15:00, está livre.'], ['amanhã às 20h tá livre?', 'Não: amanhã, às 20:00, tem Ensaio com o trio, das 19:00 às 21:00.'],
+    ['posso marcar algo sexta de manhã?', 'Sexta, 25 de dezembro de manhã: seus horários livres'], ['dá pra marcar alguma coisa amanhã às 20h?', 'Não: amanhã, às 20:00, tem Ensaio com o trio, das 19:00 às 21:00.'], ['posso marcar mais alguma coisa às 9h?', 'Sim: amanhã, às 09:00, está livre.'], ['tem como marcar outra coisa hoje', 'Hoje: seus horários livres'],
+  ]) { assert.match(pede(f).tipo, SO_LE, f); assert.equal(responde(f).titulo, titulo, f); }
+  assert.equal(responde('quantos dias faltam pro carnaval?').fala, 'Faltam 47 dias. 8 de fevereiro de 2027 é segunda. Carnaval.');
+  // de outra pessoa ou de outra coisa, ele não sabe
+  for (const f of ['o João está livre amanhã?', 'a sala está livre amanhã?']) assert.equal(pede(f).tipo, 'naoSei', f);
+  // com o nome do que é, continua um pedido (e o secretário confere antes de marcar)
+  for (const f of ['posso marcar uma reunião sexta às 15h?', 'dá pra marcar uma reunião sexta às 15h?', 'pode marcar uma reunião sexta às 15h?']) { const p = pede(f); assert.deepEqual([p.tipo, p.titulo, p.data, p.hora], ['compromisso', 'Reunião', '2026-12-25', '15:00'], f); }
+});

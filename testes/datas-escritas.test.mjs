@@ -152,3 +152,14 @@ test('vários de uma vez: um compromisso para cada quando; o Desfazer deixa o pr
   assert.equal(texto('Remédio amanhã 8h e 20h'), 'amanhã, 08:00 e 20:00');
   assert.equal(texto('Reunião seg 9h e qua 10h'), 'seg 28 09:00 e qua 30 dez 10:00');
 });
+
+test('"dia de Natal" é uma data; "Almoço de Natal" e "05-01" só sugerem, e pela voz o dia é perguntado, em vez de virar hoje', () => {
+  for (const [s, titulo, data] of [['Almoço dia de Natal 13h', 'Almoço', '2026-12-25'], ['Almoço do dia de Natal 13h', 'Almoço', '2026-12-25'], ['Churrasco no dia de Natal 13h', 'Churrasco', '2026-12-25'], ['Ceia dia de ano novo 13h', 'Ceia', '2027-01-01']]) {
+    const r = ler(s), v = puro(N.entenderPedido(s, { agora: AGORA }));
+    assert.deepEqual([r.tituloLimpo, r.data, r.hora, r.duvida], [titulo, data, '13:00', null], s);
+    assert.deepEqual([v.titulo, v.data, v.hora], [titulo, data, '13:00'], 'pela voz: ' + s);
+  }
+  for (const [s, data] of [['Pagar o IPTU no fim de janeiro', '2027-01-31'], ['Viagem no final de dezembro', '2026-12-31'], ['Prova no fim de fevereiro', '2027-02-28']]) { const r = ler(s); assert.deepEqual([r.data, r.duvida.data, r.tituloLimpo], [null, data, s], s); }
+  for (const s of ['Almoço de Natal às 13h', 'Ceia de Natal às 21h', 'Exame 05-01 às 7h', 'Réveillon na praia às 22h']) { const v = puro(N.entenderPedido(s, { agora: AGORA })); assert.deepEqual([v.tipo, v.data], ['compromisso', null], s); assert.equal(puro(N.oQueFalta(v)).campo, 'data', s); }
+  assert.equal(puro(N.entenderPedido('Voo para Natal às 18h', { agora: AGORA })).data, '2026-12-23', 'a cidade não é festa');
+});
