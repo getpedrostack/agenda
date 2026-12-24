@@ -987,6 +987,29 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .aj-sec>.lbl{margin-bottom:var(--e1)}
 #aj-sec-tema>.lbl{margin-bottom:var(--e2)}
 .aj-tema-nota{margin-top:var(--e2)}
+/* a Aparência (v35): a miniatura é a própria agenda em pequeno, pintada com os tokens do tema dela */
+.mini-agenda{display:block;width:100%;height:auto;border-radius:var(--r2);box-shadow:0 0 0 var(--fio) var(--linha)}
+.aj-linha>.mini-agenda{flex:none;width:var(--e16)}
+.temas{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,6rem),1fr));align-items:start;gap:var(--e4) var(--e3)}
+.tm{min-width:0;border-radius:var(--r2);font:var(--t-legenda);color:var(--texto-2);text-align:left}
+.tm>span,.tm>small{display:block;overflow-wrap:anywhere}
+.tm>span{margin-top:var(--e2)}
+.tm>small{font:var(--t-legenda);color:var(--texto-3)}
+.tm[aria-checked="true"]>span{color:var(--texto);font-weight:600}
+.tm[aria-checked="true"]>.mini-agenda{box-shadow:0 0 0 2px var(--sup-1),0 0 0 4px var(--acao)}
+.aj-ap .lbl:not(:first-child){margin-top:var(--e5)}
+.aj-ap .segmentos{margin-top:var(--e2)}
+.aj-ap>:is(.segmentos,.aj-tema-nota)+:is(.aj-chave,.aj-linha){margin-top:var(--e2)}
+#ap-escala .chip{flex-basis:auto}
+.aj-ap .temas{margin-top:var(--e3)}
+.aj-destaque .chip::before{content:"";display:inline-block;width:var(--e3);height:var(--e3);margin-right:var(--e2);border-radius:var(--rc);background:var(--acao)}
+/* experimentar um tema: no celular, a folha se recolhe numa barra, e a agenda de verdade fica à vista, com ele */
+.prova{flex:1 0 100%;display:flex;align-items:center;gap:var(--e1)}
+.prova>p{flex:1;min-width:0;font:var(--t-botao);text-align:center}
+.prova small{display:block;font:var(--t-meta);color:var(--texto-2)}
+.provando>:is(.folha-topo,.folha-campos){display:none}
+.provando>.folha-acoes{border-top:0}
+.veu.clara{--veu:transparent;touch-action:none}
 .aj-cat,.aj-chave{display:flex;align-items:center;gap:var(--e4);width:calc(100% + var(--e6));min-height:var(--linha-alta);margin:0 calc(-1*var(--sangra));padding:var(--e2) var(--sangra);border-radius:var(--r3)}
 .aj-dot{flex:none;width:var(--i-m);height:var(--i-m);border-radius:var(--rc);background:var(--c)}
 .aj-cat-txt,.ch-txt,.aj-linha-tx{flex:1;min-width:0;font:var(--t-hora)}
@@ -1107,6 +1130,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   *,::before,::after{transition:none!important;animation:none!important}
   .realce{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}
 }
+[data-calmo] :is(*,::before,::after){transition:none!important;animation:none!important} /* "Menos movimento", na Aparência */
+[data-calmo] .realce{background-color:var(--acao-suave);box-shadow:inset 0 0 0 2px var(--acao)}
+/* trocar de tema: a tela inteira passa de um para o outro, sem nada sair do lugar, e o toque não espera */
+::view-transition{pointer-events:none}
+::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation-duration:var(--medio)}
 
 /* Alto contraste do sistema: ele põe as cores dele e apaga fundo e sombra. As cores das categorias ficam; o que se toca ganha
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
@@ -1690,6 +1718,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .bu-cats .chip{flex:none;min-height:var(--alvo);padding-block:0;font:var(--t-rotulo)}
   .alca{display:none}
   .folha-topo{padding-top:var(--e4);cursor:default;touch-action:auto}
+  .prova>.bt-ic{display:none}
   .veu{--veu:transparent}
   .toast{left:0;right:0;bottom:var(--e6);width:max-content;min-width:320px}
   /* com a coluna da esquerda presa, o aviso fica no pé dela: nunca em cima do que a pessoa acabou de mexer na agenda */
@@ -1844,6 +1873,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 <symbol id="i-pulso" viewBox="0 0 24 24"><path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/></symbol>
 <symbol id="i-painelesq" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
 <symbol id="i-paineldir" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M15 3v18"/></symbol>
+<symbol id="i-tema" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor"/></symbol>
+<!-- a miniatura de um tema (Aparência): a semana em pequeno, com os tokens do data-tema de quem a usa; c1 a c4 e s1 a s4 são as categorias da pessoa -->
+<symbol id="mini-agenda" viewBox="0 0 132 88"><rect x="0" y="0" width="132" height="88" fill="var(--fundo)"/><rect x="0" y="0" width="132" height="13" fill="var(--painel)"/><rect x="0" y="13" width="25" height="75" fill="var(--painel)"/><rect x="5" y="5" width="23" height="3" rx="1.5" fill="var(--texto)"/><rect x="68" y="3" width="13" height="7" rx="2" fill="var(--acao-suave)"/><rect x="71" y="5.7" width="7" height="1.6" rx="0.8" fill="var(--acao)"/><rect x="85" y="5.7" width="8" height="1.6" rx="0.8" fill="var(--texto-3)"/><rect x="97" y="5.7" width="8" height="1.6" rx="0.8" fill="var(--texto-3)"/><rect x="113" y="3" width="14" height="7" rx="2" fill="var(--acao)"/><rect x="117" y="5.7" width="6" height="1.6" rx="0.8" fill="var(--tinta)"/><circle cx="5" cy="20" r="0.8" fill="var(--texto-3)"/><circle cx="8.7" cy="20" r="0.8" fill="var(--texto-3)"/><circle cx="12.4" cy="20" r="0.8" fill="var(--texto-3)"/><circle cx="16.1" cy="20" r="0.8" fill="var(--texto-3)"/><circle cx="19.8" cy="20" r="0.8" fill="var(--texto-3)"/><circle cx="5" cy="24" r="0.8" fill="var(--texto-3)"/><circle cx="8.7" cy="24" r="0.8" fill="var(--texto-3)"/><circle cx="16.1" cy="24" r="0.8" fill="var(--texto-3)"/><circle cx="19.8" cy="24" r="0.8" fill="var(--texto-3)"/><circle cx="5" cy="28" r="0.8" fill="var(--texto-3)"/><circle cx="8.7" cy="28" r="0.8" fill="var(--texto-3)"/><circle cx="12.4" cy="28" r="0.8" fill="var(--texto-3)"/><circle cx="16.1" cy="28" r="0.8" fill="var(--texto-3)"/><circle cx="19.8" cy="28" r="0.8" fill="var(--texto-3)"/><circle cx="5" cy="32" r="0.8" fill="var(--texto-3)"/><circle cx="8.7" cy="32" r="0.8" fill="var(--texto-3)"/><circle cx="12.4" cy="32" r="0.8" fill="var(--texto-3)"/><circle cx="16.1" cy="32" r="0.8" fill="var(--texto-3)"/><circle cx="19.8" cy="32" r="0.8" fill="var(--texto-3)"/><circle cx="12.4" cy="24" r="2.3" fill="var(--hoje)"/><rect x="4" y="42" width="3.4" height="3.4" rx="1" fill="var(--c1)"/><rect x="10" y="43" width="9" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="4" y="49" width="3.4" height="3.4" rx="1" fill="var(--c2)"/><rect x="10" y="50" width="11" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="4" y="56" width="3.4" height="3.4" rx="1" fill="var(--c3)"/><rect x="10" y="57" width="7" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="4" y="63" width="3.4" height="3.4" rx="1" fill="var(--c4)"/><rect x="10" y="64" width="8" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="25" y="23" width="107" height="0.5" fill="var(--linha)"/><rect x="25" y="36" width="107" height="0.5" fill="var(--linha)"/><rect x="25" y="49" width="107" height="0.5" fill="var(--linha)"/><rect x="25" y="62" width="107" height="0.5" fill="var(--linha)"/><rect x="25" y="75" width="107" height="0.5" fill="var(--linha)"/><rect x="25" y="13" width="0.5" height="75" fill="var(--linha)"/><rect x="52" y="13" width="0.5" height="75" fill="var(--linha)"/><rect x="79" y="13" width="0.5" height="75" fill="var(--linha)"/><rect x="106" y="13" width="0.5" height="75" fill="var(--linha)"/><rect x="0" y="12.6" width="132" height="0.5" fill="var(--linha)"/><rect x="29" y="15" width="9" height="6" rx="2" fill="var(--hoje)"/><rect x="31.5" y="17.3" width="4" height="1.4" rx="0.7" fill="var(--tinta-hoje)"/><rect x="56" y="17.2" width="6" height="1.7" rx="0.8" fill="var(--texto-2)"/><rect x="83" y="17.2" width="6" height="1.7" rx="0.8" fill="var(--texto-2)"/><rect x="110" y="17.2" width="6" height="1.7" rx="0.8" fill="var(--texto-2)"/><rect x="26.7" y="26" width="24" height="12" rx="2" fill="var(--s2)"/><rect x="28.3" y="27.8" width="1.3" height="8.4" rx="0.6" fill="var(--c2)"/><rect x="31.7" y="28.6" width="15.4" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="31.7" y="32" width="9.9" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="26.7" y="57" width="24" height="7" rx="2" fill="var(--s4)"/><rect x="28.3" y="58.8" width="1.3" height="3.4" rx="0.6" fill="var(--c4)"/><rect x="31.7" y="59.6" width="12.6" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="53.7" y="39" width="24" height="21" rx="2" fill="var(--s1)"/><rect x="55.3" y="40.8" width="1.3" height="17.4" rx="0.6" fill="var(--c1)"/><rect x="58.7" y="41.6" width="15.4" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="58.7" y="45" width="9.9" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="80.7" y="26" width="24" height="7" rx="2" fill="var(--s3)"/><rect x="82.3" y="27.8" width="1.3" height="3.4" rx="0.6" fill="var(--c3)"/><rect x="85.7" y="28.6" width="13.3" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="80.7" y="52" width="24" height="17" rx="2" fill="var(--s2)"/><rect x="82.3" y="53.8" width="1.3" height="13.4" rx="0.6" fill="var(--c2)"/><rect x="85.7" y="54.6" width="14" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="85.7" y="58" width="9" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="107.7" y="33" width="24" height="14" rx="2" fill="var(--s4)"/><rect x="109.3" y="34.8" width="1.3" height="10.4" rx="0.6" fill="var(--c4)"/><rect x="112.7" y="35.6" width="15.4" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="112.7" y="39" width="9.9" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="107.7" y="64" width="24" height="13" rx="2" fill="var(--s3)"/><rect x="109.3" y="65.8" width="1.3" height="9.4" rx="0.6" fill="var(--c3)"/><rect x="112.7" y="66.6" width="12.6" height="1.7" rx="0.8" fill="var(--texto)"/><rect x="112.7" y="70" width="8.1" height="1.4" rx="0.7" fill="var(--texto-2)"/><rect x="25" y="46.6" width="27" height="0.9" fill="var(--agora)"/><circle cx="25.4" cy="47" r="1.7" fill="var(--agora)"/></symbol>
 <symbol id="i-exibir" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
 </svg>
 <div id="app">
@@ -2102,8 +2134,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   <div class="folha-topo" id="ajustes-topo"><i class="alca" aria-hidden="true"></i><button type="button" class="bt-ic bt-volta" id="aj-voltar" aria-label="Voltar aos Ajustes" hidden><svg class="i" aria-hidden="true"><use href="#i-esquerda"/></svg></button><h2 id="ajustes-titulo" tabindex="-1">Ajustes</h2><button type="button" class="bt-ic" id="aj-fechar" aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
   <div class="folha-campos" id="ajustes-corpo"></div>
   <!-- O rodapé só existe quando há o que decidir: nos Apagados, "Esvaziar"; na edição de uma categoria, "Apagar", "Cancelar"
-       e "Salvar" (na pergunta "Mover os N compromissos para:", só o "Cancelar") -->
-  <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="bt-apagar" id="aj-cat-apagar" hidden>Apagar</button><button type="button" class="btn-sec" id="aj-cat-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="aj-cat-salvar" hidden>Salvar</button></div>
+       e "Salvar" (na pergunta "Mover os N compromissos para:", só o "Cancelar"); na Aparência, com um tema em experiência, o nome dele,
+       "Cancelar" e "Aplicar" -->
+  <div class="folha-acoes"><button type="button" class="bt-apagar" id="aj-esvaziar" hidden>Esvaziar</button><button type="button" class="bt-apagar" id="aj-cat-apagar" hidden>Apagar</button><button type="button" class="btn-sec" id="aj-cat-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="aj-cat-salvar" hidden>Salvar</button><div class="prova" id="aj-prova" role="group" aria-label="Experimentar um tema" hidden><button type="button" class="bt-ic" id="prova-antes" aria-label="O tema de antes na lista"><svg class="i" aria-hidden="true"><use href="#i-esquerda"/></svg></button><p id="prova-nome" aria-live="polite"></p><button type="button" class="bt-ic" id="prova-depois" aria-label="O próximo tema da lista"><svg class="i" aria-hidden="true"><use href="#i-direita"/></svg></button></div><button type="button" class="btn-sec" id="prova-cancelar" hidden>Cancelar</button><button type="button" class="btn" id="prova-aplicar" hidden>Aplicar</button></div>
 </div>
 <div class="visor" id="visor" role="dialog" aria-modal="true" aria-labelledby="visor-titulo visor-cont" hidden>
   <div class="visor-palco" id="visor-palco"><img id="visor-img" alt="" draggable="false"><p class="visor-falta" id="visor-falta" hidden>Esta foto ainda não chegou do outro aparelho.
@@ -3067,21 +3100,22 @@ Ela aparece aqui sozinha.</p></div>
   }
   // v35: a aparência (agenda.aparencia), fora dos compromissos: o tema de cada modo; os temas em que vale a outra cor do que se toca
   // (destaque); o tamanho do texto, em % do tamanho do navegador (letra); calmo: nada se mexe; antes: a escolha de tema anterior; em: a hora da
-  // última escolha; juntos: os aparelhos ligados usam o mesmo tema. O que faltar ou não valer volta ao de costume, campo a campo.
+  // última escolha; juntos: os aparelhos ligados usam o mesmo tema, e juntosEm, a hora em que essa chave foi mexida. O que faltar ou não valer volta ao de costume, campo a campo.
   const LETRAS = Object.freeze({ menor: 94, normal: 100, maior: 112, grande: 125 });
-  const APARENCIA_PADRAO = Object.freeze({ escuro: 'escuro', claro: 'papel', destaque: Object.freeze([]), letra: 'normal', calmo: false, antes: null, em: 0, juntos: false });
+  const APARENCIA_PADRAO = Object.freeze({ escuro: 'escuro', claro: 'papel', destaque: Object.freeze([]), letra: 'normal', calmo: false, antes: null, em: 0, juntos: false, juntosEm: 0 });
   // A escolha de tema: o modo, o tema de cada modo e os destaques. É o que se desfaz, o que fica como a anterior e o que vai aos outros aparelhos.
   function lerEscolha(x) {
     if (!ehObj(x)) return null;
     const doTom = (tom) => (typeof x[tom] === 'string' && visualOk(x[tom]) === x[tom] && VISUAIS[x[tom]].tom === tom ? x[tom] : APARENCIA_PADRAO[tom]);
     return { modo: normalizarTema(x.modo), escuro: doTom('escuro'), claro: doTom('claro'), destaque: Array.isArray(x.destaque) ? Object.keys(VISUAIS).filter((id) => x.destaque.includes(id)) : [] };
   }
+  const horaBoa = (n) => (Number.isFinite(n) && n > 0 ? n : 0);
   function lerAparencia(texto) {
     let x = null;
     try { x = JSON.parse(texto); } catch (e) { /* vale o de costume */ }
     if (!ehObj(x)) x = {};
     const { escuro, claro, destaque } = lerEscolha(x);
-    return { escuro, claro, destaque, letra: Object.keys(LETRAS).includes(x.letra) ? x.letra : 'normal', calmo: x.calmo === true, antes: lerEscolha(x.antes), em: Number.isFinite(x.em) && x.em > 0 ? x.em : 0, juntos: x.juntos === true };
+    return { escuro, claro, destaque, letra: Object.keys(LETRAS).includes(x.letra) ? x.letra : 'normal', calmo: x.calmo === true, antes: lerEscolha(x.antes), em: horaBoa(x.em), juntos: x.juntos === true, juntosEm: horaBoa(x.juntosEm) };
   }
   const escolhaDe = (ap, modo) => ({ modo, escuro: ap.escuro, claro: ap.claro, destaque: ap.destaque });
   // Escolher um tema: ele passa a ser o do modo dele, e o modo vai junto; no automático, não: quem escolhe o lado é o aparelho.
@@ -3095,10 +3129,18 @@ Ela aparece aqui sozinha.</p></div>
     const mudou = ['escuro', 'claro'].some((k) => ap[k] !== nova[k]) || modo !== nova.modo;
     return Object.assign({}, ap, { escuro: nova.escuro, claro: nova.claro, destaque: nova.destaque, antes: mudou ? escolhaDe(ap, modo) : ap.antes, em: Math.max(agora, ap.em + 1) });
   }
-  // O tema entre os aparelhos: cada um escreve só a escolha dele, no registro dele (ap:<id>), e a mais nova manda. Com `juntos`, os outros passam a
-  // usar o mesmo tema; sem, cada um fica com o seu. Devolve a de outro aparelho, se for mais nova do que a daqui, ou null.
-  function temaDeLa(aparelhos, meu, ap) {
-    return aparelhos.reduce((m, a) => (a.id !== meu && a.aparencia && a.aparencia.em > (m || ap).em ? a.aparencia : m), null);
+  // O mesmo tema nos aparelhos: cada um escreve só o registro dele (ap:<id>). A chave é uma só para todos, e vale a mexida por último; ligada,
+  // vale a escolha de tema mais nova. Quem nunca mexeu na chave não manda nada, e com ela desligada o tema de cada um não sai dele.
+  function aparenciaQueVai(ap, modo) {
+    if (!ap.juntosEm) return null;
+    return Object.assign({ juntos: ap.juntos, juntosEm: ap.juntosEm }, ap.juntos ? Object.assign(escolhaDe(ap, modo), { em: ap.em }) : {});
+  }
+  // O que muda aqui com o que os outros escreveram: { aparencia, modo }, ou null.
+  function comOsAparelhos(ap, modo, aparelhos, meu) {
+    const deles = aparelhos.filter((a) => a.id !== meu && a.aparencia).map((a) => a.aparencia);
+    const chave = deles.reduce((m, x) => (x.juntosEm > m.juntosEm ? x : m), ap), base = Object.assign({}, ap, { juntos: chave.juntos, juntosEm: chave.juntosEm });
+    const nova = base.juntos ? deles.reduce((m, x) => (x.juntos && x.em > (m || ap).em ? x : m), null) : null;
+    return nova ? { aparencia: comEscolha(base, modo, nova, nova.em), modo: nova.modo } : chave === ap ? null : { aparencia: base, modo };
   }
   // O tema que vale na tela (um de VISUAIS): o modo é o do temaEfetivo; qual tema, o da aparência.
   function visualEfetivo(pref, sistemaEscuro, aparencia) { return temaEfetivo(pref, sistemaEscuro) === 'papel' ? aparencia.claro : aparencia.escuro; }
@@ -11413,11 +11455,12 @@ Ela aparece aqui sozinha.</p></div>
     sem_suporte: 'Este navegador não tem o que é preciso. Atualize-o e tente de novo.',
   });
   const textoErroLigar = (codigo) => ERROS_LIGAR[codigo] || 'O servidor não respondeu. Tente de novo.';
-  // Os aparelhos da agenda, este primeiro e os outros pela ordem em que entraram. avisos: como cada um quer ser avisado, ou null; aparencia: a
-  // última escolha de tema dele (v35), ou null.
+  // Os aparelhos da agenda, este primeiro e os outros pela ordem em que entraram. avisos: como cada um quer ser avisado, ou null; aparencia: o
+  // que ele diz do tema (v35: aparenciaQueVai), ou null.
   function aparelhosDe(base, meu) {
     const comoAvisar = (a) => { if (!ehObj(a) || !RE_DISPOSITIVO.test(a.dispositivo)) return null; const c = cfgAvisos(a); return { dispositivo: a.dispositivo, antecedencia: c.antecedencia, resumo: c.resumo, vespera: c.vespera }; };
-    return [...base].filter(([k, b]) => k.startsWith('ap:') && ehObj(b.d)).map(([k, b]) => ({ id: k.slice(3), nome: typeof b.d.nome === 'string' && b.d.nome ? cortarTexto(b.d.nome, 40) : 'Aparelho', desde: Number(b.d.desde) || 0, avisos: comoAvisar(b.d.avisos), aparencia: ehObj(b.d.aparencia) && Number(b.d.aparencia.em) > 0 ? Object.assign(lerEscolha(b.d.aparencia), { em: Number(b.d.aparencia.em), juntos: b.d.aparencia.juntos === true }) : null }))
+    const temaDele = (x) => (ehObj(x) && horaBoa(x.juntosEm) ? Object.assign(lerEscolha(x), { em: horaBoa(x.em), juntos: x.juntos === true, juntosEm: x.juntosEm }) : null);
+    return [...base].filter(([k, b]) => k.startsWith('ap:') && ehObj(b.d)).map(([k, b]) => ({ id: k.slice(3), nome: typeof b.d.nome === 'string' && b.d.nome ? cortarTexto(b.d.nome, 40) : 'Aparelho', desde: Number(b.d.desde) || 0, avisos: comoAvisar(b.d.avisos), aparencia: temaDele(b.d.aparencia) }))
       .sort((x, y) => (y.id === meu) - (x.id === meu) || x.desde - y.desde);
   }
   // ---- O que pede a pessoa nos Ajustes (v31) ----
@@ -11503,7 +11546,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
-    VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, temaDeLa, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
+    VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, aparenciaQueVai, comOsAparelhos, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
@@ -12030,64 +12073,317 @@ function repintarCores() {
 // é refeito quando a escolha muda (Ajustes, outra janela) e quando o celular troca de tema: o data-tema (o CSS troca os
 // tokens), a cor da barra do sistema, o esquema dos controles nativos e as cores de categoria. Nada é redesenhado (a
 // Linha fica onde estava, a folha aberta fica como está), nada se mede de novo e nenhum compromisso é tocado.
-const CHAVE_TEMA = 'agenda.tema';
-const ROTULO_TEMA = { escuro: 'Escuro', papel: 'Papel', auto: 'Automático' };
+const CHAVE_TEMA = 'agenda.tema', CHAVE_APARENCIA = 'agenda.aparencia';
+const ROTULO_TEMA = { escuro: 'Escuro', papel: 'Claro', auto: 'Do aparelho' };
 const mqEscuro = typeof matchMedia === 'function' ? matchMedia('(prefers-color-scheme: dark)') : null;
 const $metaBarra = document.querySelector('meta[name="theme-color"]');
 const $metaEsquema = document.querySelector('meta[name="color-scheme"]');
 let temaSemGravar = null; // a escolha desta sessão, quando gravá-la falhou (vale até outra janela gravar uma)
 function prefTema() { return temaSemGravar || Nucleo.normalizarTema(lerArmazenado(CHAVE_TEMA)); }
 function sistemaEscuro() { return mqEscuro ? mqEscuro.matches : null; }
-const CHAVE_APARENCIA = 'agenda.aparencia';
 let aparencia = Nucleo.lerAparencia(lerArmazenado(CHAVE_APARENCIA));
+let prova = null; // o tema que está sendo experimentado (na Aparência ou no Ctrl+K): está na tela, e ainda não vale
+const escolhaAgora = () => Nucleo.escolhaDe(aparencia, prefTema()), temaQueVale = () => Nucleo.visualEfetivo(prefTema(), sistemaEscuro(), aparencia);
 function aplicarTema() {
-  const tema = Nucleo.visualEfetivo(prefTema(), sistemaEscuro(), aparencia), raiz = document.documentElement.dataset, { tom } = Nucleo.VISUAIS[tema];
-  if ($metaBarra) $metaBarra.content = naMesa() ? Nucleo.VISUAIS[tema].painel : Nucleo.COR_BARRA[tema]; // a janela do app instalado emenda com a barra do alto
+  const tema = prova || temaQueVale(), raiz = document.documentElement, { tom, painel: doPainel } = Nucleo.VISUAIS[tema];
+  if ($metaBarra) $metaBarra.content = naMesa() ? doPainel : Nucleo.COR_BARRA[tema]; // a janela do app instalado emenda com a barra do alto
   if ($metaEsquema) $metaEsquema.content = tom === 'claro' ? 'light' : 'dark';
-  raiz.tom = tom;
-  if (raiz.tema !== tema) {
-    raiz.tema = tema;
+  raiz.dataset.tom = tom;
+  raiz.toggleAttribute('data-destaque', aparencia.destaque.includes(tema));
+  raiz.toggleAttribute('data-calmo', aparencia.calmo);
+  if (raiz.dataset.tema !== tema) {
+    raiz.dataset.tema = tema;
     repintarCores();
   }
-  marcarTema();
+  const letra = aparencia.letra === 'normal' ? '' : Nucleo.LETRAS[aparencia.letra] + '%';
+  if (raiz.style.fontSize !== letra) { raiz.style.fontSize = letra; requestAnimationFrame(() => { medirGrade(); render(); encaixarASeguir(true); posicionarToast(); }); } // o que se mede em letra muda junto
+  marcarAparencia();
 }
-function escolherTema(t) {
-  if (gravarArmazenado(CHAVE_TEMA, t)) temaSemGravar = null;
-  else { temaSemGravar = t; toast(MSG_FALHA); } // vale nesta sessão mesmo assim
+// Outra janela mexeu, ou a página voltou de guardada: vale o que está gravado.
+function relerTema() {
+  temaSemGravar = null;
+  aparencia = Nucleo.lerAparencia(lerArmazenado(CHAVE_APARENCIA));
   aplicarTema();
 }
-// A seção "Tema" dos Ajustes: Escuro, Papel e Automático, um só marcado; tocar troca na hora. No Automático, a nota diz
-// qual tema está valendo agora.
-function elSecaoTema() {
-  const sec = el('section', 'aj-sec');
-  sec.id = 'aj-sec-tema';
-  sec.setAttribute('aria-labelledby', 'aj-lbl-tema');
-  const lbl = el('div', 'lbl', 'Tema');
-  lbl.id = 'aj-lbl-tema';
-  const grupo = el('div', 'segmentos aj-temas');
-  grupo.setAttribute('role', 'group');
-  grupo.setAttribute('aria-labelledby', 'aj-lbl-tema');
-  const nota = el('p', 'aj-bk aj-tema-nota');
-  nota.id = 'aj-tema-nota';
-  for (const t of Nucleo.TEMAS) {
-    const b = el('button', 'chip', ROTULO_TEMA[t]);
-    b.type = 'button';
-    b.dataset.escolha = t;
-    if (t === 'auto') b.setAttribute('aria-describedby', nota.id);
-    b.addEventListener('click', () => escolherTema(t));
-    grupo.append(b);
+function gravarAparencia(mudancas) {
+  aparencia = Object.assign({}, aparencia, mudancas);
+  const ok = gravarArmazenado(CHAVE_APARENCIA, JSON.stringify(aparencia));
+  if (!ok) toast(MSG_FALHA); // vale nesta sessão mesmo assim
+  return ok;
+}
+// Passa a valer uma escolha de tema (Nucleo.escolhaDe): grava, pinta e, se os aparelhos andam juntos, manda. Nenhum compromisso é tocado.
+function guardarEscolha(nova) {
+  let ok = gravarAparencia(Nucleo.comEscolha(aparencia, prefTema(), nova, Date.now()));
+  if (gravarArmazenado(CHAVE_TEMA, nova.modo)) temaSemGravar = null;
+  else { temaSemGravar = nova.modo; toast(MSG_FALHA); ok = false; }
+  aplicarTema();
+  if (ligacao && aparencia.juntos) sincLogo();
+  return ok;
+}
+function escolherTema(modo) { prova = null; guardarEscolha(Object.assign(escolhaAgora(), { modo })); desenharProva(); }
+function usarTema(id) {
+  const antes = escolhaAgora(), { nome, tom } = Nucleo.VISUAIS[id];
+  if (guardarEscolha(Nucleo.comTema(antes, id))) toast(temaQueVale() === id ? nome + ' em uso' : nome + ' fica para quando o aparelho estiver ' + tom, { acoes: [{ rotulo: 'Desfazer', acao: () => comPassagem(() => guardarEscolha(antes)), doPasso: true }] });
+}
+// Trocar de tema pelo toque: a tela inteira passa de um para o outro, e nada é refeito nem sai do lugar. Onde o navegador não sabe fazer isso, ou
+// com menos movimento, troca na hora.
+function comPassagem(mudar) {
+  if (!document.startViewTransition || reduzirMovimento() || document.hidden) { mudar(); return null; }
+  const v = document.startViewTransition(mudar);
+  for (const fim of [v.ready, v.finished]) fim.catch(() => {}); // outra troca passou na frente
+  return v.updateCallbackDone; // quando já mudou
+}
+
+// ---- Aparência (v35) ----
+// Uma tela dos Ajustes, com entrada própria no histórico, como os Apagados. Tocar num tema só o experimenta: no celular, a folha se recolhe numa
+// barra e a agenda de verdade fica à vista; no computador, ela já está ao lado. "Aplicar" vale; "Cancelar", o Voltar e o Esc devolvem o de antes.
+const TEMAS_NA_ORDEM = ['escuro', 'claro'].flatMap((tom) => Object.keys(Nucleo.VISUAIS).filter((id) => Nucleo.VISUAIS[id].tom === tom));
+const $prova = document.getElementById('aj-prova'), $provaNome = document.getElementById('prova-nome'), $provaCancelar = document.getElementById('prova-cancelar'), $provaAplicar = document.getElementById('prova-aplicar');
+let aparenciaAberta = false, entradaAparencia = false;
+// A miniatura: a semana em pequeno (o símbolo mini-agenda), com os tokens do tema e as categorias da pessoa.
+function elMiniAgenda(id) {
+  const s = document.createElementNS(NS_SVG, 'svg'), u = document.createElementNS(NS_SVG, 'use');
+  s.setAttribute('class', 'mini-agenda');
+  s.setAttribute('viewBox', '0 0 132 88');
+  s.setAttribute('aria-hidden', 'true');
+  u.setAttribute('href', '#mini-agenda');
+  s.append(u);
+  vestirMini(s, id);
+  return s;
+}
+function vestirMini(s, id) {
+  s.dataset.tema = id;
+  s.toggleAttribute('data-destaque', aparencia.destaque.includes(id));
+  for (let i = 0; i < 4; i++) {
+    const cor = (estado.cats[i] || Nucleo.CATS_PADRAO[i]).cor;
+    s.style.setProperty('--c' + (i + 1), Nucleo.corNoTema(cor, id));
+    s.style.setProperty('--s' + (i + 1), Nucleo.corSuave(cor, id));
   }
-  sec.append(lbl, grupo, nota);
+}
+function elSegmento(id, nome, opcoes, aoTocar) {
+  const lbl = el('div', 'lbl', nome), g = el('div', 'segmentos');
+  lbl.id = id + '-lbl';
+  g.id = id;
+  g.setAttribute('role', 'group');
+  g.setAttribute('aria-labelledby', lbl.id);
+  for (const [v, texto] of opcoes) {
+    const b = el('button', 'chip', texto);
+    b.type = 'button';
+    b.dataset.v = v;
+    b.addEventListener('click', () => { aoTocar(v); marcarAparencia(); });
+    g.append(b);
+  }
+  return [lbl, g];
+}
+function marcarSegmento(id, v) {
+  const g = document.getElementById(id);
+  if (g) for (const b of g.children) b.setAttribute('aria-pressed', String(b.dataset.v === String(v)));
+}
+function elSecaoAp(...partes) { const s = el('section', 'aj-sec aj-ap'); s.append(...partes); return s; }
+// Nos Ajustes: claro ou escuro, a um toque, e o tema em uso, que leva à tela.
+function elSecaoTema() {
+  const linha = elLinhaAj('tema', '', 'Temas, cor de destaque, tamanho do texto', () => abrirAparencia()), nota = el('p', 'aj-bk aj-tema-nota'), sec = elSecaoAp(...elSegmento('aj-modo', 'Aparência', Nucleo.TEMAS.map((m) => [m, ROTULO_TEMA[m]]), (m) => comPassagem(() => escolherTema(m))), nota, linha);
+  sec.id = 'aj-sec-tema';
+  sec.setAttribute('aria-labelledby', 'aj-modo-lbl');
+  linha.id = 'aj-aparencia';
+  linha.querySelector('.i').replaceWith(elMiniAgenda(temaDaTela()));
+  linha.append(icone('direita', 'p'));
   return sec;
 }
-function marcarTema() {
-  const sec = document.getElementById('aj-sec-tema');
-  if (!sec) return;
-  const pref = prefTema();
-  for (const b of sec.querySelectorAll('[data-escolha]')) b.setAttribute('aria-pressed', b.dataset.escolha === pref ? 'true' : 'false');
-  const nota = sec.querySelector('.aj-tema-nota');
-  nota.hidden = pref !== 'auto';
-  nota.textContent = pref === 'auto' ? 'Segue o tema do aparelho: agora, ' + ROTULO_TEMA[temaDaTela()] + '.' : '';
+function abrirAparencia() {
+  if (!painel) abrirAjustes(); // pelo Ctrl+K ou pelo menu Exibição
+  if (painel !== $ajustes || subtela()) return;
+  fecharQuadro(true, false);
+  fecharConfirmacao(false);
+  aparenciaAberta = true;
+  if (!voltando) entradaAparencia = empilharHistorico({ aparencia: 1 });
+  desenharAparencia();
+  $ajCorpo.scrollTop = 0;
+  $ajTitulo.focus();
+  posicionarToast();
+}
+function fecharAparencia(viaInterface = true) {
+  if (!aparenciaAberta) return false;
+  sairDaAparencia();
+  if (viaInterface && entradaAparencia) { entradaAparencia = false; voltarHistorico(1); }
+  desenharAjustes();
+  const bt = document.getElementById('aj-aparencia');
+  if (bt) bt.focus();
+  posicionarToast();
+  return true;
+}
+// Deixa os Ajustes na vista principal, sem redesenhar nem mexer no histórico (sairDosApagados faz o mesmo). O tema em experiência não fica.
+function sairDaAparencia() {
+  if (!aparenciaAberta) return;
+  aparenciaAberta = false;
+  if (prova !== null) { prova = null; aplicarTema(); }
+  if ($ajustes.classList.contains('provando')) setTimeout(desenharProva, 300); else desenharProva(); // a barra sai como está: a folha não se abre inteira só para fechar
+  $ajTitulo.textContent = 'Ajustes';
+  $ajVoltar.hidden = true;
+}
+function desenharAparencia() {
+  $ajTitulo.textContent = 'Aparência';
+  $ajVoltar.hidden = false;
+  const nota = el('p', 'aj-bk aj-tema-nota'), galeria = elSecaoAp(), leitura = elSecaoAp(...elSegmento('ap-letra', 'Tamanho do texto', [['menor', 'Menor'], ['normal', 'Normal'], ['maior', 'Maior'], ['grande', 'Grande']], (letra) => { gravarAparencia({ letra }); aplicarTema(); }));
+  galeria.setAttribute('role', 'radiogroup');
+  galeria.setAttribute('aria-label', 'Tema');
+  galeria.id = 'ap-temas';
+  for (const [tom, nome] of [['escuro', 'Temas escuros'], ['claro', 'Temas claros']]) {
+    const g = el('div', 'temas');
+    g.append(...TEMAS_NA_ORDEM.filter((id) => Nucleo.VISUAIS[id].tom === tom).map(elCartaoDeTema));
+    galeria.append(el('div', 'lbl', nome), g);
+  }
+  galeria.addEventListener('keydown', teclaNaGaleria);
+  leitura.append(elChave('ap-calmo', 'Menos movimento', aparencia.calmo, () => { gravarAparencia({ calmo: !aparencia.calmo }); aplicarTema(); }, 'Nada desliza nem aparece aos poucos'));
+  const ultimas = elSecaoAp(), volta = elLinhaAj('repete', 'Voltar ao tema anterior', '', () => { const era = escolhaAgora(); if (aparencia.antes) comPassagem(() => { if (guardarEscolha(aparencia.antes)) toast(Nucleo.VISUAIS[temaQueVale()].nome + ' em uso', { acoes: [{ rotulo: 'Desfazer', acao: () => comPassagem(() => guardarEscolha(era)), doPasso: true }] }); }); }, ' ');
+  volta.id = 'ap-volta';
+  ultimas.append(volta, elLinhaAj('tema', 'Restaurar a aparência de fábrica', '', restaurarAparencia));
+  $ajCorpo.replaceChildren(
+    elSecaoAp(...elSegmento('ap-modo', 'Claro ou escuro', Nucleo.TEMAS.map((m) => [m, ROTULO_TEMA[m]]), (m) => comPassagem(() => escolherTema(m))), nota),
+    galeria, elSecaoDestaque(), leitura, ...(naMesa() ? [elSecaoDaMesa()] : []),
+    ...(ligacao ? [elSecaoAp(elChave('ap-juntos', 'O mesmo tema nos meus aparelhos', aparencia.juntos, mudarJuntos, 'Trocar num troca nos outros. O tamanho do texto é de cada um.'))] : []), ultimas);
+  desenharProva();
+}
+function elCartaoDeTema(id) {
+  const b = el('button', 'tm');
+  b.type = 'button';
+  b.dataset.id = id;
+  b.setAttribute('role', 'radio');
+  b.append(elMiniAgenda(id), el('span', '', Nucleo.VISUAIS[id].nome), el('small'));
+  b.addEventListener('click', () => provarTema(id));
+  return b;
+}
+// A outra cor do que se toca: cada tema traz duas, da paleta dele, já conferidas contra o agora, a atenção e o perigo.
+function elSecaoDestaque() {
+  const sec = elSecaoAp(...elSegmento('ap-destaque', 'Cor de destaque', [[0, ''], [1, '']], (v) => {
+    const id = temaDaTela(), nova = escolhaAgora();
+    if (prova === null) comPassagem(() => { guardarEscolha(Object.assign(nova, { destaque: nova.destaque.filter((x) => x !== id).concat(v ? [id] : []) })); });
+  }));
+  sec.classList.add('aj-destaque');
+  sec.lastChild.lastChild.toggleAttribute('data-destaque', true);
+  return sec;
+}
+// No computador, o que o menu Exibição também muda: as mesmas preferências, no mesmo lugar (agenda.mesa).
+function elSecaoDaMesa() {
+  const chave = (id, texto, ligada, aoTocar) => elChave(id, texto, ligada(), () => { aoTocar(!ligada()); marcarAparencia(); });
+  return elSecaoAp(...elSegmento('ap-densidade', 'Densidade do calendário', ['confortavel', 'adaptavel', 'compacta'].map((v) => [v, NOMES_DA_DENSIDADE[v]]), (densidade) => mudarExibicao({ densidade })),
+    ...elSegmento('ap-escala', 'Altura das horas', [[0, 'Automática'], [40, 'Baixa'], [60, 'Média'], [96, 'Alta']], (escala) => mudarExibicao({ escala })),
+    ...elSegmento('ap-comeco', 'A semana começa', Object.entries(NOMES_DO_COMECO), (comeco) => mudarExibicao({ comeco })),
+    chave('ap-fimdesemana', 'Fim de semana', () => !mesa.uteis, (sim) => mudarExibicao({ uteis: !sim, ...(mesa.dias >= 5 ? { dias: sim ? 7 : 5 } : {}) })),
+    chave('ap-lado', 'Coluna do mês e das categorias', () => colunaAberta('lado'), (sim) => abrirColuna('lado', sim)),
+    chave('ap-painel', 'Coluna do dia', () => colunaAberta('painel'), (sim) => abrirColuna('painel', sim)));
+}
+// O que está escolhido, em qualquer das duas telas: nada é refeito, e o foco e a rolagem ficam onde estão.
+function marcarAparencia() {
+  const modo = prefTema(), tema = temaDaTela(), vale = temaQueVale(), { nome, destaques } = Nucleo.VISUAIS[tema], doOutro = Nucleo.VISUAIS[vale].tom === 'escuro' ? 'claro' : 'escuro';
+  for (const nota of document.querySelectorAll('.aj-tema-nota')) {
+    nota.hidden = modo !== 'auto';
+    nota.textContent = modo === 'auto' ? 'Com o aparelho no escuro, ' + Nucleo.VISUAIS[aparencia.escuro].nome + '. No claro, ' + Nucleo.VISUAIS[aparencia.claro].nome + '.' : '';
+  }
+  marcarSegmento('aj-modo', modo);
+  marcarSegmento('ap-modo', modo);
+  const linha = document.getElementById('aj-aparencia');
+  if (linha) { linha.querySelector('.aj-linha-nome').textContent = nome; vestirMini(linha.querySelector('.mini-agenda'), tema); }
+  if (!aparenciaAberta || !document.getElementById('ap-temas')) return;
+  for (const b of $ajCorpo.querySelectorAll('.tm')) {
+    const { id } = b.dataset, v = Nucleo.VISUAIS[id], nota = id === vale ? 'Em uso' : id === aparencia[doOutro] ? 'O seu ' + doOutro : '';
+    b.setAttribute('aria-checked', String(id === tema));
+    b.tabIndex = id === tema ? 0 : -1;
+    b.setAttribute('aria-label', [v.nome, v.tom, nota.toLowerCase()].filter(Boolean).join(', '));
+    b.lastChild.textContent = nota;
+    vestirMini(b.firstChild, id);
+  }
+  marcarSegmento('ap-destaque', aparencia.destaque.includes(tema) ? 1 : 0);
+  [...document.getElementById('ap-destaque').children].forEach((b, i) => { b.textContent = destaques[i]; b.dataset.tema = tema; b.disabled = prova !== null; });
+  marcarSegmento('ap-letra', aparencia.letra);
+  const volta = document.getElementById('ap-volta'), chaves = { 'ap-calmo': aparencia.calmo, 'ap-juntos': aparencia.juntos };
+  volta.hidden = !aparencia.antes;
+  if (aparencia.antes) volta.querySelector('.aj-valor').textContent = Nucleo.VISUAIS[Nucleo.visualEfetivo(aparencia.antes.modo, sistemaEscuro(), aparencia.antes)].nome;
+  if (naMesa()) {
+    marcarSegmento('ap-densidade', mesa.densidade);
+    marcarSegmento('ap-escala', mesa.escala);
+    marcarSegmento('ap-comeco', mesa.comeco);
+    Object.assign(chaves, { 'ap-fimdesemana': !mesa.uteis, 'ap-lado': colunaAberta('lado'), 'ap-painel': colunaAberta('painel') });
+  }
+  for (const [id, sim] of Object.entries(chaves)) { const b = document.getElementById(id); if (b) b.setAttribute('aria-checked', String(!!sim)); }
+}
+const cartaoDoTema = (id) => $ajCorpo.querySelector('.tm[data-id="' + id + '"]');
+function provarTema(id) {
+  const comeca = prova === null;
+  if (naMesa() && id === temaQueVale()) { if (!comeca) pararProva(); return; }
+  prova = id;
+  comPassagem(() => {
+    aplicarTema();
+    desenharProva();
+    if (comeca && !naMesa()) $provaAplicar.focus({ preventScroll: true });
+  });
+}
+function pararProva() {
+  if (prova === null) return false;
+  const era = prova;
+  prova = null;
+  comPassagem(() => {
+    aplicarTema();
+    desenharProva();
+    const b = aparenciaAberta && cartaoDoTema(era);
+    if (b) { b.scrollIntoView({ block: 'nearest' }); b.focus({ preventScroll: true }); }
+  });
+  return true;
+}
+function usarProva() {
+  const id = prova;
+  if (id === null) return;
+  prova = null;
+  if (naMesa()) desenharProva(); else fecharPainel(); // no celular, o que se quer ver agora é a agenda
+  usarTema(id);
+}
+// A barra de quem experimenta: o nome do tema, o de antes e o próximo da lista (só no celular, onde a lista não está à vista), Cancelar e Aplicar.
+function desenharProva() {
+  const sim = prova !== null && aparenciaAberta, recolhida = sim && !naMesa();
+  $ajustes.classList.toggle('provando', recolhida);
+  $veu.classList.toggle('clara', recolhida);
+  $prova.hidden = $provaCancelar.hidden = $provaAplicar.hidden = !sim;
+  if (sim) $provaNome.replaceChildren(Nucleo.VISUAIS[prova].nome, el('small', '', prefTema() !== 'auto' || Nucleo.visualEfetivo('auto', sistemaEscuro(), Nucleo.comTema(escolhaAgora(), prova)) === prova ? (Nucleo.VISUAIS[prova].tom === 'claro' ? 'Tema claro' : 'Tema escuro') : 'Para quando o aparelho estiver ' + Nucleo.VISUAIS[prova].tom));
+  marcarAparencia();
+  posicionarToast();
+}
+function outroTema(passo) { const n = TEMAS_NA_ORDEM.length; provarTema(TEMAS_NA_ORDEM[(TEMAS_NA_ORDEM.indexOf(prova) + passo + n) % n]); }
+document.getElementById('prova-antes').addEventListener('click', () => outroTema(-1));
+document.getElementById('prova-depois').addEventListener('click', () => outroTema(1));
+$provaCancelar.addEventListener('click', () => pararProva());
+$provaAplicar.addEventListener('click', () => usarProva());
+// Com o teclado: as setas andam pelos temas e já os experimentam; Enter aplica; Esc cancela.
+function teclaNaGaleria(e) {
+  const bs = [...$ajCorpo.querySelectorAll('.tm')], i = bs.indexOf(document.activeElement);
+  if (i < 0) return;
+  if (e.key === 'Enter' && prova === bs[i].dataset.id) { e.preventDefault(); usarProva(); return; }
+  const colunas = bs.filter((b) => b.offsetTop === bs[0].offsetTop).length, ir = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + colunas, ArrowUp: i - colunas, Home: 0, End: bs.length - 1 }[e.key];
+  if (ir === undefined) return;
+  e.preventDefault();
+  const b = bs[Math.max(0, Math.min(bs.length - 1, ir))];
+  b.focus();
+  provarTema(b.dataset.id);
+}
+function mudarJuntos() {
+  const juntos = !aparencia.juntos, agora = Date.now();
+  gravarAparencia({ juntos, juntosEm: Math.max(agora, aparencia.juntosEm + 1), em: juntos ? Math.max(agora, aparencia.em + 1) : aparencia.em });
+  marcarAparencia();
+  sincLogo(0);
+}
+// Chegou o registro dos outros aparelhos: se eles andam juntos, a escolha mais nova passa a valer aqui também.
+function temaDosOutros() {
+  const r = ligacao && Nucleo.comOsAparelhos(aparencia, prefTema(), aparelhosVistos, ligacao.aparelho);
+  if (!r) return;
+  gravarAparencia(r.aparencia);
+  if (!gravarArmazenado(CHAVE_TEMA, r.modo)) temaSemGravar = r.modo;
+  aplicarTema();
+}
+function restaurarAparencia() {
+  prova = null;
+  const era = { aparencia, escolha: escolhaAgora(), mesa }, F = Nucleo.APARENCIA_PADRAO, daMesa = ['densidade', 'escala', 'comeco', 'uteis', 'dias', 'lado', 'painel'], tirar = (de) => Object.fromEntries(daMesa.map((k) => [k, de[k]]));
+  const por = (escolha, { letra, calmo }, m) => comPassagem(() => { gravarAparencia({ letra, calmo }); guardarEscolha(escolha); if (naMesa()) mudarExibicao(tirar(m)); desenharProva(); });
+  por(Nucleo.escolhaDe(F, 'escuro'), F, Nucleo.MESA_PADRAO);
+  toast('Aparência de fábrica', { acoes: [{ rotulo: 'Desfazer', acao: () => por(era.escolha, era.aparencia, era.mesa), doPasso: true }] });
 }
 aplicarTema();
 if (mqEscuro) {
@@ -14795,7 +15091,7 @@ function render() {
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
   // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
-  if (painel === $ajustes && !lixeiraAberta && !catEd) redesenharSecaoCats();
+  if (painel === $ajustes && !subtela()) redesenharSecaoCats();
   else if (painel === $ajustes && catEd && catEd.pergunta) desenharCategoria();
 }
 
@@ -18320,7 +18616,7 @@ let visor = null;
 const toques = new Map(); // pointerId → { x, y } dos dedos no palco
 let gesto = null;         // gesto em andamento: { modo: 'pinca' | 'pan' | '?' | 'lado' | 'nada', ... }
 let ultimoToque = null;   // { t, x, y } do último toque simples, para o toque duplo
-const reduzirMovimento = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+const reduzirMovimento = () => aparencia.calmo || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
 // A lista que o visualizador aberto mostra.
 function fotosDoVisor() { return visor && visor.daFicha ? (ficha ? ficha.fotos : []) : fotosFolha; }
@@ -18884,8 +19180,8 @@ function voltarHistorico(n) {
 // Fechar a folha desfaz também a entrada do visualizador, se ele estava aberto (e a dos Apagados ou a da edição de uma
 // categoria, nos Ajustes).
 function desempilharPainel() {
-  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0) + (entradaCategoria ? 1 : 0) + (entradaQuadro ? 1 : 0);
-  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = entradaCategoria = entradaQuadro = false;
+  const n = (entradaPainel ? 1 : 0) + (entradaVisor ? 1 : 0) + (entradaPergunta ? 1 : 0) + (entradaApagados ? 1 : 0) + (entradaCategoria ? 1 : 0) + (entradaAparencia ? 1 : 0) + (entradaQuadro ? 1 : 0);
+  entradaPainel = entradaVisor = entradaPergunta = entradaApagados = entradaCategoria = entradaAparencia = entradaQuadro = false;
   voltarHistorico(n);
 }
 function desempilharVisor() {
@@ -18938,6 +19234,7 @@ addEventListener('popstate', () => {
     if (painel && !entradaPainel) empilharPainel();
     if (painel === $ajustes && lixeiraAberta && !entradaApagados) entradaApagados = empilharHistorico({ apagados: 1 });
     if (painel === $ajustes && catEd && !entradaCategoria) entradaCategoria = empilharHistorico({ categoria: 1 });
+    if (painel === $ajustes && aparenciaAberta && !entradaAparencia) entradaAparencia = empilharHistorico({ aparencia: 1 });
     if (quadro && !entradaQuadro) entradaQuadro = empilharHistorico({ quadro: 1 });
     if (visor && !entradaVisor) empilharVisor();
     if (pergunta && !entradaPergunta) entradaPergunta = empilharHistorico({ pergunta: 1 });
@@ -18983,6 +19280,14 @@ addEventListener('popstate', () => {
     fecharCategoria(false);
     return;
   }
+  if (painel === $ajustes && aparenciaAberta) { // v35: primeiro o tema em experiência, depois só a Aparência
+    const tinha = entradaAparencia;
+    entradaAparencia = false;
+    if (!tinha) { entradaPainel = false; empilharPainel(); }
+    if (pararProva()) { if (tinha) entradaAparencia = empilharHistorico({ aparencia: 1 }); return; }
+    fecharAparencia(false);
+    return;
+  }
   if (!painel) return;
   entradaPainel = false; // o Voltar já consumiu a nossa entrada
   if (painel === $ajustes && fecharConfirmacao()) { empilharPainel(); return; } // primeiro só a confirmação
@@ -19018,7 +19323,7 @@ function fecharCamada(devolver = true) {
   fecharVisor(false, false); // a entrada dele sai junto com a da folha
   desempilharPainel();
   fecharQuadro(false, false);
-  if (fechada === $ajustes) { sairDosApagados(); sairDaCategoria(); } // C10/C8: a entrada deles saiu junto (desempilharPainel)
+  if (fechada === $ajustes) { sairDosApagados(); sairDaCategoria(); sairDaAparencia(); } // C10/C8: a entrada deles saiu junto (desempilharPainel)
   if (fechada === $folha) tirarPreviaDaFolha();
   const voltaLista = fechada === $folha && folha ? folha.voltaLista : null; // veio do calendário de um item de "A fazer"
   descartarFolha();
@@ -19585,8 +19890,12 @@ function fecharCamadaDosAjustes() {
   if (painel !== $ajustes) return false;
   if (lixeiraAberta) { if (!fecharConfLixeira()) fecharApagados(); return true; }
   if (catEd) { if (!fecharPerguntaCat()) fecharCategoria(); return true; }
+  if (aparenciaAberta) { if (!pararProva()) fecharAparencia(); return true; }
   return false;
 }
+let dedoNoVeu = 0; // v35: com um tema em experiência no celular, a agenda por baixo da barra rola com o dedo, para se ver mais dela
+$veu.addEventListener('pointerdown', (e) => { dedoNoVeu = e.clientY; });
+$veu.addEventListener('pointermove', (e) => { if (e.buttons && $veu.classList.contains('clara')) { $corpo.scrollTop += dedoNoVeu - e.clientY; dedoNoVeu = e.clientY; } });
 $veu.addEventListener('wheel', (e) => { if (naMesa() && !e.ctrlKey) $corpo.scrollTop += e.deltaMode ? e.deltaY * 40 : e.deltaY; }, { passive: true }); // v33: a agenda continua à vista, e rola
 $veu.addEventListener('click', () => { if (compacta() && performance.now() - compactaEm < 450) return; if (!fecharPergunta() && !fecharCamadaDosAjustes()) fecharPainel({ descartar: true }); });
 // O bloco estreito da Semana, aberto pelo mouse ou pelo foco, tampa o vizinho: o Esc o recolhe, sem ser preciso sair dele.
@@ -19631,7 +19940,7 @@ function ligarAlca(topo, elFolha) {
     const fechar = e.type === 'pointerup' && alca.dy > 80;
     alca = null;
     elFolha.classList.remove('arrastando');
-    const camada = (elFolha === $folha && pergunta) || (elFolha === $ajustes && (lixeiraAberta || catEd));
+    const camada = (elFolha === $folha && pergunta) || (elFolha === $ajustes && subtela());
     if (fechar && !camada) fecharPainel({ descartar: true });
     else { elFolha.style.transform = ''; if (fechar && !fecharPergunta()) fecharCamadaDosAjustes(); }
   };
@@ -20551,7 +20860,7 @@ addEventListener('pagehide', () => {
 // T9: o mesmo com o alvo de um aviso tocado (a ficha ou o dia).
 addEventListener('pageshow', (e) => {
   if (!e.persisted) return;
-  aplicarTema(); // C14: a escolha (outra janela) ou o tema do celular podem ter mudado com a página guardada
+  relerTema(); // C14: a escolha (outra janela) ou o tema do celular podem ter mudado com a página guardada
   saindo = false;
   indoReceber = false;
   try { sessionStorage.removeItem(CHAVE_RASCUNHO_SESSAO); sessionStorage.removeItem(CHAVE_GUARDADOS_SESSAO); } catch (err) { /* nada */ }
@@ -20684,6 +20993,7 @@ let ajConf = null;     // { caixa, secoes } enquanto a confirmação de importa�
 // C10: os Apagados abrem dentro dos Ajustes, como uma camada com entrada própria no histórico (o Voltar, o Esc, o véu
 // e a alça fecham primeiro a confirmação aberta, depois só os Apagados; os Ajustes ficam).
 let lixeiraAberta = false;   // os Ajustes mostram os Apagados
+const subtela = () => lixeiraAberta || !!catEd || aparenciaAberta; // os Ajustes mostram outra coisa que não a vista principal
 let entradaApagados = false; // os Apagados têm uma entrada nossa no histórico, acima da dos Ajustes
 let confLixeira = null;      // { caixa, volta, acoes, rodape } com uma confirmação ("Apagar de vez", "Esvaziar") aberta
 const $ajTitulo = document.getElementById('ajustes-titulo');
@@ -20694,7 +21004,7 @@ const $ajAcoes = document.querySelector('#ajustes .folha-acoes');
 
 ligarAlca(document.getElementById('ajustes-topo'), $ajustes);
 $ajFechar.addEventListener('click', () => fecharPainel());
-$ajVoltar.addEventListener('click', () => fecharApagados());
+$ajVoltar.addEventListener('click', () => { if (!fecharAparencia()) fecharApagados(); });
 $ajEsvaziar.addEventListener('click', () => pedirEsvaziar());
 
 function plural(n, um, varios) { return n + ' ' + (n === 1 ? um : varios); }
@@ -20846,7 +21156,7 @@ function elSecaoCats() {
 // o foco fica na mesma linha.
 function redesenharSecaoCats() {
   const velha = document.getElementById('aj-sec-cats');
-  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (!velha || painel !== $ajustes || subtela()) return;
   const ativo = velha.contains(document.activeElement) ? document.activeElement : null;
   const nova = elSecaoCats();
   nova.inert = velha.inert;
@@ -20859,7 +21169,7 @@ function redesenharSecaoCats() {
 
 // Abre a edição da categoria `id` (null: uma nova, com o primeiro tom livre da paleta) no lugar da vista principal.
 function abrirCategoria(id) {
-  if (painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (painel !== $ajustes || subtela()) return;
   const cat = id === null ? null : estado.cats.find((c) => c.id === id) || null;
   if ((id !== null && !cat) || (id === null && estado.cats.length >= Nucleo.LIMITE_CATS)) return;
   fecharQuadro(true, false);
@@ -21119,7 +21429,7 @@ function desenharAjustes() {
   }
   verOQuePede();
   $ajCorpo.replaceChildren(...(pede ? [elOQuePede()] : []), elSecaoTema(), elSecaoSinc(), elSecaoAvisos(), elSecaoSecretario(), secCats, secBk); // T8: Avisos logo depois do Tema
-  marcarTema();
+  marcarAparencia();
   desenharUltimoBackup();
   const alvo = ajTamanho;
   Promise.resolve().then(() => calcularTamanho(alvo)); // depois de abrirPainel marcar os Ajustes como abertos
@@ -21183,7 +21493,7 @@ function abrirAjustes() {
 }
 // Os Ajustes redesenhados na vista em que estão (os Apagados, a edição de uma categoria, ou a principal).
 function redesenharAjustes() {
-  if (lixeiraAberta) desenharApagados(); else if (catEd) desenharCategoria(); else desenharAjustes();
+  if (lixeiraAberta) desenharApagados(); else if (catEd) desenharCategoria(); else if (aparenciaAberta) desenharAparencia(); else desenharAjustes();
 }
 
 // ---- T8: avisos (Web Push), parte 1: Ajustes, sincronização e o espelho ----
@@ -22389,7 +22699,7 @@ function escolherHoraResumo(h) {
 // confirmação da importação aberta, ela continua inerte.
 function redesenharSecaoAvisos() {
   const velha = document.getElementById('aj-sec-avisos');
-  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (!velha || painel !== $ajustes || subtela()) return;
   const ativo = velha.contains(document.activeElement) ? document.activeElement : null;
   const idAtivo = ativo ? ativo.id : '';
   const sel = ativo && ativo.id === 'aj-convite' ? [ativo.selectionStart, ativo.selectionEnd] : null;
@@ -22410,7 +22720,7 @@ function redesenharSecaoAvisos() {
 function atualizarEstadoAvisos() {
   verOQuePede();
   const sec = document.getElementById('aj-sec-avisos');
-  if (!sec || painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (!sec || painel !== $ajustes || subtela()) return;
   const chave = document.getElementById('aj-av-chave');
   const campo = document.getElementById('aj-convite');
   const linha = document.getElementById('aj-av-estado');
@@ -22612,13 +22922,14 @@ function telaCalma() {
   if (listaEditando || listaNomeando || performance.now() - mexeuEm < 900) return false;
   const a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value && a.id !== 'aj-sinc-campo') return false; // algo sendo escrito
-  return !painel || painel === $ficha || painel === $lista || painel === $busca || (painel === $ajustes && !lixeiraAberta && !catEd && !ajConf);
+  return !painel || painel === $ficha || painel === $lista || painel === $busca || (painel === $ajustes && !subtela() && !ajConf);
 }
 // Outra janela gravou e o aviso dela ainda não chegou: o que está na memória daqui é velho.
 const memoriaEmDia = () => lerArmazenado(CHAVE) === textoConhecido && lerArmazenado(CHAVE_LISTAS) === textoListas;
 function registroDoAparelho() {
   const av = avisosLigados() && lerSincAvisos().ligado ? { dispositivo: cfgAv.dispositivo, antecedencia: cfgAv.antecedencia, resumo: cfgAv.resumo, vespera: cfgAv.vespera } : null;
-  return { id: ligacao.aparelho, nome: ligacao.nome, desde: ligacao.desde, avisos: av };
+  const ap = Nucleo.aparenciaQueVai(aparencia, prefTema()); // v35: só de quem mexeu na chave "O mesmo tema nos meus aparelhos"
+  return { id: ligacao.aparelho, nome: ligacao.nome, desde: ligacao.desde, avisos: av, ...(ap ? { aparencia: ap } : {}) };
 }
 const registrosAgora = () => Nucleo.registrosDe(paraGravar().tarefas, estado.cats, dadosListas).set('ap:' + ligacao.aparelho, registroDoAparelho());
 async function pedirAoCofre(caminho, corpo, metodo = 'POST', prazoMs = PRAZO_SINC_MS) {
@@ -22767,7 +23078,7 @@ function sincronizarAgenda() {
     if (fim !== 'adiou') mudarEstadoSinc(erro ? { erro } : { okEm: Date.now(), erro: null });
     if (fim instanceof Map) aparelhosVistos = Nucleo.aparelhosDe(fim, minha.aparelho);
     atualizarSecaoSinc();
-    if (fim instanceof Map) { outroLigou(); acertarFotos(); }
+    if (fim instanceof Map) { temaDosOutros(); outroLigou(); acertarFotos(); }
     const depois = sincOutra ? 300 : fim === 'adiou' ? 1500 : erro ? [5000, 15000, 60000, 300000][Math.min(falhasSinc, 4) - 1] : proximaIda();
     sincOutra = false;
     if (visivel() && !timerSinc) sincLogo(depois);
@@ -23242,7 +23553,7 @@ function atualizarSecaoSinc(andando) {
 }
 function redesenharSecaoSinc() {
   const velha = document.getElementById('aj-sec-sinc');
-  if (!velha || painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (!velha || painel !== $ajustes || subtela()) return;
   const ativo = velha.contains(document.activeElement) ? document.activeElement : null, sel = ativo && ativo.id === 'aj-sinc-campo' ? [ativo.selectionStart, ativo.selectionEnd] : null;
   const nova = elSecaoSinc();
   nova.inert = velha.inert;
@@ -23285,7 +23596,7 @@ function tirarDaLixeira(ids) {
 }
 // Abre os Apagados por cima da vista principal dos Ajustes, com a entrada deles no histórico.
 function abrirApagados() {
-  if (painel !== $ajustes || lixeiraAberta || catEd) return;
+  if (painel !== $ajustes || subtela()) return;
   fecharQuadro(true, false);
   fecharConfirmacao(false);
   limparLixeira();
@@ -24590,7 +24901,7 @@ function elItemDoMenu(i, n, fonte, volta) {
   if (i.sub) { b.setAttribute('aria-haspopup', 'menu'); b.append(icone('direita', 'p')); }
   b.addEventListener('click', () => {
     if (i.sub) { trocar(i.sub, { texto: i.texto, fonte, volta, n }, 0); return; }
-    if (i.fica) { i.acao(); trocar(fonte, volta, n); return; }
+    if (i.fica) { const r = i.acao(), marcar = () => { if (!$menu.hidden) trocar(fonte, volta, n); }; if (r && r.then) r.then(marcar); else marcar(); return; }
     fecharMenu();
     i.acao();
   });
@@ -24845,7 +25156,8 @@ function itensDaExibicao() {
     alterna('uteis', 'Fim de semana', !mesa.uteis, { uteis: !mesa.uteis, ...(mesa.dias >= 5 ? { dias: mesa.uteis ? 7 : 5 } : {}) }),
     { texto: 'Período de costume', valor: mesa.de + ' – ' + mesa.ate, sub: () => [{ texto: 'Começa às', valor: mesa.de, sub: horas('de', 0, 12) }, { texto: 'Termina às', valor: mesa.ate, sub: horas('ate', 12, 23) }, alterna('habitual', 'Marcar as horas fora dele')] },
     null,
-    { texto: 'Tema', valor: ROTULO_TEMA[localStorage.getItem(CHAVE_TEMA)] || ROTULO_TEMA[Nucleo.normalizarTema(localStorage.getItem(CHAVE_TEMA))], sub: () => Nucleo.TEMAS.map((t) => ({ texto: ROTULO_TEMA[t], marcado: Nucleo.normalizarTema(localStorage.getItem(CHAVE_TEMA)) === t, fica: true, acao: () => escolherTema(t) })) },
+    { texto: 'Tema', valor: Nucleo.VISUAIS[temaDaTela()].nome, sub: () => [...TEMAS_NA_ORDEM.map((id) => ({ texto: Nucleo.VISUAIS[id].nome, marcado: temaDaTela() === id, fica: true, acao: () => comPassagem(() => usarTema(id)) })), null, ...Nucleo.TEMAS.map((m) => ({ texto: ROTULO_TEMA[m], marcado: prefTema() === m, fica: true, acao: () => comPassagem(() => escolherTema(m)) }))] },
+    { texto: 'Aparência', acao: abrirAparencia },
     null,
     { texto: 'Comandos', tecla: teclaDaPaleta(), acao: () => abrirPaleta() },
     { texto: 'Atalhos do teclado', tecla: '?', acao: () => abrirAtalhos() },
@@ -24883,8 +25195,10 @@ function comandos() {
     { texto: (colunaAberta('painel') ? 'Recolher' : 'Mostrar') + ' a coluna do dia', tecla: ']', icone: 'paineldir', outras: 'painel direita resumo', acao: () => abrirColuna('painel') },
     { texto: 'Exibição', icone: 'exibir', outras: 'densidade altura horas fim de semana preferencias', acao: () => $btExibir.click() },
     { texto: 'Imprimir', icone: 'baixar', tecla: 'Ctrl+P', outras: 'papel pdf', acao: () => print() },
-    { texto: 'Ajustes', icone: 'ajustes', outras: 'configuracoes avisos tema copia aparelhos', acao: () => document.getElementById('bt-ajustes').click() },
+    { texto: 'Ajustes', icone: 'ajustes', outras: 'configuracoes avisos copia aparelhos', acao: () => document.getElementById('bt-ajustes').click() },
     { texto: 'Atalhos do teclado', tecla: '?', icone: 'nota', outras: 'ajuda teclas', acao: () => abrirAtalhos() },
+    { texto: 'Aparência', icone: 'tema', outras: 'tema cor cores visual destaque letra tamanho texto movimento', acao: abrirAparencia },
+    ...TEMAS_NA_ORDEM.map((id) => ({ texto: 'Tema ' + Nucleo.VISUAIS[id].nome, icone: 'tema', tema: id, outras: 'aparencia cor ' + Nucleo.VISUAIS[id].tom, acao: () => usarTema(id) })),
   ];
 }
 const $paleta = el('dialog', 'paleta'), $paQ = el('input', 'fld'), $paLista = el('div', 'pa-lista');
@@ -24963,7 +25277,11 @@ function marcarPaleta() {
   [...$paLista.children].forEach((d, i) => { if (d.id) d.setAttribute('aria-selected', String(i === paEm)); });
   const d = $paLista.children[paEm];
   if (d && d.id) { $paQ.setAttribute('aria-activedescendant', d.id); d.scrollIntoView({ block: 'nearest' }); } else $paQ.removeAttribute('aria-activedescendant');
+  experimentarNaPaleta((paOpcoes[paEm] || {}).tema || null);
 }
+// v35: com um tema escolhido na lista, a tela já o veste; sair da lista sem usá-lo devolve o de antes.
+function experimentarNaPaleta(id) { if (id !== prova) { prova = id; aplicarTema(); } }
+$paleta.addEventListener('close', () => experimentarNaPaleta(null));
 function usarPaleta(i) { const o = paOpcoes[i]; if (!o) return; $paleta.close(); o.acao(); }
 $paQ.addEventListener('input', desenharPaleta);
 $paQ.addEventListener('keydown', (e) => {
@@ -25116,6 +25434,7 @@ mqMesa.addEventListener('change', () => {
   if (impresso || mesaVale === mqMesa.matches) return;
   mesaVale = mqMesa.matches;
   aplicarTema(); // a cor da barra do sistema
+  if (aparenciaAberta) desenharAparencia(); // as escolhas do computador, ou a folha recolhida do celular
   colunaDePassagem = null;
   porCascaNoLugar();
   arrumarMesa();
@@ -25186,7 +25505,7 @@ agendarMinuto(); // o relógio da tela (U13): o tique e o "a seguir" no minuto c
 // para esta cópia não sobrescrever o que é mais novo. Texto ilegível ou apagado é ignorado.
 addEventListener('storage', (e) => {
   // C14: o tema escolhido em outra janela (ou o armazenamento limpo lá) vale aqui também, na hora
-  if (e.key === CHAVE_TEMA || e.key === null) { temaSemGravar = null; aplicarTema(); }
+  if (e.key === CHAVE_TEMA || e.key === CHAVE_APARENCIA || e.key === null) relerTema();
   // T8: a configuração dos avisos (ou o estado da sincronização) mudou em outra janela
   if (e.key === CHAVE_AVISOS || e.key === CHAVE_AVISOS_SINC || e.key === null) avisosDeOutraJanela(e.key);
   if (e.key === CHAVE_SINC || e.key === null) sincDeOutraJanela();

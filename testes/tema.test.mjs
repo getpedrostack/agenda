@@ -64,9 +64,9 @@ test('lerAparencia: o que falta ou não vale volta ao de costume, campo a campo;
   assert.equal(N.lerAparencia('{"escuro":"valhalla"}').escuro, 'valhalla');
   assert.equal(N.lerAparencia('{"escuro":"valhalla","claro":"carbon"}').claro, 'papel');
   for (const t of IDS) assert.equal(N.lerAparencia(JSON.stringify({ [N.VISUAIS[t].tom]: t }))[N.VISUAIS[t].tom], t);
-  const cheia = { escuro: 'coffee', claro: 'sertao', destaque: ['coffee', 'sertao'], letra: 'maior', calmo: true, antes: { modo: 'papel', escuro: 'escuro', claro: 'nordic', destaque: [] }, em: 1700000000000, juntos: true };
+  const cheia = { escuro: 'coffee', claro: 'sertao', destaque: ['coffee', 'sertao'], letra: 'maior', calmo: true, antes: { modo: 'papel', escuro: 'escuro', claro: 'nordic', destaque: [] }, em: 1700000000000, juntos: true, juntosEm: 1690000000000 };
   assert.deepEqual(cru(N.lerAparencia(JSON.stringify(cheia))), cheia, 'a que se grava é a que se lê');
-  const torta = N.lerAparencia('{"destaque":["sumido","valhalla","valhalla",3],"letra":"toString","calmo":"sim","antes":[1],"em":-5,"juntos":1}');
+  const torta = N.lerAparencia('{"destaque":["sumido","valhalla","valhalla",3],"letra":"toString","calmo":"sim","antes":[1],"em":-5,"juntos":1,"juntosEm":"9"}');
   assert.deepEqual(cru(torta), { ...padrao, destaque: ['valhalla'] });
   assert.equal(N.lerAparencia('{"letra":"200%"}').letra, 'normal');
   assert.equal(N.LETRAS.normal, 100);
@@ -85,20 +85,22 @@ test('escolher um tema: vai para o modo dele e leva o modo junto; no automático
   assert.deepEqual([cor.destaque, cor.antes, cor.em], [['valhalla'], hoje, 2000]);
   assert.deepEqual([cor.letra, cor.calmo, cor.juntos], [ap.letra, ap.calmo, ap.juntos], 'o resto fica');
 });
-test('o mesmo tema nos aparelhos: a escolha mais nova manda, e nunca a do próprio registro nem a de um tema que esta versão não conhece', () => {
+test('o mesmo tema nos aparelhos: a chave mexida por último vale para todos; ligada, vale a escolha mais nova; e nada sai de quem nunca mexeu nela', () => {
   const reg = (id, aparencia) => ['ap:' + id, { d: { id, nome: id, desde: 1, aparencia } }], de = (...x) => N.aparelhosDe(new Map(x), 'eu');
-  const ap = { ...N.lerAparencia(null), em: 100 }, la = (em, mais) => ({ em, juntos: true, modo: 'escuro', escuro: 'ocean', claro: 'nordic', destaque: ['ocean'], ...mais });
-  assert.equal(N.temaDeLa(de(reg('eu', la(900)), reg('b', la(90)), reg('c', undefined), reg('d', la('x'))), 'eu', ap), null);
-  const nova = N.temaDeLa(de(reg('b', la(200)), reg('c', la(300, { escuro: 'carbon' })), reg('d', la(250))), 'eu', ap);
-  assert.deepEqual(cru(nova), { modo: 'escuro', escuro: 'carbon', claro: 'nordic', destaque: ['ocean'], em: 300, juntos: true });
-  assert.equal(N.temaDeLa(de(reg('b', la(200, { juntos: 'sim' }))), 'eu', ap).juntos, false);
-  assert.equal(N.temaDeLa(de(reg('b', la(200, { escuro: 'do-futuro' }))), 'eu', ap).escuro, 'escuro');
-  assert.equal(de(['ap:v34', { d: { id: 'v34', nome: 'Celular', desde: 1, avisos: null } }])[0].aparencia, null, 'o registro da versão de antes');
-});
-test('visualEfetivo: o modo diz o lado, a aparência diz o tema; sem aparência guardada, os dois de sempre', () => {
-  const de = { ...N.APARENCIA_PADRAO, escuro: 'imperium', claro: 'nordic' };
-  for (const [pref, s, quer] of [['escuro', false, 'imperium'], ['papel', true, 'nordic'], ['auto', true, 'imperium'], ['auto', false, 'nordic'], ['auto', null, 'imperium'], [null, false, 'imperium'], ['valhalla', false, 'imperium']]) assert.equal(N.visualEfetivo(pref, s, de), quer, `${pref} ${s}`);
-  for (const pref of [...N.TEMAS, null, 'x']) for (const s of [true, false, null]) assert.equal(N.visualEfetivo(pref, s, N.lerAparencia(null)), N.temaEfetivo(pref, s), `${pref} ${s}`);
+  const ap = { ...cru(N.lerAparencia(null)), em: 100 }, la = (juntosEm, em, mais) => ({ juntos: true, juntosEm, em, modo: 'escuro', escuro: 'ocean', claro: 'nordic', destaque: ['ocean'], ...mais });
+  const como = (a, ...x) => { const r = N.comOsAparelhos(a, 'papel', de(...x), 'eu'); return r && cru(r); };
+  assert.equal(N.aparenciaQueVai(ap, 'escuro'), null);
+  assert.deepEqual(cru(N.aparenciaQueVai({ ...ap, juntosEm: 5 }, 'escuro')), { juntos: false, juntosEm: 5 }, 'desligada, o tema não sai daqui');
+  assert.deepEqual(cru(N.aparenciaQueVai({ ...ap, juntos: true, juntosEm: 5 }, 'auto')), { juntos: true, juntosEm: 5, modo: 'auto', escuro: 'escuro', claro: 'papel', destaque: [], em: 100 });
+  assert.equal(como(ap, reg('eu', la(900, 900)), reg('b', undefined), reg('c', { em: 900, juntos: true }), reg('d', la('9', 9))), null, 'o próprio registro, o da versão de antes e o estragado não contam');
+  const r = como(ap, reg('b', la(200, 200)), reg('c', la(150, 300, { escuro: 'carbon' })));
+  assert.deepEqual(r, { modo: 'escuro', aparencia: { ...ap, escuro: 'carbon', claro: 'nordic', destaque: ['ocean'], em: 300, juntos: true, juntosEm: 200, antes: { modo: 'papel', escuro: 'escuro', claro: 'papel', destaque: [] } } });
+  assert.equal(como({ ...r.aparencia }, reg('b', la(200, 200)), reg('c', la(150, 300, { escuro: 'carbon' }))), null, 'uma vez só');
+  // a chave ligada enquanto este aparelho estava sem internet, onde se escolheu outro tema depois: a chave liga, e o tema daqui é que vai
+  assert.deepEqual(como({ ...ap, em: 250 }, reg('b', la(200, 200))), { modo: 'papel', aparencia: { ...ap, em: 250, juntos: true, juntosEm: 200 } });
+  // desligada por último num deles: cada um fica com o tema que tem
+  assert.deepEqual(como({ ...ap, juntos: true, juntosEm: 200 }, reg('b', { juntos: false, juntosEm: 201 }), reg('c', la(200, 900))), { modo: 'papel', aparencia: { ...ap, juntos: false, juntosEm: 201 } });
+  assert.equal(como(ap, reg('b', la(200, 200, { escuro: 'do-futuro' }))).aparencia.escuro, 'escuro', 'um tema que esta versão não conhece');
 });
 
 // ---------- o script do <head> ----------

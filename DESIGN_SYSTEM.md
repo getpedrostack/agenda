@@ -151,7 +151,8 @@ na resposta em voz alta.
 `--rapido` 120 ms (setas, chaves, o cartão do computador), `--medio` 180 ms (linhas, dock, avisos), `--lento` 240 ms (folhas), todos com a `--curva`, que
 chega sem frear demais. O toque responde na hora: a superfície sobe um tom, sem transição. Nada espera uma animação, e com a
 redução de movimento do sistema ligada nada se mexe: transição nenhuma, nem de .01ms, porque com ela quem mede a tela logo depois de uma
-mudança lê a medida de antes.
+mudança lê a medida de antes. "Menos movimento", na Aparência (`data-calmo`), faz o mesmo só na Agenda.
+Trocar de tema é a tela inteira passando de um para o outro em `--medio` (`comPassagem`), só quando nasce de um toque; nada é redesenhado nem sai do lugar.
 `--espera` é a pausa que o secretário espera antes de entender (3 s; o app troca pelo valor de Ajustes › Secretário): a
 linha que enche embaixo do que foi ouvido dura isso, sem curva, porque é um relógio.
 As quatro barras da escuta (`.fa-ondas`) só se mexem quando o microfone ouve som ou a voz fala; em silêncio são quatro pontos. `--atraso`
@@ -230,6 +231,9 @@ Camadas: `--z-fixo` (a faixa do dia, presa), `--z-dock`, `--z-abas`, `--z-busca`
 | Sugestão | `.sugestao` em `.li-sug` (`.em-grade` ou em fila) | O "+" põe, o × tira de vez, "Tirar todas" tira o resto. Em grade quando a lista abre vazia: a que foi posta fica no lugar, com um ✓, e as outras não fogem do dedo. Depois, uma fila só, embaixo do campo, com o "Tirar todas" no fim. A tirada não é trocada por outra naquela abertura, e só volta se a pessoa escrever o item ou tocar em "Trazer de volta", no fim da edição. No título do compromisso, a mesma peça: a cor da categoria no lugar do "+", a hora e o ×; na letra máxima do celular, a hora dá o lugar ao título. No "Onde", os lugares já usados (até 4, dos últimos seis meses, do mais usado ao menos), sem ×: aparecem quando o campo recebe o foco e não saem enquanto ele não for preenchido, para nada andar no meio de um toque. A fila rola de lado com o dedo; com o mouse, que não arrasta, ela quebra em linhas |
 | Aviso | `.toast` | Uma frase e uma ação, sempre com "Desfazer" quando algo mudou. Com ação, fica 8 s, e espera enquanto o mouse ou o foco está nele. No computador, aparece no pé da coluna da esquerda, para não cobrir a noite na grade. Sem 9 letras de largura para a frase ao lado dos botões, eles descem para baixo dela |
 | Voltar atrás | `guardarPasso`, `voltarAtras` | O "Desfazer" que continua valendo depois que o aviso some: Ctrl+Z desfaz e Ctrl+Y refaz (Cmd, no Mac), até 20 mudanças, só enquanto o app está aberto; ao secretário, "desfaz" e "refaz". O aviso diz o que voltou, com "Refazer" e, se não está na tela, "Ver". Desfazer é juntar: volta só o que aquela mudança mudou, e o que veio depois, aqui ou no outro aparelho, fica. O que chega do outro aparelho e o que o app faz por conta própria não são passos |
+| Tema em miniatura | `.mini-agenda` | A semana em pequeno: barra do alto, coluna, grade, hoje, a linha da hora e blocos nas cores das categorias da pessoa. É um desenho só (o símbolo `mini-agenda`), pintado com os tokens de verdade do tema (`data-tema` nele mesmo): não há imagem para refazer quando uma paleta muda |
+| Galeria de temas | `.temas`, `.tm` | Na Aparência, dentro dos Ajustes: escuros e claros, três por linha. Um grupo de opções para o leitor de tela, com um só Tab: as setas andam e já experimentam. O anel é o que está na tela; "Em uso" e "O seu claro" dizem o que vale |
+| Experimentar um tema | `.prova`, `.provando` | Tocar num tema o veste na agenda de verdade, sem gravar nada. No celular, a folha se recolhe numa barra com o nome, o anterior, o próximo, "Cancelar" e "Aplicar", e a agenda atrás rola; no computador, ela já está ao lado, e os botões ficam no pé da coluna. Esc, Voltar e "Cancelar" devolvem o de antes; aplicado, o aviso traz "Desfazer" |
 | O que pede atenção | `.bt-ic.pede`, `#aj-pede` | Um ponto âmbar na engrenagem, e só quando algo parou sem ninguém ver: os avisos não chegam, os aparelhos não se falam há mais de um dia, ou muita coisa está só neste aparelho e sem backup (`oQuePede`, no núcleo). Um motivo por vez, o mais grave primeiro. Ele abre os Ajustes já com a frase e o botão que resolve no alto; o do backup tem "Agora não", que vale 7 dias. O nome do botão diz o motivo ("Ajustes: …"). Nunca um número, uma faixa na agenda ou um aviso que salta |
 | Resultado da busca | `.bu-item` (`.de-lista`) | Uma linha nos dois eixos. A lista achada tem a mesma forma, com o ícone no lugar do dia, e vem antes dos compromissos; com a letra grande, o nome dela encosta no ícone; opção arredondada, na busca, é só filtro |
 | Sem nada | `.sem-nada`, `.fim-agenda` | Nos dois eixos, como uma linha da agenda: o ícone no das horas; a frase e o que fazer, no dos nomes. Nunca uma tela em branco; a agenda também diz onde acaba. Num aparelho ainda vazio, "Trazer a agenda do celular" leva direto ao campo do código |
@@ -262,7 +266,7 @@ passa por cima de nada.
 1. `node --test testes/*.test.mjs` (o desenho, os contrastes e as regras do app).
 2. Com a letra de verdade: a IBM Plex Sans vem da rede, e uma captura sem rede sai com outra, mais estreita, que esconde texto quebrado.
    Abrir a tela mudada em 320, 360 e 412 px, com letra grande (206 e 277 px; 360 com a letra a 200%), em tablet (820 e 1024) e
-   computador (1280, 1366 e 1920), nos dois temas, e **olhar** a imagem. No computador, também com o cartão aberto na Agenda, na Semana e no Mês. Na Semana em horas, olhar também rolada até o começo e até o fim. Mexeu num dos calendários ou no quadro de horas: olhar os outros.
+   computador (1280, 1366 e 1920), num tema claro e num escuro, e **olhar** a imagem. No computador, também com o cartão aberto na Agenda, na Semana e no Mês. Na Semana em horas, olhar também rolada até o começo e até o fim. Mexeu num dos calendários ou no quadro de horas: olhar os outros.
 3. Conferir: os textos nos dois eixos; um destaque só; nada cortado e nenhum texto por cima de outro; alvo de toque com 44 px; agenda vazia, com 15 compromissos
    e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
 4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
@@ -270,7 +274,7 @@ passa por cima de nada.
 6. Com o teclado do celular aberto (a janela uns 300 px mais baixa), escrever em cada campo de cada folha: ele fica inteiro à vista.
 7. No computador, também com a letra do navegador em "Grande" e "Muito grande" (150% e 200%): ela cresce, e a tela não encolhe.
 8. Num navegador de mentira, com o Playwright: `python testes/tela/papel.py` (impressão), `voltar.py` (Ctrl+Z e "Levar para"), `regua.py` (a régua, minuto a
-   minuto), `computador.py` (a grade, a casca, o mouse, o teclado e os filtros) e `conversas.py` (o secretário).
+   minuto), `computador.py` (a grade, a casca, o mouse, o teclado e os filtros), `conversas.py` (o secretário) e `aparencia.py` (os temas).
 
 ## Decisões
 
