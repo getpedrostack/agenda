@@ -2664,9 +2664,9 @@ Ela aparece aqui sozinha.</p></div>
     const grupos = gruposDeSerie(estado.tarefas); // sem a lixeira
     for (const [sid, membros] of grupos) {
       const ate = membros.map((t) => t.serie.ate || t.data).reduce(maior);
-      const regra = regraDaSerie(membros, ate);
-      if (regra.fim.tipo === 'data') limites.set(sid, { fimData: regra.fim.data, nMax: datasDaRegra(regra, regra.fim.data).length });
-      else if (regra.fim.tipo === 'vezes') limites.set(sid, { fimData: null, nMax: regra.fim.n });
+      const regra = regraDaSerie(membros, ate), fim = fimDaRegra(regra);
+      if (fim.tipo === 'data') limites.set(sid, { fimData: fim.data, nMax: datasDaRegra(regra, fim.data).length });
+      else if (fim.tipo === 'vezes') limites.set(sid, { fimData: null, nMax: fim.n });
     }
     const daSerieValida = (t) => !!t && ehObj(t.serie) && serieValida(t.serie);
     const refeitas = new Map(); // id da série do backup que não existe aqui → a dela de menor índice com o id aqui (X)
@@ -2715,6 +2715,14 @@ Ela aparece aqui sozinha.</p></div>
   //    "Este e os próximos" acertou), que traz todos os campos da série, o onde e o aviso inclusive. O app antigo gera
   //    as dele sem a marca, sem o onde e sem o aviso (ver acertarSeries).
   //  - regraOriginal: só na lixeira, nas cópias de um "Apagar · Este e os próximos" (ver grupoParaLixeira).
+  //  - regra.mais (v32): o que a regra de antes não sabia dizer, { cada, ordem, fim, ate }:
+  //      cada: de quantos em quantos dias, semanas (de 3 em diante: a de 2 em 2 continua no `intervalo`), meses ou anos;
+  //      ordem: { n: 1 a 4, ou -1 (a última), dia: 0-6 }, só em 'mes': "na 1ª segunda", "na última sexta";
+  //      fim e ate: numa série gravada, o término de verdade, e o dia que está no `fim` da regra (ver selarRegra).
+  //    Um aparelho que ainda está na versão anterior não conhece o `mais`: ele lê o tipo mais perto ("Todo mês"), com um
+  //    término no último dia já gerado, e por isso não gera nada errado, e guarda o campo como veio. Um `fim` diferente do
+  //    `mais.ate` é um corte feito lá ("Apagar · Este e os próximos"), e vale. Um `mais` que esta versão não entende (de
+  //    uma versão mais nova) é ignorado do mesmo jeito. Quem lê a regra passa por cadaQuanto, ordemDaRegra e fimDaRegra.
   // O estado da série vive só nas ocorrências (nada novo no topo do estado), e anotação, fotos e feito são de cada uma.
   // Título, hora, categoria e o "onde" (C9) são da série (CAMPOS_DA_SERIE): as geradas copiam do modelo.
   const FREQS = ['dia', 'diasUteis', 'semana', 'mes', 'ano'];
@@ -2740,8 +2748,40 @@ Ela aparece aqui sozinha.</p></div>
     if (r.base !== undefined && !(isoValido(r.base) && temDiaFixo(r))) return false;
     return true;
   }
+  // v32: o que a regra diz a mais, { cada, ordem }, ou null (uma regra simples, ou um `mais` que esta versão não entende).
+  const LIMITE_CADA = 99;
+  const ordemValida = (o) => ehObj(o) && [1, 2, 3, 4, -1].includes(o.n) && Number.isInteger(o.dia) && o.dia >= 0 && o.dia <= 6;
+  function maisDaRegra(r) {
+    if (!ehObj(r) || !ehObj(r.mais) || r.freq === 'diasUteis' || r.intervalo !== 1) return null;
+    const { cada = 1, ordem = null } = r.mais;
+    if (!Number.isInteger(cada) || cada < 1 || cada > LIMITE_CADA) return null;
+    if (ordem !== null && !(ordemValida(ordem) && r.freq === 'mes' && r.ultimoDia !== true && r.base === undefined)) return null;
+    return cada > 1 || ordem ? { cada, ordem } : null;
+  }
+  const cadaQuanto = (r) => { const m = maisDaRegra(r); return m ? m.cada : r.intervalo; };
+  const ordemDaRegra = (r) => { const m = maisDaRegra(r); return m ? m.ordem : null; };
+  // O término de verdade: numa série gravada com `mais`, o `fim` que a versão anterior lê é só até onde ela já existe.
+  const fimDaRegra = (r) => (maisDaRegra(r) && fimValido(r.mais.fim) && r.fim.tipo === 'data' && r.fim.data === r.mais.ate ? r.mais.fim : r.fim);
+  // A regra como vai para as ocorrências (muda r): com `mais`, o `fim` vira o último dia já gerado, ou o da série, se ela acaba antes.
+  // Esse dia não anda com o completar: a regra é a mesma a vida toda, e o outro aparelho não recebe a série inteira de novo todo dia.
+  function selarRegra(r, datas, ate) {
+    if (!maisDaRegra(r)) return r;
+    const f = r.fim, dia = f.tipo === 'data' && f.data <= ate ? f.data : f.tipo === 'vezes' && datas.length >= f.n ? datas[datas.length - 1] : ate;
+    r.fim = { tipo: 'data', data: dia };
+    r.mais = Object.assign({}, r.mais, { fim: f, ate: dia });
+    return r;
+  }
+  // E de volta: uma cópia com o término de verdade no `fim`, como sai do formulário.
+  function abrirRegra(regra) {
+    const r = copia(regra);
+    if (!maisDaRegra(r)) return r;
+    r.fim = copia(fimDaRegra(r));
+    delete r.mais.fim;
+    delete r.mais.ate;
+    return r;
+  }
   // 'mes' no dia N e 'ano' seguem um dia fixo (o do `base`, ou do `inicio`); os outros tipos, não.
-  const temDiaFixo = (r) => r.freq === 'ano' || (r.freq === 'mes' && r.ultimoDia !== true);
+  const temDiaFixo = (r) => r.freq === 'ano' || (r.freq === 'mes' && r.ultimoDia !== true && !ordemDaRegra(r));
   const diaBase = (r) => r.base || r.inicio;
   // O dia fixo de uma data num tipo: '9' ('mes') ou '12-09' ('ano').
   function chaveDia(freq, iso) {
@@ -2764,6 +2804,12 @@ Ela aparece aqui sozinha.</p></div>
     const ano = x.getFullYear(), mes = x.getMonth();
     return isoDia(new Date(ano, mes, Math.min(dia, new Date(ano, mes + 1, 0).getDate())));
   }
+  // v32: a 1ª, 2ª, 3ª ou 4ª segunda do mês (a, m0), que todo mês tem, ou a última (n = -1).
+  function ordemNoMes(a, m0, { n, dia }) {
+    const x = new Date(a, n === -1 ? m0 + 1 : m0, n === -1 ? 0 : 1); // o último dia do mês, ou o primeiro
+    const d = n === -1 ? x.getDate() - ((x.getDay() - dia + 7) % 7) : 1 + ((dia - x.getDay() + 7) % 7) + 7 * (n - 1);
+    return isoDia(new Date(x.getFullYear(), x.getMonth(), d));
+  }
   function maisMeses(iso, n) {
     const d = deIso(iso);
     return diaNoMes(d.getFullYear(), d.getMonth() + n, d.getDate());
@@ -2776,12 +2822,13 @@ Ela aparece aqui sozinha.</p></div>
   // 'mes' no dia 29-31 cai no último dia do mês que não tem o dia; ultimoDia é sempre o último dia; 'ano' em 29/02
   // cai em 28/02 nos anos não bissextos; 'diasUteis' é seg a sex; 'semana' com intervalo 2 conta as semanas
   // (domingo a sábado) a partir da semana de `inicio`. Com `base`, o dia ('mes') ou o dia e o mês ('ano') vêm dele,
-  // a partir do mês (ou do ano) de `inicio`. Regra inválida: [].
+  // a partir do mês (ou do ano) de `inicio`. De N em N (v32), conta do dia, da semana, do mês ou do ano de `inicio`.
+  // Regra inválida: [].
   function datasDaRegra(regra, ateIso) {
     if (!regraValida(regra) || !isoValido(ateIso)) return [];
-    const ini = regra.inicio;
-    const limite = regra.fim.tipo === 'data' && regra.fim.data < ateIso ? regra.fim.data : ateIso;
-    const max = regra.fim.tipo === 'vezes' ? regra.fim.n : Infinity;
+    const ini = regra.inicio, cada = cadaQuanto(regra), ordem = ordemDaRegra(regra), fim = fimDaRegra(regra);
+    const limite = fim.tipo === 'data' && fim.data < ateIso ? fim.data : ateIso;
+    const max = fim.tipo === 'vezes' ? fim.n : Infinity;
     const out = [];
     if (ini > limite) return out;
     out.push(ini);
@@ -2795,43 +2842,51 @@ Ela aparece aqui sozinha.</p></div>
     if (regra.freq === 'dia' || regra.freq === 'diasUteis') {
       const d = new Date(d0);
       for (;;) {
-        d.setDate(d.getDate() + 1);
+        d.setDate(d.getDate() + cada);
         if (regra.freq === 'diasUteis' && (d.getDay() === 0 || d.getDay() === 6)) continue;
         if (!poe(isoDia(d))) break;
       }
     } else if (regra.freq === 'semana') {
       const base = inicioSemana(ini);
       const dias = regra.dias.slice().sort((a, b) => a - b);
-      for (let w = 0; ; w += regra.intervalo) {
+      for (let w = 0; ; w += cada) {
         if (!dias.every((dia) => poe(somaDias(base, 7 * w + dia)))) break;
       }
     } else if (regra.freq === 'mes') {
       const a = d0.getFullYear(), m = d0.getMonth(), dia = regra.ultimoDia ? 31 : deIso(diaBase(regra)).getDate();
-      for (let k = 0; poe(diaNoMes(a, m + k, dia)); k++);
+      for (let k = 0; poe(ordem ? ordemNoMes(a, m + k, ordem) : diaNoMes(a, m + k, dia)); k += cada);
     } else {
       const b = deIso(diaBase(regra));
       const a = d0.getFullYear(), m = b.getMonth(), dia = b.getDate();
-      for (let k = 0; poe(diaNoMes(a + k, m, dia)); k++); // k = 0: o próprio ano do início, se ainda vem depois dele
+      for (let k = 0; poe(diaNoMes(a + k, m, dia)); k += cada); // k = 0: o próprio ano do início, se ainda vem depois dele
     }
     return out;
   }
 
-  // "Toda semana (ter, qui)", "Todo mês no último dia", "Todo ano em 12/12", com o término depois de " · ":
-  // "Toda semana (ter, qui) · até 12/12/2027" ou "Todo dia · 10 vezes".
+  // v32: "na 1ª segunda", "no 2º sábado", "na última sexta", "no último domingo".
+  function ordemFalada({ n, dia }) {
+    const masc = dia === 0 || dia === 6;
+    return (masc ? 'no ' : 'na ') + (n === -1 ? (masc ? 'último' : 'última') : n + (masc ? 'º' : 'ª')) + ' ' + DIAS_EXT[dia];
+  }
+  const NOME_CADA = { dia: ['Todo dia', 'dias'], semana: ['Toda semana', 'semanas'], mes: ['Todo mês', 'meses'], ano: ['Todo ano', 'anos'] };
+  const cadaFalado = (regra) => { const c = cadaQuanto(regra), [um, varios] = NOME_CADA[regra.freq]; return c > 1 ? 'A cada ' + c + ' ' + varios : um; };
+  // "Toda semana (ter, qui)", "Todo mês no último dia", "Todo ano em 12/12", "A cada 3 meses no dia 5", "Todo mês na 1ª segunda",
+  // com o término depois de " · ": "Toda semana (ter, qui) · até 12/12/2027" ou "Todo dia · 10 vezes".
   function descreverRegra(regra) {
     if (!regraValida(regra)) return '';
-    const d = deIso(diaBase(regra));
+    const d = deIso(diaBase(regra)), ordem = ordemDaRegra(regra), fim = fimDaRegra(regra);
     let s;
-    if (regra.freq === 'dia') s = 'Todo dia';
-    else if (regra.freq === 'diasUteis') s = 'Dias úteis';
-    else if (regra.freq === 'semana') {
-      s = (regra.intervalo === 2 ? 'A cada 2 semanas' : 'Toda semana') + ' (' + regra.dias.slice().sort((a, b) => a - b).map((i) => DIAS[i]).join(', ') + ')';
-    } else if (regra.freq === 'mes') s = regra.ultimoDia ? 'Todo mês no último dia' : 'Todo mês no dia ' + d.getDate();
-    else s = 'Todo ano em ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
-    if (regra.fim.tipo === 'data') {
-      const f = deIso(regra.fim.data);
+    if (regra.freq === 'diasUteis') s = 'Dias úteis';
+    else {
+      s = cadaFalado(regra);
+      if (regra.freq === 'semana') s += ' (' + regra.dias.slice().sort((a, b) => a - b).map((i) => DIAS[i]).join(', ') + ')';
+      else if (regra.freq === 'mes') s += ' ' + (ordem ? ordemFalada(ordem) : regra.ultimoDia ? 'no último dia' : 'no dia ' + d.getDate());
+      else if (regra.freq === 'ano') s += ' em ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1);
+    }
+    if (fim.tipo === 'data') {
+      const f = deIso(fim.data);
       s += ' · até ' + p2(f.getDate()) + '/' + p2(f.getMonth() + 1) + '/' + f.getFullYear();
-    } else if (regra.fim.tipo === 'vezes') s += ' · ' + regra.fim.n + (regra.fim.n === 1 ? ' vez' : ' vezes');
+    } else if (fim.tipo === 'vezes') s += ' · ' + fim.n + (fim.n === 1 ? ' vez' : ' vezes');
     return s;
   }
 
@@ -2840,31 +2895,36 @@ Ela aparece aqui sozinha.</p></div>
     if (Array.isArray(r.dias)) r.dias.sort((a, b) => a - b);
     return r;
   }
-  // Os dias que a regra segue, sem o início, o intervalo e o término: o tipo, os dias da semana, o último dia do mês e
-  // o dia fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`).
-  const padraoDaRegra = (r) => [r.freq, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
-    temDiaFixo(r) && isoValido(diaBase(r)) ? chaveDia(r.freq, diaBase(r)) : ''].join('|');
+  // Os dias que a regra segue, sem o início, o intervalo e o término: o tipo, os dias da semana, o último dia do mês, a 1ª
+  // (2ª, última) segunda do mês e o dia fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`).
+  const padraoDaRegra = (r) => {
+    const o = ordemDaRegra(r);
+    return [r.freq, (r.dias || []).slice().sort((x, y) => x - y).join(','), r.ultimoDia ? 1 : 0,
+      o ? o.n + ':' + o.dia : temDiaFixo(r) && isoValido(diaBase(r)) ? chaveDia(r.freq, diaBase(r)) : ''].join('|');
+  };
   // Mesma regra, sem contar `inicio` (a série editada a partir de uma ocorrência começa nela), mas contando o dia
   // fixo de 'mes' no dia N e de 'ano' (o do `base`, ou do `inicio`): "Todo mês no dia 9" não é "no dia 10".
   function mesmaRegra(a, b) {
-    const chave = (r) => [padraoDaRegra(r), r.intervalo, r.fim.tipo, r.fim.data || '', r.fim.n || ''].join('|');
+    const chave = (r) => { const f = fimDaRegra(r); return [padraoDaRegra(r), cadaQuanto(r), f.tipo, f.data || '', f.n || ''].join('|'); };
     return chave(a) === chave(b);
   }
   // A 1ª data do padrão da regra a partir de D (D inclusive), com D no começo dela (a semana, o mês e o ano de D são
   // os primeiros; na semana, qualquer dia escolhido serve, mesmo a cada 2 semanas). null: regra inválida, ou o fim
   // por data vem antes.
   function primeiraDoPadrao(regra, D) {
-    const r = Object.assign(copia(regra), { inicio: D, fim: { tipo: 'nunca' } });
+    const r = Object.assign(copia(regra), { inicio: D, fim: { tipo: 'nunca' } }), ordem = ordemDaRegra(r), f = ehObj(regra.fim) ? fimDaRegra(regra) : null;
     if (r.freq === 'semana') r.intervalo = 1;
+    delete r.mais; // de N em N só conta do início em diante: aqui, vale o primeiro dia do padrão
+    if (ordem) r.mais = { ordem };
     ajustarBase(r);
     if (!regraValida(r) || !isoValido(D)) return null;
     const d = deIso(D), b = deIso(diaBase(r));
     const casa = r.freq === 'dia' || (r.freq === 'diasUteis' && d.getDay() % 6 !== 0) ||
       (r.freq === 'semana' && r.dias.includes(d.getDay())) ||
-      (r.freq === 'mes' && diaNoMes(d.getFullYear(), d.getMonth(), r.ultimoDia ? 31 : b.getDate()) === D) ||
+      (r.freq === 'mes' && (ordem ? ordemNoMes(d.getFullYear(), d.getMonth(), ordem) : diaNoMes(d.getFullYear(), d.getMonth(), r.ultimoDia ? 31 : b.getDate())) === D) ||
       (r.freq === 'ano' && diaNoMes(d.getFullYear(), b.getMonth(), b.getDate()) === D);
     const alvo = casa ? D : datasDaRegra(r, maisMeses(D, 13))[1] || null;
-    return alvo && !(ehObj(regra.fim) && regra.fim.tipo === 'data' && alvo > regra.fim.data) ? alvo : null;
+    return alvo && !(f && f.tipo === 'data' && alvo > f.data) ? alvo : null;
   }
   // D1 (Onda 4): o 1º dia de uma série nova é o dia escolhido, se ele está no padrão; senão, o 1º dia do padrão depois
   // dele. "Toda semana (ter)" criada num sábado começa na terça, e não ganha o sábado; "Dias úteis" num domingo começa
@@ -2913,7 +2973,7 @@ Ela aparece aqui sozinha.</p></div>
   // opcoes.noDia: a primeira fica em base.data mesmo fora do padrão, e as outras seguem o padrão depois dela (o avulso
   // feito, "não rolou" ou de dia passado que passa a repetir: ver avulsoVaiProPadrao).
   function criarSerie(base, regra, hojeIso, agora, opcoes) {
-    const r = regraNormalizada(regra || {});
+    const r = abrirRegra(regraNormalizada(regra || {}));
     if (base && base.data) r.inicio = base.data;
     ajustarBase(r);
     if (!regraValida(r)) throw new Error('regra');
@@ -2928,6 +2988,7 @@ Ela aparece aqui sozinha.</p></div>
     const ate = maior(horizonteSeries(hojeIso), r.inicio);
     const datas = datasDaRegra(r, ate);
     if (!datas.length) throw new Error('regra');
+    selarRegra(r, datas, ate);
     return datas.map((data, i) => (i === 0
       ? Object.assign(primeira, { id: sid + '-0', serie: { id: sid, regra: copia(r), indice: 0, ate, campos: true } })
       : ocorrencia(primeira, sid, r, ate, i, data, primeira.criadoEm)));
@@ -3062,10 +3123,13 @@ Ela aparece aqui sozinha.</p></div>
   // sobram antes de D (a descrição continua "N vezes"); senão, 'data' = véspera (ou o fim antigo, se for antes).
   function regraCortada(regra, D) {
     const vespera = somaDias(D, -1);
-    const r = copia(regra);
+    const r = copia(regra), era = fimDaRegra(r);
     const antes = datasDaRegra(regra, vespera);
-    if (r.fim.tipo === 'vezes' && antes.length) r.fim = { tipo: 'vezes', n: antes.length };
-    else if (!(r.fim.tipo === 'data' && r.fim.data <= vespera)) r.fim = { tipo: 'data', data: vespera };
+    const fim = era.tipo === 'vezes' && antes.length ? { tipo: 'vezes', n: antes.length } : era.tipo === 'data' && era.data <= vespera ? era : { tipo: 'data', data: vespera };
+    if (!maisDaRegra(r)) { r.fim = fim; return r; }
+    const dia = fim.tipo === 'data' ? fim.data : vespera; // o corte também no `fim` que a versão anterior lê
+    r.fim = { tipo: 'data', data: dia };
+    r.mais = Object.assign({}, r.mais, { fim: copia(fim), ate: dia });
     return r;
   }
   function normalizarMudancas(m) {
@@ -3190,15 +3254,17 @@ Ela aparece aqui sozinha.</p></div>
       return { tarefas: lista, removidas: [], mantidas: [], desfazer: reg };
     }
     // b) série nova a partir de X.
+    const fimVelho = fimDaRegra(velha);
+    r = r && ehObj(r) ? abrirRegra(r) : r;
     if (!r) {
-      r = regraNormalizada(velha);
+      r = abrirRegra(regraNormalizada(velha));
       if (r.freq === 'semana' && novaData !== D) {
         const de = deIso(D).getDay(), para = deIso(novaData).getDay();
         if (r.dias.includes(de) && !r.dias.includes(para)) r.dias = r.dias.map((d) => (d === de ? para : d)).sort((a, b) => a - b);
       }
       if (r.fim.tipo === 'vezes') r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
       delete r.base; // como na semana: o dia fixo vai com X para o dia novo
-    } else if (ehObj(r.fim) && r.fim.tipo === 'vezes' && velha.fim.tipo === 'vezes' && r.fim.n === velha.fim.n) {
+    } else if (ehObj(r.fim) && r.fim.tipo === 'vezes' && fimVelho.tipo === 'vezes' && r.fim.n === fimVelho.n) {
       r.fim = { tipo: 'vezes', n: Math.max(1, r.fim.n - x.serie.indice) };
     }
 
@@ -3235,6 +3301,7 @@ Ela aparece aqui sozinha.</p></div>
     const ateNovo = maior(horizonteSeries(hojeIso), novaData);
     const datasNovas = datasDaRegra(r, ateNovo);
     if (!datasNovas.length) throw new Error('regra');
+    selarRegra(r, datasNovas, ateNovo);
 
     const nid = novoIdSerie(agora);
     reg.serieNova = nid; // o Desfazer tira também o que o completar tiver gerado nela depois
@@ -3454,19 +3521,35 @@ Ela aparece aqui sozinha.</p></div>
 
   // ---- A linha "Repete" da folha ----
   // Formulário: { tipo: 'nao' | 'dia' | 'diasUteis' | 'semana' | 'semana2' | 'mes' | 'ano', dias: [0-6] ou null (o dia
-  // da semana do início), ultimoDia, fim: { tipo: 'nunca' | 'data' | 'vezes', data, n }, ancora }.
+  // da semana do início), ultimoDia, fim: { tipo: 'nunca' | 'data' | 'vezes', data, n }, ancora, cada, outro, ordem }.
+  // cada (v32): de quantos em quantos dias, semanas, meses ou anos, com `outro` (o "Outro intervalo…" escolhido na tela).
+  // ordem (v32): { n, dia }, no "Todo mês": "na 1ª segunda", "na última sexta".
   // ancora: { tipo: 'mes' | 'ano', data, usar } ou null. Na edição de uma série "Todo mês no dia N" ou "Todo ano", a
   // data de onde vem o dia fixo dela; `usar` false: o usuário escolheu o dia da data da folha. Só vale com o mesmo
   // tipo (trocar para outro tipo segue a data da folha) e só quando a data da folha está fora do dia fixo.
   const TIPOS_REPETE = ['nao', 'dia', 'diasUteis', 'semana', 'semana2', 'mes', 'ano'];
   function formularioVazio() {
-    return { tipo: 'nao', dias: null, ultimoDia: false, fim: { tipo: 'nunca', data: null, n: 10 }, ancora: null };
+    return { tipo: 'nao', dias: null, ultimoDia: false, fim: { tipo: 'nunca', data: null, n: 10 }, ancora: null, cada: 1, outro: false, ordem: null };
+  }
+  // De quantos em quantos: só conta com o "Outro intervalo…"; as opções prontas ("Todo mês", "A cada 2 semanas") dizem o delas.
+  const cadaDoFormulario = (f) => (f.tipo === 'semana2' ? 2 : f.outro === true && Number.isInteger(f.cada) ? Math.min(LIMITE_CADA, Math.max(1, f.cada)) : 1);
+  const ordemDoFormulario = (f) => (f.tipo === 'mes' && f.ultimoDia !== true && ordemValida(f.ordem) ? f.ordem : null);
+  // Os "na 4ª quarta" e "na última quarta" que o "Todo mês" oferece para um dia, com o que a série (ou a frase) já tem na frente:
+  // [{ n, dia, rotulo }].
+  function ordensDoDia(dataIso, atual = null) {
+    if (!isoValido(dataIso)) return [];
+    const d = deIso(dataIso), dia = d.getDay(), n = Math.ceil(d.getDate() / 7), out = [];
+    const por = (o) => { if (!out.some((x) => x.n === o.n && x.dia === o.dia)) out.push({ n: o.n, dia: o.dia, rotulo: inicial(ordemFalada(o)) }); };
+    if (ordemValida(atual)) por(atual);
+    if (n <= 4) por({ n, dia });
+    if (isoDia(new Date(d.getFullYear(), d.getMonth() + 1, 0)) < somaDias(dataIso, 7)) por({ n: -1, dia });
+    return out;
   }
   // A âncora que vale para o formulário (ver acima), ou null.
   function ancoraDoFormulario(f) {
     const a = ehObj(f) ? f.ancora : null;
     if (!ehObj(a) || a.tipo !== f.tipo || !isoValido(a.data)) return null;
-    if (f.tipo !== 'ano' && !(f.tipo === 'mes' && f.ultimoDia !== true)) return null;
+    if (f.tipo !== 'ano' && !(f.tipo === 'mes' && f.ultimoDia !== true && !ordemDoFormulario(f))) return null;
     return a;
   }
   // As escolhas de dia fixo da folha quando a data dela está fora do dia da série: [o da série, o desta data], com
@@ -3488,8 +3571,9 @@ Ela aparece aqui sozinha.</p></div>
   // início) vira `base`. O fim por data não é conferido aqui (problemaDaRegra).
   function regraDoFormulario(f, inicio) {
     if (!ehObj(f) || !TIPOS_REPETE.includes(f.tipo) || f.tipo === 'nao' || !isoValido(inicio)) return null;
-    const semanal = f.tipo === 'semana' || f.tipo === 'semana2';
-    const r = { freq: semanal ? 'semana' : f.tipo, intervalo: f.tipo === 'semana2' ? 2 : 1, inicio };
+    const semanal = f.tipo === 'semana' || f.tipo === 'semana2', cada = cadaDoFormulario(f), ordem = ordemDoFormulario(f);
+    const r = { freq: semanal ? 'semana' : f.tipo, intervalo: semanal && cada === 2 ? 2 : 1, inicio };
+    if (ordem || cada > r.intervalo) r.mais = Object.assign(cada > r.intervalo ? { cada } : {}, ordem ? { ordem: { n: ordem.n, dia: ordem.dia } } : {});
     if (semanal) {
       const dias = Array.isArray(f.dias) ? [...new Set(f.dias.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b) : [];
       r.dias = dias.length ? dias : [deIso(inicio).getDay()];
@@ -3510,7 +3594,10 @@ Ela aparece aqui sozinha.</p></div>
     f.tipo = regra.freq === 'semana' ? (regra.intervalo === 2 ? 'semana2' : 'semana') : regra.freq;
     if (regra.freq === 'semana') f.dias = regra.dias.slice().sort((a, b) => a - b);
     f.ultimoDia = regra.ultimoDia === true;
-    f.fim = { tipo: regra.fim.tipo, data: regra.fim.tipo === 'data' ? regra.fim.data : null, n: regra.fim.tipo === 'vezes' ? regra.fim.n : 10 };
+    const mais = maisDaRegra(regra), fim = fimDaRegra(regra);
+    if (mais && mais.cada > 1) { f.cada = mais.cada; f.outro = true; }
+    if (mais && mais.ordem) f.ordem = { n: mais.ordem.n, dia: mais.ordem.dia };
+    f.fim = { tipo: fim.tipo, data: fim.tipo === 'data' ? fim.data : null, n: fim.tipo === 'vezes' ? fim.n : 10 };
     if (temDiaFixo(regra)) f.ancora = { tipo: f.tipo, data: diaBase(regra), usar: true };
     return f;
   }
@@ -3537,14 +3624,15 @@ Ela aparece aqui sozinha.</p></div>
     return partes.length === 1 ? partes[0] : partes.slice(0, -1).join(', ') + ' e ' + partes[partes.length - 1];
   }
   // O padrão da regra, como se fala: "às terças", "a cada 2 semanas às terças", "todo dia", "em dias úteis", "todo mês
-  // no dia 20", "todo mês no último dia", "todo ano em 12/12".
+  // no dia 20", "todo mês no último dia", "todo mês na 1ª segunda", "a cada 3 meses no dia 5", "todo ano em 12/12".
   function padraoFalado(regra) {
-    const b = deIso(diaBase(regra));
-    if (regra.freq === 'dia') return 'todo dia';
+    const b = deIso(diaBase(regra)), ordem = ordemDaRegra(regra);
     if (regra.freq === 'diasUteis') return 'em dias úteis';
-    if (regra.freq === 'semana') return (regra.intervalo === 2 ? 'a cada 2 semanas ' : '') + diasFalados(regra.dias);
-    if (regra.freq === 'mes') return 'todo mês ' + (regra.ultimoDia ? 'no último dia' : 'no dia ' + b.getDate());
-    return 'todo ano em ' + p2(b.getDate()) + '/' + p2(b.getMonth() + 1);
+    const quanto = cadaFalado(regra).replace(/^./, (x) => x.toLowerCase());
+    if (regra.freq === 'dia') return quanto;
+    if (regra.freq === 'semana') return (cadaQuanto(regra) > 1 ? quanto + ' ' : '') + diasFalados(regra.dias);
+    if (regra.freq === 'mes') return quanto + ' ' + (ordem ? ordemFalada(ordem) : regra.ultimoDia ? 'no último dia' : 'no dia ' + b.getDate());
+    return quanto + ' em ' + p2(b.getDate()) + '/' + p2(b.getMonth() + 1);
   }
   // Aviso da série criada (D1, Onda 4: diz o dia e o começo): "Repete às terças, a partir de ter 15 · 53 vezes até
   // dez/2027" (datas: as das ocorrências geradas; o começo é a primeira delas, dito como no "Salvo para": "hoje",
@@ -4378,7 +4466,7 @@ Ela aparece aqui sozinha.</p></div>
   // sem nenhum dos ids na lixeira, as mesmas listas.
   const MODOS_RESTAURAR = ['exato', 'soltas', 'avulsas'];
   // A mesma sequência de datas (a regra sem o término): os cortes só mudam o fim.
-  const semFim = (r) => JSON.stringify(canonico(Object.assign({}, r, { fim: null })));
+  const semFim = (r) => JSON.stringify(canonico(Object.assign({}, r, { fim: null }, ehObj(r.mais) ? { mais: Object.assign({}, r.mais, { fim: null, ate: null }) } : {})));
   const mesmaSequencia = (a, b) => ehObj(a) && ehObj(b) && semFim(a) === semFim(b);
   // Correção final da Onda 3: a cópia de um "Apagar · Este e os próximos" (grupoParaLixeira) volta, antes de tudo, com a
   // regra de antes (`regraOriginal`, com o fim que a série teve depois: cortarLixeira); daí em diante é como era.
@@ -4472,7 +4560,7 @@ Ela aparece aqui sozinha.</p></div>
       const limite = grupo.map(ateDe).reduce(maior);
       const dsR = datasDaRegra(R, limite);
       // R gera o índice k? Além de `limite`, se R ainda continua, conta que sim.
-      const geraR = (k) => R.fim.tipo === 'nunca' || (R.fim.tipo === 'vezes' ? k < R.fim.n : k < dsR.length || R.fim.data > limite);
+      const fimR = fimDaRegra(R), geraR = (k) => fimR.tipo === 'nunca' || (fimR.tipo === 'vezes' ? k < fimR.n : k < dsR.length || fimR.data > limite);
       const saiu = lista.concat(fica, voltam).some((t) => {
         const k = indiceFora(t, sid);
         return k >= 0 && (k < iMin || k > iMax) && geraR(k);
@@ -4676,7 +4764,8 @@ Ela aparece aqui sozinha.</p></div>
   // pode vir depois de outro só com espaço).
   // (Cada regex leva uma cópia só da hora, TEMPO_REPETICAO, que é grande: com várias, o navegador levava dezenas de ms
   // para compilar o regex na 1ª frase digitada.)
-  const DIA_REPETICAO = '(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?|sab(?:ado)?|dom(?:ingo)?)s?(?:[-\\s]feiras?)?\\.?';
+  const DIA_NUMERO = '[2-6](?:ª|a(?=[-\\s]feira))(?:[-\\s]feiras?)?'; // "2ª", "4ª feira", "6a-feira"
+  const DIA_REPETICAO = '(?:(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?|sab(?:ado)?|dom(?:ingo)?)s?(?:[-\\s]feiras?)?|' + DIA_NUMERO + ')\\.?';
   const H_REPETICAO = '(?:[01]?\\d|2[0-3])';
   const SUFIXO_HORA_REPETICAO = '(?:(?:h|hs|hr|hrs)(?:[0-5]\\d(?:min)?)?|:[0-5]\\d(?:h|hs)?)'; // "18h", "18h30", "18:30"
   const TEMPO_REPETICAO = '(?:'
@@ -4698,7 +4787,7 @@ Ela aparece aqui sozinha.</p></div>
   const LISTA_REPETICAO = (dia) => '(?<![\\p{L}\\p{N}])tod[ao]s?\\s+(?:[ao]s?\\s+)?' + PERIODO_REPETICAO + '(?:' + ITEM_REPETICAO + ELO_REPETICAO(dia) + ')*';
   const RE_REPETICAO = new RegExp(LISTA_REPETICAO(false) + '$', 'u');
   const RE_REPETICAO_DIA = new RegExp(LISTA_REPETICAO(true) + '$', 'u');
-  const RE_TODA_ORDINAL = /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?(?:mes\s+n[ao]\s+)?(?:primeir|terceir|ultim|penultim)[ao]s?\s+$/u;
+  const RE_TODA_ORDINAL = /(?<![\p{L}\p{N}])tod[ao]s?\s+(?:[ao]s?\s+)?(?:mes\s+n[ao]\s+)?(?:(?:primeir|terceir|ultim|penultim)[ao]s?|[1-5]\s?[ªº°])\s+$/u;
   function ehRepeticao(n, ini, dia = false) {
     return (dia ? RE_REPETICAO_DIA : RE_REPETICAO).test(n.slice(0, ini));
   }
@@ -5004,53 +5093,107 @@ Ela aparece aqui sozinha.</p></div>
     return s;
   }
 
+  // Os números falados: a repetição ("a cada três meses") e o secretário leem por aqui.
+  const NUM_FALADO = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15,
+    dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50 };
+  const N_FALADO = '(?:(?:vinte|trinta|quarenta|cinquenta)(?: e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)(?![a-z]))?|' + Object.keys(NUM_FALADO).filter((k) => NUM_FALADO[k] < 20).sort((a, b) => b.length - a.length).join('|') + '|\\d{1,2})(?![a-z0-9])';
+  const valorFalado = (s) => (/^\d+$/.test(s) ? Number(s) : s.split(' e ').reduce((n, p) => n + (NUM_FALADO[p] || 0), 0));
+
   // ---- P4: a repetição escrita na frase ("Ensaio toda quarta às 19h", "Pilates toda ter e qui 18h", "Aluguel todo dia 10") ----
-  // lerFrase não lê a lista de "toda…" como data (ehRepeticao) e a deixa no título; aqui ela vira repetição. Fica como texto
-  // o que não é repetição ou o que o "Repete" não sabe fazer: "todo dia 5 e 20", "toda quarta de janeiro", "toda primeira
-  // segunda", "todo dia menos domingo", "quase todo dia", "em 3 dias úteis", "todo dia de feira", "toda sexta-feira santa".
-  const DIAS_3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'];
-  const DIA_DITO = '(?:(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?)s?(?:[-\\s]feiras?)?|(?:sab(?:ado)?|dom(?:ingo)?)s?)\\.?';
-  const DIA_PLURAL = '(?:(?:segundas|tercas|quartas|quintas|sextas)(?:[-\\s]feiras)?|domingos|sabados)';
+  // lerFrase não lê a lista de "toda…" como data (ehRepeticao) e a deixa no título; aqui ela vira repetição. Desde a v32, também "a
+  // cada 3 meses", "dia sim, dia não", "toda 1ª segunda do mês", "todo dia menos domingo", "todos os sábados de janeiro", "por 8
+  // semanas" e "10 vezes", do mesmo jeito para o que se escreve e para o que se fala. A repetição que o "Repete" não sabe fazer
+  // ("todo dia 5 e 20", "de 8 em 8 horas", "todo dia de feira") volta em `naoEntendi`, para a tela e o secretário dizerem: antes
+  // ela ficava no título, calada. O que não é repetição fica como texto, sem aviso: "quase todo dia", "em 3 dias úteis", "toda
+  // segunda via".
+  const TAPADO = '\uE001'; // de uso privado, no lugar do que já foi lido: não é letra, número, espaço nem vírgula
+  const tapar = (s, t) => s.slice(0, t.ini) + TAPADO.repeat(t.fim - t.ini) + s.slice(t.fim);
+  const DIAS_3 = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sab'], TODOS_OS_DIAS = [0, 1, 2, 3, 4, 5, 6], DIAS_DA_SEMANA_UTIL = [1, 2, 3, 4, 5];
+  const DIA_DITO = '(?:(?:seg(?:unda)?|ter(?:ca)?|qua(?:rta)?|qui(?:nta)?|sex(?:ta)?)s?(?:[-\\s]feiras?)?|(?:sab(?:ado)?|dom(?:ingo)?)s?|' + DIA_NUMERO + ')\\.?';
+  const DIA_PLURAL = '(?:(?:segundas|tercas|quartas|quintas|sextas)(?:[-\\s]feiras)?|domingos|sabados|[2-6]ªs(?:[-\\s]feiras)?)';
+  const qualDia = (s) => (/^\d/.test(s) ? Number(s[0]) - 1 : DIAS_3.indexOf(s.slice(0, 3)));
   const TODO = FB_E + '(?:(?:em|para|pra|de|n[ao]s?)\\s+)?tod[ao]s?\\s+';
   const RE_DIA_REPETIDO = new RegExp(FB_E + DIA_DITO + FB_D, 'gu');
+  const diasNoTexto = (s) => [...new Set([...s.matchAll(RE_DIA_REPETIDO)].map((m) => qualDia(m[0])))].sort((a, b) => a - b);
   const RE_ABRE_LISTA = new RegExp(TODO + '(?:[ao]s?\\s+)?(' + PERIODO_REPETICAO + ')$', 'u');
   const RE_LIGA_NO_FIM = /(?:\s*[,;/&+]\s*(?:(?:e|ou)\s+)?|\s+(?:e\s*\/?\s*ou|e|ou)\s+|\s+)(?:tambem\s+)?(?:(?:n?[ao]s?|tod[ao]s?)\s+)?$/u;
   const RE_DIA_LOGO = new RegExp('^\\s+' + DIA_DITO + FB_D, 'u');
   const RE_ATE_O_DIA = new RegExp('^\\.?\\s*(?:a|ate(?:\\s+a)?|-|–)\\s*(?:a\\s+)?(?=' + DIA_DITO + FB_D + ')', 'u');
-  const RE_AOS_DIAS = new RegExp(FB_E + '(?:as|aos|nas|nos)\\s+' + DIA_PLURAL + '(?:(?:\\s*[,;/]\\s*(?:e\\s+)?|\\s+e\\s+)(?:(?:as|aos|nas|nos)\\s+)?' + DIA_PLURAL + ')*' + FB_D, 'gu');
-  const RE_MES_NO_DIA = new RegExp(TODO + '(?:os?\\s+)?(?:(mes(?:es)?)(?:\\s*,)?\\s+(?:(?:n?os?|em|ate\\s+o)\\s+)?)?dias?\\s+(\\d{1,2})(?![\\p{L}\\p{N}/:]|[.,]\\d)', 'gu');
-  const RE_DIAS_UTEIS = new RegExp(TODO + '(?:os\\s+)?dias?\\s+(?:ute?is|util|de\\s+semana)' + FB_D + '|' + FB_E + '(?:(?:nos|em|de)\\s+)?dias\\s+ute?is' + FB_D
-    + '|' + FB_E + '(?:(?:de|tod[ao]s?(?:\\s+as?)?)\\s+)?seg(?:unda)?(?:[-\\s]feira)?\\.?\\s*(?:a|ate|-|–)\\s*(?:a\\s+)?sex(?:ta)?(?:[-\\s]feira)?' + FB_D, 'gu');
-  const RE_DUAS_SEMANAS = new RegExp(FB_E + '(?:a\\s+cada\\s+(?:2|duas)\\s+semanas|de\\s+(?:2|duas)\\s+em\\s+(?:2|duas)\\s+semanas|a\\s+cada\\s+(?:15|quinze)\\s+dias|de\\s+(?:15|quinze)\\s+em\\s+(?:15|quinze)\\s+dias'
-    + '|quinzenal(?:mente)?|tod[ao]s?\\s+(?:as\\s+)?quinzenas?|semana\\s+sim\\s*,?\\s*(?:e\\s+)?(?:outra|semana)\\s+nao)' + FB_D, 'gu');
-  const RE_TODO_DIA = new RegExp(TODO + '(?:os\\s+)?(?:santo\\s+)?dias?' + FB_D + '|' + FB_E + 'diariamente' + FB_D, 'gu');
-  const RE_TODO_PERIODO = new RegExp(TODO + '(?:[ao]s\\s+)?(semana|mes|ano)(?:s|es)?' + FB_D + '|' + FB_E + '(semanal|mensal|anual)mente' + FB_D, 'gu');
-  // O que vem depois e muda o sentido: a exceção ("menos domingo", "sexta sim, sexta não"), o pedaço de tempo ("de
-  // janeiro", "do mês") e o "de…" que faz de "todo dia" outra coisa ("todo dia de feira"; "de manhã" é só o período).
-  const RE_EXCECAO = /^\s*,?\s*(?:menos|exceto|fora|salvo|tirando|sim)(?![\p{L}\p{N}])/u;
-  const RE_SO_NO_PERIODO = new RegExp('^\\s+(?:d[eo]|em|no|deste|desse|neste|nesse)\\s+(?:mes|ano|semestre|trimestre|' + Object.keys(MES_NOME).join('|') + ')' + FB_D, 'u');
-  const RE_DE_OUTRA_COISA = /^\s+(?:d[eao]s?\s+(?!(?:manha|tarde|noite|madrugada|mei[ao])(?![\p{L}])|\d)|(?:que|quando|em\s+que|se|santa)(?![\p{L}]))/u;
-  const RE_QUASE = /(?<![\p{L}\p{N}])(?:quase|nem|nao)\s+$/u;
-  const RE_ORDINAL_DO_MES = new RegExp(FB_E + '(?:primeir|terceir|ultim|penultim)[ao]\\s+(?:' + DIA_DITO + ')' + FB_D, 'u');
-  const RE_NUMERO_ANTES = /(?<![\p{L}\p{N}])(?:\d+|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|alguns|poucos|proximos|primeiros|ultimos)\s+(?:em\s+|de\s+)?$/u;
+  const LIGA_DIAS = '(?:\\s*[,;/]\\s*(?:(?:e|ou)\\s+)?|\\s+(?:e|ou|nem)\\s+)(?:(?:n?[ao]s|aos|n?[ao]|de)\\s+)?';
+  const RE_AOS_DIAS = new RegExp(FB_E + '(?:(?:as|aos|nas|nos)\\s+)?' + DIA_PLURAL + '(?:' + LIGA_DIAS + DIA_DITO + ')*' + FB_D, 'gu');
+  const RE_DEPOIS_DE_PLURAL = /^\s*(?:$|[,.;:!?)\-–\uE001]|(?:as|das?|a|ao|ate|pela|por|durante|com|n[ao]s?|em|sempre|cedo|de\s+(?:manha|tarde|noite|madrugada))(?![\p{L}\p{N}])|\d)/u;
+  const RE_DIAS_COM_BARRA = new RegExp(FB_E + DIA_DITO + '(?:\\s*/\\s*' + DIA_DITO + ')+' + FB_D, 'gu');
+  const RE_DIAS_EM_NUMERO = new RegExp(FB_E + '[2-6]ª(?:[-\\s]feira)?(?:\\s*(?:,|/|\\se)\\s*(?:e\\s+)?[2-6]ª(?:[-\\s]feira)?)+' + FB_D, 'gu');
+  // O dia do mês: "todo dia 10", "todo mês no dia 20", "dia 15 de cada mês", "mensal, dia 5".
+  const MESES_DITOS = Object.keys(MES_NOME).join('|');
+  const CADA_MES = '(?:d[eo]\\s+|n[eo]\\s+|em\\s+)?(?:cada|todos?(?:\\s+os)?)\\s+mes(?:es)?', DO_MES = '(?:\\s+(?:d[eo]\\s+mes|' + CADA_MES + ')' + FB_D + ')?';
+  const TODO_MES = '(?:tod[ao]s?\\s+(?:os?\\s+)?mes(?:es)?|mensal(?:mente)?|(?:uma|1)\\s+vez\\s+(?:por|ao|no|a\\s+cada)\\s+mes)\\s*,?\\s+(?:sempre\\s+)?';
+  const N_DIA = '(\\d{1,2}|primeiro|' + N_FALADO + ')[º°]?(?![\\p{L}\\p{N}/:]|[.,]\\d)', NO_DIA = '(?:(?:n?os?|em|ate\\s+o|todo)\\s+)?dias?\\s+';
+  const RE_TODO_DIA_N = new RegExp(TODO + '(?:os?\\s+)?(?:(mes(?:es)?)(?:\\s*,)?\\s+(?:sempre\\s+)?(?:(?:n?os?|em|ate\\s+o)\\s+)?)?dias?\\s+' + N_DIA + DO_MES, 'gu');
+  const RE_DIA_N_DO_MES = new RegExp(FB_E + '(?:' + TODO_MES + NO_DIA + N_DIA + DO_MES + '|(?:sempre\\s+)?' + NO_DIA + N_DIA + '\\s*,?\\s+(?:' + CADA_MES + '|mensalmente)' + FB_D + ')', 'gu');
+  const RE_DOIS_DIAS_DO_MES = new RegExp(FB_E + '(?:n?os\\s+)?dias?\\s+\\d{1,2}(?:\\s*(?:,|/|\\se\\s|\\sou\\s)\\s*(?:e\\s+)?(?:dia\\s+)?\\d{1,2})+\\s+(?:' + CADA_MES + '|mensalmente)' + FB_D, 'gu');
+  const RE_OUTRO_DIA_N = /^\s*(?:,|e|ou|\/)\s*(?:(?:n?os?|todo)\s+)?(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:]|\s*(?:h|hs|horas?|vezes)(?![\p{L}]))/u;
   // "Todo dia 2 comprimidos", "todo dia 1 hora de leitura": o número é uma quantidade, não o dia do mês.
   const QUANTIDADES = new Set(['comprimido', 'capsula', 'pilula', 'gota', 'dose', 'ampola', 'sache', 'copo', 'colher', 'xicara', 'hora', 'minuto', 'min', 'litro', 'ml', 'kg', 'km', 'quilo', 'pagina', 'capitulo', 'vez', 'x']);
-  const RE_OUTRO_DIA_N = /^\s*(?:,|e|ou|\/)\s*(?:(?:n?os?|todo)\s+)?(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:]|\s*(?:h|hs|horas?)(?![\p{L}]))/u;
+  // O começo e o fim do mês: "todo último dia do mês", "no fim de cada mês", "todo mês no primeiro dia".
+  const PONTA_DO_MES = '(ultimo\\s+dia|primeiro\\s+dia|fim|final|comeco|inicio)';
+  const RE_PONTA_DO_MES = new RegExp(TODO + '(?:[ao]s?\\s+)?(?:(ultimo|primeiro)s?\\s+dias?' + DO_MES + '|(fi(?:m|ns)|fina(?:l|is)|comecos?|inicios?)\\s+d[eo]s?\\s+mes(?:es)?)' + FB_D
+    + '|' + FB_E + '(?:(?:ate\\s+o|n?[ao]|em)\\s+)?' + PONTA_DO_MES + '\\s+' + CADA_MES + FB_D + '|' + FB_E + TODO_MES + '(?:n?o|ate\\s+o)\\s+' + PONTA_DO_MES + DO_MES + FB_D, 'gu');
+  // "toda 1ª segunda do mês", "no segundo sábado de cada mês", "todo mês na última sexta": { n: 1 a 4, ou -1 (a última), dia }.
+  const ORDINAL_MES = '(primeir[ao]s?|segund[ao]s?|terceir[ao]s?|quart[ao]s?|quint[ao]s?|penultim[ao]s?|ultim[ao]s?|[1-5](?:\\s?[ªº°]|[ao]))\\s+(' + DIA_DITO + ')';
+  const RE_ORDEM_TODA = new RegExp(TODO + '(?:[ao]s?\\s+)?' + ORDINAL_MES + '(' + DO_MES + ')' + FB_D, 'gu');
+  const RE_ORDEM_DO_MES = new RegExp(FB_E + '(?:(?:(?:n?[ao]s?|em)\\s+)?' + ORDINAL_MES + '\\s+' + CADA_MES + '|' + TODO_MES + 'n[ao]\\s+' + ORDINAL_MES + DO_MES + ')' + FB_D, 'gu');
+  const RE_ORDEM_SOLTA = new RegExp(FB_E + 'n[ao]\\s+' + ORDINAL_MES + DO_MES + FB_D, 'gu'), RE_PONTA_SOLTA = new RegExp(FB_E + 'n?o\\s+' + PONTA_DO_MES + DO_MES + FB_D, 'gu');
+  const ORDEM_DITA = { primeir: 1, segund: 2, terceir: 3, quart: 4, ultim: -1 };
+  const ordemDita = (o, dia) => { const n = /^\d/.test(o) ? Number(o[0]) : ORDEM_DITA[o.replace(/[ao]s?$/, '')]; return n && n < 5 ? { n, dia: qualDia(dia) } : null; };
+  const RE_ORDINAL_UTIL = new RegExp(FB_E + '(?:tod[ao]s?\\s+(?:[ao]s?\\s+)?|' + TODO_MES + '(?:n?o|ate\\s+o)\\s+)(?:\\d{1,2}[º°o]|primeiro|segundo|terceiro|quarto|quinto|sexto|setimo|oitavo|nono|decimo|ultimo|penultimo)\\s+dia\\s+util' + DO_MES + FB_D
+    + '|' + FB_E + '(?:\\d{1,2}[º°o]|primeiro|segundo|terceiro|quarto|quinto|sexto|setimo|oitavo|nono|decimo|ultimo|penultimo)\\s+dia\\s+util\\s+' + CADA_MES + FB_D, 'gu');
+  // "todo dia 14 de março", "todo 14/03": todo ano. Só o "todo dia" sai daqui: a data que sobra diz o dia.
+  const RE_TODO_ANO_NA_DATA = new RegExp(TODO + '(?:os?\\s+)?(?:dias?\\s+)?(?=\\d{1,2}(?:/\\d{1,2}|[º°]?\\s+de\\s+(?:' + MESES_DITOS + '))' + FB_D + ')', 'gu');
+  // De quanto em quanto tempo: "a cada 3 meses", "de 6 em 6 meses", "a cada trimestre", "uma vez por semana", "semestralmente".
+  const UNIDADES_DE_TEMPO = { dia: ['dia', 1], semana: ['semana', 1], quinzena: ['semana', 2], mes: ['mes', 1], bimestre: ['mes', 2], trimestre: ['mes', 3], quadrimestre: ['mes', 4], semestre: ['mes', 6], ano: ['ano', 1] };
+  const UNIDADE = '(dia|semana|quinzena|mes|bimestre|trimestre|quadrimestre|semestre|ano|hora|minuto|min|h)(?:e?s)?' + FB_D;
+  const RE_DE_N_EM_N = new RegExp(FB_E + '(?:(?:uma|1)\\s+vez\\s+)?(?:(?:a\\s+|em\\s+)?cada\\s+(' + N_FALADO + ')|de\\s+(' + N_FALADO + ')\\s+em\\s+(' + N_FALADO + '))\\s+' + UNIDADE, 'gu');
+  const RE_CADA_HORAS = /(?<![\p{L}\p{N}])(?:(?:a\s+)?cada\s+\d{1,2}\s?(?:h|hs|hrs|min)|de\s+(\d{1,2})\s?(?:h|hs)?\s+em\s+\1\s?(?:h|hs|hrs|min)|de\s+hora\s+em\s+hora)(?![\p{L}\p{N}])/gu;
+  const RE_CADA_UM = new RegExp(FB_E + '(?:(?:uma|1)\\s+vez\\s+|1\\s?x\\s+)?(?:(?:a|em)\\s+cada|por|ao|a|na|no)\\s+' + UNIDADE, 'gu');
+  const RE_DE_EM = new RegExp(FB_E + 'de\\s+(semana|mes|ano)\\s+em\\s+\\1' + FB_D, 'gu');
+  const RE_VEZES_POR = new RegExp(FB_E + '(?:(' + N_FALADO + ')\\s+vez(?:es)?|(\\d{1,2})\\s?x)\\s+(?:por|ao|a|na|no|em\\s+cada|a\\s+cada)\\s+(dia|semana|mes|ano)' + FB_D, 'gu');
+  const RE_SIM_NAO = new RegExp(FB_E + '(?:(?:tod[ao]|uma?|n?[ao]|em|ao)\\s+)?(dia|noite|manha|tarde|semana|mes|ano|' + DIA_DITO + ')\\s+sim\\s*,?\\s*(?:e\\s+)?(?:(?:uma?|n?[ao])\\s+)?(?:outr[ao]|dia|noite|manha|tarde|semana|mes|ano|' + DIA_DITO + ')\\s+nao' + FB_D, 'gu');
+  const RE_ALTERNADOS = new RegExp(FB_E + '(?:(?:em|n?[ao]s|por)\\s+)?(dia|noite|manha|tarde|semana|mes|ano)(?:e?s)\\s+alternad[ao]s' + FB_D, 'gu');
+  const RE_QUINZENAL = new RegExp(FB_E + '(?:quinzenal(?:mente)?|tod[ao]s?\\s+(?:as\\s+)?quinzenas?)' + FB_D, 'gu');
+  const RE_TODO_PERIODO = new RegExp(TODO + '(?:[ao]s\\s+)?(semana|mes|ano|bimestre|trimestre|quadrimestre|semestre)(?:s|es)?' + FB_D + '|' + FB_E + '(seman|mens|anu|bimestr|trimestr|quadrimestr|semestr)almente' + FB_D, 'gu');
+  const DO_ADJETIVO = { seman: 'semana', mens: 'mes', anu: 'ano', bimestr: 'bimestre', trimestr: 'trimestre', quadrimestr: 'quadrimestre', semestr: 'semestre' };
+  // "Reunião semanal", "revisão semestral": só depois do nome do que se faz ("plano mensal" é o plano).
+  const RE_FEITO_SEMPRE = new RegExp('(?<=(?<![\\p{L}])(?:reuni(?:ao|oes)|encontros?|consultas?|revis(?:ao|oes)|manutenc(?:ao|oes)|limpezas?|faxinas?|backups?|relatorios?|fechamentos?|balancos?|exames?|visitas?|aulas?|ensaios?|inventarios?|treinos?|check-?ups?|retornos?|sess(?:ao|oes)|terapias?|missas?|cultos?|calls?|caminhadas?|leituras?)\\s+)(?:(seman|mens|anu|bimestr|trimestr|quadrimestr|semestr)a(?:l|is)|diari[ao]s?)' + FB_D, 'gu');
+  const RE_DIAS_UTEIS = new RegExp(TODO + '(?:os\\s+)?dias?\\s+(?:ute?is|util|de\\s+semana)' + FB_D + '|' + FB_E + '(?:(?:nos|em|de)\\s+)?dias\\s+ute?is' + FB_D
+    + '|' + FB_E + '(?:(?:de|tod[ao]s?(?:\\s+as?)?)\\s+)?(?:seg(?:unda)?(?:[-\\s]feira)?\\.?|2(?:ª|a))\\s*(?:a|ate|-|–)\\s*(?:a\\s+|o\\s+)?(?:sex(?:ta)?(?:[-\\s]feira)?|6(?:ª|a)|(sab(?:ado)?))' + FB_D, 'gu');
+  const RE_FINS_DE_SEMANA = new RegExp('(?:' + TODO + '(?:os\\s+)?(?:fi(?:m|ns)|fina(?:l|is))|' + FB_E + '(?:aos?|nos|em)\\s+(?:fins|finais))\\s+de\\s+semana' + FB_D, 'gu');
+  const RE_TODA_PARTE = new RegExp(FB_E + '(?:toda|todas\\s+as)\\s+(manha|tarde|noite|madrugada)s?(?:\\s+d[eoa]s?\\s+(' + DIA_DITO + '))?' + FB_D, 'gu');
+  const RE_TODO_DIA = new RegExp(TODO + '(?:os\\s+)?(?:santo\\s+)?dias?' + FB_D + '|' + FB_E + 'diariamente' + FB_D, 'gu');
+  // O que vem depois e muda a conta: a exceção ("menos domingo") e o pedaço de tempo ("de janeiro", "deste mês"); e o "de…" que faz de
+  // "todo dia" outra coisa ("todo dia de feira"; "de manhã" é só o período).
+  const RE_MENOS_DIAS = new RegExp('^\\s*,?\\s*(?:menos|exceto|fora|salvo|tirando|com\\s+excecao\\s+d[aeo]s?)\\s+(?:(?:(?:n?[ao]s?|aos?|de)\\s+)?(' + DIA_DITO + '(?:' + LIGA_DIAS + DIA_DITO + ')*)|(?:(?:n?[ao]s?|aos?|de)\\s+)?(?:fi(?:m|ns)|fina(?:l|is))\\s+de\\s+semana)' + FB_D, 'u');
+  const RE_EXCECAO = /^\s*,?\s*(?:menos|exceto|salvo|tirando|sim|com\s+excecao)(?![\p{L}\p{N}])/u;
+  const RE_NO_MES = new RegExp('^\\s+(?:(?:d[eo]|em|n[eo]|durante)\\s+(?:o\\s+)?(?:mes\\s+de\\s+)?(' + MESES_DITOS + ')(?:\\s+(?:a|ate|e)\\s+(' + MESES_DITOS + '))?(?:\\s+de\\s+(\\d{4}))?|(?:deste|desse|neste|nesse)\\s+(mes)|(?:d[eo]|n[eo])\\s+(mes\\s+que\\s+vem|proximo\\s+mes))' + FB_D, 'u');
+  const RE_SO_NO_PERIODO = new RegExp('^\\s+(?:d[eo]|em|no|deste|desse|neste|nesse)\\s+(?:mes|ano|semestre|trimestre)' + FB_D, 'u');
+  const RE_DE_OUTRA_COISA = /^\s+(?:d[eao]s?\s+(?!(?:manha|tarde|noite|madrugada|mei[ao])(?![\p{L}])|\d)|(?:que|quando|em\s+que|se|santa)(?![\p{L}]))/u;
+  const RE_QUASE = /(?<![\p{L}\p{N}])(?:quase|nem|nao)\s+$/u;
+  const RE_NUMERO_ANTES = /(?<![\p{L}\p{N}])(?:\d+|dois|tres|quatro|cinco|seis|sete|oito|nove|dez|quinze|vinte|trinta|alguns|poucos|proximos|primeiros|ultimos)\s+(?:em\s+|de\s+)?$/u;
 
   // "Toda segunda via", "toda quarta parte": o ordinal. A lista é menor que ORDINAL_ANTES_DE: "toda terça aula de zabumba" é o dia.
   const ORDINAL_DEPOIS_DE_TODA = new Set(['via', 'vez', 'vezes', 'parte', 'serie', 'edicao', 'etapa', 'fase', 'dose', 'chamada', 'opcao', 'semana', 'quinzena']);
-  // Os dias da lista que começa em "toda": { tipo, dias, trechos, vaos }, { recusa: true } ou null. `vaos`: o que ficou
+  // Os dias da lista que começa em "toda": { dias, cada, trechos, vaos }, { recusa: { ini, fim } } ou null. `vaos`: o que ficou
   // entre dois dias ("toda ter 18h e qui"); só pode ser a hora lida (ver lerCompromisso).
   function listaDeDias(n, orig) {
     const itens = [];
     for (const m of n.matchAll(RE_DIA_REPETIDO)) {
       const ini = m.index, fim = ini + m[0].length, ult = itens[itens.length - 1], depois = n.slice(fim);
       const naLista = ehRepeticao(n, ini, true) || (ult && RE_ATE_O_DIA.test(n.slice(ult.fim)) && !/[\p{L}\p{N}]/u.test(n.slice(ult.fim, ini).replace(RE_ATE_O_DIA, '')) && n.slice(ult.fim).replace(RE_ATE_O_DIA, '').startsWith(m[0]));
-      const outraCoisa = (/^(?:segunda|terca|quarta|quinta|sexta)s?$/.test(m[0]) && ORDINAL_DEPOIS_DE_TODA.has(palavraDepois(n, fim)))
+      const outraCoisa = (/^(?:(?:segunda|terca|quarta|quinta|sexta)s?|\d.*)$/.test(m[0]) && !/feira/.test(m[0]) && ORDINAL_DEPOIS_DE_TODA.has(palavraDepois(n, fim)))
         || (/^dom$/.test(m[0]) && /^\s+\p{Lu}/u.test(orig.slice(fim)))
         // "toda segunda ter reunião": o verbo, depois de só um espaço e antes de outra palavra
         || (/^ter$/.test(m[0]) && ult && !n.slice(ult.fim, ini).trim() && /^\s+(?!(?:e|ou|as?|das?|ate|de|n[ao]s?|ao|pelas?|cedo)(?![\p{L}]))\p{L}/u.test(depois) && !RE_DIA_LOGO.test(depois));
-      if (naLista && !outraCoisa) itens.push({ dia: DIAS_3.indexOf(m[0].slice(0, 3)), ini, fim });
+      if (naLista && !outraCoisa) itens.push({ dia: qualDia(m[0]), ini, fim });
       else if (ult) break;
     }
     const abre = itens.length ? RE_ABRE_LISTA.exec(n.slice(0, itens[0].ini)) : null;
@@ -5063,115 +5206,278 @@ Ela aparece aqui sozinha.</p></div>
       if (corte > a.fim) { vaos.push([a.fim, corte]); trechos.push({ ini: corte, fim: b.fim }); } else ultimo.fim = b.fim;
       dias.add(b.dia);
     }
-    const depois = n.slice(itens[itens.length - 1].fim);
-    if (/mes/.test(abre[1]) || RE_QUASE.test(n.slice(0, abre.index)) || RE_FESTA_DEPOIS.test(depois) || RE_EXCECAO.test(depois) || RE_SO_NO_PERIODO.test(depois)) return { recusa: true };
-    return { tipo: /quinzena/.test(abre[1]) ? 'semana2' : 'semana', dias: [...dias].sort(), trechos, vaos };
+    const fim = itens[itens.length - 1].fim, festa = RE_FESTA_DEPOIS.exec(n.slice(fim));
+    if (/mes/.test(abre[1]) || festa) return { recusa: { ini: abre.index, fim: fim + (festa ? festa[0].length : 0) } };
+    return { dias: [...dias].sort(), cada: /quinzena/.test(abre[1]) ? 2 : 1, trechos, vaos };
   }
-  // O que a frase diz da repetição: { tipo, dias, diaN, trechos, vaos }, ou null. Duas repetições diferentes não leem nenhuma;
-  // "a cada 2 semanas" e "toda sexta" são uma só.
-  function repeteNaFrase(texto) {
-    const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig), achados = [];
-    let recusa = RE_ORDINAL_DO_MES.test(n) && /(?<![\p{L}\p{N}])(?:tod[ao]s?|mensalmente)(?![\p{L}\p{N}])/u.test(n);
-    const livre = (a, b) => achados.every((x) => x.trechos.every((t) => b <= t.ini || a >= t.fim));
-    const por = (x) => {
-      if (!x || !x.trechos.every((t) => livre(t.ini, t.fim))) return;
-      achados.push(Object.assign({ dias: null, diaN: null, vaos: [] }, x));
+  // Duas partes da mesma repetição ("a cada 2 semanas" e "toda sexta"; "a cada 3 meses" e "na última sexta"), numa só; null: são duas.
+  function unirRepeticoes(a, b) {
+    if (a.tipo !== b.tipo) {
+      const util = a.tipo === 'diasUteis' ? a : b, semana = util === a ? b : a;
+      if (util.tipo !== 'diasUteis' || semana.tipo !== 'semana' || semana.dias) return null;
+      return Object.assign({}, a, b, semana.cada > 1 ? { tipo: 'semana', dias: DIAS_DA_SEMANA_UTIL, cada: semana.cada } : { tipo: 'diasUteis', dias: null, cada: 1 });
+    }
+    const detalhes = (x) => [x.dias, x.diaN, x.ultimoDia, x.ordem].filter(Boolean).length;
+    if ((detalhes(a) && detalhes(b)) || (a.cada > 1 && b.cada > 1 && a.cada !== b.cada)) return null;
+    const [com, sem] = detalhes(b) ? [b, a] : [a, b];
+    return Object.assign({}, sem, com, { cada: Math.max(a.cada, b.cada), de: a.de || b.de, ate: a.ate || b.ate });
+  }
+  // O que a frase diz da repetição: { tipo, dias, diaN, trechos, vaos } e, só quando ditos, cada, ultimoDia, ordem, de e ate (o pedaço
+  // de tempo: "de janeiro") e parte ("toda manhã"). naoEntendi: { ini, fim } de uma repetição que o app não sabe fazer, sozinho ou com o
+  // que ele entendeu do resto ("todo dia, de 8 em 8 horas"). null: nenhuma.
+  function repeteNaFrase(texto, hojeIso) {
+    const p = lerRepete(texto, hojeIso);
+    if (!p || !p.naoEntendi) return p;
+    const resto = lerRepete(tapar(texto, p.naoEntendi), hojeIso);
+    return resto && !resto.naoEntendi ? Object.assign(resto, p) : p;
+  }
+  function lerRepete(texto, hojeIso) {
+    const orig = typeof texto === 'string' ? texto : '', achados = [];
+    let n = dobrar(orig), desiste = false, perdida = null, vezesPor = null;
+    if (!/tod[ao]|cada|sim|alternad|vez|\dx|\d x|seg|ter|qua|qui|sex|sab|dom|\d ?ª|mente|diari|d[eo] \S+ em |quinzenal|a(?:l|is)(?!\p{L})|ute?is|semana/u.test(n)) return null;
+    const recusar = (ini, fim) => { desiste = true; if (!perdida) perdida = { ini, fim }; };
+    // o que vem logo depois: devolve até onde foi lido, ou null se não deu para entender
+    const emenda = (x, fim) => {
+      const depois = n.slice(fim), fora = RE_MENOS_DIAS.exec(depois);
+      if (fora) {
+        const base = x.tipo === 'diasUteis' ? DIAS_DA_SEMANA_UTIL : x.tipo === 'dia' && x.cada === 1 ? TODOS_OS_DIAS : x.tipo === 'semana' ? x.dias : null, tira = fora[1] ? diasNoTexto(fora[1]) : [0, 6];
+        const dias = base && base.filter((d) => !tira.includes(d));
+        if (!dias || !dias.length) return null;
+        Object.assign(x, dias.join() === DIAS_DA_SEMANA_UTIL.join() ? { tipo: 'diasUteis', dias: null } : { tipo: 'semana', dias });
+        return fim + fora[0].length;
+      }
+      if (RE_EXCECAO.test(depois)) return null;
+      const m = RE_NO_MES.exec(depois);
+      if (m) {
+        if (!hojeIso || x.tipo === 'mes' || x.tipo === 'ano') return null;
+        const h = deIso(hojeIso), a = h.getFullYear(), k0 = h.getMonth(), k = m[1] ? MES_NOME[m[1]] - 1 : m[4] ? k0 : k0 + 1, ano = m[3] ? Number(m[3]) : a + (k < k0 ? 1 : 0), k2 = m[2] ? MES_NOME[m[2]] - 1 : k;
+        x.de = maior(isoDia(new Date(ano, k, 1)), hojeIso);
+        x.ate = isoDia(new Date(ano + (k2 < k ? 1 : 0), k2 + 1, 0));
+        return x.ate < hojeIso ? null : fim + m[0].length;
+      }
+      return RE_SO_NO_PERIODO.test(depois) ? null : fim;
+    };
+    const por = (x, trechos) => {
+      const ini = trechos[0].ini, ult = trechos[trechos.length - 1];
+      if (RE_QUASE.test(n.slice(0, ini))) { desiste = true; return; }
+      Object.assign(x, Object.assign({ cada: 1, dias: null, diaN: null, vaos: [] }, x));
+      const fim = emenda(x, ult.fim);
+      if (fim === null) { const m = /^\s*,?\s*\S+(?:\s+\p{L}+){0,3}/u.exec(n.slice(ult.fim)); recusar(ini, ult.fim + (m ? m[0].length : 0)); return; }
+      ult.fim = fim;
+      achados.push(Object.assign(x, { trechos }));
+      for (const t of trechos) n = tapar(n, t);
     };
     const varrer = (re, ler) => {
       for (const m of n.matchAll(re)) {
-        const ini = m.index, fim = ini + m[0].length, antes = n.slice(0, ini), depois = n.slice(fim);
-        if (!livre(ini, fim)) continue;
-        const x = ler(m, depois, antes);
-        if (!x) continue;
-        if (RE_QUASE.test(antes) || RE_EXCECAO.test(depois) || RE_SO_NO_PERIODO.test(depois)) { recusa = true; continue; }
-        por(Object.assign(x, { trechos: [{ ini, fim }] }));
+        const ini = m.index, fim = ini + m[0].length;
+        if (n.slice(ini, fim).includes(TAPADO)) continue;
+        const x = ler(m, n.slice(fim), n.slice(0, ini), ini, fim);
+        if (x) por(x, [x.fica ? { ini, fim, fica: true } : { ini, fim }]);
       }
     };
-    varrer(RE_MES_NO_DIA, (m, depois) => {
-      const d = Number(m[2]), prox = palavraDepois(m[0] + depois, m[0].length);
-      if (/^\s*(?:h|hs|hrs?|horas?|[-–]\s*\d)(?![\p{L}])/u.test(depois) || (!m[1] && prox && !DEPOIS_DA_HORA.has(prox) && (QUANTIDADES.has(prox) || (prox.length > 3 && prox.endsWith('s'))))) return null; // é "todo dia"
-      if (d < 1 || d > 31 || RE_OUTRO_DIA_N.test(depois)) { recusa = true; return null; }
-      return { tipo: 'mes', diaN: d };
+    const intervalo = (k, u) => { // a unidade dita, no singular
+      const [tipo, x] = UNIDADES_DE_TEMPO[u], c = k * x;
+      if (tipo === 'dia' && (c === 7 || c === 14 || c === 15)) return { tipo: 'semana', cada: c === 7 ? 1 : 2 };
+      return c >= 1 && c <= LIMITE_CADA ? { tipo, cada: c } : null;
+    };
+    varrer(RE_SIM_NAO, (m) => (/^(?:dia|noite|manha|tarde)$/.test(m[1]) ? { tipo: 'dia', cada: 2 } : m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'semana', cada: 2, dias: [qualDia(m[1])] }));
+    varrer(RE_ALTERNADOS, (m) => (m[1] in UNIDADES_DE_TEMPO ? intervalo(2, m[1]) : { tipo: 'dia', cada: 2 }));
+    varrer(RE_CADA_HORAS, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    varrer(RE_DE_N_EM_N, (m, depois, antes, ini, fim) => {
+      if (m[2] && valorFalado(m[2]) !== valorFalado(m[3])) return null;
+      const x = m[4] in UNIDADES_DE_TEMPO && !/^\s+ute?is/u.test(depois) ? intervalo(valorFalado(m[1] || m[2]), m[4]) : null;
+      if (!x) recusar(ini, fim);
+      return x;
     });
+    varrer(RE_VEZES_POR, (m, depois, antes, ini, fim) => {
+      const k = m[1] ? valorFalado(m[1]) : Number(m[2]);
+      if (k === 1) return intervalo(1, m[3]);
+      vezesPor = { ini, fim, k: m[3] === 'semana' ? k : 0 };
+      return null;
+    });
+    varrer(RE_ORDINAL_UTIL, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    varrer(RE_ORDEM_TODA, (m, depois, antes, ini, fim) => {
+      if (!m[3] && (/^(?:segunda|quarta|quinta)s?$/.test(m[1]) || (/^\d/.test(m[1]) && /^\d/.test(m[2])))) return null; // "toda segunda quarta e sexta", ditado sem a vírgula
+      const ordem = ordemDita(m[1], m[2]);
+      if (!ordem) recusar(ini, fim);
+      return ordem && { tipo: 'mes', ordem };
+    });
+    varrer(RE_ORDEM_DO_MES, (m, depois, antes, ini, fim) => {
+      const ordem = ordemDita(m[1] || m[3], m[2] || m[4]);
+      if (!ordem) recusar(ini, fim);
+      return ordem && { tipo: 'mes', ordem };
+    });
+    const naPonta = (s) => (/^(?:ult|fi)/.test(s) ? { tipo: 'mes', ultimoDia: true } : { tipo: 'mes', diaN: 1 });
+    varrer(RE_PONTA_DO_MES, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1] || m[2] || m[3] || m[4])));
+    varrer(RE_TODO_ANO_NA_DATA, () => ({ tipo: 'ano', naData: true }));
+    varrer(RE_DOIS_DIAS_DO_MES, (m, depois, antes, ini, fim) => { recusar(ini, fim); return null; });
+    const noDia = (s, depois, ini, fim) => {
+      const d = s === 'primeiro' ? 1 : valorFalado(s), outro = RE_OUTRO_DIA_N.exec(depois);
+      if (d >= 1 && d <= 31 && !outro) return { tipo: 'mes', diaN: d };
+      recusar(ini, fim + (outro ? outro[0].length : 0));
+      return null;
+    };
+    varrer(RE_TODO_DIA_N, (m, depois, antes, ini, fim) => {
+      const prox = palavraDepois(m[0] + depois, m[0].length);
+      if (/^\s*(?:h|hs|hrs?|horas?|[-–]\s*\d)(?![\p{L}])/u.test(depois) || (!m[1] && prox && !DEPOIS_DA_HORA.has(prox) && (QUANTIDADES.has(prox) || (prox.length > 3 && prox.endsWith('s'))))) return null; // é "todo dia"
+      if (/^uma?$/.test(m[2]) && !/mes$/.test(m[0]) && !/^\s*(?:$|[,.;!?]|as\s|\d)/u.test(depois)) return null; // "todo dia um remédio"
+      return noDia(m[2], depois, ini, fim);
+    });
+    varrer(RE_DIA_N_DO_MES, (m, depois, antes, ini, fim) => noDia(m[1] || m[2], depois, ini, fim));
     varrer(RE_DIAS_UTEIS, (m, depois, antes) => {
-      if (RE_NUMERO_ANTES.test(antes) || /(?<![\p{L}])da\s+$/u.test(antes) || /^\s+(?:que\s+vem|(?:d[ae]|n[ao]|dess[ae]|dest[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) { recusa = true; return null; }
-      return { tipo: 'diasUteis' };
+      if (RE_NUMERO_ANTES.test(antes) || /(?<![\p{L}])da\s+$/u.test(antes) || /^\s+(?:que\s+vem|(?:d[ae]|n[ao]|dess[ae]|dest[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) return null;
+      return m[1] ? { tipo: 'semana', dias: [1, 2, 3, 4, 5, 6] } : { tipo: 'diasUteis' };
     });
     const lista = listaDeDias(n, orig); // antes das quinzenas: "toda quinzena na sexta"
-    if (lista && lista.recusa) recusa = true;
-    else por(lista);
-    varrer(RE_DUAS_SEMANAS, () => ({ tipo: 'semana2' }));
-    varrer(RE_AOS_DIAS, (m, depois) => {
+    if (lista && lista.recusa) recusar(lista.recusa.ini, lista.recusa.fim);
+    else if (lista) por({ tipo: 'semana', cada: lista.cada, dias: lista.dias, vaos: lista.vaos }, lista.trechos);
+    varrer(RE_QUINZENAL, () => ({ tipo: 'semana', cada: 2 }));
+    varrer(RE_AOS_DIAS, (m, depois, antes) => {
       if (ORDINAL_ANTES_DE.has((palavraDepois(m[0] + depois, m[0].length) || '').replace(/s$/, ''))) return null;
-      return { tipo: 'semana', dias: DIAS_3.map((d, i) => [d, i]).filter(([d]) => new RegExp(FB_E + d, 'u').test(m[0])).map(([, i]) => i) };
+      // sem o "às", só o plural solto: "Natação terças e quintas às 7h", e não "segundas intenções" nem "os sábados do clube"
+      if (!/^(?:as|aos|nas|nos)\s/.test(m[0]) && (!RE_DEPOIS_DE_PLURAL.test(depois) || /(?<![\p{L}\p{N}])(?:[ao]s|d[ao]s|n?ess[ae]s|n?est[ae]s|\d+|duas|dois|tres|quatro|cinco|poucas|poucos|muit[ao]s|algumas|alguns|outr[ao]s|proxim[ao]s|primeir[ao]s|ultim[ao]s|noss[ao]s|minhas|meus)\s+$/u.test(antes))) return null;
+      return { tipo: 'semana', dias: diasNoTexto(m[0]) };
     });
-    varrer(RE_TODO_DIA, (m, depois, antes) => {
+    varrer(RE_DIAS_COM_BARRA, (m) => { const ds = diasNoTexto(m[0]); return ds.length > 2 || (ds.length === 2 && ![1, 6].includes(ds[1] - ds[0])) ? { tipo: 'semana', dias: ds } : null; }); // "sex/sáb" pode ser um ou outro
+    varrer(RE_DIAS_EM_NUMERO, (m) => ({ tipo: 'semana', dias: diasNoTexto(m[0]) }));
+    varrer(RE_FINS_DE_SEMANA, () => ({ tipo: 'semana', dias: [0, 6] }));
+    varrer(RE_TODA_PARTE, (m, depois) => (m[2] ? { tipo: 'semana', dias: [qualDia(m[2])], parte: m[1] } : RE_DE_OUTRA_COISA.test(depois) ? null : { tipo: 'dia', parte: m[1] }));
+    varrer(RE_TODO_DIA, (m, depois, antes, ini, fim) => {
       const nome = /\p{Lu}\p{Ll}+$/u.test(orig.slice(antes.length, antes.length + m[0].length)) && /^\s+\p{Lu}\p{Ll}/u.test(orig.slice(antes.length + m[0].length)); // "Todo Dia Café"
-      if (nome || RE_DE_OUTRA_COISA.test(depois) || /^de\s/.test(m[0]) || /^\s+\d{1,2}(?:\s*,\s*|\s+e\s+)(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:])/u.test(depois)) return null;
+      if (nome || /^de\s/.test(m[0]) || /^\s+\d{1,2}(?:\s*,\s*|\s+e\s+)(?:dia\s+)?\d{1,2}(?![\p{L}\p{N}:])/u.test(depois)) return null;
+      const outra = !RE_NO_MES.test(depois) && RE_DE_OUTRA_COISA.exec(depois);
+      if (outra) { recusar(ini, fim + (/^\s+\S+(?:\s+\p{L}+)?/u.exec(depois) || [''])[0].length); return null; }
       return { tipo: 'dia' };
     });
-    varrer(RE_TODO_PERIODO, (m, depois) => {
-      if (RE_DE_OUTRA_COISA.test(depois)) return null;
-      return { tipo: { semana: 'semana', semanal: 'semana', mes: 'mes', mensal: 'mes', ano: 'ano', anual: 'ano' }[m[1] || m[2]] };
+    varrer(RE_TODO_PERIODO, (m, depois, antes, ini, fim) => {
+      const santa = /^\s+santa(?![\p{L}])/u.exec(depois);
+      if (santa) recusar(ini, fim + santa[0].length);
+      return RE_DE_OUTRA_COISA.test(depois) && !RE_NO_MES.test(depois) ? null : intervalo(1, m[1] || DO_ADJETIVO[m[2]]);
     });
-    if (recusa || !achados.length) return null;
-    if (achados.length === 1) return achados[0];
-    const comDias = achados.filter((x) => x.dias);
-    if (achados.length > 2 || comDias.length > 1 || !achados.every((x) => x.tipo === 'semana' || x.tipo === 'semana2')) return null;
-    return Object.assign({}, achados[0], comDias[0] || {}, { tipo: achados.some((x) => x.tipo === 'semana2') ? 'semana2' : 'semana', trechos: achados.flatMap((x) => x.trechos) });
+    varrer(RE_FEITO_SEMPRE, (m) => Object.assign(m[1] ? intervalo(1, DO_ADJETIVO[m[1]]) : { tipo: 'dia' }, { fica: true })); // "Relatório mensal" é também o nome dele
+    varrer(RE_CADA_UM, (m, depois, antes, ini, fim) => {
+      if (!/cada\s|vez\s|^1\s?x/u.test(m[0])) return null; // "ao dia", "por mês", sozinhos: não dizem quantas vezes
+      if (!(m[1] in UNIDADES_DE_TEMPO)) { recusar(ini, fim); return null; }
+      return RE_DE_OUTRA_COISA.test(depois) ? null : intervalo(1, m[1]);
+    });
+    varrer(RE_DE_EM, (m) => intervalo(1, m[1]));
+    // "a cada 2 meses, na última sexta": o dia dito à parte
+    const meses = achados.length === 1 && achados[0].tipo === 'mes' && !achados[0].diaN && !achados[0].ultimoDia && !achados[0].ordem;
+    if (meses) varrer(RE_ORDEM_SOLTA, (m) => { const ordem = ordemDita(m[1], m[2]); return ordem && { tipo: 'mes', ordem }; });
+    if (meses && achados.length === 1) varrer(RE_PONTA_SOLTA, (m, depois) => (/^\s+util/u.test(depois) ? null : naPonta(m[1])));
+    if (desiste) return perdida ? { naoEntendi: perdida } : null;
+    let x = achados[0];
+    for (const y of achados.slice(1)) x = x && unirRepeticoes(x, y);
+    const trechos = achados.flatMap((a) => a.trechos).sort((a, b) => a.ini - b.ini);
+    if (vezesPor) { // "3 vezes por semana, segunda, quarta e sexta": a conta bate com os dias; sozinha, não diz quais
+      if (!x || !x.dias || x.cada !== 1 || x.dias.length !== vezesPor.k) return { naoEntendi: { ini: vezesPor.ini, fim: vezesPor.fim } };
+      trechos.push({ ini: vezesPor.ini, fim: vezesPor.fim });
+    }
+    if (!achados.length) return null;
+    if (!x) return { naoEntendi: { ini: trechos[0].ini, fim: trechos[trechos.length - 1].fim } };
+    const quinzenal = x.tipo === 'semana' && x.cada === 2;
+    return Object.assign({ tipo: quinzenal ? 'semana2' : x.tipo, dias: x.dias, diaN: x.diaN, trechos, vaos: achados.flatMap((a) => a.vaos) }, x.cada > 1 && !quinzenal ? { cada: x.cada } : {},
+      x.ultimoDia ? { ultimoDia: true } : {}, x.ordem ? { ordem: x.ordem } : {}, x.ate ? { de: x.de, ate: x.ate } : {}, x.parte ? { parte: x.parte } : {}, x.naData ? { naData: true } : {});
   }
-  // "…até 30/06", "até domingo", "até junho" (o último dia do mês): { data, ini, fim }, ou null.
-  const RE_ATE_MES = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+de\\s+)?(' + Object.keys(MES_NOME).join('|') + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'u');
+  // "…até 30/06", "até domingo", "até junho" (o último dia do mês), "até o fim do ano": { data, ini, fim }, ou null.
+  const RE_ATE_MES = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+de\\s+)?(' + MESES_DITOS + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'u');
+  const RE_ATE_FIM = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+(?:d[eo]\\s+)?(?:(ano|mes)(?:\\s+que\\s+vem)?|(\\d{4})))' + FB_D, 'u');
   function ateNaFrase(texto, hojeIso) {
-    const n = dobrar(texto);
+    const n = dobrar(texto), h = deIso(hojeIso);
     for (const m of n.matchAll(/(?<![\p{L}\p{N}])ate(?=\s)/gu)) {
       const r = lerFrase(texto.slice(m.index), hojeIso), t = r.data && r.trechos.find((x) => x.tipo === 'data' && x.ini === 0);
       if (t) return { data: r.data, ini: m.index, fim: m.index + t.fim };
-      const mes = RE_ATE_MES.exec(n.slice(m.index));
+      const mes = RE_ATE_MES.exec(n.slice(m.index)), f = RE_ATE_FIM.exec(n.slice(m.index)), vem = f && /vem$/.test(f[0]) ? 1 : 0;
+      if (f) return { data: f[1] === 'mes' ? isoDia(new Date(h.getFullYear(), h.getMonth() + 1 + vem, 0)) : (f[2] || h.getFullYear() + vem) + '-12-31', ini: m.index, fim: m.index + f[0].length };
       if (!mes) continue;
-      const h = deIso(hojeIso), k = MES_NOME[mes[1]], ano = mes[2] ? Number(mes[2]) : h.getFullYear() + (k <= h.getMonth() ? 1 : 0);
+      const k = MES_NOME[mes[1]], ano = mes[2] ? Number(mes[2]) : h.getFullYear() + (k <= h.getMonth() ? 1 : 0);
       return { data: isoDia(new Date(ano, k, 0)), ini: m.index, fim: m.index + mes[0].length };
     }
     return null;
   }
-  // A frase inteira do compromisso novo: a de lerFrase, mais `repete`: { tipo, dias, diaN, fim } ou null. O que diz a
-  // repetição vira trecho do tipo 'rep' e sai do título como os outros; "até 30/06" é onde ela termina, e a data que
-  // sobra ("a partir de 10/01") é o dia a partir do qual ela começa.
-  const TAPADO = '\uE001'; // de uso privado, no lugar do que já foi lido: não é letra, número, espaço nem vírgula
+  // Quanto a repetição dura: "por 8 semanas", "durante 3 meses", "pelos próximos 10 dias" ({ k, u }); "10 vezes", "em 12x", "8 sessões"
+  // ({ vezes }); com { ini, fim }, ou null. "Flexão todo dia 10 vezes" é quantas por dia: com o "todo dia", só depois de uma vírgula ou de "por".
+  const RE_POR_QUANTO = new RegExp(FB_E + '(?:(?:por|durante)\\s+(?:mais\\s+)?(?:(?:[ao]s\\s+)?proxim[ao]s\\s+)?|(?:pel[ao]s|n[ao]s)\\s+proxim[ao]s\\s+)(' + N_FALADO + ')\\s+(dia|semana|quinzena|mes|bimestre|trimestre|semestre|ano)(?:e?s)?(?:\\s+seguid[ao]s)?' + FB_D, 'u');
+  const RE_QUANTAS = new RegExp('(?<=^|[\\s\uE001,])(,\\s*)?(?:(por|em|durante|so|apenas|(?:n[oa]\\s+)?total\\s+de)\\s+)?(?:(\\d{1,3}|' + N_FALADO + ')\\s+(vezes|sessoes|aulas|encontros|parcelas|prestacoes|mensalidades)|(\\d{1,3})\\s?x)' + FB_D + '(?!\\s+(?:por|ao|a|na|no|em\\s+cada|cada)(?![\\p{L}]))', 'u');
+  function quantoDura(texto, p) {
+    const n = dobrar(texto), a = RE_POR_QUANTO.exec(n), b = RE_QUANTAS.exec(n);
+    if (a) return { ini: a.index, fim: a.index + a[0].length, k: valorFalado(a[1]), u: a[2] };
+    if (!b) return null;
+    const vezes = Number(b[5]) || valorFalado(b[3]), solto = !b[1] && !b[2] && !/,\s*$/.test(n.slice(0, b.index));
+    if (vezes < 1 || vezes > LIMITE_VEZES || ((p.tipo === 'dia' || p.tipo === 'diasUteis') && (solto || (b[4] && b[4] !== 'vezes')))) return null;
+    return { ini: b.index, fim: b.index + b[0].length, vezes };
+  }
+  // O término de "por 8 semanas", contado do primeiro dia: { vezes }, quando a conta é exata ("por 10 dias" é 10 vezes todo dia), ou { fim }.
+  function fimDoPrazo(p, { k, u }, inicio) {
+    const [tipo, x] = UNIDADES_DE_TEMPO[u], cada = p.tipo === 'semana2' ? 2 : p.cada || 1, vezes = (t) => ({ vezes: Math.min(LIMITE_VEZES, Math.max(1, Math.ceil(t / cada))) }), tanto = k * x;
+    if (tipo === p.tipo && tipo !== 'semana') return vezes(tanto);
+    if (tipo === 'semana' && /^semana/.test(p.tipo) && !(p.dias && p.dias.length > 1)) return vezes(tanto);
+    if (tipo === 'ano' && p.tipo === 'mes') return vezes(12 * tanto);
+    return { fim: somaDias(tipo === 'dia' ? somaDias(inicio, tanto) : tipo === 'semana' ? somaDias(inicio, 7 * tanto) : maisMeses(inicio, (tipo === 'ano' ? 12 : 1) * tanto), -1) };
+  }
+  // A frase inteira do compromisso novo: a de lerFrase, mais `repete`: { tipo, dias, diaN, fim } ou null (e, só quando ditos,
+  // cada, ultimoDia, ordem, parte e vezes). O que diz a repetição vira trecho do tipo 'rep' e sai do título como os outros; "até
+  // 30/06" e "por 8 semanas" são onde ela termina, e a data que sobra ("a partir de 10/01") é o dia a partir do qual ela
+  // começa. `naoEntendi`: { ini, fim } da repetição que o app não sabe fazer; ela fica no título, e a tela diz.
   function lerCompromisso(texto, hojeIso) {
     const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig);
-    const tapar = (s, t) => s.slice(0, t.ini) + TAPADO.repeat(t.fim - t.ini) + s.slice(t.fim);
-    let p = repeteNaFrase(orig), resto = orig, ate = null, r = null;
+    let p = repeteNaFrase(orig, hojeIso), resto = orig, ate = null, dura = null, r = null, naoEntendi = (p && p.naoEntendi) || null, repete = null;
+    if (p && !p.tipo) p = null;
     if (p) {
       resto = p.trechos.reduce(tapar, orig);
       ate = ateNaFrase(resto, hojeIso);
-      if (ate) resto = tapar(resto, ate);
+      if (!ate) dura = quantoDura(resto, p);
+      if (ate || dura) resto = tapar(resto, ate || dura);
       r = lerFrase(resto, hojeIso);
       const semHoras = r.trechos.filter((t) => t.tipo === 'hora').reduce(tapar, resto);
-      // o que ficou entre dois dias da lista só pode ser a hora lida; e "sexta e toda quarta" são dois pedidos, não um começo
-      if (p.vaos.some(([a, b]) => /[\p{L}\p{N}]/u.test(semHoras.slice(a, b))) || (r.data && p.trechos.some((t) => /\se\s+$/.test(n.slice(0, t.ini))))) p = null;
+      // o que ficou entre dois dias da lista só pode ser a hora lida; "sexta e toda quarta" são dois pedidos, não um começo; e "todo
+      // 31 de fevereiro" não tem dia
+      if (p.vaos.some(([a, b]) => /[\p{L}\p{N}]/u.test(semHoras.slice(a, b))) || (r.data && p.trechos.some((t) => /\se\s+$/.test(n.slice(0, t.ini)))) || (p.naData && !r.data)) {
+        naoEntendi = { ini: p.trechos[0].ini, fim: p.trechos[p.trechos.length - 1].fim };
+        p = null;
+      }
     }
     if (!p) r = lerFrase(orig, hojeIso);
+    else {
+      repete = { tipo: p.tipo, dias: p.dias, diaN: p.diaN, fim: ate ? ate.data : p.ate || null };
+      for (const k of ['cada', 'ultimoDia', 'ordem', 'parte']) if (p[k]) repete[k] = p[k];
+      const base = r.data || p.de || hojeIso, inicio = p.de || (dura && dura.u) ? primeiraDoPadrao(regraDoFormulario(formularioDaFrase(repete, hojeIso), base), base) || base : base;
+      if (p.de && !r.data) r.data = inicio; // "os sábados de janeiro" começam no primeiro deles
+      if (dura) Object.assign(repete, { fim: null }, dura.vezes ? { vezes: dura.vezes } : fimDoPrazo(repete, dura, inicio));
+      if (p.parte && r.hora && r.hora < '12:00') { // "toda noite às 9" é 21:00
+        const da = (h) => horaFalada(Number(h.slice(0, 2)), Number(h.slice(3)), p.parte);
+        r.hora = da(r.hora);
+        if (r.termina && r.termina < r.hora) r.termina = da(r.termina);
+      }
+      if (p.parte && !r.hora) p.trechos.forEach((t) => { t.fica = true; }); // "Caminhada toda manhã", sem a hora: o título diz quando
+    }
     for (const t of r.trechos) { // "a partir de 10/01": sem repetição, fica no título (sem o "de 10/01" sobraria "a partir")
       const m = t.tipo === 'data' ? /(?<![\p{L}\p{N}])a\s+partir\s+$/u.exec(n.slice(0, t.ini)) : null;
       if (m) { t.ini = m.index; if (!p) t.fica = true; }
     }
-    if (p) for (const t of p.trechos.concat(ate || [])) r.trechos.push({ ini: t.ini, fim: t.fim, tipo: 'rep' });
+    if (p) for (const t of p.trechos.concat(ate || dura || [])) r.trechos.push(Object.assign({ ini: t.ini, fim: t.fim, tipo: 'rep' }, t.fica ? { fica: true } : {}));
     r.trechos.sort((a, b) => a.ini - b.ini);
-    return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete: p ? { tipo: p.tipo, dias: p.dias, diaN: p.diaN, fim: ate ? ate.data : null } : null });
+    return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete }, naoEntendi ? { naoEntendi } : {});
   }
   // O formulário do "Repete" para o que a frase disse. O dia de "todo dia 10" vai pela âncora: o dia escolhido na folha não
   // muda, e a série começa no 1º dia 10 a partir dele.
   function formularioDaFrase(repete, hojeIso) {
-    const f = Object.assign(formularioVazio(), { tipo: repete.tipo, dias: repete.dias ? repete.dias.slice() : null });
+    const f = Object.assign(formularioVazio(), { tipo: repete.tipo, dias: repete.dias ? repete.dias.slice() : null, ultimoDia: repete.ultimoDia === true });
+    if (repete.cada > 1) Object.assign(f, { cada: repete.cada, outro: true });
+    if (repete.ordem) f.ordem = { n: repete.ordem.n, dia: repete.ordem.dia };
     if (repete.diaN) f.ancora = { tipo: 'mes', data: diaNAdiante(repete.diaN, hojeIso), usar: true };
-    if (repete.fim) Object.assign(f.fim, { tipo: 'data', data: repete.fim });
+    if (repete.vezes) Object.assign(f.fim, { tipo: 'vezes', n: repete.vezes });
+    else if (repete.fim) Object.assign(f.fim, { tipo: 'data', data: repete.fim });
     return f;
   }
   // O formulário ainda diz o que a frase disse? O término só conta se ela falou dele.
   function formularioDiz(f, repete) {
     if (!ehObj(f) || !ehObj(repete) || f.tipo !== repete.tipo || String(f.dias || '') !== String(repete.dias || '')) return false;
+    if (cadaDoFormulario(f) !== (repete.tipo === 'semana2' ? 2 : repete.cada || 1) || (f.ultimoDia === true) !== (repete.ultimoDia === true)) return false;
+    const a = ordemDoFormulario(f), b = repete.ordem || null;
+    if (!a !== !b || (a && (a.n !== b.n || a.dia !== b.dia))) return false;
     if (repete.diaN && (f.ultimoDia || !ehObj(f.ancora) || f.ancora.usar === false || deIso(f.ancora.data).getDate() !== repete.diaN)) return false;
+    if (repete.vezes) return f.fim.tipo === 'vezes' && f.fim.n === repete.vezes;
     return !repete.fim || (f.fim.tipo === 'data' && f.fim.data === repete.fim);
   }
 
@@ -6240,10 +6546,6 @@ Ela aparece aqui sozinha.</p></div>
   // ---- O secretário: entender um pedido falado ou escrito (19/12/2026, "que ele seja o meu secretário de agenda") ----
   // Tudo por regras, no aparelho. entenderPedido diz o que a pessoa quer ({ tipo, … }); quem faz é a tela. O que não é um
   // pedido conhecido é um compromisso a marcar, limpo do que não é título ("marca um", "me lembra de").
-  const NUM_FALADO = { um: 1, uma: 1, dois: 2, duas: 2, tres: 3, quatro: 4, cinco: 5, seis: 6, sete: 7, oito: 8, nove: 9, dez: 10, onze: 11, doze: 12, treze: 13, quatorze: 14, catorze: 14, quinze: 15,
-    dezesseis: 16, dezessete: 17, dezoito: 18, dezenove: 19, vinte: 20, trinta: 30, quarenta: 40, cinquenta: 50 };
-  const N_FALADO = '(?:(?:vinte|trinta|quarenta|cinquenta)(?: e (?:um|uma|dois|duas|tres|quatro|cinco|seis|sete|oito|nove)(?![a-z]))?|' + Object.keys(NUM_FALADO).filter((k) => NUM_FALADO[k] < 20).sort((a, b) => b.length - a.length).join('|') + '|\\d{1,2})(?![a-z0-9])';
-  const valorFalado = (s) => (/^\d+$/.test(s) ? Number(s) : s.split(' e ').reduce((n, p) => n + (NUM_FALADO[p] || 0), 0));
   const PERIODOS = '(manha|tarde|noite|madrugada)';
   const hhmm = (min) => p2(Math.floor(min / 60)) + ':' + p2(min % 60);
   // A hora dita ("3" "e meia" "da tarde") em 24 h. Sem dizer o período, de 1 a 6 é à tarde: ninguém marca dentista às 3 da
@@ -6291,8 +6593,7 @@ Ela aparece aqui sozinha.</p></div>
     }
     const dataBr = (iso) => iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
     const emMinutos = (min) => { const d = new Date(agora.getTime() + min * 60000), iso = isoDia(d), h = d.getHours(); return (iso === hoje ? 'hoje' : dataBr(iso)) + ' às ' + hhmm(h * 60 + d.getMinutes()) + (h === 10 || h === 11 ? ' da manhã' : ''); };
-    // "de oito em oito horas", "a cada 6 horas": a agenda não repete por horas; fica escrito na observação
-    trocar('(?:de (' + N_FALADO + ') em (' + N_FALADO + ') horas?|a cada (?:' + N_FALADO + ') horas?)', (m, n, t) => { (extra.notas = extra.notas || []).push(inicial(t.slice(m.index, m.index + m[0].length))); return ''; });
+    t = fixarRepeticao(t, hoje, extra);
     // "doze horas em jejum", "quatro horas de viagem": duram, não marcam a hora
     trocar('(' + N_FALADO + ') horas(?= (?:(?:em|de) jejum|sem comer|de (?:viagem|estrada|voo|sono|prova|trabalho|curso|antecedencia|descanso|atraso))(?![a-z]))', (m, n, t) => t.slice(m.index, m.index + m[0].length).replace(/ /g, '\u0007'));
     const somaMeses = (n) => { const d = new Date(agora.getFullYear(), agora.getMonth() + n, 1); return isoDia(new Date(d.getFullYear(), d.getMonth(), Math.min(agora.getDate(), new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))); };
@@ -6386,10 +6687,31 @@ Ela aparece aqui sozinha.</p></div>
     trocar('as (\\d\\d:\\d\\d) (de segunda(?:-feira)? (?:a|ate) (?:a )?(?:sexta|sabado)(?:-feira)?)', (m) => m[2].replace(/sabado/, 'sábado') + ' às ' + m[1]); // a hora antes dos dias
     return t;
   }
+  // A repetição dita, trocada por um jeito que os passos seguintes deixam em paz e que lerRepeticao lê: "toda primeira segunda do mês"
+  // (que viraria uma data) é "todo mês na 1ª segunda"; "de 6 em 6 meses" (o "em 6 meses" viraria outra) é "a cada 6 meses"; "dia sim,
+  // dia não" (a vírgula separaria dois pedidos) é "a cada 2 dias"; "toda noite" é "todo dia de noite". A que o app não sabe fazer ("de
+  // oito em oito horas", "todo dia 5 e 20") vai para a observação, e o secretário diz (extra.naoRepete).
+  const DIA_FALADO = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], PARTE_FALADA = { manha: ' de manhã', tarde: ' de tarde', noite: ' de noite', madrugada: ' de madrugada' };
+  function fixarRepeticao(t, hoje, extra) {
+    const p = repeteNaFrase(t, hoje), saem = [];
+    if (!p) return t;
+    if (p.naoEntendi) {
+      const dito = t.slice(p.naoEntendi.ini, p.naoEntendi.fim).replace(/^[\s,]+|[\s,]+$/g, '');
+      if (!(extra.notas || []).includes(inicial(dito))) (extra.notas = extra.notas || []).push(inicial(dito));
+      extra.naoRepete = dito;
+      saem.push([p.naoEntendi, '']);
+    }
+    if (p.tipo && !p.vaos.length && !p.ate && (p.cada || p.ordem || p.ultimoDia || p.diaN || p.parte || p.dias)) {
+      const n = p.tipo === 'semana2' ? 2 : p.cada || 1, dias = p.dias && p.dias.map((d) => DIA_FALADO[d]), U = { dia: ['todo dia', 'dias'], semana: ['toda semana', 'semanas'], semana2: ['', 'semanas'], mes: ['todo mês', 'meses'], ano: ['todo ano', 'anos'] }[p.tipo];
+      const quanto = n > 1 ? 'a cada ' + n + ' ' + U[1] : '', lista = dias ? (p.dias[0] % 6 ? 'toda ' : 'todo ') + (dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' : '') + dias[dias.length - 1] : '';
+      const qual = p.ordem ? ' ' + ordemFalada(p.ordem) : p.ultimoDia ? ' no fim do mês' : p.diaN ? ' no dia ' + p.diaN : '';
+      p.trechos.forEach((x, i) => saem.push([x, i ? '' : ([quanto, lista].filter(Boolean).join(' ') || U[0]) + qual + (PARTE_FALADA[p.parte] || '')]));
+    }
+    return saem.sort((a, b) => b[0].ini - a[0].ini).reduce((s, [x, por]) => s.slice(0, x.ini) + ' ' + por + ' ' + s.slice(x.fim), t).replace(/\s+/g, ' ').replace(/ (?=[,.;!?])/g, '').trim();
+  }
   // Os dias ditos de outros jeitos, virados em datas: "dia 15 do mês que vem", "primeiro dia útil do mês", "quarta da semana
   // que vem" com a semana antes, "de hoje a oito", "véspera de Natal", "no São João", "ainda hoje", "daqui a pouco".
   function datasPorExtenso(trocar, agora, dataBr, extra) {
-    trocar('tod[oa]s?(?: os)? (?:primeiros? dias?|dias? (?:primeiro|um))(?: (?:d[oe]|de cada|de todo) mes)?', () => 'todo dia 1');
     const hoje = isoDia(agora), ano = agora.getFullYear(), mes = agora.getMonth(), noMes = (k, d) => { const x = new Date(ano, mes + k, 1); return dataValida(x.getFullYear(), x.getMonth() + 1, d); };
     const VEM = '(?:mes que vem|proximo mes|outro mes)', util = (iso) => { const s = deIso(iso).getDay(), f = feriadoDe(iso); return s > 0 && s < 6 && !(f && f.tipo === 'feriado'); };
     trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:d[eo]|n[eo]) ' + VEM, (m) => { const x = noMes(1, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && dataBr(x); });
@@ -6609,15 +6931,17 @@ Ela aparece aqui sozinha.</p></div>
     const series = new Set();
     return ordem.filter((t) => { const s = ehObj(t.serie) ? t.serie.id : null; if (!s) return true; if (series.has(s)) return false; series.add(s); return true; });
   }
-  // "toda quarta às 19h", "todo dia", "de segunda a sexta", "todo dia 10", "a cada 15 dias", pela mesma leitura da folha
-  // (lerCompromisso): { rep: { tipo, dias, fim }, data: o primeiro dia (de hoje em diante), texto: sem esse trecho }, ou null.
+  // "toda quarta às 19h", "todo dia", "de segunda a sexta", "todo dia 10", "a cada 15 dias", "todo mês na 1ª segunda", pela mesma
+  // leitura da folha (lerCompromisso): { rep: { tipo, dias } e, só quando ditos, cada, ultimoDia, ordem, vezes e fim; data: o
+  // primeiro dia (de hoje em diante); texto: sem esse trecho }, ou null.
   function lerRepeticao(texto, hoje) {
     const r = lerCompromisso(texto, hoje), p = r.repete;
     if (!p) return null;
-    const resto = r.trechos.filter((t) => t.tipo === 'rep').reduceRight((s, t) => s.slice(0, t.ini) + ' ' + s.slice(t.fim), texto).replace(/\s+/g, ' ').trim();
-    const comDia = p.tipo === 'dia' || p.tipo === 'diasUteis' || p.dias || p.diaN;
-    const data = comDia ? inicioDaSerieNova(regraDoFormulario(formularioDaFrase(p, hoje), hoje), hoje) : null;
-    return { rep: Object.assign({ tipo: p.tipo, dias: p.dias }, p.fim ? { fim: p.fim } : {}), data, texto: resto };
+    const resto = r.trechos.filter((t) => t.tipo === 'rep' && (!t.fica || p.parte)).reduceRight((s, t) => s.slice(0, t.ini) + (p.parte ? PARTE_FALADA[p.parte] : '') + ' ' + s.slice(t.fim), texto).replace(/\s+/g, ' ').trim();
+    const comDia = p.tipo === 'dia' || p.tipo === 'diasUteis' || p.dias || p.diaN || p.ultimoDia || p.ordem;
+    const doPeriodo = r.data && !r.trechos.some((t) => t.tipo === 'data') ? r.data : null; // "os sábados de janeiro"
+    const data = doPeriodo || (comDia ? inicioDaSerieNova(regraDoFormulario(formularioDaFrase(p, hoje), hoje), hoje) : null);
+    return { rep: Object.assign({ tipo: p.tipo, dias: p.dias }, ...['cada', 'ultimoDia', 'ordem', 'vezes', 'fim'].filter((k) => p[k]).map((k) => ({ [k]: p[k] }))), data, texto: resto };
   }
   // O período perguntado: { de, ate, rotulo, periodo }, ou null se a frase não diz nenhum.
   function periodoDito(t, hoje) {
@@ -7867,8 +8191,8 @@ Ela aparece aqui sozinha.</p></div>
     else if (!data && !vago && !q.ambiguo && !extra.invalida && hora) data = hora > agoraH ? hoje : somaDias(hoje, 1);
     else if (hora && data === hoje && hora <= agoraH && !s) passou = true;
     else if (s && s.rep && hora && !q.data && data === hoje && hora <= agoraH) {
-      const serve = (d) => { const w = deIso(d).getDay(); return s.rep.tipo === 'dia' || (s.rep.tipo === 'diasUteis' && w > 0 && w < 6) || (s.rep.tipo === 'semana' && (s.rep.dias && s.rep.dias.length ? s.rep.dias.includes(w) : w === deIso(hoje).getDay())); };
-      for (let k = 1; k <= 7; k++) if (serve(somaDias(hoje, k))) { data = somaDias(hoje, k); break; }
+      const amanha = somaDias(hoje, 1), semana = /^semana/.test(s.rep.tipo), dias = semana ? (s.rep.dias && s.rep.dias.length ? s.rep.dias : [deIso(hoje).getDay()]) : null;
+      if (semana || s.rep.tipo === 'dia' || s.rep.tipo === 'diasUteis' || s.rep.ordem || s.rep.ultimoDia) data = inicioDaSerieNova(regraDoFormulario(formularioDaFrase(Object.assign({}, s.rep, { dias }), hoje), amanha), amanha) || data;
     }
     if (ns && ns.dia && !q.data && !s) { data = null; passou = false; }
     const jejum = /^(?:(?:em|de|com) )?jejum[ ,]+(?=(?:e |eh |tem |o |a |um |uma |fazer |exame|ultrass|consulta|coleta))/.exec(dobrar(t));
@@ -7903,7 +8227,7 @@ Ela aparece aqui sozinha.</p></div>
     r.nota = comNomes(r.nota, nomes).replace(/\u0007/g, ' ');
     return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(r.titulo, 200), data, hora, rep: s ? s.rep : null, lembrete: lembrete && !!hora, duvida: !!q.ambiguo }, periodo ? { periodo } : {}, r.nota ? { nota: cortarTexto(r.nota, LIMITE_NOTA) } : {},
       av ? { aviso: av.minutos } : {}, onde ? { onde: cortarTexto(onde, LIMITE_ONDE) } : {}, termina ? { fim: termina } : {}, c && c.itens.length ? { itens: c.itens } : {}, dc ? { cat: dc.cat } : {},
-      q.ambiguo ? { ambiguo: q.ambiguo } : {}, vago ? { vago: { de: vago.de, ate: vago.ate, rotulo: vago.rotulo } } : {}, extra.invalida && !data ? { invalida: extra.invalida } : {}, passou ? { passou } : {}, semPeriodo ? { semPeriodo } : {}, deduzida ? { horaDeduzida: true } : {}, virada ? { virada } : {}, ns && !data ? { semDia: true } : {}, ns && !hora && (ns.hora || (data && !ns.dia)) ? { semHora: true } : {}, extra.pedeHora && !hora ? { pedeHora: true } : {});
+      q.ambiguo ? { ambiguo: q.ambiguo } : {}, vago ? { vago: { de: vago.de, ate: vago.ate, rotulo: vago.rotulo } } : {}, extra.invalida && !data ? { invalida: extra.invalida } : {}, passou ? { passou } : {}, semPeriodo ? { semPeriodo } : {}, deduzida ? { horaDeduzida: true } : {}, virada ? { virada } : {}, ns && !data ? { semDia: true } : {}, ns && !hora && (ns.hora || (data && !ns.dia)) ? { semHora: true } : {}, extra.pedeHora && !hora ? { pedeHora: true } : {}, extra.naoRepete ? { naoRepete: extra.naoRepete } : {});
   }
   // "amanhã preciso pagar o boleto, ligar para o fornecedor e buscar as embalagens": três coisas ou mais, para o mesmo dia e sem hora, são três
   // compromissos. Duas ficam juntas, a segunda na observação: costumam ser uma ida só, como "levar o carro na oficina e trocar o óleo".
@@ -8400,7 +8724,7 @@ Ela aparece aqui sozinha.</p></div>
     for (const k of ['titulo', 'cat', 'onde', 'nota', 'aviso', 'lembrete', 'itens', 'semHora']) if (m[k] !== undefined) q[k] = m[k];
     if ('aviso' in m) q.lembrete = false;
     if ('data' in m) { for (const k of ['ambiguo', 'vago', 'invalida', 'virada']) delete q[k]; q.data = m.data; q.duvida = false; if (m.data && q.rep && q.rep.dias && q.rep.dias.length === 1 && !('rep' in m)) q.rep = Object.assign({}, q.rep, { dias: [deIso(m.data).getDay()] }); }
-    if ('rep' in m) q.rep = m.rep;
+    if ('rep' in m) { q.rep = m.rep; delete q.naoRepete; }
     for (const k of ['ambiguo', 'vago', 'invalida']) if (m[k]) { q[k] = m[k]; if (k === 'ambiguo') q.duvida = true; }
     if ('hora' in m) {
       if (q.ambiguo && q.ambiguo.campo === 'hora') { delete q.ambiguo; q.duvida = false; }
@@ -8442,7 +8766,7 @@ Ela aparece aqui sozinha.</p></div>
     let regra;
     try { regra = regraDoFormulario(formularioDaFrase(rep, hoje), data); } catch (e) { return ''; }
     const n = diasEntre(hoje, data), d = deIso(data), f = rep.fim ? deIso(rep.fim) : null;
-    return padraoFalado(regra) + ', a partir ' + (n === 0 ? 'de hoje' : n === 1 ? 'de amanhã' : 'do dia ' + d.getDate() + (n > 6 ? ' de ' + MESES_EXT[d.getMonth()] : '')) + (f ? ', até ' + f.getDate() + ' de ' + MESES_EXT[f.getMonth()] : '');
+    return padraoFalado(regra) + ', a partir ' + (n === 0 ? 'de hoje' : n === 1 ? 'de amanhã' : 'do dia ' + d.getDate() + (n > 6 ? ' de ' + MESES_EXT[d.getMonth()] : '')) + (rep.vezes ? ', ' + (rep.vezes === 1 ? 'uma vez' : rep.vezes + ' vezes') : f ? ', até ' + f.getDate() + ' de ' + MESES_EXT[f.getMonth()] : '');
   }
   const RE_NO_LUGAR = /^(?:clube|teatro|banco|estudio|mercado|supermercado|posto|hospital|sitio|bar|restaurante|parque|shopping|aeroporto|cartorio|forum|museu|centro|consultorio|escritorio|galpao|deposito|laboratorio|patio|largo|mercadinho|cinema|hotel|predio|bairro|ginasio|estadio|quintal|espaco|instituto|colegio)(?= |$)/;
   const RE_NA_LUGAR = /^(?:casa|rua|praca|avenida|av|igreja|escola|clinica|academia|feira|fazenda|loja|oficina|padaria|farmacia|torrefacao|faculdade|universidade|prefeitura|rodoviaria|praia|chacara|cafeteria|estacao|capela|quadra|sede|sala|vila|fabrica|cooperativa|livraria|lanchonete|pizzaria|policlinica|delegacia|estrada|rodovia|travessa)(?= |$)/;
@@ -8479,12 +8803,13 @@ Ela aparece aqui sozinha.</p></div>
       if (f) return { etapa: f.opcoes ? 'escolha' : 'campo', campo: f.campo, opcoes: f.opcoes || [], i, fala: (varios && ps[i].titulo ? numaLinha(ps[i].titulo) + ': ' : '') + (varios && ps[i].titulo ? minuscula1(perguntaDoCampo(ps[i], f.campo, f.opcoes, hoje)) : perguntaDoCampo(ps[i], f.campo, f.opcoes, hoje)) };
     }
     const dito = (p) => { const c = catDe(p); return pedidoDito(p, hoje, c.palpite ? c.nome : ''); };
+    const fora = (ps.find((p) => p.naoRepete) || {}).naoRepete, semRepetir = fora ? 'Não sei repetir “' + minuscula1(fora) + '”: isso fica na observação. ' : '';
     if (varios) {
       const choque = ps.map(conflito).find(Boolean);
-      return { etapa: 'confirmacao', campo: null, opcoes: [], i: 0, fala: 'São ' + (NUM_EXTENSO[ps.length] || ps.length) + ' compromissos. ' + ps.map(dito).join('. ') + '. ' + (choque ? choque + '. ' : '') + 'Posso marcar ' + (ps.length === 2 ? 'os dois' : 'todos') + '?' };
+      return { etapa: 'confirmacao', campo: null, opcoes: [], i: 0, fala: 'São ' + (NUM_EXTENSO[ps.length] || ps.length) + ' compromissos. ' + ps.map(dito).join('. ') + '. ' + semRepetir + (choque ? choque + '. ' : '') + 'Posso marcar ' + (ps.length === 2 ? 'os dois' : 'todos') + '?' };
     }
     const p = ps[0], choque = conflito(p);
-    return { etapa: 'confirmacao', campo: null, opcoes: [], i: 0, fala: dito(p) + (p.passou ? ', que já passou' : '') + '. ' + (choque ? choque + '. ' : '') + (choque || p.passou ? 'Posso marcar assim mesmo?' : 'Posso marcar?') };
+    return { etapa: 'confirmacao', campo: null, opcoes: [], i: 0, fala: dito(p) + (p.passou ? ', que já passou' : '') + '. ' + semRepetir + (choque ? choque + '. ' : '') + (choque || p.passou ? 'Posso marcar assim mesmo?' : 'Posso marcar?') };
   }
   const NUM_EXTENSO = { 2: 'dois', 3: 'três', 4: 'quatro', 5: 'cinco', 6: 'seis' };
 
@@ -9351,7 +9676,7 @@ Ela aparece aqui sozinha.</p></div>
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
-    mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, problemaDaRegra, textoSerieCriada, regraPorExtenso,
+    mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, ordensDoDia, ordemFalada, fimDaRegra, cadaQuanto, ordemDaRegra, LIMITE_CADA, problemaDaRegra, textoSerieCriada, regraPorExtenso,
     limparAtrasados, desfazerLimpeza, textosLimpar, textoDesfazerLimpeza, LIMITE_TITULO_RECEBIDO, textoRecebido,
     idsATrazer, retratoSemAte, desfazerSerieNova, textoSeriesDescartadas,
     estadoDe, aplicarEstado, comEstado, aceitaNaoRolou, textoEstado,

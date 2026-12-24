@@ -17,6 +17,18 @@ const naoRepete = (s) => {
   assert.equal(a.repete, null, s);
   assert.deepEqual([a.data, a.hora, a.tituloLimpo], [b.data, b.hora, b.tituloLimpo], s);
 };
+// O pedaço da frase que pede uma repetição que o app não sabe fazer, ou null.
+const naoEntendi = (s) => { const r = N.lerCompromisso(s, HOJE); return r.naoEntendi ? s.slice(r.naoEntendi.ini, r.naoEntendi.fim).trim() : null; };
+// A repetição lida, só com o que foi dito (v32): `rep` sem os campos nulos, o título, e a data e a hora quando a frase diz.
+const mais = (s, rep, titulo, { data = null, hora = null } = {}) => {
+  const r = puro(N.lerCompromisso(s, HOJE)), dito = r.repete && Object.fromEntries(Object.entries(r.repete).filter(([, v]) => v !== null));
+  assert.deepEqual({ rep: dito, titulo: r.tituloLimpo, data: r.data, hora: r.hora }, { rep, titulo, data, hora }, s);
+  assert.equal(naoEntendi(s), null, s);
+  // e o formulário diz o mesmo, na ida e na volta
+  const f = N.formularioDaFrase(r.repete, HOJE), regra = N.regraDoFormulario(f, r.data || HOJE);
+  assert.ok(N.regraValida(regra), s);
+  assert.equal(N.formularioDiz(f, r.repete), true, s);
+};
 // O 1º dia da série que a folha criaria, com ela aberta no dia `data`.
 const comeca = (s, data = HOJE) => {
   const f = N.formularioDaFrase(N.lerCompromisso(s, HOJE).repete, HOJE);
@@ -96,17 +108,93 @@ test('repete na frase: "até…" é onde ela termina; "a partir de…", onde com
   igual('Inscrições a partir de 10/01', null, 'Inscrições a partir de 10/01', null, '2027-01-10');
 });
 
-test('repete na frase: o que não é repetição, ou que o app não sabe repetir, fica no título', () => {
-  for (const s of ['Toda Hora Café sexta 10h', 'Pagar toda a dívida', 'Levar todo o estoque na sexta', 'Natação dia sim, dia não', 'Torra seg e qui 7h',
-    'Pagar todo dia 5 e 20', 'Pagar todo dia 5 e dia 20', 'Ensaio toda quarta de janeiro', 'Reunião toda primeira segunda do mês', 'Reunião toda segunda do mês',
-    'Reunião todo mês na sexta', 'Remédio todo dia menos domingo', 'Corrida quase todo dia', 'Entregar o laudo em 3 dias úteis', 'Pagar até o quinto dia útil',
-    'Montar a barraca todo dia de feira', 'Levar toda segunda via', 'Peixe toda sexta-feira santa', 'Viagem toda semana santa', 'Curso de segunda a sexta da semana que vem',
-    'Festival todo o dia', 'Limpar tudo o dia todo', 'Reunião no Todo Dia Café', 'Forró toda qui 21h e sáb 22h', 'Pilates toda terça 18h e quinta 19h',
-    'Inglês toda ter e qui de manhã, sábado à tarde', 'Pagar todo dia 5 e toda sexta', 'Ensaio amanhã 15h', 'Ensaio sexta e toda quarta 19h', 'Férias de 15 dias', 'Todo mundo na praça']) naoRepete(s);
-  // antes, "toda última sexta do mês" ficava marcada na próxima sexta, com o título "Reunião toda última do mês"
-  assert.deepEqual(ler('Reunião toda última sexta do mês'), { rep: null, data: null, hora: null, titulo: 'Reunião toda última sexta do mês' });
+test('repete na frase: o que não é repetição fica no título, sem aviso', () => {
+  for (const s of ['Toda Hora Café sexta 10h', 'Pagar toda a dívida', 'Levar todo o estoque na sexta', 'Torra seg e qui 7h', 'Corrida quase todo dia', 'Entregar o laudo em 3 dias úteis',
+    'Pagar até o quinto dia útil', 'Levar toda segunda via', 'Curso de segunda a sexta da semana que vem', 'Festival todo o dia', 'Limpar tudo o dia todo', 'Reunião no Todo Dia Café',
+    'Ensaio amanhã 15h', 'Férias de 15 dias', 'Todo mundo na praça', 'Plano mensal da academia', 'Quartas de final no estádio', 'Baile no Clube das Segundas Intenções',
+    'Comprar 10 aulas', 'Tomar 2 vezes amanhã', 'Pagar a 2ª parcela', 'Consulta da 3ª idade', 'Levar todas as noites de pijama da creche']) { naoRepete(s); assert.equal(naoEntendi(s), null, s); }
   // "ter" depois de só um espaço é o verbo, quando vem outra palavra
   igual('Toda segunda ter reunião com o Zé', semana([1]), 'Ter reunião com o Zé');
+});
+
+test('repete na frase: a repetição que o app não sabe fazer fica no título, e ele diz qual é', () => {
+  const casos = { 'Pagar todo dia 5 e 20': 'todo dia 5 e 20', 'Pagar todo dia 5 e dia 20': 'todo dia 5 e dia 20', 'Reunião toda segunda do mês': 'toda segunda do mês', 'Reunião todo mês na sexta': 'todo mês na sexta',
+    'Montar a barraca todo dia de feira': 'todo dia de feira', 'Peixe toda sexta-feira santa': 'toda sexta-feira santa', 'Viagem toda semana santa': 'toda semana santa', 'Forró toda qui 21h e sáb 22h': 'toda qui 21h e sáb',
+    'Pilates toda terça 18h e quinta 19h': 'toda terça 18h e quinta', 'Inglês toda ter e qui de manhã, sábado à tarde': 'toda ter e qui de manhã, sábado', 'Pagar todo dia 5 e toda sexta': 'todo dia 5 e toda sexta',
+    'Ensaio sexta e toda quarta 19h': 'toda quarta', 'Antibiótico de 8 em 8 horas': 'de 8 em 8 horas', 'Colírio a cada 6h': 'a cada 6h', 'Remédio de 12/12h': null, 'Natação 3x por semana': '3x por semana',
+    'Reunião toda penúltima sexta do mês': 'toda penúltima sexta do mês', 'Salário todo quinto dia útil': 'todo quinto dia útil', 'Relatório a cada 3 dias úteis': 'a cada 3 dias' };
+  for (const [s, dito] of Object.entries(casos)) { naoRepete(s); assert.equal(naoEntendi(s), dito, s); }
+  // o que ele entende do resto continua valendo
+  const r = puro(N.lerCompromisso('Remédio todo dia 8h, de 8 em 8 horas', HOJE));
+  assert.deepEqual([r.repete.tipo, r.hora, r.tituloLimpo], ['dia', '08:00', 'Remédio, de 8 em 8 horas']);
+  assert.equal(naoEntendi('Remédio todo dia 8h, de 8 em 8 horas'), 'de 8 em 8 horas');
+});
+
+test('repete na frase: de quanto em quanto tempo ("a cada 3 semanas", "dia sim, dia não", "semestral")', () => {
+  mais('Trocar o filtro a cada 3 meses', { tipo: 'mes', cada: 3 }, 'Trocar o filtro');
+  mais('Dentista de 6 em 6 meses', { tipo: 'mes', cada: 6 }, 'Dentista');
+  mais('Podar a roseira a cada dois meses', { tipo: 'mes', cada: 2 }, 'Podar a roseira');
+  mais('Natação dia sim, dia não', { tipo: 'dia', cada: 2 }, 'Natação');
+  mais('Regar as plantas um dia sim, outro não 7h', { tipo: 'dia', cada: 2 }, 'Regar as plantas', { hora: '07:00' });
+  mais('Regar as plantas em dias alternados', { tipo: 'dia', cada: 2 }, 'Regar as plantas');
+  mais('Aspirador a cada 3 dias', { tipo: 'dia', cada: 3 }, 'Aspirador');
+  mais('Barbeiro a cada 3 semanas', { tipo: 'semana', cada: 3 }, 'Barbeiro');
+  mais('Fisioterapia a cada 7 dias', { tipo: 'semana' }, 'Fisioterapia');
+  mais('Ensaio quinta sim, quinta não 19h', { tipo: 'semana2', dias: [4] }, 'Ensaio', { hora: '19:00' });
+  mais('Ensaio a cada 2 semanas toda sexta 20h', { tipo: 'semana2', dias: [5] }, 'Ensaio', { hora: '20:00' });
+  mais('Declarar o imposto a cada trimestre', { tipo: 'mes', cada: 3 }, 'Declarar o imposto');
+  mais('Faxina no depósito semestralmente', { tipo: 'mes', cada: 6 }, 'Faxina no depósito');
+  mais('Vacina a cada 2 anos', { tipo: 'ano', cada: 2 }, 'Vacina');
+  mais('Terapia uma vez por semana', { tipo: 'semana' }, 'Terapia');
+  mais('Balanço de ano em ano', { tipo: 'ano' }, 'Balanço');
+  // depois do nome do que se faz, a palavra é também o nome dele: repete, e fica no título
+  mais('Relatório mensal sexta 9h', { tipo: 'mes' }, 'Relatório mensal', { data: '2026-12-25', hora: '09:00' });
+  mais('Revisão semestral do carro', { tipo: 'mes', cada: 6 }, 'Revisão semestral do carro');
+});
+
+test('repete na frase: a 1ª segunda, o último dia e o dia do mês ditos de outros jeitos', () => {
+  mais('Reunião toda primeira segunda do mês 19h', { tipo: 'mes', ordem: { n: 1, dia: 1 } }, 'Reunião', { hora: '19:00' });
+  mais('Reunião toda última sexta do mês', { tipo: 'mes', ordem: { n: -1, dia: 5 } }, 'Reunião'); // até a v31, ficava no título
+  mais('Feira no segundo sábado de cada mês', { tipo: 'mes', ordem: { n: 2, dia: 6 } }, 'Feira');
+  mais('Feira todo 2º sábado', { tipo: 'mes', ordem: { n: 2, dia: 6 } }, 'Feira');
+  mais('Reunião todo mês na 3ª quarta', { tipo: 'mes', ordem: { n: 3, dia: 3 } }, 'Reunião');
+  mais('Assembleia a cada 3 meses, na última quinta', { tipo: 'mes', cada: 3, ordem: { n: -1, dia: 4 } }, 'Assembleia');
+  mais('Fechar o caixa todo último dia do mês', { tipo: 'mes', ultimoDia: true }, 'Fechar o caixa');
+  mais('Fechar o caixa todo fim de mês', { tipo: 'mes', ultimoDia: true }, 'Fechar o caixa');
+  mais('Pagar o aluguel no primeiro dia de cada mês', { tipo: 'mes', diaN: 1 }, 'Pagar o aluguel');
+  mais('Pagar a internet dia 15 de cada mês', { tipo: 'mes', diaN: 15 }, 'Pagar a internet');
+  mais('Pagar a internet mensalmente, dia 15', { tipo: 'mes', diaN: 15 }, 'Pagar a internet');
+  mais('Pagar a internet todo dia quinze', { tipo: 'mes', diaN: 15 }, 'Pagar a internet');
+  mais('Aniversário da banda todo dia 14 de março', { tipo: 'ano' }, 'Aniversário da banda', { data: '2027-03-14' });
+  mais('Tomar todo dia um comprimido', { tipo: 'dia' }, 'Tomar um comprimido');
+});
+
+test('repete na frase: os dias da semana em número, com barra e sem artigo; a exceção', () => {
+  mais('Reunião toda 2ª feira 8h', { tipo: 'semana', dias: [1] }, 'Reunião', { hora: '08:00' });
+  mais('Treino 2ª, 4ª e 6ª 18h', { tipo: 'semana', dias: [1, 3, 5] }, 'Treino', { hora: '18:00' });
+  mais('Treino seg/qua/sex 6h', { tipo: 'semana', dias: [1, 3, 5] }, 'Treino', { hora: '06:00' });
+  mais('Natação terças e quintas às 7h', { tipo: 'semana', dias: [2, 4] }, 'Natação', { hora: '07:00' });
+  mais('Loja aberta de segunda a sábado', { tipo: 'semana', dias: [1, 2, 3, 4, 5, 6] }, 'Loja aberta');
+  mais('Forró todo fim de semana', { tipo: 'semana', dias: [0, 6] }, 'Forró');
+  mais('Remédio todo dia menos domingo', { tipo: 'semana', dias: [1, 2, 3, 4, 5, 6] }, 'Remédio'); // até a v31, marcava no domingo
+  mais('Caminhada todos os dias exceto sábado e domingo', { tipo: 'diasUteis' }, 'Caminhada');
+  mais('Caminhada todo dia, menos no fim de semana', { tipo: 'diasUteis' }, 'Caminhada');
+  mais('Remédio toda noite às 9', { tipo: 'dia', parte: 'noite' }, 'Remédio', { hora: '21:00' });
+  mais('Caminhada toda manhã', { tipo: 'dia', parte: 'manha' }, 'Caminhada toda manhã');
+  mais('Forró toda noite de sexta 21h', { tipo: 'semana', dias: [5], parte: 'noite' }, 'Forró', { hora: '21:00' });
+});
+
+test('repete na frase: até quando ("por 8 semanas", "10 vezes", "até o fim do ano", "de janeiro")', () => {
+  mais('Curso toda terça por 8 semanas', { tipo: 'semana', dias: [2], vezes: 8 }, 'Curso');
+  mais('Antibiótico todo dia por 10 dias', { tipo: 'dia', vezes: 10 }, 'Antibiótico');
+  mais('Pagar a parcela todo dia 8 por 12 meses', { tipo: 'mes', diaN: 8, vezes: 12 }, 'Pagar a parcela');
+  mais('Curso toda terça e quinta por 4 semanas', { tipo: 'semana', dias: [2, 4], fim: '2027-01-18' }, 'Curso'); // 28 dias, contados da 1ª aula (hoje, terça)
+  mais('Fisioterapia toda terça 10h, 8 sessões', { tipo: 'semana', dias: [2], vezes: 8 }, 'Fisioterapia', { hora: '10:00' });
+  mais('Pagar o carnê todo dia 10 em 12 vezes', { tipo: 'mes', diaN: 10, vezes: 12 }, 'Pagar o carnê');
+  mais('Flexão todo dia 10 vezes', { tipo: 'dia' }, 'Flexão 10 vezes'); // quantas por dia, e não por quantos dias
+  mais('Curso toda terça até o fim do ano', { tipo: 'semana', dias: [2], fim: '2026-12-31' }, 'Curso');
+  mais('Ensaio toda quarta de janeiro', { tipo: 'semana', dias: [3], fim: '2027-01-31' }, 'Ensaio', { data: '2027-01-06' });
+  mais('Baile todos os sábados de janeiro e fevereiro', { tipo: 'semana', dias: [6], fim: '2027-02-28' }, 'Baile', { data: '2027-01-02' });
 });
 
 test('repete na frase: o começo da série é o 1º dia do padrão, e "todo dia 10" vale até no "+" de outro dia', () => {
