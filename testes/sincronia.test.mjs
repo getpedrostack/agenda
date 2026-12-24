@@ -447,6 +447,11 @@ class Aparelho {
     N.recomecarListas(this.listas, this.tarefas, iso);
     this.salvar(true);
   }
+  // o app mudou de versão: tudo o que há lá é relido, como na lerBase da tela
+  trocarDeVersao() {
+    for (const [k, x] of this.base) if (x.fora) this.base.delete(k); else x.v = 0;
+    this.seq = 0;
+  }
   achar(id) { return this.tarefas.find((t) => t.id === id); }
   porFoto(t, id) { this.fotos.set(id, 'imagem ' + id); t.fotos = (t.fotos || []).concat(id); }
   // as fotos que ninguém daqui cita saem do aparelho (o que a tela faz ao abrir)
@@ -514,6 +519,57 @@ test('dois aparelhos: marcar, mudar e apagar num aparece no outro, com as fotos'
   await a.sinc(); await b.sinc(); await a.sinc();
   assert.equal(b.achar('y'), undefined);
   iguais(a, b);
+});
+
+// v34 (24/12/2026): a v33 trocava as cores de fábrica ao abrir, e a releitura da troca de versão trazia as de antes de volta.
+const FABRICA_V32 = () => [{ id: 'pessoal', nome: 'Pessoal', cor: '#5bb8bd' }, { id: 'torrefacao', nome: 'Torrefação', cor: '#8a5a2b' }, { id: 'forro', nome: 'Forró', cor: '#da9c5e' }];
+const cores = (x) => x.cats.map((c) => c.cor);
+test('trocar de versão relê tudo, e o que o app mudou sozinho ao abrir não se desfaz: as cores e a limpeza dos Apagados', async () => {
+  const { a, b } = dupla();
+  a.cats = FABRICA_V32(); b.cats = FABRICA_V32();
+  a.tarefas.push(tarefa('x'), tarefa('velho', { apagadoEm: T0 - 40 * DIA }));
+  a.salvar();
+  await a.sinc(); await b.sinc(); await a.sinc();
+  iguais(a, b);
+  b.trocarDeVersao();
+  b.cats = N.coresDeFabrica(b.cats);
+  b.tarefas = b.tarefas.filter((t) => t.id !== 'velho');
+  b.salvar(true);
+  await b.sinc();
+  const novas = ['#7f9ff0', '#8a5a2b', '#c4659a'];
+  assert.deepEqual([cores(b), b.achar('velho')], [novas, undefined]);
+  await a.sinc();
+  assert.deepEqual([cores(a), a.achar('velho')], [novas, undefined], 'o outro, ainda na versão de antes, recebe');
+  iguais(a, b);
+  a.trocarDeVersao();
+  await a.sinc(); await b.sinc();
+  assert.deepEqual([cores(a), cores(b), a.notas, b.notas], [novas, novas, {}, {}]);
+});
+
+test('trocar de versão: o que a pessoa fez no outro aparelho ainda vale mais do que o que o app mudou sozinho', async () => {
+  const { a, b } = dupla();
+  a.cats = FABRICA_V32(); b.cats = FABRICA_V32();
+  a.salvar();
+  await a.sinc(); await b.sinc(); await a.sinc();
+  a.cats = a.cats.map((c) => (c.id === 'forro' ? { ...c, nome: 'Forró e dança', cor: '#c35c51' } : c));
+  a.salvar();
+  await a.sinc();
+  b.trocarDeVersao();
+  b.cats = N.coresDeFabrica(b.cats);
+  b.salvar(true);
+  await b.sinc(); await a.sinc();
+  assert.deepEqual([b.cats[2].nome, b.cats[2].cor], ['Forró e dança', '#c35c51']);
+  iguais(a, b);
+});
+
+test('o que chega igual ao combinado não é mudança de ninguém: a daqui fica, e a do app continua sendo do app', () => {
+  const antes = FABRICA_V32(), novas = N.coresDeFabrica(antes);
+  const eu = { tarefas: [], cats: novas, listas: N.listasVazias(), base: new Map([['cats', { v: 0, d: antes, em: T0 }]]), notas: { cats: { em: T0 + DIA, auto: true } } };
+  const y = N.aplicarIda(eu, { enviados: new Map(), aceitas: [], chegaram: [{ k: 'cats', v: 2, d: antes, em: T0 }], voltam: [] }, T0 + DIA);
+  assert.deepEqual(plano([y.cats, y.notas, y.mudou]), plano([novas, { cats: { em: T0 + DIA, auto: true } }, false]));
+  // chegou outra coisa: a pessoa mexeu lá, e a de lá vale
+  const deLa = antes.map((c) => ({ ...c, nome: c.nome + '!' }));
+  assert.deepEqual(plano(N.aplicarIda(eu, { enviados: new Map(), aceitas: [], chegaram: [{ k: 'cats', v: 3, d: deLa, em: T0 }], voltam: [] }, T0 + DIA).cats), deLa);
 });
 
 test('dois aparelhos: a foto tirada num sai do outro e do servidor; a posta enquanto isso fica', async () => {

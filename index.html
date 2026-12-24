@@ -10732,7 +10732,8 @@ Ela aparece aqui sozinha.</p></div>
   // Apagados. As `notas` dizem quando cada registro mudou aqui: { k: { em, saiu?, auto? } }. saiu: foi tirado de propósito (o
   // que some sem nota volta da base: um armazenamento perdido nunca apaga nada no outro aparelho). auto: o app mudou sozinho
   // (completou a série, recomeçou a lista, limpou a lixeira): num aparelho parado há dias, isso nunca vale mais do que o que a
-  // pessoa fez no outro. Tudo aqui é puro; quem tranca, manda e grava é a tela.
+  // pessoa fez no outro. Só não perde para o que chega igual ao combinado, que não é mudança de ninguém (v34: a troca de versão
+  // relê tudo). Tudo aqui é puro; quem tranca, manda e grava é a tela.
   const RECENTE_MS = 10 * MIN_MS;
   function registrosDe(tarefas, cats, listas) {
     const m = new Map();
@@ -10898,6 +10899,7 @@ Ela aparece aqui sozinha.</p></div>
     const bd = b && !b.fora ? b.d : null, apagado = (d) => d.apagadoEm !== undefined || d.apagadaEm !== undefined;
     // (sem base nem nota, o que lá foi apagado conta como não mexido aqui: um aparelho religado não ressuscita nada)
     const mexido = a ? !(bd ? igualReg(a, bd) : !n && !r.d) : !!(bd && n && n.saiu);
+    if (mexido && bd && r.d && igualReg(bd, r.d)) return { d: a || null }; // de lá não veio mudança de verdade
     if (!mexido || (n && n.auto)) {
       if (r.d || !a || apagado(a)) return { d: r.d };
       // Saiu de lá sem passar pelos Apagados. Uma ocorrência de série, ou o que acabou de nascer (um Desfazer), sai; o resto
@@ -10907,8 +10909,7 @@ Ela aparece aqui sozinha.</p></div>
       if (some || !/^[tl]:/.test(k)) return { d: null };
       return { d: Object.assign({}, a, { [k.startsWith('l:') ? 'apagadaEm' : 'apagadoEm']: agoraMs }) };
     }
-    if (bd && r.d && igualReg(bd, r.d)) return { d: a || null }; // de lá não veio mudança de verdade
-    if (!a) return { d: r.d && !apagado(r.d) ? r.d : null };     // tirado aqui de vez e mexido lá: a edição fica
+    if (!a) return { d: r.d && !apagado(r.d) ? r.d : null }; // tirado aqui de vez e mexido lá: a edição fica
     // tirado lá e mexido aqui: fica, sozinho (a série dele pode ter acabado)
     if (!r.d) return { d: apagado(a) ? null : ehObj(a.serie) ? semCampo(a, 'serie') : a };
     const aGanha = !!n && n.em > r.em;
@@ -10951,7 +10952,10 @@ Ela aparece aqui sozinha.</p></div>
       const a = locais.get(r.k), j = juntarRegistro(r.k, b, a, ns[r.k], { d, em: r.em }, agoraMs, comFotos.has(r.k));
       if (!igualReg(a, j.d)) mudam.set(r.k, j.d);
       if (igualReg(j.d, d)) delete ns[r.k];
-      else if (ns[r.k]) ns[r.k] = Object.assign({ em: Math.max(ns[r.k].em, r.em) }, j.d ? {} : { saiu: true });
+      else if (ns[r.k]) {
+        const doApp = ns[r.k].auto && b && !b.fora && igualReg(b.d, d); // de lá não veio nada: a mudança daqui continua sendo do app
+        ns[r.k] = Object.assign({ em: Math.max(ns[r.k].em, r.em) }, j.d ? {} : { saiu: true }, doApp ? { auto: true } : {});
+      }
       if (j.copia) { const c = j.serie ? 's:' + j.serie : j.copia.id; if (!copias.has(c)) copias.set(c, j.copia); } // uma por série
     }
     return { mudam, copias: [...copias.values()], base: novaBase, notas: ns };
@@ -20995,7 +20999,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v33';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v34';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -23590,15 +23594,17 @@ function acompanharNoLugar(v, t) {
   }
 }
 // v33: as cores de fábrica de antes dão lugar às novas (Nucleo.coresDeFabrica), uma vez por aparelho. A que a pessoa escolheu fica.
+// v34: na v33, com dois aparelhos ligados, a releitura da troca de versão trazia as de antes de volta: num aparelho ligado, de novo.
 const CHAVE_CORES = 'agenda.cores';
 function trocarCoresDeFabrica() {
-  if (lerArmazenado(CHAVE_CORES) || leituraFalhou || textoCorrompido !== null || lerArmazenado(CHAVE) !== textoConhecido) return;
+  const feita = lerArmazenado(CHAVE_CORES);
+  if (feita === '34' || (feita && !ligacao) || leituraFalhou || textoCorrompido !== null || lerArmazenado(CHAVE) !== textoConhecido) return;
   const antes = estado.cats, novas = Nucleo.coresDeFabrica(antes);
   if (novas) {
     estado.cats = novas;
     if (!salvar()) { estado.cats = antes; return; }
   }
-  gravarArmazenado(CHAVE_CORES, '33');
+  gravarArmazenado(CHAVE_CORES, '34');
 }
 function completarEGravar() {
   if (completarSeriesAgora() && !salvar()) console.warn('Agenda: ocorrências novas das séries ainda não foram gravadas.');
@@ -25040,7 +25046,7 @@ async function limpezaDeFotosNoInicio() {
 
 iniciarSinc(); // antes do que o app faz sozinho
 porContaPropria(() => {
-  trocarCoresDeFabrica(); // v33
+  trocarCoresDeFabrica(); // v33 e v34
   completarEGravar();
   limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
   recomecarListasDoDia();
