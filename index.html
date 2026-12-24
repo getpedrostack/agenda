@@ -103,7 +103,7 @@
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
   --regua:52px;--hora-min:48px;--hora-max:64px;--hora-topo:264px;
   /* medidas: a coluna de leitura, a folha, e o painel e o cartão do computador */
-  --med-leitura:800px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
+  --med-leitura:800px;--med-tabela:1120px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
   --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
@@ -1259,7 +1259,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* a agenda: vai de borda a borda no calendário; para ler (Agenda e Listas), tem margem e uma medida */
   .corpo{grid-row-end:auto;padding-bottom:var(--e10);scroll-padding:var(--e10) 0 var(--e2);scrollbar-width:thin;scrollbar-color:var(--sup-3) transparent}
   .corpo:is([data-vista="semana"],[data-vista="mes"]){--m-esq:0px;--m-dir:0px}
-  .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem);--m-dir:max(var(--margem),100vw - var(--larg-lado) - var(--larg-resumo) - var(--margem) - var(--med-leitura))}
+  .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem);--m-dir:max(var(--margem),100vw - var(--larg-lado) - var(--larg-resumo) - var(--margem) - var(--med-tabela))}
   /* as duas colunas */
   #app.com-lado>.lado,#app.com-resumo>.resumo{display:flex}
   .lado,.resumo{flex-direction:column;min-height:0;overflow:hidden auto;overscroll-behavior:contain;background:var(--fundo);scrollbar-width:thin;scrollbar-color:var(--sup-3) transparent}
@@ -1345,7 +1345,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .horas .colh small{order:0;font:var(--t-rotulo);font-weight:500}
   .col.hoje .colh-dia span{min-width:var(--e8);padding:0 var(--e1);line-height:var(--e8);text-align:center;color:var(--tinta);background:var(--agora);border-radius:var(--r2)}
   .no-foco .colh-dia small{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--acao)}
-  .horas .colh .livre{position:static;flex:none;width:var(--alvo);height:var(--alvo);padding:0;justify-content:center;opacity:0}
+  .horas .colh .livre{inset:auto var(--e1) auto auto;width:var(--alvo);height:var(--alvo);padding:0;justify-content:center;opacity:0}
   .horas>.col:is(:hover,:focus-within) .colh .livre{opacity:1}
   .horas .col-itens,.horas .regua-sem,.horas.poucos .col-itens,.horas.poucos .regua-sem{position:sticky;top:calc(var(--toque) + var(--fio));z-index:var(--z-fixo);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
   .horas .col-itens{padding:var(--e0) var(--e0) var(--e1);max-height:40vh;overflow:hidden auto;scrollbar-width:none}
@@ -1401,6 +1401,49 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .escrito .cell:nth-child(7n + 1){border-left:0}
   .escrito .cell.fds:not(.sel){background:var(--recuo)}
   @container corpo (min-width:1050px){.escrito .cm-h{display:inline}}
+  .cell :is(.cell-fer,.carga){position:absolute;top:calc(var(--e2) + var(--e0));font:var(--t-legenda);white-space:nowrap}
+  .cell-fer{left:var(--e10);right:var(--e2);overflow:hidden;text-overflow:ellipsis;text-align:left;color:var(--perigo)}
+  .cell:is(.out,.hoje) .cell-fer,.cell:not(.fer-feriado) .cell-fer{color:var(--texto-2)}
+  .carga{right:var(--e2);color:var(--texto-3)}
+  .cell:has(.cell-fer) .carga{display:none}
+  @container corpo (max-width:839px){.cell :is(.cell-fer,.carga){display:none}}
+  .cm [data-id]{border-radius:0 var(--r1) var(--r1) 0;cursor:pointer}
+  .cm b{justify-self:start;padding:0 var(--e1);border-radius:var(--r1);cursor:pointer}
+  @media (hover:hover){.cm :is([data-id],b):hover{background:var(--c-suave,var(--sup-2));color:var(--texto)}}
+  .cm [data-id].na-ficha{color:var(--texto)}
+  .cm .levantado{color:var(--texto-3)}
+  .cell.alvo{box-shadow:inset 0 0 0 var(--traco) var(--acao);background:var(--acao-suave)}
+  .fantasma:not(.mini){display:block;overflow:hidden;padding:0 var(--e2);font:var(--t-legenda);line-height:1.25rem;white-space:nowrap;text-overflow:ellipsis;border-left:var(--barra) solid var(--c);border-radius:var(--r1)}
+  /* quanto o dia tem de ocupado, no nome dele */
+  .colh-dia .carga{margin-left:auto;font:var(--t-legenda);white-space:nowrap}
+  .horas>.col:is(:hover,:focus-within) .carga{visibility:hidden}
+  @container corpo (max-width:959px){.colh-dia .carga{display:none}}
+  /* as Listas abertas, lado a lado */
+  .corpo[data-vista="listas"]:has(>.lista){display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,18rem),1fr));align-items:start;align-content:start;gap:var(--e8) var(--e10);padding-top:var(--e5)}
+  .corpo[data-vista="listas"] .li-cab::before{content:none}
+  .corpo[data-vista="listas"] .li-pv{display:none}
+  .corpo[data-vista="listas"] .li-nome{font:var(--t-secao)}
+  .corpo[data-vista="listas"] .li-dentro{padding:0 var(--sangra);border-top:var(--fio) solid var(--linha)}
+  .corpo[data-vista="listas"] .li-dentro :is(.li-sugs,.li-nomes,.li-acoes,.li-dica,.li-mais:not([data-modo="mais"])){display:none}
+  .corpo[data-vista="listas"] .li-item{min-height:var(--e10);font:var(--t-hora);font-weight:400}
+  .corpo[data-vista="listas"] .li-add{position:static;order:1;margin:0;background:none}
+  .corpo[data-vista="listas"] .li-dentro{display:flex;flex-direction:column}
+  .corpo[data-vista="listas"] .li-add .fld{min-height:var(--e10);max-height:none;font:var(--t-hora);font-weight:400;background:none;box-shadow:none}
+  .corpo[data-vista="listas"] .li-add .fld:is(:hover,:focus){background:var(--sup-2)}
+  .corpo[data-vista="listas"] .li-mais{width:var(--e10);min-height:var(--e10)}
+  .corpo[data-vista="listas"] .li-add-campo .i{left:var(--e0)} /* no eixo dos círculos */
+  /* a Agenda em colunas: com largura, a hora, o nome, a categoria e o lugar se leem de cima a baixo, um compromisso por linha */
+  @container corpo (min-width:900px){
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .abrir{grid-template-columns:7rem 12px minmax(0,1fr);min-height:var(--e10)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .t{display:flex;align-items:baseline}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .hf{font:var(--t-hora);font-weight:400;color:var(--texto-3)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .hf::before{content:" – ";white-space:pre}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .ti{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);align-items:baseline;gap:0 var(--e6)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt{grid-column:2;margin:0}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt .cl{flex:0 0 7rem}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .co>.onde::before{content:none}
+    .corpo[data-vista="linha"] .task .ck{min-height:var(--e10)}
+  }
   .cell .dn{width:28px}
   #lista.alta{height:auto}
   /* o dia ao lado: o que falta do que já existe */
@@ -1444,6 +1487,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .menu-item{display:flex;align-items:center;gap:var(--e2);width:100%;min-height:var(--alvo);padding:0 var(--e2);font:var(--t-apoio);color:var(--texto);text-align:left;border-radius:var(--r2)}
   .menu-item>.i:first-child{color:var(--texto-2)}
   .menu-item>span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .menu-item>.riscado{color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
   .menu-item>small{flex:none;font:var(--t-meta);color:var(--texto-2)}
   .menu-item>.i:last-child{color:var(--texto-3)}
   .menu-item[aria-checked="true"]{color:var(--acao)}
@@ -10358,6 +10402,9 @@ Ela aparece aqui sozinha.</p></div>
     if (itens.length > 2) return itens.length + ' compromissos coincidem das ' + relogio(de % 1440) + ' às ' + relogio(ate % 1440);
     return 'Coincidem às ' + relogio(de % 1440) + ': ' + itens[0].titulo + ' e ' + itens[1].titulo;
   }
+  function minutosOcupados(tarefas, data) {
+    return juntarTrechos(ocupadosEm(tarefas, data).map((o) => [Math.max(0, o.de), Math.min(1440, o.ate)])).reduce((n, [a, b]) => n + b - a, 0);
+  }
   function resumoDoDia(tarefas, data, { hoje, agora = null, de = '07:00', ate = '22:00', min = 30 } = {}) {
     const doDia = ordenarDia((tarefas || []).filter((t) => ehObj(t) && t.data === data && !naLixeira(t)));
     const abertos = doDia.filter((t) => estadoDe(t) === 'aberto'), ocupados = ocupadosEm(tarefas, data), m = data === hoje ? minutosDe(agora) : null;
@@ -11147,7 +11194,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
-    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
+    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, minutosOcupados, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
@@ -13088,8 +13135,10 @@ function elColuna(dia, hoje) {
   if (naMesa()) { // o nome do dia mostra o dia na coluna da direita; duas vezes, só ele na grade
     const b = el('button', 'colh-dia');
     b.type = 'button';
-    b.setAttribute('aria-label', Nucleo.rotuloDoDiaDito(dia.data, hoje) + ': ver o dia ao lado');
+    const carga = dia.data < hoje ? null : elCarga(estado.tarefas, null, dia.data);
+    b.setAttribute('aria-label', Nucleo.rotuloDoDiaDito(dia.data, hoje) + (carga && carga.title ? ', ' + carga.title : '') + ': ver o dia ao lado');
     b.append(...nome);
+    if (carga) b.append(carga);
     b.addEventListener('click', () => verDia(dia.data));
     b.addEventListener('dblclick', () => { diaFoco = dia.data; verVista('semana', 1); });
     topo.append(b, mais);
@@ -13360,14 +13409,14 @@ function imLista(l, sozinha) {
   }
   return sec;
 }
-function imMes(iso) {
+function imMes(iso, tarefas) {
   const d = Nucleo.deIso(iso), celulas = Nucleo.gradeMes(d.getFullYear(), d.getMonth()), grade = el('div', 'im-mes');
   grade.append(...DIAS_LONGOS.map((n) => el('span', '', n)));
   for (const c of celulas) {
     const cel = el('section', 'im-cel' + (c.doMes ? '' : ' fora')), fer = c.doMes && Nucleo.feriadoDe(c.data), itens = el('ul');
     cel.append(el('h3', '', String(Nucleo.deIso(c.data).getDate())));
     if (fer) cel.append(el('span', 'im-fer', fer.nome));
-    const doDia = c.doMes ? Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === c.data)) : [];
+    const doDia = c.doMes ? Nucleo.ordenarDia(tarefas.filter((t) => t.data === c.data)) : [];
     if (doDia.length > 8) grade.classList.add('longo');
     itens.append(...doDia.map((t) => el('li', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', (t.hora ? t.hora + ' ' : '') + t.titulo)));
     cel.append(itens);
@@ -13379,6 +13428,7 @@ function noPapel() {
   const folha = el('div'), aberta = painel === $lista && listaAberta ? dadosListas.listas.find((l) => l.id === listaAberta) : null;
   folha.id = 'impresso';
   const cab = (titulo, quando) => folha.append(el('h1', '', titulo), el('p', 'im-quando', quando));
+  const tarefas = tarefasNaTela(), fora = tarefas.length < estado.tarefas.length ? estado.cats.filter((c) => mesa.ocultas.includes(c.id)).map((c) => c.nome) : [], sem = tarefas.length < estado.tarefas.length ? ' · sem ' + (fora.length ? eLista(fora) : 'os que não têm categoria') : '';
   if (aberta) { cab(aberta.nome || 'Lista', Nucleo.textoDoAndamento(aberta)); folha.append(imLista(aberta, true)); }
   else if (aba === 'listas') {
     const listas = listasEmOrdem().filter((l) => l.itens.length);
@@ -13387,16 +13437,16 @@ function noPapel() {
   } else if (aba === 'mes') {
     const iso = mesIso === null ? primeiroDoMes(diaAtual) : mesIso, d = Nucleo.deIso(iso);
     folha.classList.add('deitada');
-    cab(MESES_LONGOS[d.getMonth()] + ' de ' + d.getFullYear(), rotuloContagem(estado.tarefas.filter((t) => primeiroDoMes(t.data) === iso).length));
-    folha.append(imMes(iso));
+    cab(MESES_LONGOS[d.getMonth()] + ' de ' + d.getFullYear(), rotuloContagem(tarefas.filter((t) => primeiroDoMes(t.data) === iso).length) + sem);
+    folha.append(imMes(iso, tarefas));
   } else if (aba === 'semana') {
     const inicio = inicioAVista(), n = nDias();
-    cab(n === 1 ? 'Dia' : n === 3 ? '3 dias' : 'Semana', Nucleo.periodoPorExtenso(inicio, Nucleo.somaDias(inicio, n - 1)));
-    folha.append(...Nucleo.semana(tarefasNaTela(), inicio, n).map((d) => imDia(d.data, d.tarefas)));
+    cab(n === 1 ? 'Dia' : n === 3 ? '3 dias' : 'Semana', Nucleo.periodoPorExtenso(inicio, Nucleo.somaDias(inicio, n - 1)) + sem);
+    folha.append(...Nucleo.semana(tarefas, inicio, n).map((d) => imDia(d.data, d.tarefas)));
   } else {
-    const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual, horaAgora());
+    const { atrasados, resto } = Nucleo.separarAtrasados(tarefas, diaAtual, horaAgora());
     const dias = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), diaAtual, ateLinha()).itens.filter((i) => i.tipo === 'dia' && i.data >= diaAtual && i.tarefas.length);
-    cab('Agenda', dias.length ? Nucleo.periodoPorExtenso(diaAtual, dias[dias.length - 1].data) : 'Nada marcado daqui em diante');
+    cab('Agenda', (dias.length ? Nucleo.periodoPorExtenso(diaAtual, dias[dias.length - 1].data) : 'Nada marcado daqui em diante') + sem);
     if (atrasados.length) folha.append(el('h2', '', 'Atrasados'), ...[...new Set(atrasados.map((t) => t.data))].sort().map((iso) => imDia(iso, atrasados.filter((t) => t.data === iso), true)));
     let mes = '';
     for (const d of dias) {
@@ -13484,8 +13534,9 @@ let entradaArraste = false; // o arraste levantado tem entrada no histórico: Vo
 let trocandoSemana = false; // o próprio arraste está trocando de semana: esse redesenho não o cancela
 let engolirCliqueAte = 0;   // o clique que vier logo depois de soltar não abre a folha
 
+const daParaLevar = () => aba === 'semana' || (aba === 'mes' && naMesa());
 function tocarMini(e, b, id) {
-  if (arraste || gestoNaGrade || !e.isPrimary || aba !== 'semana' || b.classList.contains('resto') || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  if (arraste || gestoNaGrade || !e.isPrimary || !daParaLevar() || b.classList.contains('resto') || (e.pointerType === 'mouse' && e.button !== 0)) return;
   arraste = { pid: e.pointerId, id, el: b, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, levantado: false };
   if (e.pointerType !== 'mouse') arraste.timer = setTimeout(levantar, SEGURAR_MS);
   ouvirArraste(true);
@@ -13508,7 +13559,7 @@ function levantar() {
   a.timer = 0;
   const t = estado.tarefas.find((x) => x.id === a.id);
   if (comCartao()) fecharPainel({ devolver: false });
-  if (!t || !a.el.isConnected || aba !== 'semana' || painel) { cancelarArraste(); return; }
+  if (!t || !a.el.isConnected || !daParaLevar() || painel) { cancelarArraste(); return; }
   a.levantado = true;
   a.origem = t.data;
   a.hora = null;
@@ -13531,7 +13582,7 @@ function levantar() {
 }
 // O original esmaecido, se estiver na tela.
 function marcarArraste() {
-  const m = $corpo.querySelector('.mini[data-id="' + CSS.escape(arraste.id) + '"]');
+  const m = $corpo.querySelector(':is(.mini,.cm>*)[data-id="' + CSS.escape(arraste.id) + '"]');
   if (m) m.classList.add('levantado', 'sem-abrir'); // aberto pelo mouse, ele continuaria por cima do vizinho
 }
 function posicionarFantasma(a) {
@@ -13600,6 +13651,7 @@ function soltarArraste(e) {
 // `atual` (o dia escolhido antes) só é trocado quando o dedo entra 12 px no outro (Nucleo.colunaComHisterese).
 // Sempre pelas posições de agora: depois de cada passo da rolagem automática, a conta é refeita.
 function colunaEm(x, y, atual = null) {
+  if (aba === 'mes') { const e = document.elementFromPoint(x, y); return e && e.closest('#corpo .cell[data-data]'); }
   const s = $corpo.querySelector('.week');
   if (!s) return null;
   const rc = $corpo.getBoundingClientRect(), barra = $corpo.querySelector('.wkbar'), lado = semanaEmColunas();
@@ -13660,7 +13712,7 @@ function trocarSemanaArrastando() {
   a.seta = a.col = a.sob = a.hora = null; // os elementos serão redesenhados
   a.naBorda = 0;
   trocandoSemana = true;
-  try { mudarSemana(passo); } finally { trocandoSemana = false; }
+  try { if (aba === 'mes') mudarMes(passo); else mudarSemana(passo); } finally { trocandoSemana = false; }
   try { if (navigator.vibrate) navigator.vibrate(10); } catch (err) { /* sem vibração */ }
   mirar(); // ainda em cima da seta: conta de novo para a semana seguinte
 }
@@ -14009,11 +14061,20 @@ function elCelula(c, hoje, linhas, porDia) {
   // no mês escrito, os números ficam em coluna, unidade embaixo de unidade (o espaço tem a largura de um algarismo)
   const num = String(Nucleo.deIso(c.data).getDate());
   b.append(el('span', 'dn', mesEscrito() ? num.padStart(2, '\u2007') : num));
+  if (naMesa() && fer) b.append(ladoDoNumero('cell-fer', fer.nome));
+  if (naMesa() && c.data >= hoje) b.append(elCarga(todas, porDia.get(Nucleo.somaDias(c.data, -1)), c.data));
   const p = Nucleo.pontosDia(doDia, c.data, estado.cats);
   if (p.cores.length) b.append(elPontos(p));
   if (linhas && (doDia.length || todas.length)) b.append(elEscritos(doDia, hoje, linhas, todas.length - doDia.length));
   b.addEventListener('click', () => selecionarDia(c.data));
   return b;
+}
+// Quanto o dia tem de ocupado, sem contar duas vezes o que coincide; conta também o que o filtro esconde. O texto falado é o do dia.
+const ladoDoNumero = (classe, texto) => { const x = el('b', classe, texto); x.setAttribute('aria-hidden', 'true'); return x; };
+function elCarga(doDia, deOntem, iso) {
+  const min = Nucleo.minutosOcupados((deOntem || []).concat(doDia || []), iso), x = ladoDoNumero('carga', min ? Nucleo.textoDuracao(min) : '');
+  if (min) x.title = Nucleo.textoDuracao(min) + ' com compromisso';
+  return x;
 }
 // Numa tela larga, os compromissos escritos na célula: os que cabem nas linhas dela, e quantos sobram. Se sobram, ficam à vista os
 // que ainda estão por fazer. (O nome falado da célula já conta todos.)
@@ -14023,6 +14084,7 @@ function elEscritos(doDia, hoje, linhas, ocultos = 0) {
   g.setAttribute('aria-hidden', 'true');
   for (const t of lista.filter((x) => ficam.has(x))) {
     const s = el('span', Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : '', );
+    if (naMesa()) s.dataset.id = t.id; // o mouse abre e leva (ver "o Mês com o mouse")
     if (t.hora) s.append(el('span', 'cm-h', t.hora + ' ')); // (nas telas médias, só o nome)
     s.append(t.titulo);
     pintarCat(s, catDe(t));
@@ -14523,6 +14585,8 @@ function listaMudou(l, miolo = 'agora') {
 // A folha dela, a situação na ficha e o selo na linha do compromisso (os cartões da aba, quando a folha fecha).
 function acompanharLista(l) {
   if (painel === $lista && listaAberta === l.id) desenharLista();
+  const quadro = naMesa() && $corpo.querySelector('.lista' + seletorLista(l.id) + '>.li-cab');
+  if (quadro) quadro.replaceWith(elCartaoLista(l).firstElementChild);
   const situacao = $fiListaSec.querySelector('.li-ficha-and' + seletorLista(l.id));
   if (situacao) situacao.textContent = Nucleo.textoDoAndamento(l);
   for (const s of $corpo.querySelectorAll('.li-selo' + seletorLista(l.id))) s.replaceWith(elSeloLista(l));
@@ -14584,7 +14648,7 @@ function montarLista(l, contexto) {
 // × ao lado; o campo de adicionar continua ali.
 function preencherLista(caixa, l) {
   if (itemNoAr && caixa.contains(itemNoAr)) return; // um item na mão: o redesenho vem quando ele for solto
-  const naFolha = caixa.dataset.contexto === 'folha', editando = listaEditando === l.id, nomeando = naFolha && listaNomeando === l.id;
+  const naFolha = caixa.dataset.contexto === 'folha', noQuadro = caixa.dataset.contexto.startsWith('quadro'), editando = !noQuadro && listaEditando === l.id, nomeando = naFolha && listaNomeando === l.id;
   const mesmoModo = caixa.classList.contains('editando') === editando;
   caixa.classList.toggle('editando', editando);
   caixa.classList.toggle('nomeando', nomeando); // o primeiro passo da lista nova: só o nome
@@ -14601,7 +14665,8 @@ function preencherLista(caixa, l) {
     if (g.nome) novos.push(el('p', 'li-grupo', g.nome));
     for (const i of g.itens) novos.push(linha(i, comDia, g.itens));
   }
-  if (prontos.length) {
+  if (noQuadro) resumirQuadro(novos, l);
+  else if (prontos.length) {
     const aberto = !prontosFechados.has(l.id);
     novos.push(elProntos(caixa, l, prontos.length, aberto));
     if (aberto) for (const i of prontos) novos.push(linha(i, false));
@@ -15282,6 +15347,24 @@ function elCartaoLista(l) {
   arrastarParaApagar(b, slot, () => apagarLista(l.id));
   return slot;
 }
+// (v33) No computador, cada lista fica aberta na aba, uma ao lado da outra: risca-se e acrescenta-se ali mesmo, e o nome abre a folha
+// dela, com o resto. É o mesmo miolo da folha e da ficha (montarLista), sem o microfone e sem as sugestões.
+const NO_QUADRO = 12; // itens por lista; o resto, em "mais 5"
+function elQuadroLista(l) {
+  const slot = elCartaoLista(l);
+  slot.append(montarLista(l, 'quadro-' + l.id));
+  return slot;
+}
+function resumirQuadro(novos, l) {
+  const linhas = novos.filter((n) => n.classList.contains('li-slot'));
+  if (linhas.length <= NO_QUADRO + 1) return;
+  novos.length = novos.indexOf(linhas[NO_QUADRO]);
+  while (novos.length && novos[novos.length - 1].classList.contains('li-grupo')) novos.pop();
+  const b = el('button', 'bt-texto', 'mais ' + (linhas.length - NO_QUADRO));
+  b.type = 'button';
+  b.addEventListener('click', () => abrirLista(l.id));
+  novos.push(b);
+}
 // Uma lista nova (o "+" da aba, ou um nome pronto), já aberta.
 function criarLista(nome = '') {
   const l = Nucleo.novaLista(nome, Date.now());
@@ -15302,7 +15385,7 @@ function renderListas() {
   // a lista sem nome e sem nada, deixada para trás, não fica
   const ficam = dadosListas.listas.filter((l) => l.nome || l.itens.length || l.id === listaAberta);
   if (ficam.length !== dadosListas.listas.length) { dadosListas.listas = ficam; salvarListas(); }
-  const nos = listasEmOrdem().map(elCartaoLista);
+  const nos = listasEmOrdem().map(naMesa() ? elQuadroLista : elCartaoLista);
   if (!nos.length) {
     const v = el('div', 'sem-nada'), nomes = elLugarDeSugestoes('li-nomes');
     v.append(icone('lista', ''), el('b', '', 'Suas listas ficam aqui'), el('p', '', 'Toque no + para criar a primeira: a feira, o mercado, a mala. Uma lista também pode ficar dentro de um compromisso.'));
@@ -19310,7 +19393,7 @@ function assentarCartao() {
   $ficha.classList.toggle('no-resumo', noResumo);
   if (noResumo) { marcarNaAgenda(); Object.assign($ficha.style, { left: '', bottom: '', maxHeight: '' }); return; }
   const alvo = marcarNaAgenda(), rc = $corpo.getBoundingClientRect(), r = alvo && alvo.getBoundingClientRect();
-  const item = r && r.bottom > rc.top && r.top < rc.bottom ? r : null, dia = item && alvo.closest('.col');
+  const item = r && r.bottom > rc.top && r.top < rc.bottom ? r : null, dia = item && alvo.closest('.col,.cell');
   let coluna = dia ? dia.getBoundingClientRect() : item;
   if (aba === 'linha' || aba === 'listas') { // a coluna de leitura, com o que uma linha passa dela: o cartão cai no lugar dos painéis
     const cs = getComputedStyle($corpo);
@@ -23563,7 +23646,9 @@ function desenharBarra() {
   const setas = { Dia: ['Dia anterior', 'Próximo dia'], '3 dias': ['3 dias antes', '3 dias depois'], Mês: ['Mês anterior', 'Próximo mês'] }[nome] || ['Semana anterior', 'Próxima semana'];
   ['bt-antes', 'bt-depois'].forEach((id, i) => { const b = document.getElementById(id); b.hidden = aba === 'listas'; b.title = setas[i]; b.setAttribute('aria-label', setas[i]); });
   $btVisao.firstElementChild.textContent = nome;
+  const comFoco = $tabs.contains(document.activeElement);
   $tabs.querySelectorAll('button').forEach((b) => { const e = b.dataset.dias ? aba === 'semana' && Number(b.dataset.dias) === n : b.dataset.aba === aba && (aba !== 'semana' || n >= 5); if (e) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
+  if (comFoco) { const b = $tabs.querySelector('[aria-current]'); if (b && b !== document.activeElement) b.focus({ preventScroll: true }); } // a tecla trocou a vista: o foco vai com ela
   const some = mesa.ocultas.length;
   $btFiltro.hidden = !some;
   $btFiltro.textContent = 'Filtro ativo · Mostrar tudo';
@@ -24137,7 +24222,8 @@ function elItemDoMenu(i, n, fonte, volta) {
   b.setAttribute('role', i.marcado === undefined ? 'menuitem' : i.alterna ? 'menuitemcheckbox' : 'menuitemradio');
   if (i.marcado !== undefined) b.setAttribute('aria-checked', String(!!i.marcado));
   if (i.cor) { const p = el('i', 'menu-cor'); pintarCor(p, i.cor); b.append(p); } else b.append(i.icone ? icone(i.icone, 'p') : el('i', 'menu-vazio'));
-  b.append(el('span', '', i.texto));
+  b.append(el('span', i.feito ? 'riscado' : '', i.texto));
+  if (i.feito) b.append(el('span', 'so-leitor', ', feito'));
   if (i.valor) b.append(el('small', '', i.valor));
   if (i.tecla) { const k = el('kbd', '', i.tecla); k.setAttribute('aria-hidden', 'true'); b.append(k); }
   if (i.marcado) b.append(icone('check', 'p'));
@@ -24232,7 +24318,7 @@ function itensDoVazio(data, hora) {
 document.addEventListener('contextmenu', (e) => {
   if (!naMesa() || arraste || gestoNaGrade || (painel && !comCartao()) || !e.target.closest) return;
   if ($menu.contains(e.target)) { e.preventDefault(); return; }
-  const item = e.target.closest('#corpo :is(.mini,.task)[data-id],#resumo .mini[data-id]'), t = item && estado.tarefas.find((x) => x.id === item.dataset.id);
+  const item = e.target.closest('#corpo :is(.mini,.task,.cm>*)[data-id],#resumo .mini[data-id]'), t = item && estado.tarefas.find((x) => x.id === item.dataset.id);
   const col = e.target.closest('#corpo .col'), area = e.target.closest('.col-horas'), cel = e.target.closest('#corpo .cell[data-data]'), pelaTecla = e.button !== 2 || (!e.clientX && !e.clientY);
   const r = (item || cel || (col && col.querySelector('.colh')) || $corpo).getBoundingClientRect(), x = pelaTecla ? r.left + 16 : e.clientX, y = pelaTecla ? Math.min(r.bottom, innerHeight) - 8 : e.clientY;
   if (t) { e.preventDefault(); abrirMenu(x, y, t.titulo, () => itensDoCompromisso(t), { pelaTecla }); return; }
@@ -24394,7 +24480,7 @@ function itensDaExibicao() {
     { texto: 'Altura das horas', valor: mesa.escala ? mesa.escala + ' px' : 'Automática', sub: () => [um('escala', 0, 'Automática'), null, { texto: 'Mais altas', icone: 'mais', tecla: 'Alt + roda', fica: true, acao: () => mudarEscala(1) }, { texto: 'Mais baixas', icone: 'menos', fica: true, acao: () => mudarEscala(-1) }] },
     { texto: 'Arrastar de', valor: mesa.passo + ' em ' + mesa.passo + ' min', sub: () => Nucleo.PASSOS.map((n) => um('passo', n, n + ' em ' + n + ' minutos')) },
     null,
-    { texto: 'A semana começa', valor: mesa.comeco === 'hoje' ? 'hoje' : 'no ' + NOMES_DO_COMECO[mesa.comeco].toLowerCase().replace('segunda', 'dia de segunda'), sub: () => Object.entries(NOMES_DO_COMECO).map(([v, n]) => um('comeco', v, n)) },
+    { texto: 'A semana começa', valor: { hoje: 'hoje', dom: 'no domingo', seg: 'na segunda' }[mesa.comeco], sub: () => Object.entries(NOMES_DO_COMECO).map(([v, n]) => um('comeco', v, n)) },
     alterna('uteis', 'Fim de semana', !mesa.uteis, { uteis: !mesa.uteis, ...(mesa.dias >= 5 ? { dias: mesa.uteis ? 7 : 5 } : {}) }),
     { texto: 'Período de costume', valor: mesa.de + ' – ' + mesa.ate, sub: () => [{ texto: 'Começa às', valor: mesa.de, sub: horas('de', 0, 12) }, { texto: 'Termina às', valor: mesa.ate, sub: horas('ate', 12, 23) }, alterna('habitual', 'Marcar as horas fora dele')] },
     null,
@@ -24597,6 +24683,40 @@ document.addEventListener('keydown', (e) => {
   else if (t && k === 'e') fez(() => editarCompromisso(t.id));
   else if (t && k === 'f') fez(() => { alternarFeito(t.id); if (!comCartao()) focarCompromisso(t.id); });
 });
+
+// ---- o Mês com o mouse ----
+// Um nome escrito na célula é o compromisso: o clique abre, o arraste leva a outro dia, o botão direito mostra o que dá para fazer. O dia
+// em si, clicado, vai para a coluna da direita; duas vezes, marca nele. "Mais 4" mostra o dia inteiro sem mexer na grade; pelo teclado,
+// é o Enter no dia já escolhido, com a coluna recolhida.
+function itensDoDia(iso) {
+  const lista = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso)), n = lista.filter(escondido).length;
+  return [
+    ...lista.filter((t) => !escondido(t)).map((t) => ({ texto: t.titulo, valor: t.hora || 'sem hora', cor: corDaCat(t) || COR_SEM_CAT, feito: Nucleo.estadoDe(t) !== 'aberto', acao: () => abrirFicha(t.id) })),
+    ...(n ? [{ texto: n === 1 ? '1 escondido pelo filtro' : n + ' escondidos pelo filtro', icone: 'exibir', acao: () => mostrarCategorias([]) }] : []),
+    null,
+    { texto: 'Marcar neste dia', icone: 'mais', acao: () => abrirFolha({ data: iso }) },
+    { texto: 'Abrir o dia', icone: 'semana', acao: () => { diaFoco = iso; verVista('semana', 1); } },
+  ];
+}
+let diaDoClique = null; // o do primeiro clique: ele redesenha a grade, e o segundo já não cai no mesmo elemento (nem o navegador manda o dblclick)
+$corpo.addEventListener('pointerdown', (e) => {
+  const s = naMesa() && aba === 'mes' && e.target.closest('.cm [data-id]');
+  if (s) tocarMini(e, s, s.dataset.id);
+});
+$corpo.addEventListener('click', (e) => {
+  const cel = naMesa() && aba === 'mes' && Date.now() >= engolirCliqueAte && e.target.closest('.cell[data-data]');
+  if (!cel) return;
+  const s = e.target.closest('.cm [data-id]'), mais = e.target.closest('.cm b') || (e.detail === 0 && cel.dataset.data === diaSel && !colunaAberta('painel'));
+  if (e.detail < 2) diaDoClique = cel.dataset.data;
+  const iso = diaDoClique;
+  if (e.detail === 2 && !s && !mais) { e.stopPropagation(); if (comCartao()) fecharPainel({ devolver: false }); if (!painel) abrirFolha({ data: iso }); return; }
+  if (!s && !mais) return;
+  e.stopPropagation();
+  if (iso !== diaSel && primeiroDoMes(iso) === mesIso) selecionarDia(iso);
+  if (s) { abrirFicha(s.dataset.id); return; }
+  const r = ($corpo.querySelector('.cell[data-data="' + iso + '"]') || cel).getBoundingClientRect();
+  abrirMenu(r.left + 8, r.top + 32, nomeDoDia(iso).join(', '), () => itensDoDia(iso), { pelaTecla: e.detail === 0 });
+}, true);
 
 // ---- início ----
 document.querySelectorAll('.tabs [data-aba]').forEach((b) => b.addEventListener('click', () => { if (naMesa()) verVista(b.dataset.aba, b.dataset.aba === 'semana' ? (mesa.uteis ? 5 : 7) : null); else trocarAba(b.dataset.aba); }));

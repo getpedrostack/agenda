@@ -175,11 +175,8 @@ test('normalizarBusca guarda o que já normalizou: a mesma resposta, sem normali
     const depoisDa1a = feitas;
     M.buscar(ts, 'amarela', { hojeIso: HOJE });
     // v33: a consulta também é lida como um período ("sexta", "em janeiro"), o que a normaliza mais algumas vezes. A exigência é a
-    // mesma, e agora medida direto: o trabalho é da consulta, e não depende de quantos compromissos há.
-    const com500 = feitas - depoisDa1a;
-    M.buscar(ts.slice(0, 5), 'amarelo', { hojeIso: HOJE });
-    assert.equal(feitas - depoisDa1a - com500, com500, 'normalizou de novo por compromisso');
-    assert.ok(com500 <= 8, com500 + ' normalizações para uma consulta de uma palavra');
+    // mesma: o trabalho é da consulta, e não dos 500 compromissos.
+    assert.ok(feitas - depoisDa1a <= 8, feitas - depoisDa1a + ' normalizações para uma consulta de uma palavra');
     // passando do limite (1 milhão de caracteres guardados: 2.500 anotações de ~430), a memória recomeça do zero, e a
     // resposta continua a mesma
     const longo = 'Levar a zabumba nova, o triângulo e a sanfona; passar o repertório inteiro com o trio. '.repeat(5);

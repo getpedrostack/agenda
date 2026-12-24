@@ -118,6 +118,7 @@ e no quadro de horas. Um campo diz o que se escreve nele; um exemplo em cinza pa
 | `--lado`, `--resumo` | No computador: a largura da coluna da esquerda (248) e a do dia, à direita (328) |
 | `--larg-lado`, `--larg-resumo` | As mesmas larguras, ou zero com a coluna recolhida: são as colunas da grade do `#app` |
 | `--regua`, `--hora-min`, `--hora-max`, `--hora-topo`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), a altura de cada hora, entre 48 e 64, e o que fica acima da grade (264). O script põe a `--hora-h`: a altura da tela, menos o topo, dividida pelas horas à vista |
+| `--med-tabela` | A largura máxima da Agenda no computador, quando cada compromisso é uma linha com a hora, o nome, a categoria e o lugar em colunas (1120) |
 | `--med-leitura`, `--med-folha`, `--med-painel`, `--med-cartao` | As larguras máximas: para ler, 800 no tablet (com menos, num iPad, a Agenda começava 25 px depois da Semana) e até 720 no computador, cedendo até 540 para sobrar ao lado o lugar do cartão; 520 para uma folha, 440 para o painel do computador, 400 para o cartão do compromisso |
 
 ## Cantos, traços e altura
