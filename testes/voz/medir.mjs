@@ -7,7 +7,7 @@ import { carregarNucleo } from '../nucleo.mjs';
 
 export const AGORA = new Date(2027, 2, 9, 10, 0); // terça-feira
 export const CATS = [{ id: 'pessoal', nome: 'Pessoal' }, { id: 'torrefacao', nome: 'Torrefação' }, { id: 'forro', nome: 'Forró' }, { id: 'saude', nome: 'Saúde' }];
-export const CONJUNTOS = [1, 2, 3, 4, 5];
+export const CONJUNTOS = [1, 2, 3, 4, 5, 6];
 const op = () => ({ agora: AGORA, cats: CATS, tarefas: [], listas: [] });
 const ler = (nome) => readFileSync(new URL('./' + nome, import.meta.url), 'utf8');
 export const lerConjunto = (k) => JSON.parse(ler('validacao-' + k + '.json'));

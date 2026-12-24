@@ -178,3 +178,44 @@ test('as que a medição às cegas pegou: "em que lugar", "faltam quantos dias p
   // com o nome do que é, continua um pedido (e o secretário confere antes de marcar)
   for (const f of ['posso marcar uma reunião sexta às 15h?', 'dá pra marcar uma reunião sexta às 15h?', 'pode marcar uma reunião sexta às 15h?']) { const p = pede(f); assert.deepEqual([p.tipo, p.titulo, p.data, p.hora], ['compromisso', 'Reunião', '2026-12-25', '15:00'], f); }
 });
+
+// Medido em 24/12/2026 com frases escritas antes de olhar o código: de 45 perguntas com verbo no meio, 39 viravam compromisso na v31. O “?” agora vale
+// pelo que ele é; continua pedido o que manda ("marca…?", "muda…?"), o nome sem verbo ("dentista amanhã às 10?"), o "pode ser?" no fim e o convite.
+const COM_INTERROGACAO = [
+  ['o ensaio foi remarcado?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['será que o dentista ainda tá marcado?', 'Dentista: terça, 29 de dezembro, às 15:00.'],
+  ['aquela reunião com o Paulo ainda tá valendo?', 'Reunião com Paulo: segunda, 28 de dezembro, das 10:00 às 11:30.'], ['o Paulo confirmou a reunião?', 'Reunião com Paulo: segunda, 28 de dezembro, das 10:00 às 11:30.'],
+  ['preciso confirmar a vacina?', 'Vacina do cachorro: terça, 12 de janeiro de 2027, às 10:00.'], ['eu já fui na oficina?', 'Ainda não: está em aberto.'],
+  ['o ensaio acabou?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['já passou o dentista?', 'Ainda não foi. Dentista: terça, 29 de dezembro, às 15:00.'],
+  ['a conta de luz venceu?', 'Pagar conta de luz foi domingo, 20 de dezembro.'], ['o show vai até que horas?', 'Show no Clube do Sol: quinta, 31 de dezembro, às 22:00.'], ['falta quanto tempo pro show?', 'Faltam 8 dias.'],
+  ['essa semana tá cheia?', 'Próximos 7 dias: 6 compromissos'], ['tá muito corrido amanhã?', 'Amanhã: 1 compromisso'], ['tá tudo certo pra amanhã?', 'Amanhã: 1 compromisso'], ['hoje eu tenho que fazer mais o quê?', 'Hoje: 1 compromisso'],
+  ['sexta é dia 25?', 'Sexta, 25 de dezembro: 1 compromisso'], ['o que vem depois da reunião?', 'Segunda, 28 de dezembro: 1 compromisso'], ['o que eu preciso fazer amanhã?', 'Amanhã: 1 compromisso'],
+  ['posso ir ao cinema sábado às 20h?', 'Sim: sábado, 26 de dezembro, às 20:00, está livre.'], ['dá pra viajar sexta?', 'Sexta, 25 de dezembro: seus horários livres'], ['que dia eu tô mais tranquilo?', 'Seus horários livres'],
+  ['o arroz acabou?', 'Sim: arroz está na lista Feira.'],
+];
+const SEM_RESPOSTA = ['a gente ficou de almoçar com quem na sexta?', 'dá pra eu ir na oficina e no dentista no mesmo dia?', 'será que chove no dia do show?', 'o que eu preciso levar no dentista?', 'por que você não me avisou do ensaio?',
+  'isso que eu falei ficou salvo?', 'você tá me ouvindo?', 'vai chover amanhã?', 'quanto custa o dentista?', 'o Paulo gosta de café?', 'eu posso faltar no ensaio?', 'vale a pena marcar o dentista cedo?', 'eu marquei duas vezes o dentista?',
+  'consegue me passar o horário do dentista?', 'você marca o quê?', 'você passou o show pra que horas?'];
+test('com o “?”, é pergunta: responde o que sabe, diz que não sabe o resto, e nunca marca', () => {
+  for (const [f, titulo] of COM_INTERROGACAO) assert.equal(responde(f).titulo, titulo, f);
+  for (const f of SEM_RESPOSTA) assert.equal(pede(f).tipo, 'naoSei', f);
+});
+test('o “?” que continua um pedido: o que manda, o nome sem verbo, o "pode ser?" e o convite', () => {
+  const tipo = (f) => { const p = pede(f); return p.tipo + (p.data ? ' ' + p.data : '') + (p.hora ? ' ' + p.hora : '') + (p.itens && p.destinos ? ' ' + p.itens[0] + ' ' + p.destinos[0].data + ' ' + p.destinos[0].hora : ''); };
+  for (const [f, quer] of [
+    ['dentista amanhã às 10?', 'compromisso 2026-12-24 10:00'], ['dentista amanhã às 10, pode ser?', 'compromisso 2026-12-24 10:00'], ['vamos ao cinema sábado às 20h?', 'compromisso 2026-12-26 20:00'],
+    ['você marca dentista quinta às 10?', 'compromisso 2026-12-24 10:00'], ['dá pra marcar vacina quinta às 10?', 'compromisso 2026-12-24 10:00'], ['você me lembra de pagar a água amanhã?', 'compromisso 2026-12-24'],
+    ['dá pra mudar o dentista pra sexta?', 'mover den 2026-12-25 15:00'], ['você muda o dentista pra sexta?', 'mover den 2026-12-25 15:00'], ['consegue mudar o dentista pra sexta?', 'mover den 2026-12-25 15:00'],
+    ['tem como passar a reunião pras 9?', 'mover reu 2026-12-28 09:00'], ['você passa a reunião pras 14?', 'mover reu 2026-12-28 14:00'],
+  ]) assert.equal(tipo(f), quer, f);
+  assert.deepEqual(['dá pra desmarcar o ensaio?', 'você apaga o ensaio?', 'bota feijão na lista?', 'dá pra botar feijão na lista?'].map((f) => pede(f).tipo), ['desmarcar', 'desmarcar', 'lista', 'lista']);
+});
+test('sem o “?”, só vira resposta o que fala do que está na agenda; o resto continua como era', () => {
+  assert.equal(responde('já passou o dentista').titulo, 'Ainda não foi. Dentista: terça, 29 de dezembro, às 15:00.');
+  assert.deepEqual([pede('já foi paga a conta de luz').tipo, pede('eu não tenho um ensaio amanhã').tipo, pede('já acabou o café').tipo], ['feito', 'desmarcar', 'lista']);
+});
+test('as listas: todas, uma pelo nome, e a que não existe', () => {
+  for (const f of ['cadê minhas listas?', 'quais listas eu tenho?', 'mostra minhas listas', 'minhas listas']) { const p = pede(f); assert.deepEqual([p.tipo, p.todas], ['verLista', true], f); }
+  for (const f of ['cadê a lista da feira?', 'onde tá a lista da feira?', 'a lista da feira tá pronta?']) { const p = pede(f); assert.deepEqual([p.tipo, p.id], ['verLista', 'fe'], f); }
+  for (const f of ['cadê a lista do mercado?', 'a lista do mercado tá pronta?']) { const p = pede(f); assert.deepEqual([p.tipo, p.nome, p.onde], ['naoAchei', 'mercado', 'nas suas listas'], f); }
+  assert.deepEqual([pede('minhas listas', { listas: LISTAS.slice(0, 1) }).id, pede('teve alguma coisa que eu deixei passar?').tipo], ['fe', 'atrasados']);
+});

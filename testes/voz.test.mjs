@@ -1,4 +1,4 @@
-// O entendimento da fala: as listas de testes/voz (296 casos, 235 respostas e 23 conversas). Ver ASSISTENTE_DE_VOZ.md.
+// O entendimento da fala: as listas de testes/voz (318 casos, 235 respostas e 23 conversas). Ver ASSISTENTE_DE_VOZ.md.
 // Para ver as notas de cada coisa: node testes/voz/medir.mjs --detalhe
 import test from 'node:test';
 import assert from 'node:assert/strict';

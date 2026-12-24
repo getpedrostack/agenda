@@ -28,7 +28,10 @@ o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfo
   sem imagem é uma foto que ainda vem: nada o tira do compromisso por conta própria. Do servidor só sai a que nenhum registro cita (`planoFotos`). A que
   falha espera a vez dela, sem segurar as outras (`proximaFoto`).
 - Texto escrito pela pessoa entra na tela só por `textContent`.
-- Toda ação que muda ou apaga algo tem "Desfazer". Apagar nunca fica escondido atrás de "Editar".
+- Toda ação que muda ou apaga algo tem "Desfazer", e volta com Ctrl+Z. Desfazer é juntar: volta só o que aquela ação mudou, e nunca leva o que veio
+  depois. O que o app grava sozinho, por `porContaPropria`, não é um passo da pessoa, e encerra os que havia (`esquecerPassos`).
+- Apagar nunca fica escondido atrás de "Editar".
+- Uma pergunta feita ao secretário só responde: nunca marca, muda nem apaga. O que ele não sabe responder ou repetir, ele diz.
 - Regra de negócio nova vai no núcleo, com teste; a tela só desenha.
 - `sw.js` só apaga caches com o próprio prefixo (`agenda-shell-`): a origem é dividida com outros apps.
 - Segredos do servidor nunca entram no repositório nem aparecem em log.
@@ -36,7 +39,13 @@ o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfo
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
-- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright).
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os três
+  abaixo). Demora: `conversas.py 1/8` roda uma parte de oito.
+- `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
+- `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
+- `python testes/tela/regua.py`: a hora de agora na régua da Semana, em 420 minutos do dia.
+- Para medir se o app entende um jeito novo de falar ou de escrever, escreva as frases **antes** de olhar o código e meça uma vez só: depois de
+  corrigido o que falhou, elas viram teste, e não medida.
 - Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.
 - Desde a v31, o app abre da cópia guardada e a versão nova entra por trás (`documento`, no `sw.js`; `trocarDeVersao`, na página). Duas
