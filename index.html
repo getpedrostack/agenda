@@ -475,6 +475,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 /* a dica da primeira vez */
 .dica-aba{display:flex;align-items:center;gap:var(--e2);margin:var(--e1) 0 var(--e2);padding-left:var(--e4);border-radius:var(--r3);background:var(--sup-1);font:var(--t-apoio);color:var(--texto-2)}
 .dica-aba p{flex:1;min-width:0;padding:var(--e3) 0}
+/* a semana em horas abre rolada até agora, e a dica passava do alto sem ninguém ver: nela, fica na barra, no lugar da contagem, até ser fechada */
+.wkbar .dica-aba{margin:0;padding:0;background:none;color:var(--texto)}
+.wkbar .dica-aba p{padding:0} /* a barra não cresce: os dias ficam presos logo abaixo dela */
+.wkbar:has(.dica-aba)>b{display:none}
 
 /* ---------- 8. as folhas ---------- */
 .veu{position:fixed;inset:0;z-index:var(--z-busca);background:var(--veu);opacity:0;visibility:hidden;transition:opacity var(--lento) var(--curva),visibility 0s var(--lento)}
@@ -1228,13 +1232,14 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .tabs button[aria-current="page"]{background:var(--acao-suave);font:var(--t-botao)}
   .tabs button[aria-current="page"]::before{display:none}
   /* o mês pequeno, no pé da coluna: onde estou e para onde ir (some no Mês e nas telas baixas) */
-  .lado-mes{display:block;grid-area:lado;align-self:end;padding:0 var(--e5) var(--e5)}
+  .lado-mes{container:lado/inline-size;display:block;grid-area:lado;align-self:end;padding:0 var(--e5) var(--e5)}
   .lm-cab{display:flex;align-items:center;margin-bottom:var(--e1)}
   .lm-cab b{flex:1;font:var(--t-botao)}
   .lm-cab .bt-ic{width:var(--e8);height:var(--e8)}
   .lm-cab .bt-ic:last-child{margin-right:calc(-1*var(--e1))}
   .lm-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .lm-grade>span{font:var(--t-legenda);font-weight:400;line-height:1.5rem;text-align:center;color:var(--texto-3)}
+  @container lado (max-width:10em){.lm-grade>span{justify-self:center;width:min-content;height:1.5rem;overflow:hidden;overflow-wrap:anywhere}} /* com a letra do navegador muito grande, "dom seg ter" se emendavam: fica a primeira letra de cada um */
   .lm-dia{position:relative;height:var(--e8);display:flex;align-items:center;justify-content:center;font:var(--t-meta);color:var(--texto)}
   .lm-dia span{display:flex;align-items:center;justify-content:center;width:var(--e6);height:var(--e6);border-radius:var(--rc)}
   .lm-dia.fora{color:var(--texto-3)}
@@ -12421,7 +12426,9 @@ function renderSemana() {
   if (!emHoras) dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual)));
   const barra = elBarra(rotuloContagem(dias.reduce((n, d) => n + d.tarefas.length, 0)), 'Semana anterior', 'Próxima semana', mudarSemana);
   const mesma = !!antes && antes.dataset.inicio === semanaInicio;
-  $corpo.replaceChildren(...[barra, elDicaAba(emHoras ? 'horas' : 'semana'), semanaEl].filter(Boolean));
+  const dica = elDicaAba(emHoras ? 'horas' : 'semana');
+  if (emHoras && dica) barra.lastChild.before(dica);
+  $corpo.replaceChildren(...[barra, emHoras ? null : dica, semanaEl].filter(Boolean));
   estadosDaSemana();
   $corpo.scrollTop = y;
   if (emHoras) folgarGrade(semanaEl);
@@ -12564,7 +12571,7 @@ function fecharDica(qual, caixa) {
   caixa.remove();
   if (!tinhaFoco) return;
   // o foco não cai no corpo da página: vai para o primeiro controle do que estava embaixo da dica
-  const alvo = qual === 'semana' ? $corpo.querySelector('.col .abrir, .col .livre')
+  const alvo = qual !== 'mes' ? $corpo.querySelector('.col .abrir, .col .livre')
     : $corpo.querySelector('.cell.sel') || $corpo.querySelector('.cell');
   if (alvo) alvo.focus({ preventScroll: true });
 }
