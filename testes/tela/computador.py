@@ -112,7 +112,9 @@ MEDE = r"""(vista) => {
     const ts = Object.fromEntries(JSON.parse(localStorage['agenda.v1']).tarefas.map((t) => [t.id, t])), min = (h) => h.slice(0, 2) * 60 + +h.slice(3);
     for (const c of cols) { const alto = caixa(c.querySelector('.colh')), horas = caixa(c.querySelector('.col-horas'));
       if (Math.abs(alto.left - horas.left) > 1 || Math.abs(alto.right - horas.right) > 1) o.push('o nome do dia fora da coluna dele');
-      for (const b of q('.bloco[data-id]', c)) { const t = ts[b.dataset.id], r = caixa(b), ti = caixa(b.querySelector('.ti'));
+      for (const b of q('.bloco[data-id]', c)) { const t = ts[b.dataset.id], r = caixa(b), nm = b.querySelector('.ti'), ti = caixa(nm), hr = b.querySelector('.t');
+        if (hr && getComputedStyle(hr).display === 'none') o.push('a hora fora do nome falado: ' + t.titulo);
+        if (!b.matches('.curto') && hr && caixa(hr).width > 2 && nm.clientHeight > 0 && Math.round((nm.scrollHeight - nm.clientHeight) / 16) === 1) o.push('nome cortado, com a linha da hora à mão: ' + t.titulo); // o nome vale mais do que a hora
         if (t.data === c.dataset.data) {
           if (Math.abs(r.top - horas.top - min(t.hora) / 60 * H) > 2.5) o.push('fora da hora: ' + t.titulo);
           if (t.fim) { const d = min(t.fim) - min(t.hora), alt = (d > 0 ? d : 1440 - min(t.hora)) / 60 * H; if (alt > 26 && Math.abs(r.height - alt) > 4) o.push('altura diferente do tempo: ' + t.titulo); }
@@ -165,6 +167,7 @@ def casca(b):
             a.p.click(bt); a.passa()
             ok(f'{w}: {q} fecha', not a.js(coluna, q))
         a.fecha()
+    a = App(b, 1366, 768); ok('só o dia cheio tem a carga em letra forte', a.js("[...document.querySelectorAll('.colh .carga.cheio')].map((x) => x.closest('.col').dataset.data)") == [dia(3)]); a.fecha()
     # ao abrir, a hora de agora e o que vem depois dela estão à vista, a qualquer hora do dia
     for hora in ['00:10', '06:10', '12:40', '18:20', '21:35', '23:20']:
         a = App(b, 1366, 768, hora=hora)

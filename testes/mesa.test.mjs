@@ -349,6 +349,14 @@ test('minutosOcupados: soma o dia sem contar em dobro, e a meia-noite reparte en
 });
 
 // ---------- como a semana se reparte entre as categorias ----------
+test('diaCheio: dois terços ou mais do período de costume', () => {
+  assert.equal(N.diaCheio(600, { de: '07:00', ate: '22:00' }), true);
+  assert.equal(N.diaCheio(599, { de: '07:00', ate: '22:00' }), false);
+  assert.equal(N.diaCheio(400, { de: '08:00', ate: '18:00' }), true, 'quem trabalha menos horas tem o dia cheio com menos');
+  assert.equal(N.diaCheio(399, { de: '08:00', ate: '18:00' }), false);
+  assert.equal(N.diaCheio(0), false);
+  assert.equal(N.diaCheio(600, { de: 'x', ate: null }), true, 'período ilegível: vale o de costume');
+});
 test('tempoPorCategoria: quantos e quanto tempo, por categoria, sem contar em dobro o que coincide nela', () => {
   const cats = [{ id: 'torra', nome: 'Torrefação', cor: '#111111' }, { id: 'forro', nome: 'Forró', cor: '#222222' }];
   const q = (ts, de = H, ate = '2026-12-22') => plano(N.tempoPorCategoria(ts, de, ate, cats));

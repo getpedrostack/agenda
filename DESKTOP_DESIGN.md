@@ -42,7 +42,8 @@ dias ou ir e voltar de visualização não rolam a grade; ela só anda quando o 
 filtros e a hora do alto da grade. A Semana começa hoje (a escolha de sempre), ou no domingo ou na segunda, em "Exibição"; sem o fim de semana, ela é a semana de
 trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados sem nome não respondem a nenhuma pergunta que o Mês e o mês pequeno já não respondam.
 
-- **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso.
+- **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso, em
+  letra forte quando o dia está cheio: dois terços ou mais do período de costume (`diaCheio`).
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque.
@@ -66,9 +67,9 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 
 | Tamanho | O que mostra |
 |---|---|
-| Uma linha, estreito | o nome |
+| Uma linha, estreito | o nome; a hora está na régua, na dica e no nome falado |
 | Uma linha, com largura | a hora e o nome |
-| Duas linhas ou mais | o horário e o nome, em quantas linhas couberem |
+| Duas linhas ou mais | o horário e o nome, em quantas linhas couberem. Se o nome só cabe tomando a linha do horário, toma: **o nome vale mais do que a hora, que a régua já diz** |
 | Sobrando altura | também o lugar |
 | Mouse parado | a dica: nome inteiro, horário e duração, categoria e lugar |
 | Escolhido | a ficha: tudo, com as ações |
@@ -127,7 +128,7 @@ A caixa de cada categoria mostra ou esconde; "só" deixa uma; "Esconder tudo" e 
 
 ## Tempo livre
 
-A coluna do dia diz o que acontece agora e quanto falta, o que vem, os vãos de 30 minutos ou mais dentro do período de costume, o que coincide e o que ficou sem folga (menos de 15 minutos entre dois
+A coluna do dia diz o que acontece agora e quanto falta (uma vez só, no alto dela; na lista, a hora em cobre), o que vem, os vãos de 30 minutos ou mais dentro do período de costume, o que coincide e o que ficou sem folga (menos de 15 minutos entre dois
 lugares diferentes). "Encontrar horário" procura 30 minutos, 1, 2 ou 3 horas, ou outra duração, dia a dia, com ou sem fim de semana, e o que não tem hora é avisado em vez de fechar o dia. O tempo de
 dois que coincidem conta uma vez. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
 

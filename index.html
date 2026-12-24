@@ -1136,9 +1136,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .bloco:not(.curto) .hf-mini{display:inline}
   .bloco .ck{width:var(--e6);height:min(var(--e6),100%)}
   /* bloco estreito: some o término, depois o círculo, depois a hora (o lugar já diz qual é); o nome é o que fica */
-  @container (max-width:111px){.bloco:not(.curto) .hf-mini{display:none}.bloco.curto .t{display:none}}
+  @container (max-width:111px){.bloco:not(.curto) .hf-mini{display:none}.bloco.curto .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}} /* a hora que não cabe sai da vista, e continua no nome falado */
   @container (max-width:79px){.bloco .abrir{padding-right:var(--e0)}.bloco .ck{display:none}.bloco .ti{hyphenate-limit-chars:8 3 3}}
-  @container (max-width:55px){.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}.bloco .t{display:none}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
+  @container (max-width:55px){.bloco .ti{display:block;white-space:nowrap;text-overflow:ellipsis}.bloco .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}.bloco .abrir{padding-left:var(--e1)}} /* quatro na mesma hora: o lugar já diz a hora, fica o nome */
   @container (max-width:55px){.bloco .lin{grid-row:1}}
   @container (max-width:31px){.bloco .lin{visibility:hidden}} /* uma letra solta não diz nada: ficam a barra e o lugar, e o nome abre com o mouse ou o teclado */
   @media (hover:hover){
@@ -1167,7 +1167,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .bloco.atravessa{border-bottom-left-radius:0;border-bottom-right-radius:0}
   /* o que se leva, já no lugar em que vai ficar: a hora nova aparece sempre, na cor do que se toca */
   .bloco.encaixe{z-index:1;outline:var(--traco) solid var(--acao);box-shadow:var(--sombra-2);pointer-events:none}
-  .bloco.bloco.encaixe.encaixe .t{display:block;font-weight:600;color:var(--acao)}
+  .bloco.bloco.encaixe.encaixe .t{position:static;width:auto;height:auto;clip-path:none;font-weight:600;color:var(--acao)}
   @media (hover:hover){body.arrastando-mini .bloco{pointer-events:none}} /* os outros não se abrem à passagem do mouse */
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
   /* o que está acontecendo: a altura já percorrida, tingida de cobre (um fio por cima do nome pareceria um risco de feito) */
@@ -1315,13 +1315,15 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-topo small{display:block;font:var(--t-meta);color:var(--texto-2)}
   .rs-topo .bt-ic{width:var(--alvo);height:var(--alvo);border-radius:var(--r2)}
   .rs-agora{padding:var(--e3) var(--e4);margin-bottom:var(--e4);border-radius:var(--r3);background:var(--sup-2);font:var(--t-apoio);color:var(--texto-2)}
-  .rs-agora b{display:block;font:var(--t-secao);color:var(--texto);overflow-wrap:anywhere}
+  .rs-agora b{display:block;font:var(--t-secao);color:var(--texto);overflow-wrap:anywhere;text-wrap:balance}
   .rs-agora .rs-lbl{font:var(--t-rotulo);color:var(--agora)}
   .rs-anda{height:var(--e1);margin-top:var(--e2);border-radius:var(--r0);background:linear-gradient(to right,var(--agora) calc(var(--p)*100%),var(--sup-3) calc(var(--p)*100%))}
   .rs-grupo{padding:var(--e4) 0 var(--e1);font:var(--t-rotulo);color:var(--texto-2)}
   .rs-aviso{display:flex;gap:var(--e2);width:100%;padding:var(--e1) var(--e2);margin-bottom:var(--e1);font:var(--t-apoio);color:var(--atencao);text-align:left;border-radius:var(--r2)}
   .rs-aviso .i{margin-top:var(--e0)}
   .resumo .mini{margin:0 calc(-1*var(--e2));border-radius:var(--r2)}
+  .resumo .mini:is(.acontece,.proximo){box-shadow:none} /* o presente já está no alto da coluna: aqui, só a hora em cobre */
+  .resumo .mini:is(.acontece,.proximo):not(:hover){background:none}
   .resumo .mini .abrir{grid-template-columns:44px var(--e3) minmax(0,1fr);grid-template-rows:auto;align-items:start;align-content:center;min-height:var(--e10);padding:var(--e2) 0 var(--e2) var(--e2)}
   .resumo .mini .abrir::before,.resumo .mini:is(.feito,.nao-rolou) .abrir::before{grid-area:1/2;height:auto;align-self:stretch}
   .resumo .mini .t{grid-area:1/1}
@@ -1389,7 +1391,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .horas .bloco.bloco.bloco:is(.feito,.nao-rolou):is(:hover,:focus-within):not(.sem-abrir,.na-ficha)>.abrir{background:var(--sup-2)}
   .loc{flex:1 1 100%;min-width:0;font:var(--t-legenda);font-weight:400;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .bloco.curto .loc{display:none}
-  @container (max-width:200px){.bloco.curto .t{display:none}} /* numa linha só, o nome vale mais do que a hora, que a régua já diz */
+  /* o nome vale mais do que a hora, que a régua já diz: numa linha só, ou quando ele só cabe tomando a linha dela (nomesDaGrade) */
+  @container (max-width:200px){.bloco.curto .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}}
+  .bloco.so-nome .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+  .bloco.so-nome .lin{grid-row:1/3}
+  .bloco .ti{text-wrap:pretty} /* "lote / 25": a última linha não fica com uma palavra só */
   @media (hover:hover){ /* 30 círculos vazios pesavam mais do que os nomes: o de marcar aparece com o mouse ou o foco (e pela tecla F e o menu), e fica no feito e no que já passou */
     .horas .mini:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.ck{opacity:0}
     .horas .bloco.curto:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.abrir{padding-right:var(--e1)}
@@ -1426,6 +1432,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .fantasma:not(.mini){display:block;overflow:hidden;padding:0 var(--e2);font:var(--t-legenda);line-height:1.25rem;white-space:nowrap;text-overflow:ellipsis;border-left:var(--barra) solid var(--c);border-radius:var(--r1)}
   /* quanto o dia tem de ocupado, no nome dele */
   .colh-dia .carga{margin-left:auto;font:var(--t-legenda);white-space:nowrap}
+  .carga.cheio{font-weight:600;color:var(--texto)}
   .horas>.col:is(:hover,:focus-within) .carga{visibility:hidden}
   @container corpo (max-width:959px){.colh-dia .carga{display:none}}
   /* as Listas abertas, lado a lado */
@@ -10455,6 +10462,11 @@ Ela aparece aqui sozinha.</p></div>
   function minutosOcupados(tarefas, data) {
     return juntarTrechos(ocupadosEm(tarefas, data).map((o) => [Math.max(0, o.de), Math.min(1440, o.ate)])).reduce((n, [a, b]) => n + b - a, 0);
   }
+  // Um dia cheio tem compromisso em dois terços ou mais do período de costume (das 07 às 22, 10 horas).
+  function diaCheio(min, { de = '07:00', ate = '22:00' } = {}) {
+    const a = minutosDe(de), b = minutosDe(ate);
+    return min >= ((a === null || b === null || b <= a ? 900 : b - a) * 2) / 3;
+  }
   function resumoDoDia(tarefas, data, { hoje, agora = null, de = '07:00', ate = '22:00', min = 30 } = {}) {
     const doDia = ordenarDia((tarefas || []).filter((t) => ehObj(t) && t.data === data && !naLixeira(t)));
     const abertos = doDia.filter((t) => estadoDe(t) === 'aberto'), ocupados = ocupadosEm(tarefas, data), m = data === hoje ? minutosDe(agora) : null;
@@ -11259,7 +11271,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
-    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, minutosOcupados, tempoPorCategoria, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
+    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
@@ -13203,7 +13215,7 @@ function elColuna(dia, hoje) {
     const b = el('button', 'colh-dia');
     b.type = 'button';
     const carga = dia.data < hoje ? null : elCarga(estado.tarefas, null, dia.data);
-    b.setAttribute('aria-label', Nucleo.falaDaData(dia.data, hoje, { hoje: dia.data === hoje }) + (carga && carga.title ? ', ' + carga.title : '') + ': ver o dia ao lado');
+    b.setAttribute('aria-label', Nucleo.falaDaData(dia.data, hoje, { hoje: dia.data === hoje }) + (carga && carga.title ? ', ' + carga.title.toLowerCase() : '') + ': ver o dia ao lado');
     b.append(...nome);
     if (carga) b.append(carga);
     b.addEventListener('click', () => verDia(dia.data));
@@ -13337,16 +13349,23 @@ function alturasDaGrade(s) {
   const hora = naMesa() ? alturaDaHora() : Math.min(px('--hora-max'), Math.max(px('--hora-min'), (innerHeight - px('--hora-topo')) / Number(s.dataset.horas)));
   s.style.setProperty('--hora-h', hora + 'px');
   // no computador, a hora tem a altura que a pessoa quiser: é a altura do bloco, e não a duração, que diz se o nome vai ao lado da hora
-  if (naMesa()) s.querySelectorAll('.bloco').forEach((b) => { b.classList.toggle('curto', Number(b.style.getPropertyValue('--vista')) * hora < 2.5 * rem); b.classList.remove('cresce'); });
+  if (naMesa()) s.querySelectorAll('.bloco').forEach((b) => { b.classList.toggle('curto', Number(b.style.getPropertyValue('--vista')) * hora < 2.5 * rem); b.classList.remove('cresce', 'so-nome'); });
   s.querySelectorAll('.bloco').forEach((b) => b.style.setProperty('--linhas', linhasDoNome(b, naMesa() ? '--vista' : '--dura', hora, rem)));
 }
-// Sem término dito, o bloco cujo nome não coube cresce até 3 linhas, enquanto o dia estiver livre embaixo dele (`cabe`). Com a
-// grade já na tela: lê todos e só depois escreve.
+// Sem término dito, o bloco cujo nome não coube cresce até 3 linhas, enquanto o dia estiver livre embaixo dele (`cabe`). No computador, o nome que
+// ainda não coube toma a linha da hora, se com ela fica inteiro ou se só tinha uma. Com a grade já na tela: lê todos e só depois escreve.
 function nomesDaGrade(s) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), hora = parseFloat(s.style.getPropertyValue('--hora-h'));
-  const cortados = [...s.querySelectorAll('.bloco.sem-fim:not(.curto)')].map((b) => [b, b.querySelector('.ti')]).filter(([, ti]) => ti.scrollHeight > ti.clientHeight + 1)
-    .map(([b, ti]) => [b, Math.min(3, Math.round(ti.scrollHeight / rem), linhasDoNome(b, '--cabe', hora, rem))]);
-  for (const [b, linhas] of cortados) { b.style.setProperty('--linhas', linhas); b.classList.add('cresce'); }
+  const cortados = [...s.querySelectorAll(naMesa() ? '.bloco:not(.curto,.so-nome)' : '.bloco.sem-fim:not(.curto)')].map((b) => [b, b.querySelector('.ti')]).filter(([, ti]) => ti.scrollHeight > ti.clientHeight + 1)
+    .map(([b, ti]) => {
+      const pede = Math.round(ti.scrollHeight / rem), cresce = b.classList.contains('sem-fim'), linhas = cresce ? Math.min(3, pede, linhasDoNome(b, '--cabe', hora, rem)) : Number(b.style.getPropertyValue('--linhas'));
+      return [b, linhas, cresce, naMesa() && !b.classList.contains('encaixe') && (pede === linhas + 1 || (pede > linhas && linhas === 1))];
+    });
+  for (const [b, linhas, cresce, soNome] of cortados) {
+    b.style.setProperty('--linhas', linhas + (soNome ? 1 : 0));
+    if (cresce) b.classList.add('cresce');
+    if (soNome) b.classList.add('so-nome');
+  }
 }
 // O que fica preso no alto (a barra, os dias e, com até 3, o que não tem hora) não cobre o que recebe o foco nem o que é trazido à vista.
 function folgarGrade(s, contar = true) {
@@ -14147,8 +14166,8 @@ function elCelula(c, hoje, linhas, porDia) {
 // Quanto o dia tem de ocupado, sem contar duas vezes o que coincide; conta também o que o filtro esconde. O texto falado é o do dia.
 const ladoDoNumero = (classe, texto) => { const x = el('b', classe, texto); x.setAttribute('aria-hidden', 'true'); return x; };
 function elCarga(doDia, deOntem, iso) {
-  const min = Nucleo.minutosOcupados((deOntem || []).concat(doDia || []), iso), x = ladoDoNumero('carga', min ? Nucleo.textoDuracao(min) : '');
-  if (min) x.title = Nucleo.textoDuracao(min) + ' com compromisso';
+  const min = Nucleo.minutosOcupados((deOntem || []).concat(doDia || []), iso), cheio = Nucleo.diaCheio(min, mesa), x = ladoDoNumero('carga' + (cheio ? ' cheio' : ''), min ? Nucleo.textoDuracao(min) : '');
+  if (min) x.title = (cheio ? 'Dia cheio: ' : '') + Nucleo.textoDuracao(min) + ' com compromisso';
   return x;
 }
 // Numa tela larga, os compromissos escritos na célula: os que cabem nas linhas dela, e quantos sobram. Se sobram, ficam à vista os
@@ -23908,7 +23927,7 @@ function elODia(iso) {
     }
   }
   const pe = el('div', 'rs-pe'), livre = r.livres.reduce((n, [a, b]) => n + minDe(b) - minDe(a), 0);
-  pe.append(el('p', '', (r.ocupado ? Nucleo.textoDuracao(r.ocupado) + ' com compromisso' : 'Sem hora ocupada') + (iso < diaAtual ? '' : livre ? ' · ' + Nucleo.textoDuracao(livre) + ' livres ' + (hoje ? 'até ' : 'das ' + mesa.de + ' às ') + mesa.ate : ' · sem horário livre até ' + mesa.ate)));
+  pe.append(el('p', '', (r.ocupado ? (Nucleo.diaCheio(r.ocupado, mesa) ? 'Dia cheio: ' : '') + Nucleo.textoDuracao(r.ocupado) + ' com compromisso' : 'Sem hora ocupada') + (iso < diaAtual ? '' : livre ? ' · ' + Nucleo.textoDuracao(livre) + ' livres ' + (hoje ? 'até ' : 'das ' + mesa.de + ' às ') + mesa.ate : ' · sem horário livre até ' + mesa.ate)));
   if (iso >= diaAtual) pe.append(botaoMesa('btn-sec', 'Encontrar horário', () => abrirAchar(iso), 'achar'));
   out.push(pe);
   return out;
