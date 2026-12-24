@@ -1227,7 +1227,6 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .top .bt-ic,.dock-mic{width:var(--alvo);height:var(--alvo);min-height:0;border-radius:var(--r2)}
   .top :is(.bt-ic,.dock-mic,.dock-mais) .i{width:var(--i-m);height:var(--i-m);stroke-width:2}
   .top .bt-ic[aria-expanded="true"]{color:var(--acao)}
-  .top .alvo-de-levar{color:var(--acao);background:var(--acao-suave)}
   #bt-hoje{min-height:var(--alvo);margin:0 var(--e1);padding:0 var(--e3);font:var(--t-rotulo);color:var(--texto);border-radius:var(--r2);box-shadow:inset 0 0 0 var(--fio) var(--linha)}
   .top-titulo{flex:0 1 auto;min-width:0;margin:0 0 0 var(--e2);padding:0;font:var(--t-folha)}
   .top-dias{flex:none;margin-left:var(--e1);font:var(--t-hora);font-weight:400;color:var(--texto-2);white-space:nowrap}
@@ -20989,7 +20988,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v32';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v33';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -23662,7 +23661,7 @@ function agendarMinuto() {
 
 // ---- v33: o computador (DESKTOP_DESIGN.md) ----
 // A casca: a barra do alto, as duas colunas, o título e as vistas. O calendário e os dados são os mesmos do celular.
-const $lado = document.getElementById('lado'), $ladoCats = document.getElementById('lado-cats'), $resumo = document.getElementById('resumo'), $tabs = document.getElementById('tabs');
+const $ladoCats = document.getElementById('lado-cats'), $resumo = document.getElementById('resumo'), $tabs = document.getElementById('tabs');
 const $rotuloDias = document.getElementById('rotulo-dias'), $btVisao = document.getElementById('bt-visao'), $btFiltro = document.getElementById('bt-filtro');
 const BOTAO_DA_COLUNA = { lado: document.getElementById('bt-lado'), painel: document.getElementById('bt-resumo') };
 function gravarMesa(mudancas) {
@@ -24484,7 +24483,7 @@ function irAoVizinho(m, tecla) {
 // ---- marcar depressa: a mesma folha, só com o que basta (v33) ----
 // Um compromisso novo, no computador, abre pequeno, ao lado do lugar clicado, com a agenda inteira à vista e o lugar dele já desenhado
 // nela: o nome, o dia, o começo, o fim e a categoria. O Enter salva. "Mais opções" mostra o resto da folha, com tudo o que já foi escrito.
-const $fQuando = document.getElementById('f-quando'), $fQDia = document.getElementById('f-q-dia'), $fIni = document.getElementById('f-ini'), $fFim = document.getElementById('f-fim'), $fQDura = document.getElementById('f-q-dura'), $fTambem = document.getElementById('f-tambem'), $fMais = document.getElementById('f-mais-bt');
+const $fQDia = document.getElementById('f-q-dia'), $fIni = document.getElementById('f-ini'), $fFim = document.getElementById('f-fim'), $fQDura = document.getElementById('f-q-dura'), $fTambem = document.getElementById('f-tambem'), $fMais = document.getElementById('f-mais-bt');
 const compacta = () => painel === $folha && $folha.classList.contains('compacta');
 let compactaEm = 0, previaDaFolha = null, compactaPendente = false;
 function assentarCompacta() {
