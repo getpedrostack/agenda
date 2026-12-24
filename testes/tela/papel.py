@@ -1,7 +1,7 @@
 # papel.py: o que sai impresso (Ctrl+P) em cada aba, num navegador de verdade. Precisa do Playwright: python testes/tela/papel.py
 # Confere, com dados inventados: nenhum nome fica de fora nem cortado, a tela (botões, abas, microfone) não vai para o papel, o mês cabe
 # numa folha deitada, e, impresso ou cancelado, o app volta como estava.
-import json, re, sys, urllib.parse
+import json, re, sys, time, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -44,11 +44,13 @@ with sync_playwright() as p:
         pg.goto('http://localhost:8765/agenda/', wait_until='domcontentloaded')
         pg.evaluate('([a, l, t]) => { localStorage.setItem("agenda.v1", a); localStorage.setItem("agenda.listas", l); localStorage.setItem("agenda.tema", t); }', [json.dumps({'tarefas': TAREFAS}), json.dumps(LISTAS), tema])
         pg.reload(wait_until='domcontentloaded')
+        pg.clock.pause_at('2026-12-23T10:01:00') # o minuto não vira no meio da comparação
 
         def imprime(aba, quer, paginas=1):
             onde = f'{largura} {aba}'
             estado = '[document.title, document.body.children.length, corpo.innerText.length, corpo.scrollTop]'.replace('corpo', 'document.getElementById("corpo")')
             pg.evaluate('document.getElementById("corpo").scrollTop = 160')
+            time.sleep(.2) # o navegador avisa a rolagem no quadro seguinte, e os sinais de "3 antes" se acertam
             pg.clock.run_for(300)
             antes = pg.evaluate(estado)
             pdf = pg.pdf(prefer_css_page_size=True, format='A4', margin={k: '10mm' for k in ('top', 'bottom', 'left', 'right')})
@@ -68,7 +70,7 @@ with sync_playwright() as p:
             ver(onde + ': letra escura no papel, com qualquer tema', r['cor'] == 'rgb(36, 27, 21)', r['cor'])
             ver(onde + ': o nome do arquivo', r['titulo'] != antes[0] and len(r['titulo']) > 5, r['titulo'])
             pg.evaluate('dispatchEvent(new Event("afterprint"))')
-            pg.emulate_media(media='screen')
+            pg.emulate_media(media='null') # e não 'screen', que faria o próximo pdf sair com a cara da tela
             ver(onde + ': nada da folha fica na tela', pg.evaluate('[document.title, document.body.children.length]') == antes[:2])
             return r['texto']
 
@@ -84,6 +86,11 @@ with sync_playwright() as p:
         aba('listas'); imprime('listas', ['Mala da viagem', 'Oficina', 'Trocar o óleo'] + [f'Peça {n}' for n in range(30)])
         pg.locator('.lista[data-lista=l2] .li-cab').first.click(); pg.clock.run_for(400)
         tx = imprime('uma lista aberta', ['Oficina', 'Trocar o óleo']); ver(f'{largura} uma lista: só ela', 'Mala' not in tx, tx)
+        # um dia que não cabe numa folha: o mês continua na folha seguinte, e a primeira não sai em branco
+        pg.evaluate('(a) => { localStorage.setItem("agenda.v1", a); localStorage.setItem("agenda.aba", "mes"); }', json.dumps({'tarefas': [dict(TAREFAS[0], id=f'c{i}', titulo=f'Entrega de número {i} da semana', data=f'2026-12-0{1 + i % 5}', hora=None) for i in range(160)]}))
+        pg.reload(wait_until='domcontentloaded')
+        n = len(re.findall(rb'/Type\s*/Page\b(?!s)', pg.pdf(prefer_css_page_size=True, format='A4', margin={k: '10mm' for k in ('top', 'bottom', 'left', 'right')})))
+        ver(f'{largura} mês com 32 num dia: duas folhas', n == 2, n)
         ver(f'{largura}: sem erro', not erros, erros[:2])
         c.close()
     b.close()

@@ -1300,6 +1300,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .im-mes{display:grid;grid-template:auto/repeat(7,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);height:40rem;padding-right:var(--fio)} /* o mês inteiro numa folha: a semana cheia cresce, e as vazias cedem */
   .im-mes>span{padding:0 var(--e1) var(--e1);font:var(--t-legenda);color:var(--texto-2)}
   .im-cel{margin:0 calc(-1*var(--fio)) calc(-1*var(--fio)) 0;padding:var(--e1);border:var(--fio) solid var(--contorno);break-inside:avoid}
+  .im-mes.longo .im-cel{break-inside:auto} /* um dia que não cabe numa folha continua na outra, em vez de deixar a primeira em branco */
   .im-cel .im-fer,.im-cel li{font:var(--t-legenda)}
   .im-cel li{padding-top:var(--e0);overflow-wrap:break-word;hyphens:auto}
   .im-cel.fora h3{font-weight:400;color:var(--texto-3)}
@@ -12650,7 +12651,9 @@ function imMes(iso) {
     const cel = el('section', 'im-cel' + (c.doMes ? '' : ' fora')), fer = c.doMes && Nucleo.feriadoDe(c.data), itens = el('ul');
     cel.append(el('h3', '', String(Nucleo.deIso(c.data).getDate())));
     if (fer) cel.append(el('span', 'im-fer', fer.nome));
-    if (c.doMes) itens.append(...Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === c.data)).map((t) => el('li', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', (t.hora ? t.hora + ' ' : '') + t.titulo)));
+    const doDia = c.doMes ? Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === c.data)) : [];
+    if (doDia.length > 8) grade.classList.add('longo');
+    itens.append(...doDia.map((t) => el('li', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', (t.hora ? t.hora + ' ' : '') + t.titulo)));
     cel.append(itens);
     grade.append(cel);
   }
