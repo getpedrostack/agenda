@@ -167,6 +167,9 @@ def casca(b):
             a.p.click(bt); a.passa()
             ok(f'{w}: {q} fecha', not a.js(coluna, q))
         a.fecha()
+    a = App(b, 1366, 768); dica = "[...document.querySelectorAll('.lado .dica-aba')].filter((x) => x.offsetParent).length"; ok('a primeira vez: uma dica, na coluna da esquerda', a.js(dica) == 1 and a.js("document.querySelectorAll('.dica-aba').length") == 1)
+    a.p.locator('.lado .dica-aba button').press('Enter'); ok('fechada, a dica some e o foco vai para a primeira categoria', a.js(dica) == 0 and a.js("document.activeElement.className") == 'lc-marca')
+    a.p.reload(); a.p.wait_for_selector('#corpo > *'); ok('a dica fechada não volta', a.js(dica) == 0 and not a.erros, str(a.erros[:2])); a.fecha()
     a = App(b, 1366, 768); ok('só o dia cheio tem a carga em letra forte', a.js("[...document.querySelectorAll('.colh .carga.cheio')].map((x) => x.closest('.col').dataset.data)") == [dia(3)]); a.fecha()
     # ao abrir, a hora de agora e o que vem depois dela estão à vista, a qualquer hora do dia
     for hora in ['00:10', '06:10', '12:40', '18:20', '21:35', '23:20']:

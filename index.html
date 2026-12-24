@@ -1288,6 +1288,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .lm-dia.hoje span{background:var(--agora);color:var(--tinta);font-weight:600}
   .lm-dia.hoje::after{display:none} /* o disco já se vê */
   /* as categorias: o quadrado diz a cor e se ela está à vista; quantos há no período; e "só", para ver uma de cada vez */
+  .lado>.dica-aba{align-items:flex-start;margin:0;padding:var(--e3) 0 0 var(--e2);background:none;border-radius:0;border-top:var(--fio) solid var(--linha)}
+  .lado>.dica-aba p{padding:var(--e1) 0;text-wrap:pretty}
+  .lado>.dica-aba .bt-ic{width:var(--alvo);height:var(--alvo)}
   .lc-topo{display:flex;align-items:center;justify-content:space-between;min-height:var(--e8);padding-left:var(--e2)}
   .lc-topo h2{font:var(--t-rotulo);color:var(--texto-2)}
   .lc-topo button{min-height:var(--e6);padding:0 var(--e2);font:var(--t-rotulo);color:var(--acao);border-radius:var(--r2)}
@@ -13575,6 +13578,7 @@ const DICAS = {
   semana: comMouse ? 'Arraste um compromisso para outro dia.' : 'Segure um compromisso para mover para outro dia.',
   horas: comMouse ? 'Arraste um compromisso para mudar o dia ou a hora.' : 'Segure um compromisso e leve para outro dia ou outra hora.',
   mes: (comMouse ? 'Clique' : 'Toque') + ' num dia para ver os compromissos.',
+  mesa: comMouse ? 'Arraste num vazio para marcar, e a borda de um compromisso para mudar a duração. O botão direito e a tecla ? mostram o resto.' : 'Segure um compromisso e leve para outro dia ou outra hora.',
 };
 const dicasFechadas = (() => {
   try {
@@ -13601,7 +13605,7 @@ function fecharDica(qual, caixa) {
   caixa.remove();
   if (!tinhaFoco) return;
   // o foco não cai no corpo da página: vai para o primeiro controle do que estava embaixo da dica
-  const alvo = qual !== 'mes' ? $corpo.querySelector('.col .abrir, .col .livre')
+  const alvo = qual === 'mesa' ? $ladoCats.querySelector('.lc-marca') : qual !== 'mes' ? $corpo.querySelector('.col .abrir, .col .livre')
     : $corpo.querySelector('.cell.sel') || $corpo.querySelector('.cell');
   if (alvo) alvo.focus({ preventScroll: true });
 }
@@ -24849,6 +24853,10 @@ $corpo.addEventListener('click', (e) => {
   const r = ($corpo.querySelector('.cell[data-data="' + iso + '"]') || cel).getBoundingClientRect();
   abrirMenu(r.left + 8, r.top + 32, nomeDoDia(iso).join(', '), () => itensDoDia(iso), { pelaTecla: e.detail === 0 });
 }, true);
+
+// A primeira vez no computador: o que a mão faz na grade não está escrito em lugar nenhum. Uma dica só, embaixo das categorias, até ser fechada.
+const dicaDaMesa = elDicaAba('mesa');
+if (dicaDaMesa) $ladoCats.after(dicaDaMesa);
 
 // ---- início ----
 document.querySelectorAll('.tabs [data-aba]').forEach((b) => b.addEventListener('click', () => { if (naMesa()) verVista(b.dataset.aba, b.dataset.aba === 'semana' ? (mesa.uteis ? 5 : 7) : null); else trocarAba(b.dataset.aba); }));

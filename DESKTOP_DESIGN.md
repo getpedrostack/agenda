@@ -17,7 +17,7 @@ sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vist
 | Parte | Medida | O que tem |
 |---|---|---|
 | Barra do alto | 56 px (`--topo`) | Coluna da esquerda, Hoje, anterior, próximo, o período, o filtro ativo; à direita, as visualizações, o campo de falar ou escrever, Criar, pesquisar, Exibição, Ajustes e a coluna do dia |
-| Coluna da esquerda | 248 px (`--lado`) | O mês pequeno, as categorias com o tempo que cada uma leva no período, as combinações guardadas. O aviso com "Desfazer" aparece no pé dela |
+| Coluna da esquerda | 248 px (`--lado`) | O mês pequeno, as categorias com o tempo que cada uma leva no período, as combinações guardadas e, na primeira vez, uma dica do que o mouse faz na grade, que fechada não volta. O aviso com "Desfazer" aparece no pé dela |
 | Agenda | todo o resto | A visualização escolhida, de uma borda à outra |
 | Coluna do dia | 328 px (`--resumo`) | O resumo do dia; por cima dele, a ficha do compromisso escolhido ou "Encontrar horário" |
 
