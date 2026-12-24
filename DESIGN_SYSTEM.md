@@ -43,7 +43,9 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 | Controle apertado, trilho | `--sup-3` | #2a383d | #e6ddd0 |
 | Bloco da grade de horas da Semana, e o do presente | `--bloco`, `--bloco-presente` | #151f22, #2a383d | #f2ece3, #ffffff |
 | Fio | `--linha` | #222e32 | #e9e2d7 |
-| Véu atrás de uma folha; no computador, o leve | `--veu`, `--veu-leve` | | |
+| A meia hora na grade do computador | `--linha-fina` | #182226 | #f1ebe2 |
+| O fim de semana e as horas fora do costume, na grade | `--recuo` | #0f181b | #f5f1ea |
+| Véu atrás de uma folha (no computador, só atrás dos comandos e dos atalhos) | `--veu` | | |
 | Texto principal, secundário, auxiliar (e o que já passou) | `--texto`, `--texto-2`, `--texto-3` | | |
 | Contorno de controle (círculo, chave) | `--contorno` | #72807f | #8c7f72 |
 | **Petróleo**: o que se toca e o que está escolhido | `--acao`, `--acao-suave` | #66c3c6 | #0f6068 |
@@ -112,7 +114,9 @@ e no quadro de horas. Um campo diz o que se escreve nele; um exemplo em cinza pa
 | `--enc-circulo`, `--enc-ajustes`, `--enc-mais`, `--enc-seta` | Encosto óptico: o vazio de cada ícone é diferente, e é o **desenho** que encosta na margem, não a caixa |
 | `--toque`, `--botao`, `--linha-alta` | 44, 48 e 56: o menor alvo, o botão e o campo, a linha com duas linhas de texto |
 | `--abas`, `--dock` | As alturas fixas do pé da tela |
-| `--lado`, `--lado-alto` | A coluna da esquerda no computador |
+| `--topo`, `--alvo` | No computador: a altura da barra do alto (56) e a de um controle nela e nas colunas (32; 28 na densidade compacta, 36 na confortável). O dedo tem o `--toque`; o mouse, isto |
+| `--lado`, `--resumo` | No computador: a largura da coluna da esquerda (248) e a do dia, à direita (328) |
+| `--larg-lado`, `--larg-resumo` | As mesmas larguras, ou zero com a coluna recolhida: são as colunas da grade do `#app` |
 | `--regua`, `--hora-min`, `--hora-max`, `--hora-topo`, `--hora-h` | A grade de horas da Semana: a coluna das horas (52), a altura de cada hora, entre 48 e 64, e o que fica acima da grade (264). O script põe a `--hora-h`: a altura da tela, menos o topo, dividida pelas horas à vista |
 | `--med-leitura`, `--med-folha`, `--med-painel`, `--med-cartao` | As larguras máximas: para ler, 800 no tablet (com menos, num iPad, a Agenda começava 25 px depois da Semana) e até 720 no computador, cedendo até 540 para sobrar ao lado o lugar do cartão; 520 para uma folha, 440 para o painel do computador, 400 para o cartão do compromisso |
 

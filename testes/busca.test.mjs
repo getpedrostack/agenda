@@ -174,7 +174,12 @@ test('normalizarBusca guarda o que já normalizou: a mesma resposta, sem normali
     M.buscar(ts, 'xote', { hojeIso: HOJE });
     const depoisDa1a = feitas;
     M.buscar(ts, 'amarela', { hojeIso: HOJE });
-    assert.equal(feitas, depoisDa1a + 1); // só a consulta nova ("amarela")
+    // v33: a consulta também é lida como um período ("sexta", "em janeiro"), o que a normaliza mais algumas vezes. A exigência é a
+    // mesma, e agora medida direto: o trabalho é da consulta, e não depende de quantos compromissos há.
+    const com500 = feitas - depoisDa1a;
+    M.buscar(ts.slice(0, 5), 'amarelo', { hojeIso: HOJE });
+    assert.equal(feitas - depoisDa1a - com500, com500, 'normalizou de novo por compromisso');
+    assert.ok(com500 <= 8, com500 + ' normalizações para uma consulta de uma palavra');
     // passando do limite (1 milhão de caracteres guardados: 2.500 anotações de ~430), a memória recomeça do zero, e a
     // resposta continua a mesma
     const longo = 'Levar a zabumba nova, o triângulo e a sanfona; passar o repertório inteiro com o trio. '.repeat(5);
@@ -572,8 +577,10 @@ test('a lista refeita só troca o que mudou: o "Mostrar mais" acrescenta, e cada
 test('com a busca aberta, a agenda por baixo espera ela fechar; a meia-noite refaz a lista uma vez só', () => {
   // render(): com a busca aberta, só a ficha e a busca acompanham, e a agenda fica pendente
   const render = trechoUI('function render() {', '// ---- navegação ----');
-  assert.match(render, /^function render\(\) \{\n(\s*\/\/.*\n)*\s*if \(busca\) \{\n\s*agendaPendente = true;\n\s*if \(ficha && painel === \$ficha\) desenharFicha\(\);\n\s*acompanharBusca\(\);\n\s*return;\n\s*\}\n\s*agendaPendente = false;/);
-  assert.ok(render.indexOf('if (busca) {') < render.indexOf('renderLinha()'));
+  assert.match(render, /^function render\(\) \{\n(\s*\/\/.*\n)*\s*if \(busca && !naMesa\(\)\) \{[^\n]*\n\s*agendaPendente = true;\n\s*if \(ficha && painel === \$ficha\) desenharFicha\(\);\n\s*acompanharBusca\(\);\n\s*return;\n\s*\}\n\s*agendaPendente = false;/);
+  assert.ok(render.indexOf('if (busca && !naMesa()) {') < render.indexOf('renderLinha()'));
+  // v33: no computador a busca fica ao lado da agenda, à vista: a agenda acompanha na hora, e a busca, depois dela
+  assert.match(render.slice(render.indexOf('renderLinha()')), /if \(busca\) acompanharBusca\(\);/);
   // a busca fechou: a agenda é redesenhada antes do próximo quadro (a virada pendente já redesenha)
   assert.match(trechoUI('function fecharCamada(', 'function devolverFoco()'), /if \(viradaPendente\) \{\n\s*viradaPendente = false;\n\s*virar\(\);\n\s*\} else if \(agendaPendente\) \{[\s\S]*?requestAnimationFrame\(\(\) => \{ if \(agendaPendente\) render\(\); \}\);/);
   // o aviso do Feito / não rolou conta do hoje de verdade (com a busca aberta, diaAtual é o da agenda, que espera)

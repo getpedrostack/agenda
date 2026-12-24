@@ -275,3 +275,58 @@ test('disporBlocos: em 3.000 dias sorteados, ninguém esconde o nome de ninguém
     conferirLugares(casos, 'dia ' + k + ' ' + JSON.stringify(casos));
   }
 });
+
+// ---------- a mão na grade ----------
+test('minutoNaGrade: a altura vira o minuto do encaixe mais perto, do começo à meia-noite do fim', () => {
+  const m = (y, passo) => N.minutoNaGrade(y, 24 * 48, 0, 24, passo); // 48 px por hora
+  assert.equal(m(48 * 9), 540);
+  assert.equal(m(48 * 9 + 5), 540, '6 min depois ainda é 9:00');
+  assert.equal(m(48 * 9 + 7), 555, 'e 9 min depois já é 9:15');
+  assert.equal(m(48 * 9 + 5, 5), 545, 'no encaixe de 5 em 5');
+  assert.deepEqual([m(-40), m(99999)], [0, 1440]);
+});
+test('logoDepois: quando o compromisso acaba; sem término dito, 1 h depois; e passa para o dia seguinte', () => {
+  const d = (hora, fim) => plano(N.logoDepois(t('a', hora, fim)));
+  assert.deepEqual(d('09:00', '10:30'), { data: H, hora: '10:30' });
+  assert.deepEqual(d('09:00'), { data: H, hora: '10:00' });
+  assert.deepEqual(d('22:00', '02:00'), { data: '2026-12-17', hora: '02:00' });
+  assert.deepEqual(d('23:00', '00:00'), { data: '2026-12-17', hora: '00:00' });
+  assert.deepEqual(d(null), { data: H, hora: null }, 'o que não tem hora fica no mesmo dia');
+});
+test('relogio: os minutos do dia como a hora escrita', () => assert.deepEqual([0, 5, 605, 1439].map(N.relogio), ['00:00', '00:05', '10:05', '23:59']));
+
+// ---------- os choques ----------
+test('choques: cada um é um aviso só, da hora em que começa à hora em que acaba', () => {
+  const de = (...ts) => plano(N.resumoDoDia(ts, H, { hoje: '2026-12-10' })).choques;
+  const tres = de(t('Prova', '09:00', '11:00'), t('Entrega', '10:00', '10:30'), t('Visita', '10:15', '12:00'));
+  assert.deepEqual(tres.map((c) => [c.itens.map((x) => x.id), c.de, c.ate]), [[['Prova', 'Entrega', 'Visita'], 600, 660]]);
+  assert.equal(N.textoDoChoque(tres[0]), '3 compromissos coincidem das 10:00 às 11:00');
+  const dois = de(t('A', '09:00', '10:00'), t('B', '09:30', '10:30'), t('C', '14:00', '15:00'), t('D', '14:00', '14:30'));
+  assert.deepEqual(dois.map(N.textoDoChoque), ['Coincidem às 09:30: A e B', 'Coincidem às 14:00: C e D']);
+  assert.deepEqual(de(t('A', '09:00', '10:00'), t('B', '10:00', '11:00')), [], 'encostados não coincidem');
+});
+
+// ---------- a busca por quando ----------
+const AGENDA = [
+  t('aula1', '19:00', '20:00', { titulo: 'Aula de acordeão', data: '2026-12-16', serie: 's1' }), t('aula2', '19:00', '20:00', { titulo: 'Aula de acordeão', data: '2027-01-06', serie: 's1' }),
+  t('torra', '08:00', '10:00', { titulo: 'Torra do blend', data: '2026-12-18' }), t('antes', '08:00', '10:00', { titulo: 'Torra de teste', data: '2026-12-11' }),
+  t('dezembro', null, null, { titulo: 'Contas de dezembro', data: '2027-01-04' }),
+];
+const achados = (q, x = {}) => plano(N.buscar(AGENDA, q, { hojeIso: H, ...x })).grupos.flatMap((g) => g.itens.map((i) => i.id));
+test('busca: "acordeão em janeiro" acha o que é do período e casa com o resto', () => {
+  assert.deepEqual(achados('acordeão em janeiro'), ['aula2']);
+  assert.equal(N.buscar(AGENDA, 'acordeão em janeiro', { hojeIso: H }).quando, 'Janeiro de 2027');
+  assert.deepEqual(achados('torra'), ['torra', 'antes'], 'sem dia, é a busca de sempre');
+  assert.deepEqual(achados('18/12'), ['torra']);
+});
+test('busca: o dia da semana é o próximo e o último que passou; e o texto que casa continua valendo', () => {
+  assert.deepEqual(achados('sexta').sort(), ['antes', 'torra']);
+  assert.ok(achados('dezembro').includes('dezembro'), 'o nome que tem a palavra não some por ela ser também um mês');
+  assert.ok(achados('dezembro').includes('aula1'), 'e o que é do mês aparece junto');
+  assert.deepEqual(achados('dezembro', { soTexto: true }), ['dezembro'], 'nos comandos, só o texto');
+});
+test('busca: só o que se repete, com ou sem texto', () => {
+  assert.deepEqual(achados('', { repete: true }).sort(), ['aula1', 'aula2']);
+  assert.deepEqual(achados('torra', { repete: true }), []);
+  assert.deepEqual(achados(''), [], 'sem texto e sem filtro, nada');
+});

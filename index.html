@@ -1315,7 +1315,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-agora .rs-lbl{font:var(--t-rotulo);color:var(--agora)}
   .rs-anda{height:var(--e1);margin-top:var(--e2);border-radius:var(--r0);background:linear-gradient(to right,var(--agora) calc(var(--p)*100%),var(--sup-3) calc(var(--p)*100%))}
   .rs-grupo{padding:var(--e4) 0 var(--e1);font:var(--t-rotulo);color:var(--texto-2)}
-  .rs-aviso{display:flex;gap:var(--e2);width:100%;padding:var(--e2);margin-bottom:var(--e2);font:var(--t-apoio);color:var(--atencao);text-align:left;border-radius:var(--r2)}
+  .rs-aviso{display:flex;gap:var(--e2);width:100%;padding:var(--e1) var(--e2);margin-bottom:var(--e1);font:var(--t-apoio);color:var(--atencao);text-align:left;border-radius:var(--r2)}
   .rs-aviso .i{margin-top:var(--e0)}
   .resumo .mini{margin:0 calc(-1*var(--e2));border-radius:var(--r2)}
   .resumo .mini .abrir{grid-template-columns:44px var(--e3) minmax(0,1fr);grid-template-rows:auto;align-items:start;align-content:center;min-height:var(--e10);padding:var(--e2) 0 var(--e2) var(--e2)}
@@ -1386,6 +1386,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   @media (hover:hover){ /* 30 círculos vazios pesavam mais do que os nomes: o de marcar aparece com o mouse ou o foco (e pela tecla F e o menu), e fica no feito e no que já passou */
     .horas .mini:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.ck{opacity:0}
     .horas .bloco.curto:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.abrir{padding-right:var(--e1)}
+    .horas .col-itens .mini:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within) .lin{padding-right:0}
   }
   .horas .bloco.bloco.na-ficha.na-ficha{box-shadow:0 0 0 2px var(--acao);z-index:1}
   .alem.baixo{bottom:0}
@@ -1462,7 +1463,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .ficha.cartao.aberta{transition:opacity var(--rapido) var(--curva)}
   .ficha.cartao:not(.aberta){pointer-events:none}
   .ficha.cartao.no-resumo{--margem:var(--e4);top:var(--topo);right:0;bottom:0;left:auto;width:var(--resumo);border:0;border-left:var(--fio) solid var(--linha);border-radius:0;box-shadow:none}
-  .busca{height:auto}
+  /* a busca e o que ela abre têm a largura da coluna do dia: a agenda, que vai até cada resultado, fica inteira */
+  .busca,.ficha:not(.cartao){--margem:var(--e4);height:auto;width:min(var(--resumo),100%)}
+  .bu-cats{gap:var(--e1)}
+  .bu-cats .chip{flex:none;min-height:var(--alvo);padding-block:0;font:var(--t-rotulo)}
   .alca{display:none}
   .folha-topo{padding-top:var(--e4);cursor:default;touch-action:auto}
   .veu{--veu:transparent}
@@ -1473,7 +1477,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .paleta{width:min(36rem,calc(100vw - var(--e8)));max-height:min(32rem,calc(100vh - 2*var(--e10)));margin:12vh auto auto;padding:0;overflow:hidden;color:var(--texto);background:var(--sup-1);border:var(--fio) solid var(--linha);border-radius:var(--r4);box-shadow:var(--sombra-2)}
   .paleta[open]{display:flex;flex-direction:column}
   .paleta::backdrop{background:var(--veu)}
-  .paleta>.fld{flex:none;min-height:var(--linha-alta);padding:0 var(--e4);border-bottom:var(--fio) solid var(--linha);border-radius:0;background:none}
+  .paleta>.fld{flex:none;min-height:var(--linha-alta);padding:0 var(--e5);border-bottom:var(--traco) solid var(--acao);border-radius:0;background:none;box-shadow:none;outline:none} /* o único campo da janela: o cursor de texto está sempre nele */
   .pa-lista{overflow-y:auto;padding:var(--e2)}
   .pa-lista .menu-item{min-height:var(--e10);cursor:pointer}
   .pa-lista .menu-item:hover{background:none}
@@ -1482,7 +1486,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .atalhos{width:min(52rem,calc(100vw - var(--e8)));max-height:calc(100vh - var(--e16));margin-top:8vh}
   .at-topo{flex:none;display:flex;align-items:center;justify-content:space-between;padding:var(--e3) var(--e4) var(--e1) var(--e5)}
   .at-topo h2{font:var(--t-secao)}
-  .at-grupos{display:grid;grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));gap:var(--e4) var(--e10);padding:var(--e2) var(--e5) var(--e5);overflow-y:auto}
+  .at-grupos{columns:15rem 2;column-gap:var(--e10);padding:var(--e2) var(--e5) var(--e1);overflow-y:auto}
+  .at-grupos section{break-inside:avoid;padding-bottom:var(--e4)}
   .at-grupos h3{padding-bottom:var(--e1);font:var(--t-rotulo);color:var(--texto-2)}
   .at-grupos dl>div{display:flex;align-items:center;justify-content:space-between;gap:var(--e3);min-height:28px;font:var(--t-apoio)}
   .at-grupos kbd{padding:var(--e0) var(--e2);font:var(--t-legenda);color:var(--texto);background:var(--sup-2);border-radius:var(--r1);white-space:nowrap}
@@ -10331,15 +10336,36 @@ Ela aparece aqui sozinha.</p></div>
   //  sem contar duas vezes o que coincide; livres: os vãos de `min` ou mais no período de costume, de agora em diante;
   //  conflitos: os pares que coincidem de verdade (sem término dito, só na mesma hora: a hora a mais é suposição do app);
   //  seguidos: os pares em que um acaba e o outro começa em menos de 15 min, em lugares diferentes.
+  //  choques: esses pares, juntados no que é um choque só ({ itens, de, ate }, em minutos: do primeiro instante com dois ao último).
   const FOLGA_CURTA = 15;
+  function juntarChoques(pares) {
+    const grupos = [];
+    for (const [a, b] of pares) {
+      const g = { itens: [a, b], de: Math.max(a.de, b.de), ate: Math.min(a.ate, b.ate) };
+      for (let i = grupos.length - 1; i >= 0; i--) {
+        const x = grupos[i];
+        if (!x.itens.some((o) => g.itens.includes(o))) continue;
+        g.itens = [...new Set([...x.itens, ...g.itens])];
+        g.de = Math.min(g.de, x.de);
+        g.ate = Math.max(g.ate, x.ate);
+        grupos.splice(i, 1);
+      }
+      grupos.push(g);
+    }
+    return grupos.sort((x, y) => x.de - y.de).map((g) => ({ itens: g.itens.sort((x, y) => x.de - y.de).map((o) => o.t), de: g.de, ate: g.ate }));
+  }
+  function textoDoChoque({ itens, de, ate }) {
+    if (itens.length > 2) return itens.length + ' compromissos coincidem das ' + relogio(de % 1440) + ' às ' + relogio(ate % 1440);
+    return 'Coincidem às ' + relogio(de % 1440) + ': ' + itens[0].titulo + ' e ' + itens[1].titulo;
+  }
   function resumoDoDia(tarefas, data, { hoje, agora = null, de = '07:00', ate = '22:00', min = 30 } = {}) {
     const doDia = ordenarDia((tarefas || []).filter((t) => ehObj(t) && t.data === data && !naLixeira(t)));
     const abertos = doDia.filter((t) => estadoDe(t) === 'aberto'), ocupados = ocupadosEm(tarefas, data), m = data === hoje ? minutosDe(agora) : null;
     const trechos = juntarTrechos(ocupados.map((o) => [Math.max(0, o.de), Math.min(1440, o.ate)]));
-    const conflitos = [], seguidos = [], dele = ocupados.filter((o) => o.t.data === data);
+    const pares = [], seguidos = [], dele = ocupados.filter((o) => o.t.data === data);
     ocupados.forEach((a, i) => { for (const b of ocupados.slice(i + 1)) {
       if (a.t.data !== data && b.t.data !== data) continue;
-      if (a.de === b.de || (duracaoDe(a.t) !== null && b.de < a.ate)) conflitos.push([a.t, b.t]);
+      if (a.de === b.de || (duracaoDe(a.t) !== null && b.de < a.ate)) pares.push([a, b]);
       else if (duracaoDe(a.t) !== null && b.de - a.ate < FOLGA_CURTA && a.t.onde && b.t.onde && normalizarBusca(a.t.onde) !== normalizarBusca(b.t.onde)) seguidos.push([a.t, b.t]);
     } });
     const acontece = data === hoje ? ocupados.filter((o) => m !== null && m >= o.de && m < o.ate).map((o) => o.t) : [];
@@ -10347,7 +10373,7 @@ Ela aparece aqui sozinha.</p></div>
     return {
       doDia, abertos: abertos.length, feitos: doDia.filter((t) => estadoDe(t) === 'feito').length, semHora: abertos.filter((t) => minutosDe(t.hora) === null),
       agora: acontece, proximo: vem ? vem.t : null, ocupado: trechos.reduce((n, [a, b]) => n + b - a, 0),
-      livres: data < hoje ? [] : horariosLivres(tarefas, data, { desde: m === null ? null : agora, de, ate, min }), conflitos, seguidos,
+      livres: data < hoje ? [] : horariosLivres(tarefas, data, { desde: m === null ? null : agora, de, ate, min }), conflitos: pares.map(([a, b]) => [a.t, b.t]), choques: juntarChoques(pares), seguidos,
     };
   }
   // Onde cabe algo de `min` minutos: os vãos de cada dia, a partir de `inicio`, no período pedido. Os dias que passaram não entram; hoje,
@@ -11121,7 +11147,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
-    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
+    MESA_PADRAO, lerMesa, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
@@ -14341,7 +14367,7 @@ function render() {
   // redesenhada quando a busca fecha (agendaPendente; como a virada do dia). O que está à vista acompanha na hora: a
   // ficha aberta e a lista da busca, só no que mudou. Até a rodada 1 da revisão, um Desfazer ou outra janela com a busca
   // aberta redesenhava também a Linha escondida (~100 ms com a CPU 4x).
-  if (busca) {
+  if (busca && !naMesa()) { // (no computador, a busca fica ao lado da agenda, que acompanha)
     agendaPendente = true;
     if (ficha && painel === $ficha) desenharFicha();
     acompanharBusca();
@@ -14370,6 +14396,7 @@ function render() {
   dockY = $corpo.scrollTop; // o salto de rolagem do redesenho não conta como rolar
   if ($corpo.scrollHeight <= $corpo.clientHeight) mostrarDock(); // sem o que rolar, o dock nunca fica escondido
   if (ficha && painel === $ficha) desenharFicha(); // a ficha aberta acompanha (feito, movido, outra janela)
+  if (busca) acompanharBusca();
   if (painel === $lista && listaAberta) { preencherAbertas(listaAberta); desenharLista(); } // a folha da lista também
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
@@ -19917,6 +19944,7 @@ function fichaSobreBusca(id) {
   $busca.inert = true;
   $busca.classList.add('por-baixo');
   if (painel !== $ficha) voltarParaBusca(); // não abriu: a busca volta como estava
+  else if (naMesa()) marcarNaAgenda();
 }
 // A ficha aberta pela busca fechou: a busca volta como estava (refeita, se os dados mudaram enquanto isso), com a
 // entrada dela no histórico e o foco no resultado do compromisso da ficha, sem rolar.
@@ -23680,7 +23708,7 @@ function elODia(iso) {
   topo.append(h, setaDoDia(iso, -1), setaDoDia(iso, 1));
   out.push(topo);
   if (hoje) out.push(elAgora(r, agoraMin, escondida));
-  for (const [a, b] of r.conflitos.slice(0, 3)) out.push(elAvisoDoDia('Coincidem às ' + b.hora + ': ' + a.titulo + ' e ' + b.titulo, b));
+  for (const c of r.choques.slice(0, 3)) out.push(elAvisoDoDia(Nucleo.textoDoChoque(c), c.itens[c.itens.length - 1]));
   for (const [a, b] of r.seguidos.slice(0, 2)) out.push(elAvisoDoDia('Sem folga: ' + a.titulo + ' acaba às ' + a.fim + ', e ' + b.titulo + ' é em outro lugar às ' + b.hora, b));
   const classe = {};
   if (hoje) for (const l of comClasses(Nucleo.linhasDoDia(r.doDia, iso, diaAtual, hhmm))) classe[l.id] = l.classe;
@@ -24157,7 +24185,7 @@ $menu.addEventListener('keydown', (e) => {
 addEventListener('pointerdown', (e) => { if (!$menu.hidden && !$menu.contains(e.target)) { engolirCliqueAte = Date.now() + 400; fecharMenu(false); } }, true);
 addEventListener('blur', () => fecharMenu(false));
 addEventListener('resize', () => fecharMenu(false));
-$corpo.addEventListener('scroll', () => fecharMenu(false), { passive: true });
+$corpo.addEventListener('scroll', () => { if (!menuBotao) fecharMenu(false); }, { passive: true }); // o da barra não sai do lugar com a agenda
 
 function itensDoCompromisso(t) {
   const feito = Nucleo.estadoDe(t) === 'feito', hoje = hojeIso(), para = (data) => () => { if (data !== t.data) moverPara(t.id, t.data, data); };
