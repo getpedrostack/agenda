@@ -1,0 +1,280 @@
+# computador.py: a Agenda no computador, num navegador de verdade, com uma semana inventada (ver DESKTOP_DESIGN.md). Nada sai para a rede.
+#   geometria  colunas, horas, alturas e controles, em 27 combinações de janela e zoom, nas seis visualizações (geometria:1/4 roda uma parte)
+#   casca      a barra não sai do lugar ao trocar de visualização; as colunas presas ou por cima, em cada largura
+#   mouse      marcar, arrastar, esticar, copiar, botão direito e o Mês
+#   teclado    ir, marcar, mover, esticar, renomear, desfazer, comandos, e as letras que não valem enquanto se escreve
+#   filtros    o escondido continua ocupando; combinações; horário livre; o que fica guardado
+# Precisa do Playwright: python testes/tela/computador.py [parte] [pasta do app]
+import json, sys, urllib.parse
+from datetime import date, timedelta
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros']
+args = sys.argv[1:]
+parte, _, fatia = (args.pop(0) if args and args[0].split(':')[0] in PARTES else '').partition(':')
+RAIZ = Path(args[0]) if args else Path(__file__).resolve().parents[2]
+HOJE = date(2026, 12, 16)  # uma quarta-feira, às 10:20
+CATS = [{'id': 'casa', 'nome': 'Pessoal', 'cor': '#7f9ff0'}, {'id': 'torra', 'nome': 'Torrefação', 'cor': '#ba744d'},
+        {'id': 'forro', 'nome': 'Forró', 'cor': '#c4659a'}, {'id': 'saude', 'nome': 'Saúde', 'cor': '#80dcb0'}]
+certos, erros = 0, []
+
+
+def dia(n): return (HOJE + timedelta(days=n)).isoformat()
+
+
+def ok(nome, vale, extra=''):
+    global certos
+    if vale: certos += 1
+    else: erros.append(f'{nome} {extra}'.strip())
+
+
+def semana():
+    o = []
+    def t(titulo, n, hora=None, fim=None, cat='casa', **x):
+        o.append({'id': f'c{len(o)}', 'titulo': titulo, 'data': dia(n), 'hora': hora, 'cat': cat, 'feito': n < 0, 'criadoEm': 1700000000000 + len(o), 'nota': '', 'fotos': [], **({'fim': fim} if fim else {}), **x})
+    for n in range(-14, 28):
+        s = (HOJE + timedelta(days=n)).weekday()
+        if s in (1, 2, 5): t('Musculação', n, '06:30', '07:30', 'saude')
+        if s in (0, 4): t('Hyrox', n, '07:00', '08:00', 'saude')
+        if s == 2: t('Aula de acordeão', n, '19:00', '20:00', 'forro')
+    t('Comprar sacaria', 0, cat='torra')
+    t('Torra do lote 1', 0, '08:00', '09:15', 'torra'); t('Torra do lote 2', 0, '09:30', '10:45', 'torra'); t('Torra do lote 3', 0, '11:00', '12:15', 'torra')
+    t('Consulta', 0, '14:00', '14:45', 'saude', onde='Clínica'); t('Ligar para o banco', 0, '15:00', '15:15'); t('Entrega de café', 0, '15:30', '17:00', 'torra')
+    t('Degustação com clientes', 1, '09:00', '11:00', 'torra'); t('Receber o café verde', 1, '10:00', '10:30', 'torra'); t('Visita do técnico', 1, '10:15', '12:00', 'torra')  # três se sobrepõem
+    t('Tomar remédio', 1, '13:00', '13:05', 'saude'); t('Jantar', 1, '20:00')  # cinco minutos; sem término
+    t('Reunião com fornecedor', 2, '10:00', '11:30', 'torra'); t('Baile', 2, '22:00', '02:00', 'forro')  # atravessa a meia-noite
+    t('Feira de cafés', 3, '08:00', '20:00', 'torra'); t('Passagem de som e montagem do palco com a banda inteira no teatro', 3, '16:00', '17:00', 'forro'); t('Aniversário', 3)
+    t('Viagem', 5, '06:00', '10:00'); t('Volta da viagem', 6, '16:00', '20:00')  # o domingo, dia 4, fica vazio
+    for i in range(22): t(f'Tarefa curta {i + 1}', 12, f'{7 + i // 2:02d}:{30 * (i % 2):02d}', f'{7 + i // 2:02d}:{30 * (i % 2) + 25:02d}', 'torra')  # um dia lotado
+    return o
+
+
+class App:
+    def __init__(s, b, larg, alt, zoom=1, prefs=None, hora='10:20'):
+        s.erros = []
+        s.c = b.new_context(viewport={'width': round(larg / zoom), 'height': round(alt / zoom)}, device_scale_factor=zoom, service_workers='block', locale='pt-BR', reduced_motion='reduce')
+        s.c.route('**/*', lambda r: s.serve(r) if 'localhost:8765' in r.request.url else r.abort())
+        s.p = s.c.new_page()
+        s.p.on('pageerror', lambda e: s.erros.append(str(e)))
+        g = {'agenda.v1': json.dumps({'versao': 1, 'tarefas': semana(), 'cats': CATS}), 'agenda.tema': 'papel', 'agenda.aba': 'semana', **(prefs or {})}
+        s.p.add_init_script('(g => { if (sessionStorage.posto) return; sessionStorage.posto = 1; for (const k in g) localStorage.setItem(k, g[k]); })(' + json.dumps(g) + ')')
+        s.p.clock.install(time=f'2026-12-16T{hora}:00')
+        s.p.goto('http://localhost:8765/agenda/', wait_until='domcontentloaded')
+        s.p.wait_for_selector('#corpo > *')
+        s.passa(600)
+
+    def serve(s, route):
+        f = RAIZ / (urllib.parse.urlparse(route.request.url).path[len('/agenda/'):] or 'index.html')
+        if not f.is_file(): return route.fulfill(status=404, body='')
+        route.fulfill(status=200, body=f.read_bytes(), content_type={'html': 'text/html', 'js': 'text/javascript', 'webmanifest': 'application/manifest+json'}.get(f.suffix[1:], 'image/png'))
+
+    def passa(s, ms=300): s.p.clock.run_for(ms); s.p.wait_for_timeout(20)
+    def js(s, q, *a): return s.p.evaluate(q, *a)
+    def tecla(s, *ts):
+        for k in ts: s.p.keyboard.press(k); s.passa(250)
+    def escreve(s, texto): s.p.keyboard.type(texto); s.passa(500)
+    def tarefas(s, titulo=None): return [t for t in s.js("JSON.parse(localStorage['agenda.v1']).tarefas") if not t.get('apagadoEm') and titulo in (None, t['titulo'])]
+    def vista(s): return s.js("document.querySelector('#tabs [aria-current]').textContent.trim() + ' ' + document.querySelector('#rotulo-dias').textContent")
+    def folha(s): return s.js("[document.querySelector('#folha').matches('.compacta.aberta'), document.querySelector('#f-q-dia').textContent, document.querySelector('#f-ini').value, document.querySelector('#f-fim').value]")
+    def ponto(s, n, hhmm):  # o lugar de uma hora de um dia, na tela
+        x, y, h = s.js("""(d) => { const r = document.querySelector(`.col[data-data="${d}"] .col-horas`).getBoundingClientRect();
+          return [r.left + r.width / 2, r.top, parseFloat(document.querySelector('.week.horas').style.getPropertyValue('--hora-h'))]; }""", dia(n))
+        return x, y + (int(hhmm[:2]) + int(hhmm[3:]) / 60) * h
+    def bloco(s, ident, borda=False):  # o alto de um compromisso, ou a borda de baixo dele
+        x, y, pe = s.js("(id) => { const r = document.querySelector(`.bloco[data-id=\"${id}\"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.top, r.bottom]; }", ident)
+        return (x, pe - 3) if borda else (x, y + 10)
+    def arrasta(s, de, ate, tecla=None):
+        m = s.p.mouse
+        m.move(*de); m.down()
+        if tecla: s.p.keyboard.down(tecla)
+        m.move(de[0] + 8, de[1] + 8, steps=3); m.move(*ate, steps=8); s.passa(80); m.up()
+        if tecla: s.p.keyboard.up(tecla)
+        s.passa(350)
+    def fecha(s): ok('sem erro na página', not s.erros, str(s.erros[:2])); s.c.close()
+
+
+MEDE = r"""(vista) => {
+  const o = [], q = (s, e = document) => [...e.querySelectorAll(s)], caixa = (e) => e.getBoundingClientRect();
+  const vis = (e) => { const r = caixa(e), c = getComputedStyle(e); return r.width > 0 && r.height > 0 && c.visibility !== 'hidden'; };
+  const corpo = document.getElementById('corpo'), rc = caixa(corpo), pe = Math.min(rc.bottom, innerHeight), nome = (e) => e.id || e.textContent.trim().slice(0, 20) || e.className;
+  if (document.documentElement.scrollWidth > innerWidth + 1) o.push('a janela rola de lado');
+  if (corpo.scrollWidth > corpo.clientWidth + 1) o.push('a agenda rola de lado');
+  // a barra do alto: tudo dentro da janela, nada por cima de nada
+  const barra = q('.top button,#rotulo-mes,#rotulo-dias').filter(vis);
+  barra.forEach((a, i) => { const x = caixa(a);
+    if (x.left < -1 || x.right > innerWidth + 1) o.push('fora da janela: ' + nome(a));
+    for (const b of barra.slice(i + 1)) { const y = caixa(b); if (!a.contains(b) && !b.contains(a) && Math.min(x.right, y.right) - Math.max(x.left, y.left) > 1 && Math.min(x.bottom, y.bottom) - Math.max(x.top, y.top) > 1) o.push(nome(a) + ' por cima de ' + nome(b)); } });
+  for (const b of q('.top button,.lado button:not(.lm-dia),.resumo button,#corpo button').filter((e) => vis(e) && !e.closest('.bloco,.cm'))) { const r = caixa(b); if (r.width < 24 || r.height < 24) o.push('alvo menor que 24: ' + nome(b)); }
+  if (vista === 'semana') {
+    const s = corpo.querySelector('.week.horas'), cols = q('.col', s), H = parseFloat(s.style.getPropertyValue('--hora-h')), larg = cols.map((c) => caixa(c).width);
+    if (Math.max(...larg) - Math.min(...larg) > 1) o.push('colunas desiguais');
+    const ts = Object.fromEntries(JSON.parse(localStorage['agenda.v1']).tarefas.map((t) => [t.id, t])), min = (h) => h.slice(0, 2) * 60 + +h.slice(3);
+    for (const c of cols) { const alto = caixa(c.querySelector('.colh')), horas = caixa(c.querySelector('.col-horas'));
+      if (Math.abs(alto.left - horas.left) > 1 || Math.abs(alto.right - horas.right) > 1) o.push('o nome do dia fora da coluna dele');
+      for (const b of q('.bloco[data-id]', c)) { const t = ts[b.dataset.id], r = caixa(b), ti = caixa(b.querySelector('.ti'));
+        if (t.data === c.dataset.data) {
+          if (Math.abs(r.top - horas.top - min(t.hora) / 60 * H) > 2.5) o.push('fora da hora: ' + t.titulo);
+          if (t.fim) { const d = min(t.fim) - min(t.hora), alt = (d > 0 ? d : 1440 - min(t.hora)) / 60 * H; if (alt > 26 && Math.abs(r.height - alt) > 4) o.push('altura diferente do tempo: ' + t.titulo); }
+          else if (H > 26 && r.height > H + 1 && b.querySelector('.ti').textContent.length < 12) o.push('sem término, passa da hora sem precisar: ' + t.titulo); }
+        const x = Math.min(ti.left + 14, ti.right - 2), y = Math.min(ti.top + 7, ti.bottom - 2), e = y > rc.top + 90 && y < pe - 40 ? document.elementFromPoint(x, y) : null; // o começo do nome, nunca tapado
+        if (e && !b.contains(e) && !e.closest('.alem,.resumo,.lado,.solto')) o.push('nome tapado: ' + t.titulo); } }
+    const rg = q('.regua-horas span:not(.ag)', s).map((e) => caixa(e)); if (Math.abs(rg[5].top - rg[2].top - 3 * H) > 1) o.push('a régua fora de passo com a grade');
+  }
+  if (vista === 'mes') {
+    const cs = q('.grid .cell'), r = cs.map(caixa), nomes = q('.grid .wd'), dif = (v) => Math.max(...v) - Math.min(...v);
+    if (cs.length % 7) o.push('semana incompleta');
+    if (dif(r.slice(0, 7).map((x) => x.width)) > 1.5 || dif(r.map((x) => x.height)) > 1.5) o.push('células desiguais');
+    nomes.forEach((w, i) => { if (Math.abs(caixa(w).left - r[i].left) > 1.5) o.push('o nome do dia fora da coluna dele'); });
+    cs.forEach((c, i) => { const u = c.querySelector('.cm')?.lastElementChild; if (u && caixa(u).bottom > r[i].bottom + 1) o.push('nome sai da célula'); });
+  }
+  return [...new Set(o)];
+}"""
+
+
+def geometria(b):
+    tams = [(w, h, 1) for w, h in [(1024, 768), (1280, 720), (1280, 800), (1366, 768), (1440, 900), (1536, 864), (1600, 900), (1920, 1080), (2560, 1440), (3440, 1440), (3840, 2160), (640, 720), (768, 720), (900, 720), (960, 720)]]
+    tams += [(w, h, z) for w, h in [(1920, 1080), (1366, 768)] for z in (.9, 1.1, 1.25, 1.5, 1.75, 2)]
+    i, n = map(int, fatia.split('/')) if fatia else (1, 1)
+    for w, h, z in tams[i - 1::n]:
+        a = App(b, w, h, z)
+        for k, v in [('d', 'semana'), ('3', 'semana'), ('w', 'semana'), ('m', 'mes'), ('a', 'linha'), ('l', 'listas')]:
+            a.tecla(k)
+            r = a.js(MEDE, v)
+            ok(f'{w}x{h} a {z:.0%}, {k.upper()}:', not r, '; '.join(r[:4]))
+        a.fecha()
+
+
+def casca(b):
+    onde = "[...document.querySelectorAll('.top button,#rotulo-mes')].filter((x) => x.offsetParent && !x.closest('#tabs,.dock')).map((x) => [x.id, Math.round(x.getBoundingClientRect().left)])"
+    mudos = r"""() => { const s = { dom: 'domingo', seg: 'segunda', ter: 'terça', qua: 'quarta', qui: 'quinta', sex: 'sexta', 'sáb': 'sábado' }, lim = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+      return [...document.querySelectorAll('.lc-marca,.colh-dia')].filter((e) => e.offsetParent).map((e) => [lim([...e.querySelectorAll('small,span,.lc-nome,.lc-n')].filter((x) => !x.children.length && x.offsetParent && !x.closest('.carga')).map((x) => s[x.textContent] || x.textContent).join(' ')), lim(e.getAttribute('aria-label') || e.textContent)]).filter(([v, n]) => !n.includes(v)).map((x) => x.join(' <> ')); }"""
+    coluna = """(q) => { const e = document.querySelector(q), r = e.getBoundingClientRect(), k = document.getElementById('corpo').getBoundingClientRect(), alto = document.querySelector('.top').getBoundingClientRect().bottom;
+      return r.width && { solta: getComputedStyle(e).position === 'absolute', inteira: Math.abs(r.top - alto) <= 1 && Math.abs(innerHeight - r.bottom) <= 1 && r.left >= -1 && r.right <= innerWidth + 1, tapa: Math.min(r.right, k.right) - Math.max(r.left, k.left) > 1 }; }"""
+    for w, h in [(640, 700), (900, 700), (1024, 768), (1200, 800), (1366, 768), (1500, 900), (1920, 1080)]:
+        a = App(b, w, h)
+        base = dict(a.js(onde))
+        for k in '3dmalw':
+            a.tecla(k)
+            ok(f'{w}: a barra parada em {k.upper()}', all(abs(x - base.get(i, x)) <= 1 for i, x in a.js(onde)), str(a.js(onde)))
+            ok(f'{w}: o nome falado diz o que se lê, em {k.upper()}', not a.js(mudos), str(a.js(mudos)[:3]))
+        for q, bt, presa in [('.lado', '#bt-lado', w >= 1024), ('.resumo', '#bt-resumo', w >= 1200)]:
+            if not a.js(coluna, q): a.p.click(bt); a.passa()
+            r = a.js(coluna, q)
+            ok(f'{w}: {q} inteira, {"presa" if presa else "por cima"}', r and r['inteira'] and r['solta'] != presa and r['tapa'] != presa, str(r))
+            a.p.click(bt); a.passa()
+            ok(f'{w}: {q} fecha', not a.js(coluna, q))
+        a.fecha()
+    # ao abrir, a hora de agora e o que vem depois dela estão à vista, a qualquer hora do dia
+    for hora in ['00:10', '06:10', '12:40', '18:20', '21:35', '23:20']:
+        a = App(b, 1366, 768, hora=hora)
+        r = a.js("""() => { const s = document.querySelector('.week.horas'), H = parseFloat(s.style.getPropertyValue('--hora-h')), l = document.querySelector('.agora-h').getBoundingClientRect().top, c = document.getElementById('corpo'), k = c.getBoundingClientRect(), g = s.querySelector('.col-horas').getBoundingClientRect();
+          return [(l - k.top - parseFloat(c.style.scrollPaddingTop)) / H, (k.bottom - l) / H, (g.bottom - l) / H]; }""")
+        ok(f'às {hora}, o que vem depois está à vista', r[0] > 0 and r[1] >= min(2, r[2]) - .05, str(r)); a.fecha()
+    a = App(b, 1366, 768); a.js('porEscala(96)'); a.passa()
+    ok('o nome de um compromisso longo acompanha a rolagem', a.js("""() => { const c = document.getElementById('corpo'), lim = c.getBoundingClientRect().top + parseFloat(c.style.scrollPaddingTop), b = [...document.querySelectorAll('.bloco')].find((x) => x.textContent.includes('Feira')); c.scrollTop += b.getBoundingClientRect().top - lim + 200;
+      const t = b.querySelector('.ti').getBoundingClientRect(), r = b.getBoundingClientRect(); return r.top < lim - 150 && t.top >= lim - 1 && t.bottom <= r.bottom; }""")); a.fecha()
+
+
+def mouse(b):
+    a = App(b, 1440, 900); m = a.p.mouse
+    n = len(a.tarefas())
+    m.click(*a.ponto(4, '15:05')); a.passa()
+    ok('um clique no vazio abre a folha pequena, no dia e na hora', a.folha()[0] and a.folha()[2] == '15:00' and '20' in a.folha()[1], str(a.folha()))
+    a.escreve('Estudo de sanfona'); a.tecla('Enter'); a.passa()
+    ok('Enter grava um só', len(a.tarefas()) == n + 1 and a.tarefas('Estudo de sanfona')[0]['data'] == dia(4))
+    x, y = a.ponto(4, '09:00'); a.arrasta((x, y + 1), a.ponto(4, '10:30'))
+    ok('arrastar no vazio marca do começo ao fim', a.folha()[2:] == ['09:00', '10:30'], str(a.folha()))
+    a.tecla('Escape'); ok('Esc não grava', len(a.tarefas()) == n + 1)
+    alvo = a.tarefas('Consulta')[0]['id']; ve = lambda: [(t['data'], t['hora'], t.get('fim')) for t in a.tarefas('Consulta')]
+    a.arrasta(a.bloco(alvo, True), a.ponto(0, '15:30')); ok('a borda de baixo muda o fim', ve() == [(dia(0), '14:00', '15:30')], str(ve()))
+    a.tecla('Control+z'); ok('Ctrl+Z devolve', ve() == [(dia(0), '14:00', '14:45')], str(ve()))
+    x, y = a.bloco(alvo); m.move(x, y); m.down(); m.move(x + 2, y + 2); m.up(); a.passa(); ok('tremer a mão não muda nada', ve() == [(dia(0), '14:00', '14:45')]); a.tecla('Escape')
+    x, y = a.ponto(1, '14:00'); a.arrasta(a.bloco(alvo), (x, y + 10)); ok('arrastar leva a outro dia, com a mesma duração', ve() == [(dia(1), '14:00', '14:45')], str(ve()))
+    x, y = a.ponto(4, '14:00'); a.arrasta(a.bloco(alvo), (x, y + 10), 'Control'); ok('Ctrl e arrastar deixa uma cópia', sorted(ve()) == [(dia(1), '14:00', '14:45'), (dia(4), '14:00', '14:45')], str(ve()))
+    m.click(*a.bloco(alvo), button='right'); a.passa()
+    itens = a.js("[...document.querySelectorAll('#menu button')].map((x) => x.textContent)"); ok('o menu do compromisso, com Apagar no fim', len(itens) >= 8 and 'Apagar' in itens[-1], str(itens))
+    a.p.locator('#menu button', has_text='Categoria').click(); a.passa(); a.p.locator('#menu button', has_text='Forró').click(); a.passa()
+    ok('o menu troca a categoria', [t['cat'] for t in a.tarefas('Consulta') if t['id'] == alvo] == ['forro'])
+    # o que não tem hora, da coluna do dia para a grade
+    a.p.click('#bt-resumo') if not a.js("document.querySelector('#resumo').offsetWidth") else None; a.passa()
+    r = a.p.locator('#resumo .mini', has_text='Comprar sacaria').first; r.scroll_into_view_if_needed(); r = r.bounding_box(); x, y = a.ponto(2, '16:00'); a.arrasta((r['x'] + 90, r['y'] + 10), (x, y + 4))
+    t = a.tarefas('Comprar sacaria')[0]; ok('o sem hora ganha hora ao ser levado à grade', t['data'] == dia(2) and (t['hora'] or '')[:2] in ('15', '16'), str((t['data'], t['hora'])))
+    # o Mês
+    a.tecla('m')
+    nome = lambda n, t: a.js("([d, t]) => { const r = [...document.querySelectorAll(`.cell[data-data=\"${d}\"] .cm [data-id]`)].find((x) => x.textContent.includes(t)).getBoundingClientRect(); return [r.left + 20, r.top + r.height / 2]; }", [dia(n), t])
+    cel = lambda n: a.js("(d) => { const r = document.querySelector(`.cell[data-data=\"${d}\"]`).getBoundingClientRect(); return [r.left + r.width / 2, r.bottom - 14]; }", dia(n))
+    a.arrasta(nome(2, 'fornecedor'), cel(6)); t = a.tarefas('Reunião com fornecedor')[0]; ok('no Mês, o nome levado muda o dia, e a hora fica', (t['data'], t['hora'], t['fim']) == (dia(6), '10:00', '11:30'), str(t))
+    m.click(*nome(6, 'fornecedor')); a.passa(); ok('um clique no nome abre a ficha', a.js("document.querySelector('#ficha.aberta h2')?.textContent") == 'Reunião com fornecedor'); a.tecla('Escape')
+    m.dblclick(*cel(4)); a.passa(); ok('dois cliques num dia do Mês marcam nele', a.folha()[0] and '20' in a.folha()[1], str(a.folha())); a.tecla('Escape')
+    r = a.js(f"document.querySelector('.cell[data-data=\"{dia(12)}\"] .cm b').getBoundingClientRect().toJSON()"); m.click(r['x'] + 8, r['y'] + 6); a.passa()
+    ok('"mais" mostra o dia inteiro, sem mexer na grade', a.js("document.querySelectorAll('#menu button').length") >= 22 and a.vista().startswith('Mês')); a.tecla('Escape')
+    a.fecha()
+    # o cartão do compromisso nunca tapa o nome nem a hora dele, nem numa Agenda de ponta a ponta
+    a = App(b, 1366, 768); a.tecla('a')
+    for q in ['Consulta', 'Torra do lote 3', 'Entrega de café']:
+        a.p.locator('#corpo .task .abrir', has_text=q).first.click(); a.passa()
+        r = a.js("(q) => { const f = document.querySelector('#ficha').getBoundingClientRect(), g = document.createRange(); g.selectNodeContents(document.querySelector('#corpo .na-ficha .ti').firstChild); const l = g.getBoundingClientRect(); return [f.left, f.top, f.right, f.bottom, l.left, l.top, l.right, l.bottom].map(Math.round); }", q)
+        ok('o cartão não tapa o nome: ' + q, (r[0] >= r[6] or r[3] <= r[5] or r[1] >= r[7]) and r[1] >= 0 and r[3] <= 768, str(r)); a.tecla('Escape')
+    a.fecha()
+
+
+def teclado(b):
+    a = App(b, 1600, 900); k = a.p.keyboard
+    for t, quer in [('m', 'Mês'), ('d', 'Dia'), ('3', '3 dias'), ('a', 'Agenda'), ('l', 'Listas'), ('w', 'Semana')]: a.tecla(t); ok('tecla ' + t, a.vista().startswith(quer), a.vista())
+    a.tecla('j', 'j'); v = a.vista(); a.tecla('k'); v2 = a.vista(); a.tecla('t'); ok('J, K e T', '30' in v and '23' in v2 and '16' in a.vista(), v + v2)
+    a.tecla('c'); a.escreve('Ensaio com o quarteto quinta 19h30 às 21h'); f = a.folha(); ok('C e uma frase', f[0] and '17' in f[1] and f[2:] == ['19:30', '21:00'], str(f)); a.tecla('Enter')
+    ve = lambda t='Ensaio com o quarteto': [(x['data'], x['hora'], x.get('fim')) for x in a.tarefas(t)]
+    ok('Enter grava', ve() == [(dia(1), '19:30', '21:00')], str(ve()))
+    a.js("(id) => document.querySelector(`.bloco[data-id=\"${id}\"] .abrir`).focus()", a.tarefas('Ensaio com o quarteto')[0]['id'])
+    a.tecla('Shift+ArrowDown', 'Shift+ArrowDown', 'Shift+ArrowRight', 'Control+ArrowDown'); ok('Shift e Ctrl com as setas levam e esticam', ve() == [(dia(2), '20:00', '21:45')], str(ve()))
+    a.tecla('F2'); k.type('Ensaio geral'); a.tecla('Enter'); ok('F2 muda o nome', len(ve('Ensaio geral')) == 1)
+    a.tecla('f'); ok('F marca como feito', a.tarefas('Ensaio geral')[0]['feito']); a.tecla('f')
+    a.tecla('Control+d'); ok('Ctrl+D põe outro logo depois', sorted(x[1] for x in ve('Ensaio geral')) == ['20:00', '21:45'], str(ve('Ensaio geral')))
+    a.tecla('Delete'); u = len(ve('Ensaio geral')); a.tecla('Control+z'); d = len(ve('Ensaio geral')); a.tecla('Control+Shift+z'); ok('Delete, desfazer e refazer', (u, d, len(ve('Ensaio geral'))) == (1, 2, 1), str((u, d)))
+    n = len(a.tarefas())
+    a.tecla('Control+k'); ok('Ctrl+K abre os comandos', a.js("document.querySelector('.paleta').open && document.activeElement.matches('.paleta input')"))
+    k.type('mes'); a.tecla('Enter'); ok('um comando pelo nome', a.vista().startswith('Mês'), a.vista())
+    a.tecla('w', 'Control+k'); k.type('reunião com a equipe amanhã 16h'); a.tecla('Enter'); a.passa(); ok('uma frase nos comandos passa pela folha, e não grava sozinha', a.folha()[2] == '16:00' and len(a.tarefas()) == n, str(a.folha())); a.tecla('Escape')
+    # uma pergunta ou um pedido, escrito nos comandos, é com o secretário: sem microfone, e com as confirmações dele
+    a.js("() => { window.ouviu = 0; const f = ouvirFrase; ouvirFrase = (...x) => { window.ouviu++; return f(...x); }; }")
+    a.tecla('Control+k'); k.type('apaga a torra do lote 3'); a.passa(); a.tecla('Enter'); a.passa()
+    ok('um pedido nos comandos abre o secretário, que confirma antes', a.js("[document.querySelector('#fala').classList.contains('aberta'), document.querySelector('#fa-resposta').innerText.includes('Torra do lote 3'), window.ouviu]") == [True, True, 0] and len(a.tarefas()) == n, a.js("document.querySelector('#fala').innerText")[:200])
+    a.tecla('Escape', 'Escape'); a.tecla('Control+k'); k.type('dentista sexta 9h'); a.passa(); ok('marcar continua sendo marcar', 'Marcar' in a.js("document.querySelector('.paleta [role=option]').textContent")); a.tecla('Escape', 'Escape')
+    a.tecla('?'); ok('? mostra os atalhos', a.js("document.querySelector('.atalhos').open")); a.tecla('Escape')
+    a.tecla('/'); a.escreve('feira'); a.tecla('ArrowDown', 'Enter'); ok('a busca leva até o dia e destaca', a.js("document.querySelector('#corpo .na-ficha .ti')?.textContent") == 'Feira de cafés')
+    a.tecla('Escape'); ok('fechar o achado volta à busca, com o que se escreveu', a.js("document.querySelector('#busca').classList.contains('aberta') && document.querySelector('#bu-q').value") == 'feira'); a.tecla('Escape')
+    a.tecla('c'); a.escreve('wma'); ok('as letras não valem enquanto se escreve', a.js("document.querySelector('#f-titulo').value") == 'wma' and a.vista().startswith('Semana')); a.tecla('Escape')
+    a.fecha()
+    a = App(b, 1600, 900, prefs={'agenda.mesa': json.dumps({'teclas': False})}); a.tecla('m'); ok('desligadas, as letras não fazem nada', a.vista().startswith('Semana')); a.tecla('Control+k'); ok('e o Ctrl+K continua', a.js("document.querySelector('.paleta').open")); a.fecha()
+
+
+def filtros(b):
+    a = App(b, 1600, 900); p = a.p
+    n = "document.querySelectorAll('.horas .bloco[data-id]').length"; riscos = "document.querySelectorAll('.horas .escondido').length"; vaos = lambda: a.js("[...document.querySelectorAll('#resumo .rs-vao')].map((x) => x.textContent)")
+    antes, livres, dados = a.js(n), vaos(), a.tarefas()
+    ok('cada categoria diz o tempo que leva', a.js("[...document.querySelectorAll('.lc-cat')].map((x) => x.querySelector('.lc-n').textContent)")[2] == '6 h', a.js("document.querySelector('.lado-cats').innerText"))
+    p.click('[data-f="cat:forro"]'); a.passa()
+    ok('a categoria escondida sai da grade, e deixa a marca', a.js(n) == antes - 4 and a.js(riscos) == 4, str((antes, a.js(n), a.js(riscos))))
+    ok('o que está escondido continua ocupado', any('Ocupado' in v and '19:00' in v for v in vaos()) and [v for v in vaos() if 'Ocupado' not in v] == livres, str(vaos()))
+    ok('e a barra avisa', a.js("!document.querySelector('#bt-filtro').hidden && document.querySelector('#bt-filtro').textContent").startswith('Filtro ativo'))
+    p.click('[data-f="achar"]'); a.passa()
+    hoje = [v for v in a.js("[...document.querySelectorAll('.rs-achado')].map((x) => x.dataset.f + ' ' + x.textContent)") if dia(0) in v]; ok('o horário livre para na aula escondida', any('– 19:00' in v for v in hoje) and not any('18:' in v and '– 22:00' in v for v in hoje), str(hoje))
+    p.click('[data-f="fechar-achar"]'); a.passa()
+    p.click('.lc-guardar'); a.passa(); a.tecla('Control+a'); p.keyboard.type('Sem forró'); a.tecla('Enter')
+    p.click('[data-f="tudo"]'); a.passa(); ok('mostrar tudo', a.js(n) == antes and not a.js(riscos))
+    p.hover('.lado-cats'); p.click('.lc-nenhuma'); a.passa(); ok('esconder tudo deixa só as marcas', a.js(n) == 0 and a.js(riscos) > 0)
+    p.click('[data-f="combo:0"]'); a.passa(); ok('a combinação volta com um clique', a.js(n) == antes - 4, str(a.js(n)))
+    p.evaluate("mudarEscala(1)"); a.tecla('3', '['); p.reload(wait_until='domcontentloaded'); p.wait_for_selector('.week.horas'); a.passa(600)
+    ok('ao voltar, tudo como estava', a.vista().startswith('3 dias') and a.js(riscos) > 0 and not a.js("document.querySelector('#lado').offsetWidth") and a.js("JSON.parse(localStorage['agenda.mesa']).combos[0].nome") == 'Sem forró', a.vista())
+    ok('e nenhum compromisso mudou', a.tarefas() == dados)
+    a.fecha()
+
+
+with sync_playwright() as pw:
+    navegador = pw.chromium.launch()
+    for nome in [parte] if parte else PARTES: globals()[nome](navegador)
+    navegador.close()
+print('\n'.join('FALHOU ' + e for e in erros))
+print(f'{certos} certos, {len(erros)} errados')
+sys.exit(1 if erros else 0)

@@ -357,3 +357,13 @@ test('o script da tela não tem duas funções com o mesmo nome (a segunda tomar
     assert.deepEqual(nomes.filter((n, k) => nomes.indexOf(n) !== k), []);
   }
 });
+
+test('repartirListas: cada lista na coluna mais curta, na ordem, e quem já tem coluna não sai dela', () => {
+  const q = (alturas, n, lugar) => plano(N.repartirListas(alturas.map((a, i) => ['l' + i, a]), n, lugar));
+  assert.deepEqual(q([], 3), {});
+  assert.deepEqual(q([4, 4, 11, 7, 16], 3), { l0: 0, l1: 1, l2: 2, l3: 0, l4: 1 }, 'a comprida não abre um buraco embaixo das curtas');
+  assert.deepEqual(q([4, 4, 5], 1), { l0: 0, l1: 0, l2: 0 });
+  assert.deepEqual(q([16, 4, 4, 4, 4, 4], 2), { l0: 0, l1: 1, l2: 1, l3: 1, l4: 1, l5: 0 });
+  assert.deepEqual(q([4, 4, 4, 7, 16], 3, { l0: 0, l1: 1, l2: 2, l3: 0, l4: 1 }), { l0: 0, l1: 1, l2: 2, l3: 0, l4: 1 }, 'riscada até o fim, a do meio continua na coluna dela');
+  assert.deepEqual(q([4, 4, 4], 2, { l0: 0, l1: 1, l2: 2 }), { l0: 0, l1: 1, l2: 0 }, 'a coluna que deixou de existir (janela mais estreita)');
+});

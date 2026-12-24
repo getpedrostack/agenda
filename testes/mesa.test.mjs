@@ -240,6 +240,7 @@ test('horaDoAlto: o começo do dia de costume, ou o primeiro compromisso, sem pe
   assert.equal(h({ primeiro: 1, ultimo: 12 }), 1, 'a não ser que caibam todos');
   assert.equal(h({ agora: 23, primeiro: 8, ultimo: 12 }), 9, 'de noite, a hora de agora e a seguinte; e nunca além da meia-noite');
   assert.equal(h({ agora: 5.5 }), 5);
+  assert.deepEqual([h({ agora: 6.1 }), h({ agora: 7.1 }), h({ agora: 7.3 })], [5, 6, 7], 'a linha de agora nunca fica colada no alto');
   assert.equal(N.horaDoAlto({ de: 7, cabem: 6, agora: 16 }), 12, 'numa janela baixa, 2 h depois de agora');
   assert.equal(N.horaDoAlto({ de: 7, cabem: 24 }), 0, 'cabendo o dia inteiro, não há o que rolar');
 });
@@ -345,4 +346,19 @@ test('minutosOcupados: soma o dia sem contar em dobro, e a meia-noite reparte en
   assert.deepEqual([m(show), m(show, '2026-12-17')], [120, 120], 'atravessa a meia-noite');
   assert.equal(m([t('a', '09:00', '10:00', { data: '2026-12-15' })]), 0, 'o de outro dia');
   assert.equal(m([t('a', '09:00', '10:00', { feito: true })]), 0, 'o feito já não pede tempo: a mesma regra dos avisos de conflito (ocupadosEm)');
+});
+
+// ---------- como a semana se reparte entre as categorias ----------
+test('tempoPorCategoria: quantos e quanto tempo, por categoria, sem contar em dobro o que coincide nela', () => {
+  const cats = [{ id: 'torra', nome: 'Torrefação', cor: '#111111' }, { id: 'forro', nome: 'Forró', cor: '#222222' }];
+  const q = (ts, de = H, ate = '2026-12-22') => plano(N.tempoPorCategoria(ts, de, ate, cats));
+  assert.deepEqual(q([]), {});
+  assert.deepEqual(q([t('a', '09:00', '10:30', { cat: 'torra' }), t('b', '10:00', '12:00', { cat: 'torra' })]), { torra: { n: 2, min: 180 } }, 'das 9 às 12');
+  assert.deepEqual(q([t('a', '09:00', '11:00', { cat: 'torra' }), t('b', '10:00', '12:00', { cat: 'forro' })]), { torra: { n: 1, min: 120 }, forro: { n: 1, min: 120 } }, 'de categorias diferentes, cada uma com o seu');
+  assert.deepEqual(q([t('a', null, null, { cat: 'torra' })]), { torra: { n: 1, min: 0 } }, 'sem hora: é um compromisso, e não ocupa tempo');
+  assert.deepEqual(q([t('a', '22:00', '02:00', { cat: 'forro', data: '2026-12-22' })]), { forro: { n: 1, min: 240 } }, 'a noite do último dia entra inteira');
+  assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'torra', data: '2026-12-15' }), t('b', '09:00', '10:00', { cat: 'torra', data: '2026-12-23' })]), {}, 'fora do período');
+  assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'torra', feito: true, estado: 'feito' }), t('b', '11:00', '12:00', { cat: 'torra', estado: 'naoRolou' })]), { torra: { n: 2, min: 60 } }, 'o feito conta, o que não rolou não');
+  assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'apagada' })]), { '': { n: 1, min: 60 } }, 'a categoria que não existe mais é a "Sem categoria"');
+  assert.deepEqual(q([t('a', '09:00', '10:00', { cat: 'torra', apagadoEm: 5 })]), {}, 'na lixeira, não conta');
 });

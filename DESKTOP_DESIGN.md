@@ -1,0 +1,164 @@
+# A Agenda no computador
+
+Este arquivo guarda as decisões que só valem no computador, desde a v33. As cores, a letra, os espaços e os componentes são os de `DESIGN_SYSTEM.md`, para os
+dois aparelhos; o que mudou em cada rodada, e por quê, está em `DESIGN_EVOLUTION.md`. O celular tem o seu próprio desenho e não muda por causa deste.
+
+A ideia: **o calendário é a tela, e o resto serve a ele**. Nada se abre por cima da agenda se couber ao lado; o que se faz com uma mão no mouse
+não pede formulário; o que se faz sem mouse tem tecla; e o que está escondido nunca parece livre.
+
+## Quando é computador
+
+`mqMesa` (no script) e o bloco de mesma condição (no CSS): largura de 1024 px ou mais, ou de 640 px ou mais com mouse e altura de 360 px. Uma janela
+estreita no computador continua sendo computador; um tablet em pé, tocado com o dedo, continua com o desenho do celular. Um tablet deitado (1024 ou mais,
+sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vista. Na impressão a largura é a da folha, e a tela não troca (`mesaVale`).
+
+## A casca
+
+| Parte | Medida | O que tem |
+|---|---|---|
+| Barra do alto | 56 px (`--topo`) | Coluna da esquerda, Hoje, anterior, próximo, o período, o filtro ativo; à direita, as visualizações, o campo de falar ou escrever, Criar, pesquisar, Exibição, Ajustes e a coluna do dia |
+| Coluna da esquerda | 248 px (`--lado`) | O mês pequeno, as categorias com o tempo que cada uma leva no período, as combinações guardadas. O aviso com "Desfazer" aparece no pé dela |
+| Agenda | todo o resto | A visualização escolhida, de uma borda à outra |
+| Coluna do dia | 328 px (`--resumo`) | O resumo do dia; por cima dele, a ficha do compromisso escolhido ou "Encontrar horário" |
+
+Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma largura (`testes/tela/computador.py` mede).
+
+| Janela | A esquerda | A do dia | A barra |
+|---|---|---|---|
+| 1500 ou mais | presa, aberta | presa, aberta | tudo escrito; o campo de escrever a partir de 1480 |
+| 1200 a 1499 | presa, aberta | presa quando se abre | as visualizações por extenso a partir de 1240 |
+| 1024 a 1199 | presa, aberta | por cima da agenda | as visualizações num menu |
+| 640 a 1023 | por cima da agenda | por cima da agenda | as visualizações num menu |
+
+A coluna aberta ou fechada pela pessoa fica como ela deixou; a que abre por cima é de passagem e não muda a preferência. Fechada a coluna do dia, a
+ficha é um cartão ao lado do compromisso.
+
+## As visualizações
+
+**Dia, 3 dias, Semana, Mês, Agenda, Listas.** Quem nunca escolheu abre na Semana; depois, onde estava. Trocar de visualização guarda o dia de referência, os
+filtros e a hora do alto da grade. A Semana começa hoje (a escolha de sempre), ou no domingo ou na segunda, em "Exibição"; sem o fim de semana, ela é a semana de
+trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados sem nome não respondem a nenhuma pergunta que o Mês e o mês pequeno já não respondam.
+
+- **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso.
+- **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
+  Um clique num dia o mostra na coluna do dia; dois, marcam nele.
+- **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque.
+- **Listas**: abertas lado a lado, para riscar sem entrar em nenhuma.
+
+## A grade de horas
+
+- De 00 a 24 h, sempre. Ao abrir, a primeira linha é a do período de costume, ou antes, se houver compromisso mais cedo ou se a hora de agora ficar de fora
+  (`horaDoAlto`). O que fica fora da vista é contado em cima e embaixo ("1 antes", "2 depois").
+- O tempo é o espaço: 60 minutos têm o dobro da altura de 30, em qualquer hora e escala. A linha da hora é `--linha`; a da meia hora, `--linha-fina`.
+- A altura da hora é a que põe o período de costume inteiro na janela, entre 40 e 72 px, ou uma das sete escolhas (32 a 120), por − e +, por Alt com a roda
+  do mouse ou em "Exibição". A hora do meio da tela não sai do lugar.
+- Um compromisso curto tem fundo de 24 px, para o nome se ler, e a **barra da esquerda com a altura do tempo de verdade**. Nos de 5 minutos ela é um ponto.
+- Quem coincide fica lado a lado se dá para ler o nome (45 minutos de diferença no começo separam dois níveis); senão, por cima e recuado, em cascata
+  (`disporBlocos`). Ninguém cobre o nome de ninguém: 3.000 dias sorteados, no teste.
+- O que atravessa a meia-noite continua no dia seguinte, no alto dele, com o mesmo clique e o mesmo menu.
+- Sem término dito, o compromisso termina em degradê: a hora a mais é suposição do app, e não um fim.
+- "Sem hora" fica na faixa acima das horas. Não há compromisso "de dia inteiro" que feche 24 horas.
+
+## Um compromisso, do menor ao maior
+
+| Tamanho | O que mostra |
+|---|---|
+| Uma linha, estreito | o nome |
+| Uma linha, com largura | a hora e o nome |
+| Duas linhas ou mais | o horário e o nome, em quantas linhas couberem |
+| Sobrando altura | também o lugar |
+| Mouse parado | a dica: nome inteiro, horário e duração, categoria e lugar |
+| Escolhido | a ficha: tudo, com as ações |
+
+O círculo de marcar como feito aparece com o mouse ou o foco, e fica à vista no que já passou, no que está acontecendo e no feito: 30 círculos vazios pesavam mais do que os nomes.
+
+## As cores das categorias
+
+Pessoal é índigo; Torrefação, cobre; Forró, ameixa; Saúde, verde-água. As quatro se distinguem entre si e do cobre de "agora", do âmbar de "precisa de você" e do vermelho de "apagar".
+A cor escolhida pela pessoa continua a dela: só muda quem ainda estava com a cor de fábrica de antes (`coresDeFabrica`), e muda também no celular.
+
+Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada tema, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O feito, o que não rolou e os
+dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não distingue as cores tem o nome da categoria na dica, na ficha, na Agenda e na coluna do dia.
+
+## Mexer na agenda
+
+| Gesto | O que faz | Sem arrastar |
+|---|---|---|
+| Clique num vazio da grade | marca naquela meia hora | C, ou "Criar" |
+| Arrastar num vazio | marca do começo ao fim | o começo e o fim, na folha pequena |
+| Arrastar um compromisso | muda a hora e o dia; no Mês, só o dia | Shift com as setas; "Mover para", no menu |
+| Ctrl e arrastar | leva uma cópia | Ctrl+D; "Duplicar" |
+| Arrastar a borda de cima ou de baixo | muda o começo ou o fim | Ctrl com ↑ e ↓ |
+| Arrastar da coluna do dia para a grade | dá hora ao que não tem | "Mover para" |
+| Dois cliques | na grade e no Mês, marca; no nome do dia, abre o Dia | D |
+| Botão direito | o menu do compromisso, do vazio ou do dia | Shift+F10 |
+| F2 | muda o nome ali mesmo | |
+
+Ao arrastar, a prévia mostra o horário novo, a duração e com quem coincide, e anda de 5, 10, 15 ou 30 minutos. Menos de 4 px não é arrasto. Esc desiste. Toda mudança tem
+"Desfazer" e Ctrl+Z. Num compromisso que se repete, muda só o que foi tocado, e o aviso oferece "Este e os próximos".
+
+**A folha pequena** (`#folha.compacta`) é o formulário de sempre com quatro coisas à vista: nome, dia, começo e fim, categoria. "Mais opções" abre o resto no lugar, com o que já foi escrito. O nome
+aceita a frase inteira ("dentista sexta 15h"), como no campo do alto e no secretário: a leitura é uma só, e o que ela entendeu aparece antes de salvar.
+
+## Teclado
+
+T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
+Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um compromisso ou uma frase para marcar.
+
+As letras não valem num campo de texto, com uma folha aberta ou com Ctrl, Alt ou a tecla do Windows; desligam-se todas num botão, em "?". A letra dos comandos se troca ali, e as que são do navegador ou do
+sistema são recusadas. Alt com as setas fica com o navegador.
+
+## Filtros
+
+A caixa de cada categoria mostra ou esconde; "só" deixa uma; "Esconder tudo" e "Mostrar tudo"; até 8 combinações com nome. **O filtro é da vista, e nunca da agenda**:
+
+- o que está escondido vira uma faixa riscada na grade, "2 escondidos" no Mês e "Ocupado (categoria escondida)" na coluna do dia;
+- horários livres, conflitos, a carga de cada dia e "Encontrar horário" olham sempre a agenda inteira;
+- a barra diz "Filtro ativo · Mostrar tudo", e a impressão diz o que ficou de fora;
+- a pesquisa acha o que está escondido, e abrir o achado o mostra.
+
+## Tempo livre
+
+A coluna do dia diz o que acontece agora e quanto falta, o que vem, os vãos de 30 minutos ou mais dentro do período de costume, o que coincide e o que ficou sem folga (menos de 15 minutos entre dois
+lugares diferentes). "Encontrar horário" procura 30 minutos, 1, 2 ou 3 horas, ou outra duração, dia a dia, com ou sem fim de semana, e o que não tem hora é avisado em vez de fechar o dia. O tempo de
+dois que coincidem conta uma vez. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
+
+## O que fica guardado neste aparelho
+
+`agenda.mesa` (`MESA_PADRAO` e `lerMesa`, no núcleo): quantos dias, por onde a semana começa, as duas colunas, densidade, altura da hora, de quanto em quanto se arrasta, período de costume, fim de semana, categorias
+escondidas, combinações, atalhos e a letra dos comandos. É da tela de um aparelho e não vai para os outros. Um valor que não vale volta ao de costume sozinho, sem levar os vizinhos.
+
+## De onde vieram as ideias
+
+Lidas em dezembro de 2026, nas páginas oficiais. Nenhuma identidade foi copiada.
+
+| Solução observada | Onde | O problema que resolve | Aqui |
+|---|---|---|---|
+| Barra baixa, mês pequeno e categorias à esquerda, agenda no meio, detalhe à direita | Notion Calendar | o calendário some entre botões | **Sim**, com o resumo do dia à direita quando nada está escolhido |
+| Letras para ir de um lugar a outro, e um botão que as desliga | Google Agenda, Notion Calendar | o mouse vai e volta à barra | **Sim** |
+| Escrever a frase e ver o que foi entendido | Fantastical | cinco campos para uma coisa só | **Já havia**; agora também na folha pequena e nos comandos |
+| Combinações de calendários com nome | Fantastical, Teams | marcar e desmarcar as mesmas caixas todo dia | **Sim**, até 8 |
+| Escala do tempo escolhida por quem usa | Outlook | dia cheio ilegível, dia vazio enorme | **Sim**, sete alturas e o encaixe à parte |
+| Arrastar do começo ao fim marca; a borda muda a duração | Calendário da Apple, Google Agenda | abrir o formulário para mudar 15 minutos | **Sim** |
+| O que não tem hora, ao lado, para levar à grade | Todoist, TickTick, Sunsama | planejar o dia pede duas telas | **Sim**, da coluna do dia |
+| Horas da madrugada dobradas | TickTick | rolagem até o primeiro compromisso | **Não**: esconderia o que está lá. A grade abre na hora certa e conta o que ficou de fora |
+| Uma janela de comandos, que ensina o atalho de cada um | Superhuman, Morgen, Akiflow | lembrar onde fica cada coisa | **Sim**, Ctrl+K |
+| Menu que muda conforme o que se clica | Linear, Akiflow | muitas ações, pouco espaço | **Sim**, com o vermelho no fim |
+| Quanto tempo o dia já tem | Sunsama | o dia lotado se descobre tarde | **Sim**, um número pequeno por dia e por categoria |
+| Remarcar sozinho | Motion, Reclaim | encaixar tudo | **Não**: nada muda sem a pessoa |
+| Pontos, fotos de contato, clima, reuniões por vídeo | vários | | **Não**: não é esta agenda |
+
+Sistemas de desenho: a base de 4 px (Fluent 2), a coluna que se esconde e o painel que segue o que foi escolhido (Apple), a densidade em passos de 4 px que não vale para avisos (Material 3).
+Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Carbon.
+
+## O que ficou de fora, e por quê
+
+- **Escolher vários ao mesmo tempo**: as mudanças em grupo desta agenda já têm botão ("Trazer os 2 para hoje", "Este e os próximos"). Pede regra nova de desfazer, e nenhum uso pediu.
+- **Compromisso de vários dias**: seria um campo novo, que o celular numa versão de antes não entenderia. Uma viagem continua sendo a ida e a volta, ou uma repetição diária.
+- **Cinco minutos na grade**: a linha de 15 minutos só ajudaria com a hora em 96 px ou mais; a prévia do arrasto já diz o minuto.
+- **Fechar as janelas de comandos e de atalhos com o Voltar do navegador**: Esc e um clique fora fecham.
+
+## Como conferir
+
+`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: geometria em tamanhos e zoom, mouse, teclado, filtros, preferências). Depois, **olhar**: 1366×768 e 1920×1080, nos dois temas,
+nas seis visualizações, com a semana de costume e com a lotada; uma janela de 900 px; e 1366 com 200 % de zoom.
