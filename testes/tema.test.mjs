@@ -108,7 +108,8 @@ function bloco(seletor) {
   return t;
 }
 const ESC = bloco(':root,:root[data-tema="papel"] .visor');
-const PAP = Object.assign({}, ESC, bloco(':root[data-tema="papel"]')); // no <html>, o Papel por cima do escuro
+const SO_PAPEL = ':root[data-tema="papel"],#impresso'; // v32: a folha impressa usa as cores do Papel, com qualquer tema na tela; os valores exigidos são os mesmos
+const PAP = Object.assign({}, ESC, bloco(SO_PAPEL)); // no <html>, o Papel por cima do escuro
 const TEMA = { escuro: ESC, papel: PAP };
 // O valor do token no tema, seguindo os var(--x).
 function tok(T, nome) {
@@ -120,7 +121,7 @@ function tok(T, nome) {
 const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 
 const CORES = Object.keys(ESC).filter((n) => /^(#|rgba?\()/.test(ESC[n]));
-const proprio = bloco(':root[data-tema="papel"]');
+const proprio = bloco(SO_PAPEL);
 
 test('tokens: o visualizador de fotos fica com os do escuro no Papel; o Papel redefine cada cor do escuro', () => {
   assert.match(CSS, /:root,:root\[data-tema="papel"\] \.visor\{/);
@@ -129,7 +130,7 @@ test('tokens: o visualizador de fotos fica com os do escuro no Papel; o Papel re
   for (const nome of CORES.concat(['--sombra-1', '--sombra-2'])) assert.ok(nome in proprio, `o Papel não define ${nome} (ficaria com o do escuro)`);
   assert.deepEqual(Object.keys(proprio).filter((n) => !(n in ESC)), [], 'o Papel não tem token que o escuro não tenha');
   // o CSS não tem cor solta fora dos tokens, a não ser o visualizador (escuro de propósito)
-  const fora = CSS.replace(/:root,:root\[data-tema="papel"\] \.visor\{[^}]*\}/, '').replace(/:root\[data-tema="papel"\]\{[^}]*\}/, '')
+  const fora = CSS.replace(/:root,:root\[data-tema="papel"\] \.visor\{[^}]*\}/, '').replace(/:root\[data-tema="papel"\],#impresso\{[^}]*\}/, '')
     .split('\n').filter((l) => /#[0-9a-fA-F]{3,8}\b|rgba?\(|hsla?\(/.test(l) && !/^\.visor/.test(l) && !/mask:/.test(l));
   assert.deepEqual(fora, []);
 });

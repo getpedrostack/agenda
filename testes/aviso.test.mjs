@@ -19,9 +19,9 @@ function montar() {
   };
   const todos = () => $toast.filhos.flatMap((n) => [n, ...n.filhos]); // v32: os botões ficam juntos, dentro de um .botoes
   const el = (tag, classe, texto) => ({ tag, classe, texto, filhos: [], append(...n) { this.filhos.push(...n); }, addEventListener(ev, f) { this[ev] = f; } });
-  const api = new Function('$toast', 'el', 'setTimeout', 'clearTimeout', 'posicionarToast', 'mostrarAvisoNaFila', 'mostrarAvisoGuardado',
+  const api = new Function('$toast', 'el', 'setTimeout', 'clearTimeout', 'posicionarToast', 'mostrarAvisoNaFila', 'mostrarAvisoGuardado', 'ultimoPasso', 'desfazerComo', 'comMouse',
     trecho + '\nreturn { toast, fecharToast };')($toast, el,
-    (f, ms) => { prazos.set(prox, { f, em: agora + ms }); return prox++; }, (id) => prazos.delete(id), () => {}, () => {}, () => {});
+    (f, ms) => { prazos.set(prox, { f, em: agora + ms }); return prox++; }, (id) => prazos.delete(id), () => {}, () => {}, () => {}, () => {}, (passo, desfazer) => desfazer(), true); // v32: o Ctrl+Z e o botão desfazem o mesmo passo
   const passar = (ms) => {
     for (const ate = agora + ms; ;) {
       const [id, p] = [...prazos].filter(([, x]) => x.em <= ate).sort((a, b) => a[1].em - b[1].em)[0] || [];

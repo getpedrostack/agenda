@@ -709,6 +709,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .li-alca:active{cursor:grabbing}
 .movendo .li-slot{transition:transform var(--medio) var(--curva)}
 .movendo .li-slot.no-ar{z-index:1;background:var(--sup-2);box-shadow:var(--sombra-2);transition:none}
+.li-levar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2);padding:var(--e2) var(--sangra) var(--e3) calc(var(--botao) + var(--e1));font:var(--t-meta);color:var(--texto-2)} /* começa onde começa o texto do item */
+.li-levar .chip{max-width:100%;overflow-wrap:anywhere}
 .li-dia{flex:none;width:var(--toque);margin-right:var(--e0);display:flex;align-items:center;justify-content:center;color:var(--texto-2);border-radius:var(--r3)}
 .li-prontos-linha{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;margin-top:var(--e2);border-top:var(--fio) solid var(--linha)}
 .li-prontos-linha>:last-child{margin-right:calc(-1*var(--e2))}
@@ -1031,7 +1033,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rep-txt,.rep-txt>:last-child{display:block;text-align:start} /* o valor embaixo do nome */
   .cats,.fa-conf-cats{grid-template-columns:minmax(0,1fr)}.st{white-space:normal;overflow-wrap:break-word}
   .sugestoes>.sugestao{max-width:100%}.sug .sh{display:none} /* o título inteiro vale mais: a hora aparece no campo dela */
-  .li-marca{display:none}.li-edita .fld{margin-left:var(--sangra)} /* na edição, o texto fica com o lugar do círculo (riscar é na leitura) */
+  .li-marca{display:none}.li-edita .fld{margin-left:var(--sangra)}.li-levar{padding-left:var(--sangra)} /* na edição, o texto fica com o lugar do círculo (riscar é na leitura) */
   .bu-quando,.fa-h{grid-area:1/3;white-space:normal}
   .bu-item::before,.fa-linha::before{grid-area:1/1/3/2}
   .bu-tx,.fa-t{grid-area:2/3}
@@ -6651,6 +6653,18 @@ Ela aparece aqui sozinha.</p></div>
     lista.mudadaEm = agoraMs;
     return true;
   }
+  // Um item vai para o fim de outra lista, com o texto e o risco dele. Um igual que já está lá não se repete (e volta a faltar, se o que
+  // chega falta). Devolve 'foi', 'cheia' ou '' (não há o que levar).
+  function levarItem(dados, deId, paraId, itemId, agoraMs) {
+    const de = dados.listas.find((l) => l.id === deId), para = dados.listas.find((l) => l.id === paraId), i = de && de.itens.find((x) => x.id === itemId);
+    if (!i || !para || de === para) return '';
+    const igual = para.itens.some((x) => chaveItem(x.texto) === chaveItem(i.texto));
+    if (!igual && para.itens.length >= LIMITE_ITENS) return 'cheia';
+    if (!(igual && i.feito) && porItens(dados, para, [i.texto], agoraMs).novos.length) Object.assign(para.itens[para.itens.length - 1], { texto: i.texto, feito: i.feito });
+    de.itens = de.itens.filter((x) => x !== i);
+    de.mudadaEm = para.mudadaEm = agoraMs;
+    return 'foi';
+  }
   // ---- os corredores do mercado ----
   // As palavras de cada corredor, na ordem em que se costuma andar. Vale a expressão mais comprida que aparece no item
   // ("leite condensado" é mercearia, "leite" é laticínio).
@@ -8335,7 +8349,8 @@ Ela aparece aqui sozinha.</p></div>
     const extra = {};
     let t = semCorrecao(normalizarFala(cru, agora, extra), hoje), n = dobrar(t);
     if (/^(?:nada|nao|deixa(?: pra la| para la)?|esquece|obrigad[oa]|valeu|tchau|so isso|e so isso|fechar|fecha)$/.test(n)) return { tipo: 'fechar' };
-    if (/^(?:desfaz|desfazer|desfaca|volta atras|volta)(?: isso)?$/.test(n)) return { tipo: 'desfazer' };
+    if (/^(?:(?:me enganei|errei|opa|nao)[, ]+)?(?:pode )?(?:(?:desfaz|desfazer|desfaca|volta|volta atras)(?: isso)?|(?:desfaz|desfazer|desfaca) (?:(?:o|a) ultim[oa]|(?:a|essa) (?:mudanca|alteracao))(?: (?:coisa|mudanca|alteracao))?|(?:desfaz|desfazer|desfaca) o que (?:eu )?(?:fiz|acabei de fazer)|volta como (?:estava|era)(?: antes)?)$/.test(n)) return { tipo: 'desfazer' };
+    if (/^(?:refaz|refazer|refaca)(?: isso)?$/.test(n)) return { tipo: 'desfazer', refazer: true };
     if (/^(?:sim|isso|isso mesmo|pode|pode ser|pode sim|quero|quero sim|claro|certo|ok|confirma|confirmar|confirmo|beleza|marca|marca ai)$/.test(n)) return { tipo: 'sim' }; // a resposta à pergunta de antes
     if (/^(?:ajuda|me ajuda|socorro|o que (?:voce|vc) (?:faz|sabe fazer|pode fazer))$/.test(n)) return { tipo: 'ajuda' };
     let m = /^((?:cria|criar|crie|nova|novo|faz|fazer|faca|abre|abrir|abra|comeca|comecar)(?: uma| a| minha)?(?: nova)? lista(?: nova)?(?: (?:de|da|do|para|pra|pro|chamada))? ?)(.*)$/.exec(n);
@@ -10149,6 +10164,41 @@ Ela aparece aqui sozinha.</p></div>
     if (mudam.get('ls')) dados.semSugerir = mudam.get('ls');
     return { tarefas: lista, cats: mudam.get('cats') || cats, listas: dados };
   }
+  // ---- voltar atrás (v32) ----
+  // Uma mudança se desfaz como se outro aparelho a tivesse desfeito agora: sobre o que há hoje, e não por cima dele. de e para: os
+  // registros (registrosDe) de depois e de antes dela. O que mudou depois fica, e onde as duas mexeram vale a mais nova; o que nasceu
+  // nela sai, ou vai para os Apagados se já tem mais de 10 minutos ou foto. Devolve { tarefas, cats, listas, mudam: Map k → d }, com
+  // `mudam` vazio se tudo já mudou de novo, ou null se de e para são iguais.
+  function desfazerMudanca(eu, de, para, agoraMs) {
+    const ks = [...new Set([...para.keys(), ...de.keys()])].filter((k) => !igualReg(de.get(k), para.get(k)));
+    if (!ks.length) return null;
+    const agora = registrosDe(eu.tarefas, eu.cats, eu.listas), mudam = new Map();
+    for (const k of ks) {
+      const a = agora.get(k);
+      if (!a && de.get(k)) continue; // saiu de vez depois
+      const d = juntarRegistro(k, { d: de.get(k) || null }, a, { em: Infinity }, { d: para.get(k) || null, em: agoraMs }, agoraMs, !!(a && a.fotos && a.fotos.length)).d;
+      if (!igualReg(a, d)) mudam.set(k, d);
+    }
+    return Object.assign(aplicarRegistros(eu.tarefas, eu.cats, eu.listas, mudam), { mudam });
+  }
+  // O que voltou, para o aviso e para o secretário: "Dentista voltou para amanhã, 15:00". eu: a agenda antes de voltar.
+  function textoDoDesfeito(mudam, eu, hoje) {
+    const antes = registrosDe(eu.tarefas, eu.cats, eu.listas), fora = (d) => !d || d.apagadoEm !== undefined || d.apagadaEm !== undefined;
+    const de = (letra) => [...mudam].filter(([k]) => k.startsWith(letra + ':')), ts = de('t'), ls = de('l');
+    if (ts.length > 1) return ts.length + ' compromissos ' + (ts.every(([, d]) => fora(d)) ? 'saíram da agenda' : 'voltaram ao que eram');
+    if (ts.length) {
+      const [k, d] = ts[0], a = antes.get(k), nome = numaLinha((d || a).titulo);
+      if (fora(d)) return nome + ' saiu da agenda';
+      const quando = diaRelativo(d.data, hoje) + (d.hora ? ', ' + d.hora : '');
+      if (fora(a)) return nome + ' voltou para a agenda: ' + quando;
+      if (a.data !== d.data || (a.hora || null) !== (d.hora || null) || (a.fim || null) !== (d.fim || null)) return nome + ' voltou para ' + quando;
+      const est = estadoDe(d);
+      return nome + (est === estadoDe(a) ? ' voltou ao que era' : ' voltou a ficar ' + { aberto: 'em aberto', feito: 'feito', naoRolou: 'como não rolou' }[est]);
+    }
+    if (ls.length > 1) return 'As listas voltaram ao que eram';
+    if (ls.length) { const [k, d] = ls[0], nome = (d || antes.get(k)).nome; return 'A lista ' + (nome ? nome + ' ' : '') + (fora(d) ? 'saiu' : fora(antes.get(k)) ? 'voltou' : 'voltou ao que era'); }
+    return mudam.has('cats') ? 'As categorias voltaram ao que eram' : 'As sugestões voltaram ao que eram';
+  }
   // As ocorrências que este aparelho gerou sozinho, parado há dias, numa série que o outro já tinha encerrado ou mudado: não
   // valem. Devolve os ids.
   function geradasSemSerie(tarefas, base, notas) {
@@ -10385,7 +10435,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -10789,10 +10839,95 @@ function salvar() {
   anotarSinc(); // a agenda dividida: o que mudou e quando, antes dos dados
   const texto = JSON.stringify(paraGravar());
   if (!gravarArmazenado(CHAVE, texto)) return false;
+  guardarPasso('agenda', textoConhecido, texto);
   textoConhecido = texto;
   avisosAcompanham(); // T8: com os avisos ligados, o espelho já e o servidor depois do debounce de 1,5 s
   return true;
 }
+
+// ---- voltar atrás (v32) ----
+// Cada mudança que a pessoa faz nesta abertura é um passo: os textos gravados antes e depois dela. O Ctrl+Z e o "desfaz" do secretário
+// a desfazem sobre o que há agora (Nucleo.desfazerMudanca): o que mudou depois, aqui ou no outro aparelho, fica. Não é passo o que o app
+// faz sozinho (e com ele os de antes acabam: as séries podem ter crescido) nem o que chega de lá; e o que a pessoa apaga de vez não volta.
+const MAX_PASSOS = 20;
+let passos = [], adiante = []; // o que se desfaz e o que se refaz, do mais antigo ao mais novo: { agenda: [antes, depois], listas: [antes, depois], campo, em }
+let passoAberto = null;        // o desta ação: a agenda e as listas mudam juntas
+let contrario = null;          // desfazendo ou refazendo: a pilha que recebe o passo de volta
+const ultimoPasso = () => passos[passos.length - 1];
+function esquecerPassos() { passos = []; adiante = []; passoAberto = null; }
+// campo: o que está sendo escrito (cada letra grava): enquanto a pessoa escreve nele, é um passo só.
+function guardarPasso(parte, antes, depois, campo = '') {
+  if (antes === null || antes === depois || adotando) return;
+  if (sozinho) { esquecerPassos(); return; }
+  if (!contrario) adiante = [];
+  const pilha = contrario || passos, ultimo = pilha[pilha.length - 1];
+  let p = passoAberto || (campo && ultimo && ultimo.campo === campo && Date.now() - ultimo.em < 5000 ? ultimo : null);
+  if (!p) {
+    pilha.push(p = { campo });
+    if (pilha.length > MAX_PASSOS) pilha.shift();
+    passoAberto = p;
+    setTimeout(() => { if (passoAberto === p) passoAberto = null; }, 0);
+  }
+  p.em = Date.now();
+  p[parte] = [p[parte] ? p[parte][0] : antes, depois];
+}
+function comoContrario(pilha, acao) {
+  contrario = pilha;
+  passoAberto = null;
+  try { return acao(); } finally { contrario = passoAberto = null; }
+}
+// O "Desfazer" de um aviso ou do secretário, que sabe desfazer do jeito dele: o passo sai da pilha, e o Ctrl+Y o refaz.
+function desfazerComo(passo, acao) {
+  passos = passos.filter((p) => p !== passo);
+  comoContrario(adiante, acao);
+}
+// Troca o que mudou entre dois retratos (registrosDe) pelo que era. Devolve o de Nucleo.desfazerMudanca, com o texto do aviso; null: os
+// dois são iguais; false: não deu para gravar, e nada mudou.
+function trocarPor(de, para) {
+  const eu = { tarefas: paraGravar().tarefas, cats: estado.cats, listas: dadosListas }, r = Nucleo.desfazerMudanca(eu, de, para, Date.now());
+  if (!r || !r.mudam.size) return r;
+  const antes = [estado, dadosListas];
+  estado = emMemoria(r);
+  dadosListas = r.listas;
+  if (!salvar() || !salvarListas()) { [estado, dadosListas] = antes; salvar(); salvarListas(); render(); return false; }
+  render();
+  return Object.assign(r, { texto: Nucleo.textoDoDesfeito(r.mudam, eu, hojeIso()) });
+}
+function desfazerPasso(p) {
+  const lado = (i) => { const a = p.agenda ? Nucleo.carregar(p.agenda[i]).estado : null; return Nucleo.registrosDe(a ? a.tarefas : [], a && a.cats, p.listas ? Nucleo.lerListas(p.listas[i]).dados : null); };
+  return trocarPor(lado(1), lado(0));
+}
+// Devolve { texto, id: o compromisso que voltou, quando é um só }, ou null: não há mais nada.
+function voltarAtras(refazer = false) {
+  const pilha = refazer ? adiante : passos;
+  while (pilha.length) {
+    const p = pilha.pop(), r = comoContrario(refazer ? passos : adiante, () => desfazerPasso(p));
+    if (r === null) continue; // não mudou nada que se veja
+    if (!r) { pilha.push(p); return { texto: MSG_FALHA }; }
+    if (!r.mudam.size) return { texto: 'Isso mudou depois. Nada foi ' + (refazer ? 'refeito' : 'desfeito') };
+    const ks = [...r.mudam.keys()];
+    return { texto: r.texto, foi: true, id: ks.length === 1 && ks[0].startsWith('t:') && estado.tarefas.some((t) => 't:' + t.id === ks[0]) ? ks[0].slice(2) : null };
+  }
+  return null;
+}
+// No computador: Ctrl+Z desfaz a última mudança, Ctrl+Y (ou Ctrl+Shift+Z) refaz. Com o "Desfazer" dela ainda à vista, é o mesmo que clicar nele.
+function voltarAtrasNaTela(refazer) {
+  if (!refazer && toastAtual && toastAtual.desfazer && toastAtual.ultimo === ultimoPasso()) { toastAtual.desfazer.click(); return; }
+  const r = voltarAtras(refazer);
+  if (!r || !r.foi) { toast(r ? r.texto : refazer ? 'Nada para refazer' : 'Nada para desfazer'); return; }
+  const naTela = r.id && $corpo.querySelector('[data-id="' + CSS.escape(r.id) + '"]'), cartao = naTela && naTela.closest('.task,.mini,.bloco');
+  if (cartao) realcar(cartao);
+  toast(r.texto, { ms: 8000, acoes: [...(r.id && !naTela && !painel ? [{ rotulo: 'Ver', acao: () => verSalvo(r.id) }] : []), { rotulo: refazer ? 'Desfazer' : 'Refazer', acao: () => voltarAtrasNaTela(!refazer), doPasso: true }] });
+}
+document.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase(), refazer = k === 'y' || (k === 'z' && e.shiftKey);
+  if (!(e.ctrlKey || e.metaKey) || e.altKey || (k !== 'z' && k !== 'y') || e.defaultPrevented) return;
+  if (arraste || gesto || itemNoAr || importando || quadro || pergunta || visor || folha || catEd || ajConf || confLixeira || painel === $fala) return;
+  const c = document.activeElement;
+  if (c && /^(INPUT|TEXTAREA|SELECT)$/.test(c.tagName) && !(c.classList.contains('li-campo') && !c.value)) return; // num texto, é o desfazer do texto
+  e.preventDefault();
+  if (!e.repeat) voltarAtrasNaTela(refazer);
+});
 
 // ---- datas ----
 function hojeIso() { return Nucleo.isoDia(new Date()); }
@@ -11217,13 +11352,15 @@ let toastAtual = null;
 let avisoNaFila = null; // [msg, opções] do aviso de fora que espera a vez (toastSemDerrubar)
 let guardados = []; // rascunhos guardados sem prazo, do mais antigo ao mais novo (ver "rascunhos guardados")
 // aoExpirar: chamado quando o aviso some sem a ação ter sido tocada (tempo, outro aviso ou fecharToast).
-// acoes: [{ rotulo, acao }] para mais de um botão ("Ver · Desfazer" da série criada); acao/rotulo é o caso de um só.
+// acoes: [{ rotulo, acao }] para mais de um botão ("Ver · Desfazer" da série criada); acao/rotulo é o caso de um só. doPasso: o "Desfazer"
+// de quem já anda pelos passos (voltarAtras).
 // semPrazo: não some com o tempo (o "Compromisso não salvo" de um rascunho guardado); outro aviso passa na frente.
 function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = false } = {}) {
   fecharToast();
   const botoes = acoes || (acao ? [{ rotulo, acao }] : []);
   // comAcao: um "Desfazer" ou "Recuperar" que vence (o aviso de fora espera por ele); cede: o sem prazo, que volta depois
-  const meu = { aoExpirar, comAcao: !semPrazo && botoes.length > 0, cede: semPrazo };
+  const ultimo = ultimoPasso(); // o passo é deste aviso se acabou de ser dado: "Foto removida", na folha, não muda a agenda
+  const meu = { aoExpirar, comAcao: !semPrazo && botoes.length > 0, cede: semPrazo, ultimo, passo: ultimo && Date.now() - ultimo.em < 1500 ? ultimo : null, desfazer: null };
   // antes de trocar o que está escrito: tirar um botão com o foco já dispara o focusout, que recomeça a contagem
   meu.contar = () => { clearTimeout(meu.timer); meu.timer = semPrazo ? 0 : setTimeout(() => { if (toastAtual === meu) fecharToast(); }, meu.comAcao ? Math.max(ms, 8000) : ms); };
   toastAtual = meu;
@@ -11236,8 +11373,9 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = fals
       if (toastAtual !== meu) return;
       meu.aoExpirar = null;
       fecharToast();
-      a.acao();
+      if (a.rotulo === 'Desfazer' && !a.doPasso) desfazerComo(meu.passo, a.acao); else a.acao();
     });
+    if (a.rotulo === 'Desfazer') { meu.desfazer = bt; if (comMouse) bt.title = 'Ctrl+Z'; }
     lado.append(bt);
   }
   $toast.classList.add('visivel');
@@ -13529,10 +13667,10 @@ let listaEditando = null; // a que está com o nome e os itens editáveis
 let listaNomeando = null; // a lista nova no primeiro passo: só o nome
 let listaNovaNaFicha = null; // criada nesta abertura da ficha: se ficar sem nada, some com ela
 const prontosFechados = new Set(); // as listas com os prontos recolhidos
-function salvarListas() {
+function salvarListas(campo = '') {
   if (!listasIlegiveis) anotarSinc();
   const texto = JSON.stringify(dadosListas), ok = !listasIlegiveis && gravarArmazenado(CHAVE_LISTAS, texto);
-  if (ok) { textoListas = texto; avisosAcompanham(); } // o aviso do compromisso diz quantos itens faltam
+  if (ok) { guardarPasso('listas', textoListas, texto, campo); textoListas = texto; avisosAcompanham(); } // o aviso do compromisso diz quantos itens faltam
   else toast(MSG_FALHA);
   return ok;
 }
@@ -13606,7 +13744,7 @@ function preencherAbertas(id) {
 }
 function listaMudou(l, miolo = 'agora') {
   l.mudadaEm = Date.now();
-  const ok = salvarListas();
+  const ok = salvarListas(miolo === 'nunca' ? l.id : ''); // 'nunca': a pessoa está escrevendo
   if (miolo === 'depois') {
     if (arrumar && arrumar.id !== l.id) arrumarJa();
     if (arrumar) clearTimeout(arrumar.timer);
@@ -13767,7 +13905,7 @@ function elProntos(caixa, l, n, aberto) {
     const b = el('button', 'bt-texto', rotulo);
     b.type = 'button';
     b.setAttribute('aria-label', rotulo + ': ' + explica);
-    b.addEventListener('click', () => comDesfazerLista(l, frase, () => { mudar(); listaMudou(l); }));
+    b.addEventListener('click', () => comDesfazerLista(frase, () => { mudar(); listaMudou(l); }));
     return b;
   };
   linha.append(bt, acao('Limpar', 'tirar os prontos da lista', plural(n, 'item pronto saiu', 'itens prontos saíram') + ' da lista', () => Nucleo.tirarProntos(l, Date.now())),
@@ -13810,7 +13948,7 @@ function elItemLista(l, i, comDia = false) {
   arrastarParaApagar(linha, slot, () => tirarItem(l, i));
   return slot;
 }
-function tirarItem(l, i) { comDesfazerLista(l, i.texto + ' saiu da lista', () => { l.itens = l.itens.filter((y) => y !== i); listaMudou(l); }); }
+function tirarItem(l, i) { comDesfazerLista(i.texto + ' saiu da lista', () => { l.itens = l.itens.filter((y) => y !== i); listaMudou(l); }); }
 // "A fazer" › o calendário do item: a folha de compromisso, e depois dela a lista de volta.
 function marcarDiaDoItem(l, i) {
   const daFolha = painel === $lista;
@@ -13842,8 +13980,44 @@ function elItemEditavel(l, i, grupo) {
   x.append(icone('fechar'));
   x.addEventListener('click', () => tirarItem(l, i));
   linha.append(marca, n, ...(grupo.length > 1 ? [elAlcaDoItem(l, i, grupo)] : []), x);
-  slot.append(linha);
+  slot.append(linha, ...(itemTocado === i.id ? elLevar(l, i) : []));
+  n.addEventListener('focus', () => {
+    if (itemTocado === i.id) return;
+    itemTocado = i.id;
+    slot.closest('.li-itens').querySelectorAll('.li-levar').forEach((e) => e.remove());
+    slot.append(...elLevar(l, i));
+    requestAnimationFrame(() => slot.scrollIntoView({ block: 'nearest' }));
+  });
   return slot;
+}
+// Embaixo do item em que a pessoa tocou, na edição, as outras listas: um toque o leva para lá, e as do item seguinte ficam no lugar.
+let itemTocado = null, levouEm = 0; // o de um toque dobrado não leva dois
+function elLevar(l, i) {
+  const outras = dadosListas.listas.filter((x) => x !== l);
+  if (!outras.length) return [];
+  const caixa = el('div', 'li-levar');
+  caixa.setAttribute('role', 'group');
+  caixa.setAttribute('aria-label', 'Levar para outra lista');
+  caixa.append(el('span', '', 'Levar para'), ...outras.map((para) => {
+    const b = comPapel(chipLista(nomeVisivel(para), () => {
+      if (performance.now() - levouEm < 400) return;
+      levouEm = performance.now();
+      const slots = [...caixa.closest('.li-itens').querySelectorAll('.li-slot')], onde = slots.indexOf(caixa.closest('.li-slot')), vizinho = slots[onde + 1] || slots[onde - 1];
+      const antes = itemTocado;
+      let r = '';
+      comDesfazerLista(i.texto + ' foi para ' + nomeVisivel(para), () => {
+        r = Nucleo.levarItem(dadosListas, l.id, para.id, i.id, Date.now());
+        if (r !== 'foi') return;
+        itemTocado = vizinho ? vizinho.dataset.chave : null;
+        listaMudou(l);
+      });
+      if (r !== 'foi') { itemTocado = antes; toast(nomeVisivel(para) + (r === 'cheia' ? ' está cheia' : ' não está mais aqui')); }
+    }), 'leva-' + para.id, i.id);
+    b.setAttribute('aria-label', 'Levar ' + i.texto + ' para ' + nomeVisivel(para));
+    b.addEventListener('pointerdown', (e) => { if (caixa.closest('.li-slot').contains(document.activeElement)) e.preventDefault(); }); // o teclado fica como está
+    return b;
+  }));
+  return [caixa];
 }
 // ---- a ordem é da pessoa ----
 // A alça do item, na edição: arrastada, ele vai para onde for solto; tocada, para o começo; no teclado, as setas levam um passo.
@@ -13861,7 +14035,7 @@ function elAlcaDoItem(l, i, grupo) {
     const ids = grupo.map((x) => x.id);
     ids.splice(para, 0, ids.splice(onde, 1)[0]);
     const mudar = () => { Nucleo.ordenarItens(l, ids, Date.now()); listaMudou(l); };
-    if (avisa) comDesfazerLista(l, i.texto + (para ? ' mudou de lugar' : ' foi para o começo'), mudar); else mudar();
+    if (avisa) comDesfazerLista(i.texto + (para ? ' mudou de lugar' : ' foi para o começo'), mudar); else mudar();
     document.querySelectorAll('.li-dentro' + seletorLista(l.id) + ' .li-fala').forEach((p) => { p.textContent = i.texto + ': ' + (para + 1) + ' de ' + grupo.length; });
   };
   b.addEventListener('click', () => {
@@ -13942,7 +14116,7 @@ function chipLista(texto, aoTocar, classe = '') {
   b.addEventListener('click', aoTocar);
   return b;
 }
-const editarLista = (l, sim) => { listaEditando = sim ? l.id : null; listaMudou(l); };
+const editarLista = (l, sim) => { listaEditando = sim ? l.id : null; itemTocado = null; listaMudou(l); };
 // Os botões da lista dentro da ficha, com o nome inteiro: logo abaixo ficam o Editar e o Apagar do compromisso. Na folha
 // da lista, as ações ficam na barra de baixo (desenharLista).
 function acoesDaLista(l) {
@@ -14161,17 +14335,13 @@ function acenderItens(l, textos, rolar) {
     }
   });
 }
-// A mudança com Desfazer: a lista volta como estava, no lugar em que estava.
-function comDesfazerLista(l, frase, mudar) {
-  const copia = JSON.parse(JSON.stringify(l));
+// A mudança com Desfazer. Volta só o que ela mudou: o item riscado depois dela continua riscado.
+const retratoListas = (texto = JSON.stringify(dadosListas)) => Nucleo.registrosDe([], null, JSON.parse(texto));
+function comDesfazerLista(frase, mudar) {
+  const antes = retratoListas();
   mudar();
-  toast(frase, { rotulo: 'Desfazer', ms: 8000, acao: () => {
-    const i = dadosListas.listas.findIndex((x) => x.id === copia.id);
-    if (i < 0) return; // apagada nesse meio-tempo: está nos Apagados
-    dadosListas.listas[i] = copia;
-    salvarListas();
-    render();
-  } });
+  const depois = retratoListas();
+  toast(frase, { rotulo: 'Desfazer', ms: 8000, acao: () => { if (trocarPor(depois, antes) === false) toast(MSG_FALHA); } });
 }
 // Apagar leva a lista inteira para os Apagados (30 dias), como um compromisso; o Desfazer a devolve ao lugar dela.
 function apagarLista(id) {
@@ -14189,7 +14359,7 @@ function apagarLista(id) {
   } });
 }
 function soltarLista(l) {
-  comDesfazerLista(l, 'A lista continua na aba Listas', () => {
+  comDesfazerLista('A lista continua na aba Listas', () => {
     const t = tarefaDaFicha(), v = t ? [Nucleo.vinculoDe(t), 't:' + t.id] : [];
     l.vinculos = l.vinculos.filter((x) => !v.includes(x));
     if (listaNovaNaFicha === l.id) listaNovaNaFicha = null;
@@ -14388,7 +14558,11 @@ function acompanharTeclado() {
   // O campo em que se escreve continua à vista quando o teclado toma metade da tela: nem todo navegador rola até ele, e a
   // Anotação ficava atrás do "Salvar". No quadro seguinte, quando a folha já tem a altura nova.
   const campo = document.activeElement;
-  if (innerHeight < alturaAntes && campo && campo.matches('.folha input,.folha textarea')) requestAnimationFrame(() => campo.scrollIntoView({ block: 'nearest' }));
+  if (innerHeight < alturaAntes && campo && campo.matches('.folha input,.folha textarea')) {
+    requestAnimationFrame(() => campo.scrollIntoView({ block: 'nearest' }));
+    const item = campo.closest('.li-slot'); // com as outras listas embaixo dele
+    if (item) requestAnimationFrame(() => item.scrollIntoView({ block: 'nearest' }));
+  }
   alturaAntes = innerHeight;
 }
 addEventListener('resize', acompanharTeclado);
@@ -14900,7 +15074,7 @@ function responder(op) {
   mostrarFalha('');
   const principais = (op.acoes || []).concat(...(op.dias || []).map((d) => d.acoes || [])).filter((a) => a.principal);
   falaAberta.sim = (principais.length === 1 && principais[0].acao) || null; // "sim", escrito depois de uma resposta com um botão só
-  falaAberta.desfazer = op.desfazer || null;
+  Object.assign(falaAberta, { desfazer: op.desfazer || null, passo: ultimoPasso() });
   falaAberta.tchau = tchau || (op.encerrar ? { frase } : null);
   // uma pergunta sobre a agenda no meio da conversa: a resposta em cima, e o que estava na mesa continua embaixo
   const mesa = falaAberta.mesa = volta || (pergunta ? Object.assign(pergunta, { op: op.deNovo || op }) : null), dito = volta ? (pergunta ? frase : fala) + ' ' + perguntaCurta(volta.op) : fala;
@@ -14935,7 +15109,7 @@ function montarResposta({ frase, nota = '', corpo = [], dias = [], acoes = [], d
       nos.push(g);
     }
   }
-  return nos.concat(elAcoesDaFala(acoes.concat(desfazer ? [{ rotulo: 'Desfazer', acao: desfazerDaFala }] : [])));
+  return nos.concat(elAcoesDaFala(acoes.concat(desfazer ? [{ rotulo: 'Desfazer', acao: () => desfazerDaFala() }] : [])));
 }
 // Um toque em qualquer coisa da resposta: a voz cala e o microfone fecha antes; a conversa segue pela tela até ele ser tocado de novo.
 const tocando = (acao) => () => { passar({ tipo: 'mexer' }); acao(); };
@@ -14981,12 +15155,18 @@ function elLinhaDaFala(t, comDia, aoMarcar = null) {
 }
 // Sai da folha do secretário para outra tela.
 function daFala(ir) { if (painel === $fala) fecharPainel(); ir(); }
-function desfazerDaFala() {
-  const f = falaAberta && falaAberta.desfazer;
-  if (!f) { responder({ frase: 'Não tenho nada para desfazer.' }); return; }
-  falaAberta.desfazer = null;
-  f();
-  responder({ frase: 'Desfeito.' });
+// Sem nada desta conversa, o "desfaz" é o da última mudança na agenda, feita em qualquer tela.
+function desfazerDaFala(refazer = false) {
+  const f = !refazer && falaAberta && falaAberta.desfazer;
+  if (f) {
+    falaAberta.desfazer = null;
+    desfazerComo(falaAberta.passo, f);
+    responder({ frase: 'Desfeito.' });
+    return;
+  }
+  const r = voltarAtras(refazer);
+  if (!r) { responder({ frase: 'Não tenho nada para ' + (refazer ? 'refazer.' : 'desfazer.') }); return; }
+  responder({ frase: r.texto + '.', acoes: [...(r.id ? [{ rotulo: 'Ver', acao: () => daFala(() => verSalvo(r.id)) }] : []), ...(r.foi ? [{ rotulo: refazer ? 'Desfazer' : 'Refazer', acao: () => desfazerDaFala(!refazer) }] : [])] });
 }
 const eLista = (nomes) => (nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]);
 const maiuscula = (s) => (s ? s[0].toLocaleUpperCase('pt-BR') + s.slice(1) : s);
@@ -15079,7 +15259,7 @@ const marcarNaFala = (deNovo) => (t) => {
 function pedir(texto, mais = null) {
   const p = Nucleo.entenderPedido(texto, Object.assign(contextoDaFala(), mais));
   if (p.tipo === 'fechar') { passar({ tipo: 'cancelar' }); fecharPainel(); return; }
-  if (p.tipo === 'desfazer') { desfazerDaFala(); return; }
+  if (p.tipo === 'desfazer') { desfazerDaFala(p.refazer); return; }
   if (p.tipo === 'sim' && falaAberta.sim) { falaAberta.sim(); return; }
   if (p.tipo === 'sim' || p.tipo === 'vazio') { responder({ frase: p.tipo === 'sim' ? 'Certo. O que você precisa?' : 'Não entendi. O que você precisa?', pergunta: { etapa: 'pedido' }, naoEntendi: true }); return; }
   falaAberta.dita = texto;
@@ -15128,7 +15308,7 @@ const FAZER = {
       Nucleo.apagarLista(dadosListas, l.id, Date.now());
       if (!salvarListas()) { voltarListas(antes); responder({ frase: MSG_FALHA }); return; }
       render();
-      responder({ frase: 'Apaguei a lista ' + nome + '.', nota: 'Fica 30 dias em Ajustes › Apagados.', desfazer: () => voltarListas(antes), encerrar: true });
+      responder({ frase: 'Apaguei a lista ' + nome + '.', nota: 'Fica 30 dias em Ajustes › Apagados.', desfazer: voltarListas(antes), encerrar: true });
     };
     responder({ frase: 'Apagar a lista ' + nome + (l.itens.length ? ', com ' + plural(l.itens.length, 'item', 'itens') : '') + '?', acoes: [{ rotulo: 'Apagar', principal: true, sim }], pergunta: { etapa: 'acao', acao: 'tirar', nome, sim } });
   },
@@ -15137,7 +15317,7 @@ const FAZER = {
     for (const a of p.achados) { const x = listaPorId(a.listaId); if (x) { x.itens = x.itens.filter((i) => i.id !== a.itemId); x.mudadaEm = Date.now(); } }
     if (!salvarListas()) { voltarListas(antes); responder({ frase: MSG_FALHA }); return; }
     render();
-    responder({ frase: 'Tirei ' + eLista(p.achados.map((a) => a.texto)) + (l && p.achados.every((a) => a.listaId === l.id) ? ' da lista ' + nomeVisivel(l) : '') + '.', desfazer: () => voltarListas(antes), encerrar: true });
+    responder({ frase: 'Tirei ' + eLista(p.achados.map((a) => a.texto)) + (l && p.achados.every((a) => a.listaId === l.id) ? ' da lista ' + nomeVisivel(l) : '') + '.', desfazer: voltarListas(antes), encerrar: true });
   },
   // O dia que termina: o que ficou em aberto, com o círculo de feito ali mesmo; o resto passa para amanhã num toque. vistos:
   // os que já estavam na tela (o marcado agora continua à vista, para dar para desmarcar).
@@ -15172,14 +15352,14 @@ const FAZER = {
     if (!postos.length) { responder({ frase: eLista(r.repetidos) + (r.repetidos.length === 1 ? ' já está' : ' já estão') + ' na lista ' + nomeVisivel(l) + '.', acoes: [{ rotulo: 'Ver a lista', acao: () => daFala(() => abrirListaNaAba(l.id)) }] }); return; }
     if (!salvarListas()) { dadosListas = Nucleo.lerListas(antes).dados; responder({ frase: MSG_FALHA }); return; }
     render();
-    responder({ frase: 'Pus ' + eLista(postos) + ' na lista ' + nomeVisivel(l) + '.', nota: r.repetidos.length ? eLista(r.repetidos) + ' já estava lá.' : '', acoes: [{ rotulo: 'Ver a lista', acao: () => daFala(() => abrirListaNaAba(l.id)) }], desfazer: () => voltarListas(antes), encerrar: true });
+    responder({ frase: 'Pus ' + eLista(postos) + ' na lista ' + nomeVisivel(l) + '.', nota: r.repetidos.length ? eLista(r.repetidos) + ' já estava lá.' : '', acoes: [{ rotulo: 'Ver a lista', acao: () => daFala(() => abrirListaNaAba(l.id)) }], desfazer: voltarListas(antes), encerrar: true });
   },
   riscar(p) {
     const antes = JSON.stringify(dadosListas);
     for (const a of p.achados) { const l = listaPorId(a.listaId), i = l && l.itens.find((x) => x.id === a.itemId); if (i) { i.feito = true; l.mudadaEm = Date.now(); } }
     if (!salvarListas()) { voltarListas(antes); responder({ frase: MSG_FALHA }); return; }
     render();
-    responder({ frase: 'Risquei ' + eLista(p.achados.map((a) => a.texto)) + '.', desfazer: () => voltarListas(antes), encerrar: true });
+    responder({ frase: 'Risquei ' + eLista(p.achados.map((a) => a.texto)) + '.', desfazer: voltarListas(antes), encerrar: true });
   },
   naoAchei(p) { responder({ frase: p.onde === 'nesse dia' ? 'Nesse dia não há nada em aberto.' : 'Não achei “' + p.nome + '” ' + p.onde + '.' }); },
   mover(p) {
@@ -15447,7 +15627,8 @@ function despedir() {
   }, DESPEDIDA_MS);
 }
 for (const ev of ['pointerdown', 'keydown', 'wheel']) $fala.addEventListener(ev, () => clearTimeout(despedida), { capture: true, passive: true });
-function voltarListas(texto) { dadosListas = Nucleo.lerListas(texto).dados; salvarListas(); render(); }
+// O desfazer do que o secretário fez nas listas. antes: o texto delas; o de depois é o de agora, com a mudança já feita.
+function voltarListas(antes) { const de = retratoListas(), para = retratoListas(antes); return () => { trocarPor(de, para); }; }
 // Muda o dia e a hora de um ou mais (numa série, só deste), com Desfazer.
 function remarcarEResponder(itens, frase, mais = null) {
   const antes = itens.map(({ t }) => ({ id: t.id, data: t.data, hora: t.hora, fim: t.fim, serie: t.serie, estado: retratoEstado(t) }));
@@ -16774,6 +16955,7 @@ function idsFotosEmUso() {
   const ids = Nucleo.idsFotos(estado.tarefas.concat(estado.lixeira));
   ids.push(...fotosImportacao);
   for (const r of guardados) r.fotos.forEach((f) => ids.push(f.id)); // os rascunhos guardados ainda podem voltar
+  for (const texto of new Set(passos.concat(adiante).flatMap((p) => p.agenda || []))) if (/"fotos":\["/.test(texto)) ids.push(...Nucleo.idsFotos(JSON.parse(texto).tarefas)); // e o que o Ctrl+Z traz de volta
   if (folha) {
     fotosFolha.forEach((f) => ids.push(f.id));
     if (folha.gravando) ids.push(...folha.gravando);
@@ -21854,6 +22036,7 @@ function tirarDaLixeira(ids) {
   const saem = velha.filter((t) => sai.has(t.id));
   if (!saem.length) return true;
   if (!aplicarListas(estado.tarefas, velha.filter((t) => !sai.has(t.id)))) return false;
+  esquecerPassos();
   const emUso = new Set([...idsFotosEmUso(), ...idsFotosEmCopias()]);
   apagarFotosSemEsperar(Nucleo.idsFotos(saem).filter((id) => !emUso.has(id)));
   return true;
@@ -22328,6 +22511,7 @@ async function importar(backup, juntar) {
     return;
   }
   const soltar = proteger(paraGravar(anterior).tarefas.map((t) => t.id));
+  esquecerPassos(); // a agenda é outra: volta inteira pelo Desfazer do aviso
   adiarCopia(); // o que acabou de chegar tem uma cópia: o arquivo
   render();
   redesenharAjustes();
@@ -22617,7 +22801,7 @@ async function limpezaDeFotosNoInicio() {
     const ficam = t.fotos.filter((id) => existem.has(id) || Fotos.recente(id, CARENCIA_FOTOS_MS));
     if (ficam.length !== t.fotos.length) { t.fotos = ficam; mudou = true; }
   }
-  if (mudou) { salvar(); render(); }
+  if (mudou) { salvar(); esquecerPassos(); render(); }
 }
 
 iniciarSinc(); // antes do que o app faz sozinho
