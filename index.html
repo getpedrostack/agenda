@@ -1394,7 +1394,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* o nome vale mais do que a hora, que a régua já diz: numa linha só, ou quando ele só cabe tomando a linha dela (nomesDaGrade) */
   @container (max-width:200px){.bloco.curto .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}}
   .bloco.so-nome .t{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
-  .bloco.so-nome .lin{grid-row:1/3}
+  .bloco.so-nome .lin{grid-row:1/3;padding-top:0}
   .bloco .ti{text-wrap:pretty} /* "lote / 25": a última linha não fica com uma palavra só */
   @media (hover:hover){ /* 30 círculos vazios pesavam mais do que os nomes: o de marcar aparece com o mouse ou o foco (e pela tecla F e o menu), e fica no feito e no que já passou */
     .horas .mini:not(.feito,.nao-rolou,.atrasada,.passou,.acontece,:hover,:focus-within)>.ck{opacity:0}
@@ -13333,7 +13333,8 @@ function porAgoraNaGrade() {
   const de = minutosAgora() / 60 - Number(s.dataset.de), fio = el('i', 'agora-h'), anel = el('i', 'agora-p'), rot = el('span', 'ag', horaAgora());
   for (const x of [fio, anel]) { x.setAttribute('aria-hidden', 'true'); x.style.setProperty('--de', de); }
   rot.style.setProperty('--h', de);
-  col.prepend(fio); // atrás dos blocos
+  const faixas = col.querySelectorAll('.escondido');
+  if (faixas.length) faixas[faixas.length - 1].after(fio); else col.prepend(fio); // atrás dos blocos, por cima da faixa do que o filtro esconde
   col.append(anel);
   const regua = s.querySelector('.regua-horas');
   regua.append(rot);
@@ -24521,7 +24522,8 @@ function desenharPreviaDaFolha(fim) {
   if (previaDaFolha) { previaDaFolha.remove(); previaDaFolha = null; }
   const area = aba === 'semana' && folha.hora ? $corpo.querySelector('.col[data-data="' + folha.data + '"] .col-horas') : null;
   if (!area) return;
-  previaDaFolha = elPrevia({ titulo: $titulo.value.trim() || 'Novo compromisso', cat: folha.cat, data: folha.data, hora: folha.hora, ...(fim ? { fim } : {}) }, area, null);
+  previaDaFolha = elPrevia({ titulo: ($titulo.value.trim() && tituloParaSalvar(folha)) || 'Novo compromisso', // o nome que vai ficar, sem a data e a hora lidas na frase
+    cat: folha.cat, data: folha.data, hora: folha.hora, ...(fim ? { fim } : {}) }, area, null);
   previaDaFolha.querySelector('.etiqueta').remove(); // a folha já diz tudo isso
   previaDaFolha.classList.add('aguarda');
   area.append(previaDaFolha);
