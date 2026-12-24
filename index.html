@@ -13291,13 +13291,14 @@ function nomesDaGrade(s) {
   for (const [b, linhas] of cortados) b.style.setProperty('--linhas', linhas);
 }
 // O que fica preso no alto (a barra, os dias e, com até 3, o que não tem hora) não cobre o que recebe o foco nem o que é trazido à vista.
-function folgarGrade(s) {
-  nomesDaGrade(s);
+function folgarGrade(s, contar = true) {
   const preso = s.querySelector(s.classList.contains('poucos') ? '.col-itens' : '.colh');
   const altura = Math.ceil(parseFloat(getComputedStyle(preso).top) + preso.offsetHeight) + 'px';
+  nomesDaGrade(s);
   $corpo.style.scrollPaddingTop = altura;
-  s.style.setProperty('--preso', altura); // o nome de um bloco cortado pelo alto para logo abaixo do que está preso
-  verAlemDaVista();
+  // o nome de um bloco cortado pelo alto para logo abaixo do que está preso. No $corpo, que fica de uma semana para a outra: igual, não refaz nada
+  if ($corpo.style.getPropertyValue('--preso') !== altura) $corpo.style.setProperty('--preso', altura);
+  if (contar) verAlemDaVista();
 }
 // De novo, quando a janela muda ou quando a letra de verdade chega depois da de reserva.
 function medirGrade() {
@@ -13370,8 +13371,8 @@ function renderSemana() {
   if (emHoras && dica && barra) barra.lastChild.before(dica);
   $corpo.replaceChildren(...[barra, emHoras || !barra ? null : dica, semanaEl].filter(Boolean));
   estadosDaSemana();
-  $corpo.scrollTop = y;
-  if (emHoras) folgarGrade(semanaEl);
+  if (alto === null) $corpo.scrollTop = y;
+  if (emHoras) folgarGrade(semanaEl, alto === null && mesma && !!y); // senão, a conta do que ficou para fora vem depois da rolagem, uma vez só
   if (emHoras && alto !== null) { rolagemDoCodigo(); $corpo.scrollTop = Math.round(alto * parseFloat(semanaEl.style.getPropertyValue('--hora-h'))); verAlemDaVista(); }
   else if (emHoras && !(mesma && y)) { mostrarAgoraNaGrade(); verAlemDaVista(); }
   if (arraste && arraste.levantado) marcarArraste(); // a semana foi trocada pelo próprio arraste

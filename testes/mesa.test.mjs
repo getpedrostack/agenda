@@ -330,3 +330,19 @@ test('busca: só o que se repete, com ou sem texto', () => {
   assert.deepEqual(achados('torra', { repete: true }), []);
   assert.deepEqual(achados(''), [], 'sem texto e sem filtro, nada');
 });
+
+// ---------- quanto do dia já tem dono (o número pequeno do Mês e do alto da Semana) ----------
+test('minutosOcupados: soma o dia sem contar em dobro, e a meia-noite reparte entre os dois dias', () => {
+  const m = (ts, data = H) => N.minutosOcupados(ts, data);
+  assert.equal(m([]), 0, 'o dia vazio');
+  assert.equal(m([t('a', '09:00', '10:30')]), 90);
+  assert.equal(m([t('a', '09:00', '11:00'), t('b', '10:00', '12:00')]), 180, 'das 9 às 12, e não quatro horas');
+  assert.equal(m([t('a', '08:00', '20:00'), t('b', '10:00', '11:00')]), 720, 'um dentro do outro');
+  assert.equal(m([t('a', '09:00', '10:00'), t('b', '10:00', '11:00')]), 120, 'encostados');
+  assert.equal(m([t('a', '09:00')]), 60, 'sem término dito, a hora que o app reserva');
+  assert.equal(m([t('a', null)]), 0, 'o que não tem hora não ocupa o dia');
+  const show = [t('a', '22:00', '02:00')];
+  assert.deepEqual([m(show), m(show, '2026-12-17')], [120, 120], 'atravessa a meia-noite');
+  assert.equal(m([t('a', '09:00', '10:00', { data: '2026-12-15' })]), 0, 'o de outro dia');
+  assert.equal(m([t('a', '09:00', '10:00', { feito: true })]), 0, 'o feito já não pede tempo: a mesma regra dos avisos de conflito (ocupadosEm)');
+});
