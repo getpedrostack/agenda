@@ -103,7 +103,7 @@
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
   --regua:52px;--hora-min:48px;--hora-max:64px;--hora-topo:264px;
   /* medidas: a coluna de leitura, a folha, e o painel e o cartão do computador */
-  --med-leitura:800px;--med-tabela:1120px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
+  --med-leitura:800px;--med-tabela:1680px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
   --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
@@ -1221,6 +1221,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .so-mesa[hidden]{display:none}
   /* a barra: o período à esquerda; as vistas, o pedido e as ações à direita */
   .top{position:relative;z-index:var(--z-abas);display:flex;align-items:center;gap:var(--e1);min-height:var(--topo);padding:0 var(--e3);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
+  .top:has(~.corpo[data-vista][data-vista]){padding:0 var(--e3)} /* a barra não acompanha a coluna de leitura: o botão fica onde estava ao trocar de visualização */
+  .corpo[data-vista="linha"]{margin-top:calc(-1*var(--fio))} /* a linha do dia preso no alto cai em cima da linha da barra, e não ao lado */
   .top-acoes{display:none}
   .top .bt-ic,.dock-mic{width:var(--alvo);height:var(--alvo);min-height:0;border-radius:var(--r2)}
   .top :is(.bt-ic,.dock-mic,.dock-mais) .i{width:var(--i-m);height:var(--i-m);stroke-width:2}
@@ -1240,7 +1242,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .tabs button[aria-current="page"]{color:var(--acao);background:var(--acao-suave)}
   .tabs button[aria-current="page"]::before{display:none}
   .tabs button:focus-visible{outline-offset:-2px;border-radius:var(--r2)}
-  .top-visao{align-items:center;gap:var(--e1);min-height:var(--alvo);margin-left:auto;padding:0 var(--e2) 0 var(--e3);font:var(--t-rotulo);color:var(--acao);background:var(--acao-suave);border-radius:var(--r2);white-space:nowrap}
+  .top-visao{align-items:center;justify-content:space-between;gap:var(--e1);min-width:6rem;min-height:var(--alvo);margin-left:auto;padding:0 var(--e2) 0 var(--e3);font:var(--t-rotulo);color:var(--acao);background:var(--acao-suave);border-radius:var(--r2);white-space:nowrap}
   .top-visao .i{transform:rotate(180deg)}
   .dock,.dock.oculto{display:contents;visibility:visible}
   .dock-campo{flex:none;align-items:center;margin-left:var(--e2);border-radius:var(--r2)}
@@ -1404,6 +1406,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .escrito .cell:nth-child(7n + 1){border-left:0}
   .escrito .cell.fds:not(.sel){background:var(--recuo)}
   @container corpo (min-width:1050px){.escrito .cm-h{display:inline}}
+  @container corpo (min-width:1500px){.escrito .cm>span{font:var(--t-meta)}} /* com largura, a letra das linhas; a altura de cada uma é a mesma */
   .cell :is(.cell-fer,.carga){position:absolute;top:calc(var(--e2) + var(--e0));font:var(--t-legenda);white-space:nowrap}
   .cell-fer{left:var(--e10);right:var(--e2);overflow:hidden;text-overflow:ellipsis;text-align:left;color:var(--perigo)}
   .cell:is(.out,.hoje) .cell-fer,.cell:not(.fer-feriado) .cell-fer{color:var(--texto-2)}
@@ -1451,6 +1454,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt>:is(.rel,.atr){order:1}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mk-c{display:none}
     .corpo[data-vista="linha"] .task .ck{min-height:var(--e10)}
+  }
+  @container corpo (min-width:1300px){
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .ti{grid-template-columns:minmax(0,5fr) minmax(0,4fr) minmax(0,4fr)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .pv{display:block;grid-column:3;margin:0;font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mk-l .mk-nota{display:none} /* a anotação está escrita ao lado */
   }
   .cell .dn{flex:none;width:28px}
   #lista.alta{height:auto}
@@ -1523,8 +1531,13 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .folha-topo{padding-top:var(--e4);cursor:default;touch-action:auto}
   .veu{--veu:transparent}
   .toast{left:0;right:0;bottom:var(--e6);width:max-content;min-width:320px}
-  #app.com-lado~.toast{left:var(--lado)}
-  #app.com-resumo~.toast{right:var(--resumo)}
+  /* com a coluna da esquerda presa, o aviso fica no pé dela: nunca em cima do que a pessoa acabou de mexer na agenda */
+  @media (min-width:1024px){
+    #app.com-lado~.toast{left:var(--e3);right:auto;bottom:var(--e3);width:calc(var(--lado) - 2*var(--e3));min-width:0;margin:0;padding-top:var(--e3)}
+    #app.com-lado~.toast .botoes{flex:0 1 100%;flex-wrap:wrap;justify-content:flex-end}
+    #app.com-lado~.toast button{min-height:var(--e8)}
+  }
+  @media (min-width:1200px){#app.com-resumo:not(.com-lado)~.toast{right:var(--resumo)}}
   /* os comandos e os atalhos: uma janela no meio, por cima de tudo */
   .paleta{width:min(36rem,calc(100vw - var(--e8)));max-height:min(32rem,calc(100vh - 2*var(--e10)));margin:12vh auto auto;padding:0;overflow:hidden;color:var(--texto);background:var(--sup-1);border:var(--fio) solid var(--linha);border-radius:var(--r4);box-shadow:var(--sombra-2)}
   .paleta[open]{display:flex;flex-direction:column}
@@ -11570,7 +11583,8 @@ let textoConhecido = boot.texto;
 // v33: o computador. Uma janela larga, ou com mouse: a barra no alto, a agenda no meio e uma coluna de cada lado (o limite é o do CSS). As
 // preferências da tela grande ficam em agenda.mesa, só neste aparelho.
 const mqMesa = matchMedia('(min-width:1024px),(min-width:640px) and (min-height:360px) and (hover:hover) and (pointer:fine)');
-const naMesa = () => mqMesa.matches;
+let mesaVale = mqMesa.matches; // só muda por conferirMesa: na impressão, a largura é a da folha, e a tela tem de voltar como estava
+const naMesa = () => mesaVale;
 const CHAVE_MESA = 'agenda.mesa';
 let mesa = Nucleo.lerMesa(lerArmazenado(CHAVE_MESA));
 let aba = ABAS.includes(lerArmazenado(CHAVE_ABA)) ? lerArmazenado(CHAVE_ABA) : naMesa() ? 'semana' : 'linha'; // sem escolha, o computador abre na Semana
@@ -11845,7 +11859,7 @@ function elMarcas(m, { rep = true, anexos = true, classe = '' } = {}) {
   const mk = el('span', 'mk' + (classe ? ' ' + classe : ''));
   mk.setAttribute('aria-hidden', 'true');
   if (comRep) { const i = el('span', 'mk-i mk-rep'); i.append(icone('repete', 'p')); mk.append(i); }
-  if (comNota) { const i = el('span', 'mk-i'); i.append(icone('nota', 'p')); mk.append(i); }
+  if (comNota) { const i = el('span', 'mk-i mk-nota'); i.append(icone('nota', 'p')); mk.append(i); }
   if (comFotos) { const i = el('span', 'mk-i'); i.append(icone('camera', 'p'), document.createTextNode(String(m.n))); mk.append(i); }
   return mk;
 }
@@ -11927,7 +11941,8 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
     ti.append(mt);
   }
   // U16: a primeira linha da anotação, que o CSS só mostra no próximo (só as linhas de hoje podem ser o próximo).
-  if (t.data === diaAtual && !atrasada) {
+  // No computador, todas as linhas a levam: com largura, a anotação é a última coluna da Agenda.
+  if ((t.data === diaAtual && !atrasada) || naMesa()) {
     const pv = Nucleo.previaNota(t.nota);
     if (pv) ti.append(el('span', 'pv', pv));
   }
@@ -24753,7 +24768,14 @@ function porCascaNoLugar() {
   }
   if (foco && foco !== document.activeElement && $app.contains(foco)) foco.focus({ preventScroll: true });
 }
-mqMesa.addEventListener('change', () => { colunaDePassagem = null; porCascaNoLugar(); arrumarMesa(); render(); });
+mqMesa.addEventListener('change', () => {
+  if (impresso || mesaVale === mqMesa.matches) return;
+  mesaVale = mqMesa.matches;
+  colunaDePassagem = null;
+  porCascaNoLugar();
+  arrumarMesa();
+  render();
+});
 if (naMesa()) porCascaNoLugar(); // no celular, já está tudo no lugar
 arrumarMesa();
 document.getElementById('bt-hoje').addEventListener('click', () => { if (aba === 'listas') trocarAba(naMesa() ? 'semana' : 'linha'); else irParaHoje(true); });

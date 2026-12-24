@@ -41,6 +41,7 @@ class Tela:
         self.pg.clock.install(time='2026-12-23T10:00:00')
         self.pg.goto('http://localhost:8765/agenda/', wait_until='domcontentloaded')
         self.pg.evaluate('([a, l]) => { localStorage.setItem("agenda.v1", a); localStorage.setItem("agenda.listas", l); localStorage.setItem("agenda.dicas", JSON.stringify({ semana: 1, horas: 1, mes: 1 })); }', [json.dumps({'tarefas': TAREFAS}), json.dumps(LISTAS)])
+        self.pg.evaluate('localStorage.setItem("agenda.aba", "linha")') # (v33) no computador, quem nunca escolheu abre na Semana; aqui a pessoa usa a Agenda
         self.abrir()
 
     def abrir(self): self.pg.reload(wait_until='domcontentloaded'); self.passa(600)

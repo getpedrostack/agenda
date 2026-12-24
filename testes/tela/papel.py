@@ -78,6 +78,7 @@ with sync_playwright() as p:
             pg.locator(f'[data-aba="{a}"]').click()
             pg.clock.run_for(300)
         nomes = [t['titulo'] for t in TAREFAS]
+        aba('linha') # (v33) no computador, a primeira visualização é a Semana, e a Agenda se abre
         tx = imprime('linha', nomes + ['Atrasados', '19:00–21:00', 'Clube do Sol', '23 de dezembro de 2026 a 20 de janeiro de 2027', 'Janeiro 2027'])
         ver(f'{largura} linha: só os dias com compromisso', 'Livre' not in tx)
         ver(f'{largura} linha: o nome da cor que saiu, e só dela', 'Pessoal' in tx and 'Saúde' not in tx, tx[:200])
