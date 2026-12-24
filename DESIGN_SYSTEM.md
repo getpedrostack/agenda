@@ -45,6 +45,7 @@ Cada cor tem **um** papel. Se a dúvida for "qual cor uso?", a resposta é o pap
 | Fio | `--linha` | #222e32 | #e9e2d7 |
 | A meia hora na grade do computador | `--linha-fina` | #182226 | #f1ebe2 |
 | O fim de semana e as horas fora do costume, na grade | `--recuo` | #0f181b | #f5f1ea |
+| O que já passou do compromisso que está acontecendo, na grade | `--decorrido` | #49352a | #f6eae4 |
 | Véu atrás de uma folha (no computador, só atrás dos comandos e dos atalhos) | `--veu` | | |
 | Texto principal, secundário, auxiliar (e o que já passou) | `--texto`, `--texto-2`, `--texto-3` | | |
 | Contorno de controle (círculo, chave) | `--contorno` | #72807f | #8c7f72 |

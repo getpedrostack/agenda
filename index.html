@@ -43,7 +43,7 @@
 :root,:root[data-tema="papel"] .visor{
   color-scheme:dark;
   /* superfícies, da mais funda à mais alta */
-  --bloco:#151f22;--bloco-presente:#2a383d;
+  --bloco:#151f22;--bloco-presente:#2a383d;--decorrido:#49352a;
   --fundo:#0c1315;--sup-1:#151f22;--sup-2:#1e2a2e;--sup-3:#2a383d;--linha:#222e32;--linha-fina:#182226;--recuo:#0f181b;--veu:rgba(4,8,9,.7);
   /* texto: principal, secundário, auxiliar (e o que já passou); o contorno dos controles */
   --texto:#f4efe8;--texto-2:#adb8b6;--texto-3:#8a9694;--contorno:#72807f;
@@ -61,7 +61,7 @@
 /* Papel: o papel claro por baixo, e branco no que está mais alto. */
 :root[data-tema="papel"],#impresso{
   color-scheme:light;
-  --bloco:#f2ece3;--bloco-presente:#ffffff;
+  --bloco:#f2ece3;--bloco-presente:#ffffff;--decorrido:#f6eae4;
   --fundo:#faf7f2;--sup-1:#ffffff;--sup-2:#f2ece3;--sup-3:#e6ddd0;--linha:#e9e2d7;--linha-fina:#f1ebe2;--recuo:#f5f1ea;--veu:rgba(43,31,22,.4);
   --texto:#241b15;--texto-2:#5f5349;--texto-3:#74675b;--contorno:#8c7f72;
   --acao:#0f6068;--acao-suave:#dcebe9;--tinta:#ffffff;
@@ -1121,7 +1121,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .regua-horas span:first-child{transform:none}
   .regua-horas .ag{z-index:1;top:max(calc(var(--h)*var(--hora-h)),calc(.5lh + var(--e0)));padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)} /* logo depois da primeira hora, não sobe por baixo do cabeçalho */
   .regua-horas .sob{visibility:hidden}
-  .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
+  .bloco{container-type:size;isolation:isolate;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
   /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
   .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start;max-height:calc(var(--linhas)*1rem + var(--e0));overflow:clip} /* a marca de anotação só aparece se sobra uma linha inteira para ela */
@@ -1171,7 +1171,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   @media (hover:hover){body.arrastando-mini .bloco{pointer-events:none}} /* os outros não se abrem à passagem do mouse */
   .horas .bloco.bloco:is(.acontece,.proximo){border-radius:var(--r2);background:var(--bloco-presente);box-shadow:var(--sombra-1)}
   /* o que está acontecendo: a altura já percorrida, tingida de cobre (um fio por cima do nome pareceria um risco de feito) */
-  .horas .bloco.bloco.acontece:not(.sem-fim){background:linear-gradient(color-mix(in srgb,var(--agora) 18%,var(--bloco-presente)) calc(var(--p)*100%),var(--bloco-presente) calc(var(--p)*100%))}
+  .horas .bloco.bloco.acontece:not(.sem-fim){background:linear-gradient(var(--decorrido) calc(var(--p)*100%),var(--bloco-presente) calc(var(--p)*100%))}
   .horas .bloco.bloco.sem-fim:is(.acontece,.proximo){border-bottom-left-radius:0;border-bottom-right-radius:0;background:linear-gradient(var(--bloco-presente) calc(100% - var(--e2)),transparent);box-shadow:none}
   .agora-h{position:absolute;left:0;right:0;top:calc(var(--de)*var(--hora-h));height:var(--traco);margin-top:calc(var(--traco)/-2);background:var(--agora);pointer-events:none}
   .agora-p{position:absolute;z-index:1;left:0;top:calc(var(--de)*var(--hora-h));transform:translate(-50%,-50%);width:9px;height:9px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--fundo);pointer-events:none} /* o anel na frente, o fio atrás */
@@ -1208,7 +1208,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .folha-campos{padding-top:var(--e2)}
   .folha-acoes{padding-block:var(--e1)}
 }
-.so-mesa,.lado,.resumo,.f-quando,.f-tambem{display:none}
+.so-mesa,.tabs .so-mesa,.lado,.resumo,.f-quando,.f-tambem{display:none}
 /* ---------- computador (v33) ----------
    Uma barra no alto, a agenda no meio e, dos lados, duas colunas que se recolhem: à esquerda, para onde ir e o que ver (o mês e as
    categorias); à direita, o dia (o que está acontecendo, o que vem e o que está livre) ou o compromisso escolhido. Vale para toda janela
@@ -1217,7 +1217,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   #app{grid-template:"topo topo topo" auto "lado corpo resumo" minmax(0,1fr)/auto minmax(0,1fr) auto}
   @media (min-width:1024px){#app.com-lado{--larg-lado:var(--lado)}}
   @media (min-width:1200px){#app.com-resumo{--larg-resumo:var(--resumo)}}
-  .so-mesa{display:flex}
+  .so-mesa,.tabs .so-mesa{display:flex}
   .so-mesa[hidden]{display:none}
   /* a barra: o período à esquerda; as vistas, o pedido e as ações à direita */
   .top{position:relative;z-index:var(--z-abas);display:flex;align-items:center;gap:var(--e1);min-height:var(--topo);padding:0 var(--e3);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
@@ -1266,12 +1266,13 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .lado{container:lado/inline-size;grid-area:lado;width:var(--lado);gap:var(--e5);padding:var(--e3) var(--e4) var(--e6);border-right:var(--fio) solid var(--linha)}
   .resumo{grid-area:resumo;width:var(--resumo);padding:var(--e3) var(--e4) var(--e6);border-left:var(--fio) solid var(--linha)}
   /* sem largura para as três, a coluna aberta fica por cima da agenda, e sai com um clique fora */
-  @container app (max-width:1199px){.resumo{position:absolute;z-index:var(--z-dock);top:var(--topo);right:0;bottom:0;box-shadow:var(--sombra-2)}}
-  @container app (max-width:1023px){.lado{position:absolute;z-index:var(--z-dock);top:var(--topo);left:0;bottom:0;box-shadow:var(--sombra-2)}}
+  /* por cima da agenda, a coluna se mede pela área dela na grade, que já começa embaixo da barra */
+  @container app (max-width:1199px){.resumo{position:absolute;grid-area:corpo;z-index:var(--z-dock);top:0;right:0;bottom:0;box-shadow:var(--sombra-2)}}
+  @container app (max-width:1023px){.lado{position:absolute;grid-area:corpo;z-index:var(--z-dock);top:0;left:0;bottom:0;box-shadow:var(--sombra-2)}}
   /* o mês pequeno */
   .lm-cab{display:flex;align-items:center;margin-bottom:var(--e1)}
   .lm-cab b{flex:1;padding-left:var(--e2);font:var(--t-rotulo)}
-  .lm-cab .bt-ic{width:var(--e8);height:var(--e8);border-radius:var(--r2)}
+  .lm-cab .bt-ic{width:var(--alvo);height:var(--alvo);border-radius:var(--r2)}
   .lm-grade{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
   .lm-grade>span{font:var(--t-legenda);font-weight:400;line-height:1.5rem;text-align:center;color:var(--texto-3)}
   @container lado (max-width:10em){.lm-grade>span{justify-self:center;width:min-content;height:1.5rem;overflow:hidden;overflow-wrap:anywhere}} /* com a letra do navegador muito grande, "dom seg ter" se emendavam: fica a primeira letra de cada um */
@@ -1309,7 +1310,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-topo{display:flex;align-items:center;gap:var(--e0);margin:0 calc(-1*var(--e2)) var(--e3) 0}
   .rs-topo h2{flex:1;min-width:0;font:var(--t-secao)}
   .rs-topo small{display:block;font:var(--t-meta);color:var(--texto-2)}
-  .rs-topo .bt-ic{width:var(--e8);height:var(--e8);border-radius:var(--r2)}
+  .rs-topo .bt-ic{width:var(--alvo);height:var(--alvo);border-radius:var(--r2)}
   .rs-agora{padding:var(--e3) var(--e4);margin-bottom:var(--e4);border-radius:var(--r3);background:var(--sup-2);font:var(--t-apoio);color:var(--texto-2)}
   .rs-agora b{display:block;font:var(--t-secao);color:var(--texto);overflow-wrap:anywhere}
   .rs-agora .rs-lbl{font:var(--t-rotulo);color:var(--agora)}
@@ -1396,8 +1397,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* o mês enche a altura: as semanas dividem a tela, e o dia escolhido está na coluna da direita */
   .mes-vista,.mes-grade{display:block;height:100%}
   .corpo{container:corpo/inline-size}
-  .escrito.grid{height:100%;grid-template-rows:auto repeat(var(--sem),minmax(5.5rem,1fr));margin:0;touch-action:auto}
+  .escrito.grid{height:100%;grid-template-rows:auto repeat(var(--sem),minmax(5.75rem,1fr));margin:0;touch-action:auto}
   .escrito .cell{min-height:0;border-left:var(--fio) solid var(--linha)}
+  .escrito .wd{position:sticky;top:0;z-index:var(--z-fixo);background:var(--fundo)}
+  .grid:not(.escrito){margin:0}
   .escrito .cell:nth-child(7n + 1){border-left:0}
   .escrito .cell.fds:not(.sel){background:var(--recuo)}
   @container corpo (min-width:1050px){.escrito .cm-h{display:inline}}
@@ -1434,17 +1437,22 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .corpo[data-vista="listas"] .li-add-campo .i{left:var(--e0)} /* no eixo dos círculos */
   /* a Agenda em colunas: com largura, a hora, o nome, a categoria e o lugar se leem de cima a baixo, um compromisso por linha */
   @container corpo (min-width:900px){
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .abrir{grid-template-columns:7rem 12px minmax(0,1fr);min-height:var(--e10)}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .t{display:flex;align-items:baseline}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .hf{font:var(--t-hora);font-weight:400;color:var(--texto-3)}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .hf::before{content:" – ";white-space:pre}
+    .corpo[data-vista="linha"] .task .abrir{grid-template-columns:7rem 12px minmax(0,1fr)}
+    .corpo[data-vista="linha"] .task .t{display:flex;align-items:baseline;column-gap:var(--e2)}
+    .corpo[data-vista="linha"] .task .hf{display:block;margin-left:calc(-1*var(--e2));font:var(--t-hora);font-weight:400;color:var(--texto-3)}
+    .corpo[data-vista="linha"] .task .hf::before{content:" – ";white-space:pre}
+    .corpo[data-vista="linha"] .task :is(.dt,.hr){font:var(--t-hora)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .abrir{min-height:var(--e10)}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .ti{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,4fr);align-items:baseline;gap:0 var(--e6)}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt{grid-column:2;margin:0}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt{position:static;grid-column:2;width:auto;height:auto;clip-path:none;margin:0;gap:var(--e4)}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) :is(.mt,.co)>*::before{content:none}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .co{gap:var(--e4)}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt .cl{flex:0 0 7rem}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .co>.onde::before{content:none}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt>:is(.rel,.atr){order:1}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mk-c{display:none}
     .corpo[data-vista="linha"] .task .ck{min-height:var(--e10)}
   }
-  .cell .dn{width:28px}
+  .cell .dn{flex:none;width:28px}
   #lista.alta{height:auto}
   /* o dia ao lado: o que falta do que já existe */
   .rs-fer{color:var(--perigo)}
@@ -1543,6 +1551,14 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   #app[data-densidade="compacta"]{--alvo:28px}
   #app[data-densidade="confortavel"]{--alvo:36px}
   @media (max-height:700px){#app[data-densidade="adaptavel"]{--alvo:28px}}
+  /* um tablet deitado tem a mesa, e o dedo: os alvos crescem, e o que o mouse revela fica à vista */
+  @media (hover:none){
+    #app[data-densidade]{--alvo:var(--toque)}
+    .lc-so,.rs-vao .i{opacity:1}
+    .lc-so{background:none}
+    .resumo :is(.rs-vao,.ck){min-height:var(--toque)}
+    .horas .colh .livre{display:none} /* tocar na hora vazia marca */
+  }
   /* marcar depressa: a folha do compromisso, pequena, ao lado do lugar clicado */
   .folha.compacta{--margem:var(--e4);top:auto;right:auto;width:var(--med-cartao);transform:none;border:var(--fio) solid var(--linha);border-radius:var(--r4);transition:opacity var(--rapido) var(--curva),visibility 0s var(--rapido)}
   .folha.compacta.aberta{transition:opacity var(--rapido) var(--curva)}
@@ -13071,7 +13087,7 @@ function renderLinha() {
 // No celular, sete faixas, uma por dia, com tudo à vista de uma vez; numa tela larga, sete colunas lado a lado. A semana da
 // tela começa hoje (P5), e as outras vão de 7 em 7.
 const semanaEmColunas = () => naMesa() || matchMedia('(min-width:900px),(min-width:700px) and (max-height:480px)').matches; // como no CSS
-const mesEscrito = () => (naMesa() ? $corpo.clientWidth >= 560 && $corpo.clientHeight >= 420 : matchMedia('(min-width:700px) and (max-width:1023px) and (min-height:600px)').matches); // os títulos nas células: a grade leva a classe .escrito
+const mesEscrito = () => (naMesa() ? $corpo.clientWidth >= 560 && $corpo.clientHeight >= 280 : matchMedia('(min-width:700px) and (max-width:1023px) and (min-height:600px)').matches); // os títulos nas células: a grade leva a classe .escrito
 // No computador, a grade mostra 1, 3, 5 ou 7 dias, e a semana pode começar em hoje, no domingo ou na segunda (agenda.mesa).
 const nDias = () => (naMesa() ? mesa.dias : 7);
 const inicioPara = (iso) => Nucleo.inicioDaVista(iso, { n: nDias(), comeco: naMesa() ? mesa.comeco : 'hoje', hoje: diaAtual });
@@ -14096,7 +14112,7 @@ function elEscritos(doDia, hoje, linhas, ocultos = 0) {
 }
 // Quantas linhas de nome cabem numa célula do mês escrito: a altura que o CSS dá a ela, menos o número, os respiros e o fio.
 function linhasDaCelula(semanas) {
-  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), altura = naMesa() ? Math.max(5.5 * rem, ($corpo.clientHeight - 2 * rem) / semanas) : 96;
+  const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), altura = naMesa() ? Math.max(5.75 * rem, ($corpo.clientHeight - 2 * rem) / semanas) : 96;
   return Math.max(3, Math.floor((altura - Math.max(28, 1.8 * rem) - 11) / (rem + 2)));
 }
 // As linhas que sobram numa célula vão para os nomes cortados, um de cada vez, até 3 por nome. Lê todos e só depois escreve.

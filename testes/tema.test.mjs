@@ -172,6 +172,7 @@ test('as superfícies sobem em degraus: no escuro, cada uma mais clara; no Papel
 // Os pares de cor que a tela usa: [texto ou marca, fundo, mínimo, onde].
 const FUNDOS = ['--fundo', '--sup-1', '--sup-2'];
 const PARES = [
+  ['--agora', '--decorrido', 4.5, 'a hora do que está acontecendo, na parte que já passou'], ['--texto', '--decorrido', 4.5, 'o nome dele'], ['--texto-2', '--decorrido', 4.5, 'o lugar dele'],
   ...FUNDOS.concat(['--sup-3', '--acao-suave', '--marca']).map((f) => ['--texto', f, 4.5, 'o texto principal']),
   ...FUNDOS.concat(['--sup-3', '--acao-suave']).map((f) => ['--texto-2', f, 4.5, 'o texto secundário']),
   ...FUNDOS.map((f) => ['--texto-3', f, 4.5, 'o texto auxiliar e o que já passou']),
