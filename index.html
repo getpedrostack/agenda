@@ -1122,7 +1122,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .col-horas{cursor:pointer;background:repeating-linear-gradient(to bottom,var(--linha) 0 var(--fio),transparent var(--fio) var(--hora-h))}
   .regua-horas span{position:absolute;left:0;top:calc(var(--h)*var(--hora-h));transform:translateY(-50%);font:var(--t-legenda);font-weight:400;color:var(--texto-3)}
   .regua-horas span:first-child{transform:none}
-  .regua-horas .ag{z-index:1;padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)}
+  .regua-horas .ag{z-index:1;top:max(calc(var(--h)*var(--hora-h)),calc(.5lh + var(--e0)));padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)} /* logo depois da primeira hora, não sobe por baixo do cabeçalho */
+  .regua-horas .sob{visibility:hidden}
   .bloco{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
   /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
@@ -12474,7 +12475,11 @@ function porAgoraNaGrade() {
   rot.style.setProperty('--h', de);
   col.prepend(fio); // atrás dos blocos
   col.append(anel);
-  s.querySelector('.regua-horas').append(rot);
+  const regua = s.querySelector('.regua-horas');
+  regua.append(rot);
+  // o rótulo de hora em que ela encosta sai: cortado ao meio, não se lê (3 px: o respiro da letra)
+  const r = rot.getBoundingClientRect(), rotulos = [...regua.children].filter((e) => e !== rot), sob = rotulos.map((e) => { const q = e.getBoundingClientRect(); return q.bottom > r.top + 3 && q.top < r.bottom - 3; });
+  rotulos.forEach((e, i) => e.classList.toggle('sob', sob[i]));
 }
 // A altura de cada hora (a tela dividida pelas horas à vista, entre os limites do sistema) e quantas linhas do nome cabem em cada
 // bloco: a altura dele, menos a linha da hora e os respiros. Feito antes de a grade entrar na tela, sem medir nada nela.
