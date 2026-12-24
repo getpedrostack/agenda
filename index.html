@@ -59,7 +59,7 @@
   --sombra-1:0 0 0 0 transparent;--sombra-2:0 16px 48px rgba(0,0,0,.48);
 }
 /* Papel: o papel claro por baixo, e branco no que está mais alto. */
-:root[data-tema="papel"]{
+:root[data-tema="papel"],#impresso{
   color-scheme:light;
   --bloco:#f2ece3;--bloco-presente:#ffffff;
   --fundo:#faf7f2;--sup-1:#ffffff;--sup-2:#f2ece3;--sup-3:#e6ddd0;--linha:#e9e2d7;--veu:rgba(43,31,22,.4);--veu-leve:rgba(43,31,22,.16);
@@ -1265,6 +1265,43 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .veu{--veu:var(--veu-leve)}
   .toast{left:var(--lado);right:0;bottom:var(--e6);width:max-content;min-width:320px}
 }
+/* ---------- no papel (Ctrl+P) ----------
+   A tela rola, corta nomes e pode ser escura: impressa, saía só o que cabia numa página, e a Semana sem os nomes. Enquanto o
+   navegador imprime, ela dá lugar à mesma aba escrita por inteiro (noPapel), nas cores do Papel e nos dois eixos de sempre: à
+   esquerda, quando; à direita, o quê. */
+#impresso{display:none}
+@page deitada{size:landscape}
+@media print{
+  html,body{height:auto;overflow:visible}
+  body{background:none}
+  body:has(>#impresso)>:not(#impresso){display:none}
+  #impresso{display:block;font:var(--t-hora);color:var(--texto);-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #impresso.deitada{page:deitada}
+  #impresso ul{list-style:none}
+  #impresso h1{font:var(--t-folha);letter-spacing:var(--junto)}
+  #impresso h2{margin:var(--e6) 0 var(--e2);font:var(--t-secao);break-after:avoid}
+  #impresso h3{font:var(--t-botao)}
+  .im-quando{margin:var(--e0) 0 var(--e4);font:var(--t-apoio);color:var(--texto-2)}
+  .im-dia{display:grid;grid-template-columns:7.5rem minmax(0,1fr);column-gap:var(--e4);padding:var(--e2) 0;border-top:var(--fio) solid var(--contorno);break-inside:avoid}
+  .im-fer{display:block;font:var(--t-meta);color:var(--perigo)}
+  .im-comp{display:grid;grid-template-columns:6rem var(--barra) minmax(0,1fr);column-gap:var(--e3);padding-bottom:var(--e1);break-inside:avoid}
+  .im-comp>i{border-radius:var(--r0);background:var(--c)}
+  .im-comp small,.im-livre{font:var(--t-apoio);color:var(--texto-2)}
+  .im-livre{padding-left:calc(6rem + var(--barra) + 2*var(--e3))}
+  .im-pronto{color:var(--texto-3);text-decoration:line-through}
+  .im-mes{display:grid;grid-template:auto/repeat(7,minmax(0,1fr));grid-auto-rows:minmax(min-content,1fr);height:40rem;padding-right:var(--fio)} /* o mês inteiro numa folha: a semana cheia cresce, e as vazias cedem */
+  .im-mes>span{padding:0 var(--e1) var(--e1);font:var(--t-legenda);color:var(--texto-2)}
+  .im-cel{margin:0 calc(-1*var(--fio)) calc(-1*var(--fio)) 0;padding:var(--e1);border:var(--fio) solid var(--contorno);break-inside:avoid}
+  .im-cel .im-fer,.im-cel li{font:var(--t-legenda)}
+  .im-cel li{padding-top:var(--e0);overflow-wrap:break-word;hyphens:auto}
+  .im-cel.fora h3{font-weight:400;color:var(--texto-3)}
+  .im-lista ul{columns:2;column-gap:var(--e6)}
+  .im-lista ul.curta{columns:1}
+  .im-lista h3{padding:var(--e2) 0 var(--e1);color:var(--texto-2);break-after:avoid}
+  .im-lista li{display:grid;grid-template-columns:var(--i-p) minmax(0,1fr);column-gap:var(--e2);padding:var(--e1) 0;break-inside:avoid}
+  .im-lista li::before{content:"";width:14px;height:14px;margin-top:3px;border:var(--traco) solid var(--contorno);border-radius:var(--r1)}
+  .im-lista li:has(.im-pronto)::before{background:var(--contorno)}
+}
 </style>
 </head>
 <body>
@@ -1869,6 +1906,12 @@ Ela aparece aqui sozinha.</p></div>
     const rel = n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n === -1 ? 'Ontem' : '';
     const dia = diaPorExtenso(iso, hojeIso);
     return (rel ? rel + ', ' + dia : dia[0].toUpperCase() + dia.slice(1)) + ' · ' + (hora || 'sem horário') + (terminoValido(hora, fim) ? ' às ' + fim : '');
+  }
+  // "21 a 27 de dezembro de 2026", "28 de dezembro de 2026 a 3 de janeiro de 2027": o título do que se imprime, com o ano sempre.
+  function periodoPorExtenso(de, ate) {
+    const a = deIso(de), b = deIso(ate), diz = (d, mes, ano) => d.getDate() + (mes ? ' de ' + MESES_EXT[d.getMonth()] : '') + (ano ? ' de ' + d.getFullYear() : '');
+    const outroAno = a.getFullYear() !== b.getFullYear();
+    return (de === ate ? '' : diz(a, outroAno || a.getMonth() !== b.getMonth(), outroAno) + ' a ') + diz(b, true, true);
   }
   function diaPorExtenso(iso, hojeIso) {
     const d = deIso(iso);
@@ -10337,7 +10380,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { criarVarios, desfazerVarios, textoDasVezes, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -12401,6 +12444,92 @@ function elPontos(p) {
   if (p.mais) pts.append(el('b'));
   return pts;
 }
+// ---- no papel (Ctrl+P, ou "Imprimir" no navegador) ----
+// O que se imprime é a aba da tela, escrita por inteiro: na Agenda, os atrasados e cada dia com compromisso até onde ela mostra; na
+// Semana, os sete dias; no Mês, a grade numa folha deitada, com todos os nomes; nas Listas (ou com uma aberta), os quadrados para
+// riscar à caneta. Montada quando o navegador vai imprimir e tirada logo depois: a tela não muda.
+function imCompromisso(t) {
+  const li = el('li', 'im-comp'), cor = el('i'), tx = el('span', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', t.titulo), cat = catDe(t);
+  pintarNoTema(cor, cat ? cat.cor : COR_SEM_CAT, 'papel');
+  if (t.onde) tx.append(el('small', '', ' · ' + t.onde));
+  li.append(el('span', '', t.hora ? t.hora + (Nucleo.duracaoDe(t) !== null ? '–' + t.fim : '') : ''), cor, tx);
+  return li;
+}
+function imDia(iso, tarefas, comMes = false) {
+  const d = Nucleo.deIso(iso), sec = el('section', 'im-dia'), cab = el('div'), itens = el('ul'), fer = Nucleo.feriadoDe(iso);
+  cab.append(el('h3', '', DIAS_LONGOS[d.getDay()] + ' ' + d.getDate() + (comMes ? ' ' + mesCurto(iso) : '')));
+  if (fer) cab.append(el('span', 'im-fer', fer.nome));
+  itens.append(...(tarefas.length ? Nucleo.ordenarDia(tarefas).map(imCompromisso) : [el('li', 'im-livre', 'Livre')]));
+  sec.append(cab, itens);
+  return sec;
+}
+function imLista(l, sozinha) {
+  const sec = el('section', 'im-lista'), total = l.itens.length, item = (i) => { const li = el('li'); li.append(el('span', i.feito ? 'im-pronto' : '', i.texto)); return li; };
+  if (!sozinha) sec.append(el('h2', '', l.nome || 'Lista'));
+  const grupos = Nucleo.gruposDaLista(l).filter((g) => g.itens.length), prontos = l.itens.filter((i) => i.feito);
+  if (prontos.length) grupos.push({ nome: grupos.length ? 'Prontos' : '', itens: prontos });
+  for (const g of grupos) {
+    const ul = el('ul', total > 20 ? '' : 'curta');
+    ul.append(...g.itens.map(item));
+    if (g.nome) sec.append(el('h3', '', g.nome));
+    sec.append(ul);
+  }
+  return sec;
+}
+function imMes(iso) {
+  const d = Nucleo.deIso(iso), celulas = Nucleo.gradeMes(d.getFullYear(), d.getMonth()), grade = el('div', 'im-mes');
+  grade.append(...DIAS_LONGOS.map((n) => el('span', '', n)));
+  for (const c of celulas) {
+    const cel = el('section', 'im-cel' + (c.doMes ? '' : ' fora')), fer = c.doMes && Nucleo.feriadoDe(c.data), itens = el('ul');
+    cel.append(el('h3', '', String(Nucleo.deIso(c.data).getDate())));
+    if (fer) cel.append(el('span', 'im-fer', fer.nome));
+    if (c.doMes) itens.append(...Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === c.data)).map((t) => el('li', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', (t.hora ? t.hora + ' ' : '') + t.titulo)));
+    cel.append(itens);
+    grade.append(cel);
+  }
+  return grade;
+}
+function noPapel() {
+  const folha = el('div'), aberta = painel === $lista && listaAberta ? dadosListas.listas.find((l) => l.id === listaAberta) : null;
+  folha.id = 'impresso';
+  const cab = (titulo, quando) => folha.append(el('h1', '', titulo), el('p', 'im-quando', quando));
+  if (aberta) { cab(aberta.nome || 'Lista', Nucleo.textoDoAndamento(aberta)); folha.append(imLista(aberta, true)); }
+  else if (aba === 'listas') {
+    const listas = listasEmOrdem().filter((l) => l.itens.length);
+    cab('Listas', listas.length ? listas.length + (listas.length === 1 ? ' lista' : ' listas') : 'Nenhuma lista com itens');
+    folha.append(...listas.map((l) => imLista(l, false)));
+  } else if (aba === 'mes') {
+    const iso = mesIso === null ? primeiroDoMes(diaAtual) : mesIso, d = Nucleo.deIso(iso);
+    folha.classList.add('deitada');
+    cab(MESES_LONGOS[d.getMonth()] + ' de ' + d.getFullYear(), rotuloContagem(estado.tarefas.filter((t) => primeiroDoMes(t.data) === iso).length));
+    folha.append(imMes(iso));
+  } else if (aba === 'semana') {
+    const inicio = semanaInicio === null ? diaAtual : semanaInicio;
+    cab('Semana', Nucleo.periodoPorExtenso(inicio, Nucleo.somaDias(inicio, 6)));
+    folha.append(...Nucleo.semana(estado.tarefas, inicio).map((d) => imDia(d.data, d.tarefas)));
+  } else {
+    const { atrasados, resto } = Nucleo.separarAtrasados(estado.tarefas, diaAtual, horaAgora());
+    const dias = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), diaAtual, ateLinha()).itens.filter((i) => i.tipo === 'dia' && i.data >= diaAtual && i.tarefas.length);
+    cab('Agenda', dias.length ? Nucleo.periodoPorExtenso(diaAtual, dias[dias.length - 1].data) : 'Nada marcado daqui em diante');
+    if (atrasados.length) folha.append(el('h2', '', 'Atrasados'), ...[...new Set(atrasados.map((t) => t.data))].sort().map((iso) => imDia(iso, atrasados.filter((t) => t.data === iso), true)));
+    let mes = '';
+    for (const d of dias) {
+      if (primeiroDoMes(d.data) !== mes) { mes = primeiroDoMes(d.data); folha.append(el('h2', '', nomeMes(mes))); }
+      folha.append(imDia(d.data, d.tarefas));
+    }
+  }
+  return folha;
+}
+let impresso = null, tituloDaJanela = '';
+function tirarImpresso() { if (!impresso) return; impresso.remove(); impresso = null; document.title = tituloDaJanela; }
+addEventListener('beforeprint', () => {
+  tirarImpresso();
+  impresso = noPapel();
+  document.body.append(impresso);
+  tituloDaJanela = document.title;
+  document.title = [...impresso.querySelectorAll('h1,.im-quando')].map((e) => e.textContent).join(', '); // o nome do arquivo, para quem salva em PDF
+});
+addEventListener('afterprint', tirarImpresso);
 // ---- dicas de primeiro uso (Semana e Mês) ----
 // Aparecem até serem fechadas; fechada, a dica some para sempre (agenda.dicas). Sem armazenamento, some só nesta sessão.
 const CHAVE_DICAS = 'agenda.dicas';
