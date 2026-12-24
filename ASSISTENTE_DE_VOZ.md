@@ -1,6 +1,7 @@
 # O assistente de voz
 
-Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29). Ler antes de mexer em qualquer coisa que envolva fala,
+Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 (v32) entraram as perguntas, as repetições e os
+vários dias numa frase. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -40,6 +41,9 @@ direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com
 |---|---|---|
 | Limpeza da fala | `normalizarFala`, no núcleo | Horas e datas por extenso, autocorreções ("quer dizer", "não, às quatro"), muletas, sotaque escrito ("pra", "tô", "oxe") |
 | O pedido | `entenderPedido` | Separa ação, objeto, pessoa, lugar, motivo e explicação; monta um rascunho (ou vários) |
+| Os dias e as horas | `datasPorExtenso`, `correnteDeDias`, `variosQuandos` | Um leitor só, para o que se fala e para o que se escreve na folha (`lerEscrita`, `lerCompromisso`): a mesma frase vale o mesmo nos dois |
+| A repetição | `lerRepete` | Também um só para os dois. A que o app não sabe fazer ("de 8 em 8 horas") volta em `naoRepete`: ele diz "Não sei repetir…", e ela fica na observação |
+| A pergunta | `perguntaDita`, `pedidoDePergunta`, `respostaDaPergunta` | Decide se é pergunta **antes** de procurar um compromisso nela. A resposta sai pronta do núcleo (título, linhas, nota e fala), e a tela só desenha |
 | A categoria | `assuntoDe` | Pelo assunto da frase, não por uma palavra solta: "tomar café com alguém" é Pessoal, "entregar café" é Torrefação |
 | A resposta | `lerResposta`, `lerRespostaDeVarios` | Lê a frase inteira: um "pode marcar, mas às quatro" é uma correção |
 | O que falta | `oQueFalta`, `proximaPergunta` | Uma pergunta por vez, curta |
@@ -58,7 +62,7 @@ palavra custa 13 ms. O que um pedaço de fala diz sobre dias e horas fica guarda
 
 | Pedido | No rascunho |
 |---|---|
-| intencao | `tipo`: compromisso, varios, lista, mudar, desmarcar, apagar, consulta… |
+| intencao | `tipo`: compromisso, varios, lista, mudar, desmarcar, apagar, desfazer e, nas perguntas, os da tabela mais abaixo |
 | titulo, local, observacoes | `titulo`, `onde`, `nota` |
 | participantes | Ficam no título ("Ligar para Ivo Moreira") ou na observação: o app não tem um campo de pessoas |
 | data, hora_inicio, hora_fim, duracao | `data`, `hora`, `fim` (a duração é a conta entre os dois) |
@@ -70,6 +74,37 @@ palavra custa 13 ms. O que um pedaço de fala diz sobre dias e horas fica guarda
 
 O que ninguém disse não é inventado: "de manhã" fica "de manhã", sem hora; um dia que não existe (31 de abril) é perguntado; um caso só não
 vira repetição.
+
+## Vários dias, e repetição
+
+| O que se diz | O que é |
+|---|---|
+| "segunda, quarta e sexta às 6", "dias 14 e 20 às 10h", "amanhã às 8 e às 20" | Um compromisso para cada, independentes |
+| "**toda** segunda e quarta", "às segund**as** e quart**as**", "2ª, 4ª e 6ª", "dia sim, dia não", "a cada 3 meses", "toda 1ª segunda do mês", "por 8 semanas" | Uma repetição |
+| "dia 10 ou dia 12", "quinta, dia 30" quando 30 é quarta, "31/02" | Uma pergunta: qual vale? |
+| "Almoço de Natal às 13h", "no fim de janeiro" | O dia é só provável: "Para qual dia?". Já "no dia de Natal" é uma data |
+
+## Perguntas
+
+**Uma pergunta nunca marca nem muda nada.** Ou ela tem resposta, ou ele diz "Isso eu não sei responder", com "Marcar assim mesmo" (a mesma frase, com
+`semPergunta`). Isso vale também no meio de uma confirmação: ele responde, e a pergunta "Posso marcar?" continua de pé.
+
+| `tipo` | Exemplos |
+|---|---|
+| `agenda` | "o que eu fiz na semana passada?", "que horas é o primeiro amanhã?", "quantos dias faltam pro Carnaval?", "tá livre dia 30 de tarde?" |
+| `achar` | "quando é o dentista?", "qual foi o último show?", "em que lugar vai ser o ensaio?", "até que horas vai a reunião?" |
+| `estado` | "paguei a conta de luz?" Diz se está feito, com "Já fiz" para marcar com um toque |
+| `feriados`, `temNaLista`, `horas` | "tem feriado em janeiro?", "tem café na lista da feira?", "que horas são?" |
+| `naoSei` | "quanto custa a oficina?", "será que vai chover?", "a sala está livre?" |
+
+- **O ponto de interrogação sozinho não faz uma pergunta**: "marca dentista amanhã às 15h?" é um pedido. E uma afirmação continua mandando: "já paguei a
+  conta de luz" marca como feito.
+- "Posso marcar", "dá para marcar", "tem como marcar" + **algo**, "alguma coisa": pergunta pelos horários livres. Com um nome ("posso marcar uma reunião sexta
+  às 15h?"), é um pedido, e ele confere a hora antes de marcar.
+- O título traz só a resposta; a linha embaixo, de qual compromisso; a nota, só o que for novo. A voz diz tudo.
+
+"Desfaz", "volta como estava" ou "me enganei, desfaz" voltam a última mudança, feita em qualquer tela; "refaz" a traz de volta. "Desfazer a mala" e "refazer o
+orçamento do Beto" continuam compromissos.
 
 ## Os estados
 
@@ -145,13 +180,17 @@ estimativa do que acontece com uma fala nova.
 **Os mesmos gabaritos hoje**, já usados para corrigir: 293 de 296 casos inteiros, 235 respostas em 235, 23 conversas em 23. Isto não mede
 inteligência; serve para nada voltar atrás. Os 3 que faltam estão em `CONHECIDOS`, em `testes/voz.test.mjs`, com o motivo.
 
-**As conversas no navegador**: 60 roteiros, todos certos, entre eles os cenários A a H do pedido.
+**Perguntas e repetições, na v32.** Dois conjuntos de 45 frases, escritos antes de mexer no código e medidos uma vez só, na v31 e na v32: perguntas com a
+resposta esperada, 6 → 38; repetições entendidas na fala, 14 → 42. O que essa medida apontou foi corrigido depois, e as frases viraram testes.
+
+**As conversas no navegador**: 65 roteiros, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
 - Mudar um compromisso que já existe ("passa o dentista para sexta, na sala 306") muda o dia e a hora; o resto da frase não é guardado.
+- Conta de horas ("quantas horas de ensaio eu tenho amanhã?") e a agenda de outra pessoa: ele diz que não sabe.
 - O reconhecimento é do navegador. Nome próprio e nome de café podem chegar escritos errado, e o app só conserta o que está nas regras.
 - No iPhone o reconhecimento depende da versão do sistema; não foi testado.
 - O bipe de abertura é do Android. Uma página não consegue tirar.
@@ -184,6 +223,10 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | Só diz "Marcado" depois de conferir o que ficou guardado | cena W |
 | Silêncio, queda da rede e troca de app nunca marcam nada | cenas F, G1 a G8 |
 | Nada é inventado: hora, dia, repetição | `voz.test.mjs` |
+| Uma pergunta nunca marca nem muda nada; um pedido com "?" continua pedido | `perguntas.test.mjs`; cenas V1 a V5 |
+| A repetição que o app não sabe fazer é dita, nunca calada | `repete-frase.test.mjs`, `repete-mais.test.mjs` |
+| Um dia só provável é perguntado, nunca vira hoje | `datas-escritas.test.mjs` |
+| "Desfaz" volta uma mudança só, e o que veio depois fica | `voltar-atras.test.mjs`; `testes/tela/voltar.py` |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -193,6 +236,7 @@ Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A jus
 node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a conversa
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
 python testes/tela/conversas.py                            as conversas num navegador, com microfone e voz de mentira
+python testes/tela/conversas.py 1/8                        só a primeira de 8 partes, para um computador ocupado
 ```
 
 Para medir de verdade, escrever falas novas **antes** de olhar o código, medir uma vez, anotar, e só então corrigir. Gabarito que já
