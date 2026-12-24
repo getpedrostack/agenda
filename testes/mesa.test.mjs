@@ -178,8 +178,8 @@ test('lerMesa: o que falta ou não vale volta ao de costume, campo a campo', () 
   const padrao = plano(N.MESA_PADRAO);
   for (const x of [null, '', '{lixo', '[]', '42', 'null', '{}']) assert.deepEqual(plano(N.lerMesa(x)), padrao, String(x));
   const le = (o) => plano(N.lerMesa(JSON.stringify(o)));
-  assert.deepEqual(le({ dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', habitual: true, ocultas: ['forro', 'forro', 3], teclas: false, paleta: 'p', combos: [{ nome: ' Trabalho ', mostra: ['torrefacao'] }] }),
-    { dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', habitual: true, ocultas: ['forro'], teclas: false, paleta: 'p', combos: [{ nome: 'Trabalho', mostra: ['torrefacao'] }] });
+  assert.deepEqual(le({ dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro', 'forro', 3], teclas: false, paleta: 'p', combos: [{ nome: ' Trabalho ', mostra: ['torrefacao'] }] }),
+    { dias: 5, comeco: 'seg', lado: false, painel: true, densidade: 'compacta', escala: 60, passo: 30, de: '06:00', ate: '23:00', uteis: true, habitual: true, ocultas: ['forro'], teclas: false, paleta: 'p', combos: [{ nome: 'Trabalho', mostra: ['torrefacao'] }] });
   assert.deepEqual(le({ dias: 4, comeco: 'ter', lado: 'x', densidade: 1, escala: 55, passo: 7, de: '22:00', ate: '08:00', ocultas: 'forro', teclas: 'não', paleta: 'kk', combos: [{ nome: '' }, 3, { nome: 'x' }] }), padrao);
   assert.equal(le({ combos: Array.from({ length: 30 }, (_, i) => ({ nome: 'c' + i, mostra: [] })) }).combos.length, 8);
   const a = N.lerMesa(null); a.ocultas.push('x'); a.combos.push(1);
@@ -227,5 +227,51 @@ test('corSuave: o fundo do bloco deixa ler o texto e o âmbar do atrasado, em to
       assert.ok(N.contraste(N.corSuave(p.escuro, tema), N.corNoTema(p.escuro, tema)) >= 3, `${p.nome} ${tema}: a barra sobre o fundo dela`);
       assert.notEqual(N.corSuave(p.escuro, tema), N.corSuave(p.escuro, tema, true), 'o realce se vê');
     }
+  }
+});
+
+// ---------- a hora do alto, ao abrir ----------
+test('horaDoAlto: o começo do dia de costume, ou o primeiro compromisso, sem perder a hora de agora', () => {
+  const h = (o) => N.horaDoAlto({ de: 7, cabem: 15, ...o });
+  assert.equal(h({}), 7, 'sem nada marcado');
+  assert.equal(h({ primeiro: 9, ultimo: 20 }), 7, 'quem começa depois não empurra o alto');
+  assert.equal(h({ primeiro: 6.5, ultimo: 24 }), 6, 'o primeiro, até 2 h antes, aparece inteiro');
+  assert.equal(h({ primeiro: 1, ultimo: 24 }), 7, 'o da madrugada não leva a manhã para o pé da tela: ele é contado no alto do dia');
+  assert.equal(h({ primeiro: 1, ultimo: 12 }), 1, 'a não ser que caibam todos');
+  assert.equal(h({ agora: 23, primeiro: 8, ultimo: 12 }), 9, 'de noite, a hora de agora e a seguinte; e nunca além da meia-noite');
+  assert.equal(h({ agora: 5.5 }), 5);
+  assert.equal(N.horaDoAlto({ de: 7, cabem: 6, agora: 16 }), 12, 'numa janela baixa, 2 h depois de agora');
+  assert.equal(N.horaDoAlto({ de: 7, cabem: 24 }), 0, 'cabendo o dia inteiro, não há o que rolar');
+});
+
+// ---------- os que coincidem ----------
+// Cada caso: [início, fim] em horas. Mede em px, numa coluna de 170 (o recuo tem 12).
+const lugares = (casos) => N.disporBlocos(casos.map(([ini, ate], i) => ({ i, ini: ini * 60, ate: ate * 60 }))).map((b) => ({ i: b.i, ini: b.ini, ate: b.ate, esq: b.x * 170 + b.rx * 12, larg: b.l * 170 - b.rl * 12, vista: b.vista }));
+function conferirLugares(casos, dica) {
+  const bs = lugares(casos);
+  for (const b of bs) {
+    assert.ok(b.esq > -0.01 && b.larg > 0 && b.esq + b.larg < 170.01, dica + ': dentro do dia');
+    for (const o of bs) {
+      if (o === b || o.ini >= b.ate || o.ate <= b.ini || o.esq >= b.esq + b.larg - 0.01 || o.esq + o.larg <= b.esq + 0.01) continue;
+      const [baixo, cima] = b.ini < o.ini || (b.ini === o.ini && b.i < o.i) ? [b, o] : [o, b];
+      assert.ok(cima.ini >= baixo.ini + 45, dica + ': só passa por cima quem começa depois de o nome aparecer');
+      assert.ok(cima.esq >= baixo.esq + 11.99, dica + ': recuado, a barra do de baixo continua à vista');
+      assert.ok(baixo.vista <= cima.ini - baixo.ini, dica + ': o de baixo sabe até onde o texto dele aparece');
+    }
+  }
+  return bs;
+}
+test('disporBlocos: sozinho, o dia todo; juntos, lado a lado; depois, por cima e recuado', () => {
+  assert.deepEqual(lugares([[9, 10], [10, 11]]).map((b) => [b.esq, b.larg]), [[0, 170], [0, 170]], 'encostados não coincidem');
+  assert.deepEqual(lugares([[9, 10], [9, 10]]).map((b) => [b.esq, b.larg]), [[0, 85], [85, 85]]);
+  assert.deepEqual(lugares([[8, 20], [16, 17]]).map((b) => [b.esq, b.larg, b.vista]), [[0, 170, 480], [12, 158, 60]], 'a feira do dia inteiro e o ensaio das 16:00');
+  assert.deepEqual(lugares([[9, 11], [10, 10.5], [10.25, 12]]).map((b) => [b.esq, b.larg]), [[0, 170], [12, 79], [91, 79]], 'três: o primeiro inteiro, os outros dois por cima dele');
+  assert.deepEqual(lugares([[9, 12], [9.25, 10], [9.5, 10], [10, 11]]).map((b) => Math.round(b.larg)), [57, 57, 57, 113], 'com a faixa ao lado livre, o quarto se estende por ela');
+});
+test('disporBlocos: em 3.000 dias sorteados, ninguém esconde o nome de ninguém nem sai do dia', () => {
+  let s = 7; const r = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
+  for (let k = 0; k < 3000; k++) {
+    const casos = Array.from({ length: 2 + Math.floor(r() * 9) }, () => { const ini = Math.floor(r() * 80) / 4; return [ini, Math.min(24, ini + 0.5 + Math.floor(r() * 16) / 4)]; });
+    conferirLugares(casos, 'dia ' + k + ' ' + JSON.stringify(casos));
   }
 });

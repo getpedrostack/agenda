@@ -61,7 +61,9 @@ test('cantos, camadas, sombras e tempos: só pelos tokens', () => {
 
 test('todo token usado existe, e todo token da escala é usado', () => {
   // postos pelo script, por elemento: a cor da categoria, o andamento, e o lugar de cada bloco na grade de horas da semana
-  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--cabe', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem', '--preso']);
+  const doScript = new Set(['--c', '--c-esm', '--p', '--alt', '--n', '--h', '--de', '--dura', '--cabe', '--faixa', '--faixas', '--linhas', '--hora-h', '--sem', '--preso',
+    // v33, a grade do computador: os tons da categoria (Nucleo.corSuave), quantos dias, o lugar de cada bloco (Nucleo.disporBlocos) e o período de costume
+    '--c-suave', '--c-realce', '--dias', '--x', '--rx', '--l', '--rl', '--real', '--uso-de', '--uso-ate']);
   for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
   const lidoPeloScript = (t) => UI.includes("px('" + t + "')"); // as medidas da grade de horas, que o script lê para dividir a tela
   for (const t of Object.keys(TOKENS)) assert.ok(CSS.includes('var(' + t + ')') || CSS.includes('var(' + t + ',') || lidoPeloScript(t) || /^--e\d+$/.test(t), t + ' não é usado'); // (a régua do espaço fica inteira)
@@ -109,7 +111,7 @@ test('foco do teclado: quem rola com algo preso por cima tem scroll-padding, e a
 
 test('o título não anda de uma aba para a outra: no computador e nos iPads, a leitura começa na margem da Semana e do Mês', () => {
   // v26: com a coluna de leitura centrada, o título e as horas pulavam 151 px em 1366, 428 em 1920 e 25 no iPad de 834.
-  const mesa = CSS.slice(CSS.indexOf('@media (min-width:1024px){\n  #app{'));
+  const mesa = CSS.slice(CSS.indexOf('@media (min-width:1024px),(min-width:640px) and (min-height:360px) and (hover:hover) and (pointer:fine){\n  #app{')); // v33: o computador é também a janela estreita com mouse; a exigência é a mesma
   assert.match(mesa, /\.corpo:is\(\[data-vista="linha"\],\[data-vista="listas"\]\)\{--m-esq:var\(--margem\);/);
   assert.doesNotMatch(mesa, /\.top:has\([^{]*data-vista="linha"/);
   assert.match(CSS, /@media \(min-width:768px\)\{:root\{--margem:32px\}\}/);
