@@ -221,3 +221,22 @@ test('repete na frase: o formulário ainda diz o que a frase disse? (tocar noutr
   assert.equal(mexido('Aluguel todo dia 10', (f) => { f.ancora.usar = false; }), false);
   assert.equal(mexido('Aluguel todo dia 10', (f) => { f.ultimoDia = true; }), false);
 });
+
+// v32: "seg, qua e sex", sem o "toda", pode ser só desta semana. O app pergunta; só o sim da pessoa vira repetição.
+test('dias soltos na frase: ficam no título e a folha pergunta; com o sim, a frase é lida de novo', () => {
+  const lida = (s, op) => puro(N.lerCompromisso(s, HOJE, op)), trecho = (s, t) => t && s.slice(t.ini, t.fim);
+  for (const [s, dias, dito, titulo] of [['Academia seg, qua e sex 7h', [1, 3, 5], 'seg, qua e sex', 'Academia'], ['Pilates às seg e qua', [1, 3], 'às seg e qua', 'Pilates'],
+    ['Natação segunda, quarta e sexta às 6h', [1, 3, 5], 'segunda, quarta e sexta', 'Natação']]) {
+    const r = lida(s), sim = lida(s, { diasSoltos: true });
+    assert.equal(r.repete, null, s);
+    assert.equal(r.data, null, s); // nem um dos dias da lista
+    assert.ok(r.tituloLimpo.includes(dito), s + ' → ' + r.tituloLimpo);
+    assert.deepEqual(r.talvez && r.talvez.dias.slice().sort(), dias, s);
+    assert.equal(trecho(s, r.talvez), dito, s);
+    assert.equal(sim.tituloLimpo, titulo, s);
+    assert.deepEqual(sim.repete && [sim.repete.tipo, sim.repete.dias.slice().sort()], ['semana', dias], s);
+    assert.equal(sim.talvez, undefined, s);
+  }
+  for (const s of ['Festival sexta e sábado 20h', 'Feira sábado ou domingo', 'Curso terça e quinta que vem', 'Banda Sexta e Quinta', 'Reunião seg e qua desta semana', 'Ensaio amanhã 15h', 'Ensaio toda quarta', 'Dentista sexta 9h', 'Quinta e sexta santa'])
+    assert.equal(lida(s).talvez, undefined, s);
+});

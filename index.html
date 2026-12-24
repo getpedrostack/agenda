@@ -530,8 +530,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .leitura.vazia{visibility:hidden;min-height:0;height:0;margin-top:0}
 .leitura-txt{position:relative;flex:1 1 11rem;min-width:0;padding-left:var(--e3);font:var(--t-meta);color:var(--texto-2)}
 .leitura-txt::before{content:"";position:absolute;left:0;top:5px;width:6px;height:6px;border-radius:var(--rc);background:var(--agora)}
-.leitura-txt .l1,.leitura-txt .l2{display:block;overflow-wrap:anywhere}
-.leitura .chip{flex:none;font:var(--t-rotulo)}
+.leitura-txt .l1,.leitura-txt .l2,.leitura-txt .l3{display:block;overflow-wrap:anywhere}
+.leitura-txt .l3{color:var(--atencao)} /* a repetição que o app não sabe fazer: fica no título, e ele diz */
+.leitura-txt:has(.l3){flex-basis:100%} /* três linhas: os botões vão embaixo */
+.leitura.so-aviso .leitura-txt::before{background:var(--atencao)}
+.leitura .chip{flex:none;max-width:100%;font:var(--t-rotulo)}
 .f-dura{padding-top:var(--e4)}
 .f-conflito{padding-top:var(--e3);font:var(--t-apoio);color:var(--atencao);overflow-wrap:anywhere}
 .f-livres{padding-top:var(--e2)}
@@ -549,6 +552,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .rep+.rep{border-top-color:var(--linha)}
 #folha-campos>.grupo+.rep{margin-top:var(--e5)}
 .rep-corpo{display:grid;gap:var(--e3);padding-bottom:var(--e4)}
+.rep-cada{display:grid;gap:var(--e2)}
 .rep-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--e1)}
 .rep-dias button{min-height:var(--toque);border-radius:var(--rc);background:var(--sup-2);font:var(--t-hora);text-align:center;aspect-ratio:1;justify-self:center;width:100%;max-width:var(--toque)}
 .rep-dias button[aria-pressed="true"]{background:var(--acao-suave);color:var(--acao);font:var(--t-botao);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
@@ -583,7 +587,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .aj-conf>button{width:100%}
 .aj-conf>button+button{margin-top:var(--e2)}
 .aj-conf .btn-sec{background:var(--sup-3)}
-.aj-conf.pergunta{flex:none;margin:var(--e2) var(--margem) calc(var(--e4) + env(safe-area-inset-bottom))}
+.aj-conf.pergunta{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;margin:var(--e2) var(--margem) calc(var(--e4) + env(safe-area-inset-bottom))}
+.folha-form:has(>.pergunta)>.folha-campos{flex-shrink:9999} /* com a letra grande, os campos cedem primeiro; depois, a pergunta rola */
 
 /* ---------- 10. a ficha ---------- */
 /* Os fatos do compromisso, um por linha: o ícone na margem, o texto num eixo só. */
@@ -903,9 +908,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .lx-conf small{font:var(--t-apoio);color:var(--texto-2)}
 
 /* ---------- 15. o aviso e o visualizador de fotos ---------- */
-.toast{position:fixed;z-index:var(--z-aviso);left:var(--m-esq);right:var(--m-dir);bottom:calc(var(--abas) + var(--dock) + var(--e1) + env(safe-area-inset-bottom));max-width:var(--med-folha);margin:0 auto;min-height:var(--linha-alta);display:flex;align-items:center;gap:var(--e1);padding:var(--e1) var(--e1) var(--e1) var(--e4);border-radius:var(--r3);background:var(--aviso);box-shadow:var(--sombra-1);color:var(--aviso-texto);font:var(--t-hora);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva)}
+.toast{position:fixed;z-index:var(--z-aviso);left:var(--m-esq);right:var(--m-dir);bottom:calc(var(--abas) + var(--dock) + var(--e1) + env(safe-area-inset-bottom));max-width:var(--med-folha);margin:0 auto;min-height:var(--linha-alta);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--e1);padding:var(--e1) var(--e1) var(--e1) var(--e4);border-radius:var(--r3);background:var(--aviso);box-shadow:var(--sombra-1);color:var(--aviso-texto);font:var(--t-hora);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva)}
 .toast.visivel{opacity:1;transform:none;pointer-events:auto}
-.toast .msg{flex:1;min-width:0}
+.toast .msg{flex:1 1 9em;min-width:0} /* sem 9em para o texto (letra grande, 320 px), os botões descem para baixo dele */
+.toast .botoes{flex:none;display:flex;gap:var(--e1)}
 .toast button{flex:none;min-height:var(--toque);padding:0 var(--e3);font:var(--t-botao);color:var(--aviso-acao);border-radius:var(--r2)}
 .toast button:focus-visible{outline-color:var(--aviso-acao);outline-offset:-2px}
 .visor{position:fixed;inset:0;z-index:var(--z-visor);background:#000;color:var(--texto);touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:contain}
@@ -1414,6 +1420,17 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
             <button type="button" class="chip" data-rep="semana2">A cada 2 semanas</button>
             <button type="button" class="chip" data-rep="mes">Todo mês</button>
             <button type="button" class="chip" data-rep="ano">Todo ano</button>
+            <button type="button" class="chip larga" data-rep="outro" id="f-rep-outro">Outro intervalo…</button>
+          </div>
+          <!-- v32: de quantos em quantos dias, semanas, meses ou anos -->
+          <div class="rep-cada" id="f-rep-cada-sec" hidden>
+            <div class="rep-vezes"><label for="f-rep-cada">A cada</label><input class="fld" type="number" id="f-rep-cada" min="1" max="99" step="1" inputmode="numeric" enterkeyhint="done"></div>
+            <div class="chips grade-2" id="f-rep-unidades" role="group" aria-label="Dias, semanas, meses ou anos">
+              <button type="button" class="chip" data-un="dia">Dias</button>
+              <button type="button" class="chip" data-un="semana">Semanas</button>
+              <button type="button" class="chip" data-un="mes">Meses</button>
+              <button type="button" class="chip" data-un="ano">Anos</button>
+            </div>
           </div>
           <div class="rep-dias" id="f-rep-dias" role="group" aria-label="Nos dias" hidden></div>
           <div class="chips grade-2" id="f-rep-mes" role="group" aria-label="Dia do mês" hidden>
@@ -5124,6 +5141,8 @@ Ela aparece aqui sozinha.</p></div>
   const RE_DEPOIS_DE_PLURAL = /^\s*(?:$|[,.;:!?)\-–\uE001]|(?:as|das?|a|ao|ate|pela|por|durante|com|n[ao]s?|em|sempre|cedo|de\s+(?:manha|tarde|noite|madrugada))(?![\p{L}\p{N}])|\d)/u;
   const RE_DIAS_COM_BARRA = new RegExp(FB_E + DIA_DITO + '(?:\\s*/\\s*' + DIA_DITO + ')+' + FB_D, 'gu');
   const RE_DIAS_EM_NUMERO = new RegExp(FB_E + '[2-6]ª(?:[-\\s]feira)?(?:\\s*(?:,|/|\\se)\\s*(?:e\\s+)?[2-6]ª(?:[-\\s]feira)?)+' + FB_D, 'gu');
+  // "Academia seg, qua e sex 7h", sem o "toda": pode ser só desta semana. Só vira repetição se a pessoa disser que sim (diasSoltos).
+  const RE_DIAS_SOLTOS = new RegExp(FB_E + '(?:(?:as|aos|nas|nos|na|no)\\s+)?' + DIA_DITO + '(?:' + LIGA_DIAS + DIA_DITO + ')+' + FB_D, 'gu');
   // O dia do mês: "todo dia 10", "todo mês no dia 20", "dia 15 de cada mês", "mensal, dia 5".
   const MESES_DITOS = Object.keys(MES_NOME).join('|');
   const CADA_MES = '(?:d[eo]\\s+|n[eo]\\s+|em\\s+)?(?:cada|todos?(?:\\s+os)?)\\s+mes(?:es)?', DO_MES = '(?:\\s+(?:d[eo]\\s+mes|' + CADA_MES + ')' + FB_D + ')?';
@@ -5225,13 +5244,13 @@ Ela aparece aqui sozinha.</p></div>
   // O que a frase diz da repetição: { tipo, dias, diaN, trechos, vaos } e, só quando ditos, cada, ultimoDia, ordem, de e ate (o pedaço
   // de tempo: "de janeiro") e parte ("toda manhã"). naoEntendi: { ini, fim } de uma repetição que o app não sabe fazer, sozinho ou com o
   // que ele entendeu do resto ("todo dia, de 8 em 8 horas"). null: nenhuma.
-  function repeteNaFrase(texto, hojeIso) {
-    const p = lerRepete(texto, hojeIso);
+  function repeteNaFrase(texto, hojeIso, diasSoltos = false) {
+    const p = lerRepete(texto, hojeIso, diasSoltos);
     if (!p || !p.naoEntendi) return p;
-    const resto = lerRepete(tapar(texto, p.naoEntendi), hojeIso);
+    const resto = lerRepete(tapar(texto, p.naoEntendi), hojeIso, diasSoltos);
     return resto && !resto.naoEntendi ? Object.assign(resto, p) : p;
   }
-  function lerRepete(texto, hojeIso) {
+  function lerRepete(texto, hojeIso, diasSoltos) {
     const orig = typeof texto === 'string' ? texto : '', achados = [];
     let n = dobrar(orig), desiste = false, perdida = null, vezesPor = null;
     if (!/tod[ao]|cada|sim|alternad|vez|\dx|\d x|seg|ter|qua|qui|sex|sab|dom|\d ?ª|mente|diari|d[eo] \S+ em |quinzenal|a(?:l|is)(?!\p{L})|ute?is|semana/u.test(n)) return null;
@@ -5340,6 +5359,12 @@ Ela aparece aqui sozinha.</p></div>
     });
     varrer(RE_DIAS_COM_BARRA, (m) => { const ds = diasNoTexto(m[0]); return ds.length > 2 || (ds.length === 2 && ![1, 6].includes(ds[1] - ds[0])) ? { tipo: 'semana', dias: ds } : null; }); // "sex/sáb" pode ser um ou outro
     varrer(RE_DIAS_EM_NUMERO, (m) => ({ tipo: 'semana', dias: diasNoTexto(m[0]) }));
+    if (diasSoltos && !achados.length) varrer(RE_DIAS_SOLTOS, (m, depois, antes) => {
+      const ds = diasNoTexto(m[0]), nome = /^(?:\p{Lu}\S*[\s,;/e]*)+$/u.test(orig.slice(antes.length, antes.length + m[0].length)); // "Banda Sexta e Quinta"
+      // "sex e sáb", juntos, é um fim de semana só; "sábado ou domingo" é um ou outro; "que vem" e "desta semana" dizem qual
+      if (nome || ds.length < 2 || (ds.length === 2 && [1, 6].includes(ds[1] - ds[0])) || /\s(?:ou|nem)\s/.test(m[0]) || /^\s+(?:que\s+vem|santa|(?:d[ae]|dess[ae]|dest[ae]|n[ae]st?[ae])\s+(?:proxima\s+|outra\s+)?semana)(?![\p{L}])/u.test(depois)) return null;
+      return { tipo: 'semana', dias: ds };
+    });
     varrer(RE_FINS_DE_SEMANA, () => ({ tipo: 'semana', dias: [0, 6] }));
     varrer(RE_TODA_PARTE, (m, depois) => (m[2] ? { tipo: 'semana', dias: [qualDia(m[2])], parte: m[1] } : RE_DE_OUTRA_COISA.test(depois) ? null : { tipo: 'dia', parte: m[1] }));
     varrer(RE_TODO_DIA, (m, depois, antes, ini, fim) => {
@@ -5418,10 +5443,11 @@ Ela aparece aqui sozinha.</p></div>
   // A frase inteira do compromisso novo: a de lerFrase, mais `repete`: { tipo, dias, diaN, fim } ou null (e, só quando ditos,
   // cada, ultimoDia, ordem, parte e vezes). O que diz a repetição vira trecho do tipo 'rep' e sai do título como os outros; "até
   // 30/06" e "por 8 semanas" são onde ela termina, e a data que sobra ("a partir de 10/01") é o dia a partir do qual ela
-  // começa. `naoEntendi`: { ini, fim } da repetição que o app não sabe fazer; ela fica no título, e a tela diz.
-  function lerCompromisso(texto, hojeIso) {
+  // começa. `naoEntendi`: { ini, fim } da repetição que o app não sabe fazer; ela fica no título, e a tela diz. `talvez`: { dias, ini,
+  // fim } de "seg, qua e sex", que só a pessoa sabe se é toda semana; com o sim dela, a frase é lida de novo com `diasSoltos`.
+  function lerCompromisso(texto, hojeIso, { diasSoltos = false } = {}) {
     const orig = typeof texto === 'string' ? texto : '', n = dobrar(orig);
-    let p = repeteNaFrase(orig, hojeIso), resto = orig, ate = null, dura = null, r = null, naoEntendi = (p && p.naoEntendi) || null, repete = null;
+    let p = repeteNaFrase(orig, hojeIso, diasSoltos), resto = orig, ate = null, dura = null, r = null, naoEntendi = (p && p.naoEntendi) || null, repete = null;
     if (p && !p.tipo) p = null;
     if (p) {
       resto = p.trechos.reduce(tapar, orig);
@@ -5457,7 +5483,11 @@ Ela aparece aqui sozinha.</p></div>
     }
     if (p) for (const t of p.trechos.concat(ate || dura || [])) r.trechos.push(Object.assign({ ini: t.ini, fim: t.fim, tipo: 'rep' }, t.fica ? { fica: true } : {}));
     r.trechos.sort((a, b) => a.ini - b.ini);
-    return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete }, naoEntendi ? { naoEntendi } : {});
+    const q = p || naoEntendi || diasSoltos ? null : lerRepete(orig, hojeIso, true), da = q && q.dias && r.trechos.find((t) => t.tipo === 'data');
+    // "Pilates às seg e qua": a data lida é um dos dias da lista. Não é ela que a pessoa quis dizer: a lista fica inteira, e a tela pergunta
+    if (da && da.ini < q.trechos[0].fim && da.fim > q.trechos[0].ini) { r.data = null; r.trechos = r.trechos.filter((t) => t.tipo !== 'data'); }
+    const talvez = q && q.dias && !r.data ? { dias: q.dias, ini: q.trechos[0].ini, fim: q.trechos[0].fim } : null;
+    return Object.assign(r, { tituloLimpo: tirarTrechos(orig, r.trechos), repete }, naoEntendi ? { naoEntendi } : {}, talvez ? { talvez } : {});
   }
   // O formulário do "Repete" para o que a frase disse. O dia de "todo dia 10" vai pela âncora: o dia escolhido na folha não
   // muda, e a série começa no 1º dia 10 a partir dele.
@@ -10193,7 +10223,7 @@ function el(tag, classe, texto) {
   return e;
 }
 // Uma medida de tempo não se parte no fim da linha: "1 h 30" e "55 min" descem inteiros.
-const semPartir = (texto) => texto.replace(/\d+ (?:h(?: \d\d)?(?: min)?|min)/g, (m) => m.replace(/ /g, '\u00a0'));
+const semPartir = (texto) => texto.replace(/\d+ (?:h(?: \d\d)?(?: min)?|min|dias|semanas|meses|anos|vezes)(?!\p{L})|no dia \d+|n[ao] (?:\d[ªº]|últim[ao]) \p{L}+/gu, (m) => m.replace(/ /g, '\u00a0'));
 const $corpo = document.getElementById('corpo');
 
 // Marcadores depois do título: setas em laço numa ocorrência de série (T4), ícone de página com anotação, ícone de
@@ -10514,7 +10544,8 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = fals
   // antes de trocar o que está escrito: tirar um botão com o foco já dispara o focusout, que recomeça a contagem
   meu.contar = () => { clearTimeout(meu.timer); meu.timer = semPrazo ? 0 : setTimeout(() => { if (toastAtual === meu) fecharToast(); }, meu.comAcao ? Math.max(ms, 8000) : ms); };
   toastAtual = meu;
-  $toast.replaceChildren(el('span', 'msg', msg));
+  const lado = el('span', 'botoes'); // descem juntos, quando não cabem ao lado do texto
+  $toast.replaceChildren(el('span', 'msg', msg), ...(botoes.length ? [lado] : []));
   for (const a of botoes) {
     const bt = el('button', '', a.rotulo || 'OK');
     bt.type = 'button';
@@ -10524,7 +10555,7 @@ function toast(msg, { acao, rotulo, acoes, ms = 4000, aoExpirar, semPrazo = fals
       fecharToast();
       a.acao();
     });
-    $toast.append(bt);
+    lado.append(bt);
   }
   $toast.classList.add('visivel');
   posicionarToast();
@@ -14481,7 +14512,7 @@ function elRascunho(q, falta = '') {
   if (q.data) { const ext = Nucleo.quandoPorExtenso(q.data, q.hora, hoje), corte = ext.lastIndexOf(' · '); dia = corte >= 0 ? ext.slice(0, corte) : ext; }
   if (hora || dia) fato('relogio', ...nosDoQuando(hora, dura, dia));
   const regra = q.data ? regraDoPedido(q) : null;
-  if (regra) fato('repete', Nucleo.descreverRegra(regra));
+  if (regra) fato('repete', semPartir(Nucleo.descreverRegra(regra)));
   if (conflito) fato('alerta', conflito + '.').classList.add('atencao');
   if (q.passou) fato('alerta', 'Essa hora já passou.').classList.add('atencao');
   if (q.onde) fato('alfinete', q.onde);
@@ -14779,6 +14810,10 @@ const $repUltimo = document.getElementById('f-rep-ultimo');
 const $repFimSec = document.getElementById('f-rep-fim-sec');
 const $repFim = document.getElementById('f-rep-fim');
 const $repAteBt = document.getElementById('f-rep-ate-bt');
+const $repOutro = document.getElementById('f-rep-outro');
+const $repCadaSec = document.getElementById('f-rep-cada-sec');
+const $repCada = document.getElementById('f-rep-cada');
+const $repUnidades = document.getElementById('f-rep-unidades');
 const $repVezesBt = document.getElementById('f-rep-vezes-bt');
 const $repVezesLinha = document.getElementById('f-rep-vezes-linha');
 const $repVezes = document.getElementById('f-rep-vezes');
@@ -15282,8 +15317,10 @@ function porDiaLido(iso) {
 //   cala.data/cala.hora/cala.rep: chave do trecho que o usuário desfez tocando outro chip (vale até o trecho mudar);
 //   sug.data/sug.hora: o que a frase leu e não trocou (chip "Ler: sex 12?"); manter: o trecho fica no título;
 //   sug.duvida: o sug.data é a data na dúvida (pode ser nome; chip "Talvez: sáb 12?"): aceitar só escolhe o dia;
+//   diasSoltos (v32): a pessoa disse que "seg, qua e sex" é toda semana (chip "Toda semana: seg, qua e sex?");
 //   r/texto/chave: a última leitura, o título lido e a chave de cada campo.
 const ESPERA_LEITURA = 250; // ms depois da última tecla
+const lerDaFolha = (texto, L) => Nucleo.lerCompromisso(texto, hojeIso(), { diasSoltos: !!(L && L.diasSoltos) });
 let leituraTimer = 0;
 function novaLeitura(diaEscolhido) {
   return { diaEscolhido, horaEscolhida: false, repEscolhido: false, data: null, hora: null, rep: null, cala: { data: null, hora: null, rep: null }, sug: { data: null, hora: null, duvida: false }, manter: false, r: null, texto: '', chave: { data: null, hora: null, rep: null } };
@@ -15298,7 +15335,7 @@ function lerTitulo() {
   const L = folha && !folha.id ? folha.leitura : null;
   if (!L || folha.salvando) return;
   const texto = $titulo.value;
-  const r = Nucleo.lerCompromisso(texto, hojeIso());
+  const r = lerDaFolha(texto, L);
   const chave = (tipo, valor) => (valor ? valor + '=' + r.trechos.filter((t) => t.tipo === tipo).map((t) => Nucleo.chaveTitulo(texto.slice(t.ini, t.fim))).join('|') : null);
   L.r = r;
   L.texto = texto;
@@ -15356,29 +15393,35 @@ function trechosAplicados(L) {
 // título ao salvar, as sugestões "Ler: sex 11?" / "Ler: 15:00?" (dia ou hora já escolhidos), "Talvez: ter 7 set
 // 2027?" (a data que pode ser nome) e o "Manter no título". Só a dúvida, sem nada lido de fato: a faixa mostra o
 // trecho e que ele fica no título, sem "Lido". Um trecho lido que fica no título ("de Sábado") não sai ao salvar.
+// v32: a repetição pedida que o app não sabe fazer ("todo dia 5 e 20") também aparece, com o caminho para as que ele sabe, até a
+// pessoa mexer em "Repete"; e "seg, qua e sex", sem o "toda", vira uma pergunta.
 function desenharLeitura() {
   const L = folha && folha.leitura;
   const focoLer = $leitura.contains(document.activeElement) && document.activeElement.dataset.ler;
   $leitura.querySelectorAll('.chip-ler').forEach((b) => b.remove());
   $leitura.hidden = !L;
   const tr = trechosAplicados(L);
-  const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora);
+  const mexeu = !!L && (L.repEscolhido || folha.rep.tipo !== 'nao'), trecho = (t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”';
+  const fora = L && L.r && !L.repEscolhido ? L.r.naoEntendi || null : null, talvez = L && L.r && !mexeu ? L.r.talvez || null : null;
+  const vazia = !L || (!tr.length && !L.sug.data && !L.sug.hora && !fora && !talvez);
   $leitura.classList.toggle('vazia', vazia);
+  $leitura.classList.toggle('so-aviso', !!fora && !tr.length && !L.sug.data && !L.sug.hora);
   if (vazia) { $leituraTxt.replaceChildren(); $manter.hidden = true; return; }
   const sugTr = !L.r ? [] : L.r.trechos.filter((t) => (t.tipo === 'data' && L.sug.data && !L.sug.duvida && L.r.data === L.sug.data) || (t.tipo === 'hora' && L.sug.hora && L.r.hora === L.sug.hora));
   const duvidaTr = L.sug.duvida && L.r && L.r.duvida ? L.r.duvida.trechos : [];
-  const entreAspas = (lista) => lista.map((t) => '“' + L.texto.slice(t.ini, t.fim).trim() + '”').join(', ');
+  const entreAspas = (lista) => lista.map(trecho).join(', ');
   const saem = tr.filter((t) => !t.fica);
   const daPraTirar = saem.length > 0 && Nucleo.tirarTrechos(L.texto, tr) !== L.texto.trim();
   // Com "Ler: …?" ou "Talvez: …?" na faixa, o rótulo do botão encurta para caber na mesma linha em 360 px.
-  const curta = !!(L.sug.data || L.sug.hora);
+  const curta = !!(L.sug.data || L.sug.hora || talvez);
   $manter.hidden = !daPraTirar;
   $manter.setAttribute('aria-pressed', L.manter ? 'true' : 'false');
   $manter.textContent = curta ? 'Manter' : 'Manter no título';
   const lido = tr.length || sugTr.length;
-  const l1 = lido ? 'Lido: ' + entreAspas(tr.length ? tr : sugTr) : entreAspas(duvidaTr);
+  const l1 = lido ? 'Lido: ' + entreAspas(tr.length ? tr : sugTr) : duvidaTr.length ? entreAspas(duvidaTr) : talvez ? trecho(talvez) : '';
   const l2 = !daPraTirar || L.manter ? 'fica no título' : saem.length < tr.length ? entreAspas(saem) + ' sai do título' : 'sai do título ao salvar';
-  $leituraTxt.replaceChildren(el('span', 'l1', l1), el('span', 'so-leitor', ' · '), el('span', 'l2', l2));
+  $leituraTxt.replaceChildren(...(l1 ? [el('span', 'l1', l1), el('span', 'so-leitor', ' · '), el('span', 'l2', l2)] : []),
+    ...(fora ? [el('span', 'so-leitor', l1 ? ' · ' : ''), el('span', 'l3', 'Não sei repetir ' + trecho(fora) + '. Fica no título.')] : []));
   const hoje = hojeIso();
   const ler = (tipo, rotulo, aria, aoTocar) => {
     const b = elChip(rotulo, false, aoTocar);
@@ -15400,6 +15443,16 @@ function desenharLeitura() {
     const h = L.sug.hora;
     ler('hora', 'Ler: ' + h + '?', 'Usar a hora lida do texto: ' + h, () => { escolherHora(h); focarSeSolto($horas.querySelector('.chip.lido') || $outraHoraBt); });
   }
+  if (talvez) {
+    const dias = [1, 2, 3, 4, 5, 6, 0].filter((d) => talvez.dias.includes(d)), diz = (nomes) => (dias.slice(0, -1).map((d) => nomes[d]).join(', ') + ' e ' + nomes[dias[dias.length - 1]]).toLowerCase();
+    ler('rep', 'Toda semana: ' + diz(DIAS_CURTOS) + '?', 'Repetir toda semana: ' + diz(DIAS_LONGOS), () => { L.diasSoltos = true; lerTitulo(); focarSeSolto($repBt); });
+  }
+  if (fora) ler('fora', 'Escolher em Repete', 'Escolher outra repetição', () => {
+    folha.repAberto = true;
+    desenharRepete();
+    $repBt.focus({ preventScroll: true });
+    $repBt.scrollIntoView({ block: 'start', behavior: reduzirMovimento() ? 'auto' : 'smooth' });
+  });
 }
 $manter.addEventListener('click', () => {
   const L = folha && folha.leitura;
@@ -15413,7 +15466,7 @@ function tituloParaSalvar(minha) {
   const texto = $titulo.value;
   const L = minha.leitura;
   if (!L || L.manter || (!L.data && !L.hora && !L.rep)) return texto.trim();
-  const r = Nucleo.lerCompromisso(texto, hojeIso());
+  const r = lerDaFolha(texto, L);
   const tirar = r.trechos.filter((t) => (t.tipo === 'data' && L.data && r.data === minha.data) || (t.tipo === 'hora' && L.hora && r.hora === minha.hora) || (t.tipo === 'rep' && L.rep && Nucleo.formularioDiz(minha.rep, r.repete)));
   return tirar.length ? Nucleo.tirarTrechos(texto, tirar) : texto.trim();
 }
@@ -15454,6 +15507,9 @@ function marcarCat() {
 // a data da folha mudou), a linha oferece os dois dias, o da série (marcado) e o da data (Nucleo.escolhasDoDia).
 // Mudar só a data é mover só esta; escolher o dia da data é mudar a regra ("Este e os próximos").
 const ROTULOS_REPETE = { nao: 'Não repete', dia: 'Todo dia', diasUteis: 'Dias úteis', semana: 'Toda semana', semana2: 'A cada 2 semanas', mes: 'Todo mês', ano: 'Todo ano' };
+// v32: "Outro intervalo…" abre no intervalo mais perto do que estava escolhido: de "Todo mês", "A cada 2 meses".
+const OUTRO_INTERVALO = { nao: ['dia', 2], dia: ['dia', 2], diasUteis: ['dia', 2], semana: ['semana', 3], semana2: ['semana', 3], mes: ['mes', 2], ano: ['ano', 2] };
+const UNIDADES_REPETE = { dia: ['dia', 'dias'], semana: ['semana', 'semanas'], mes: ['mês', 'meses'], ano: ['ano', 'anos'] };
 const LETRAS_DIAS = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'];
 const MSG_REPETE = { fimAntes: 'A data final é antes do primeiro dia. Escolha outra.', invalida: 'Confira a repetição.' };
 $repBt.prepend(icone('repete'));
@@ -15500,30 +15556,36 @@ function desenharRepete() {
   const resumo = textoRepete();
   const lida = !!(folha.leitura && folha.leitura.rep); // "toda quarta" no título (P4)
   const [regra, fim] = resumo.split(' · ');
-  $repCurto.replaceChildren(regra, ...(fim ? [el('span', 'so-leitor', ' · '), el('span', 'rep-fim', fim)] : []), ...(lida ? [el('span', 'so-leitor', ', lido do texto')] : []));
+  $repCurto.replaceChildren(semPartir(regra), ...(fim ? [el('span', 'so-leitor', ' · '), el('span', 'rep-fim', fim)] : []), ...(lida ? [el('span', 'so-leitor', ', lido do texto')] : []));
   $repBt.classList.toggle('ligada', ligado);
   $repBt.classList.toggle('lido', lida);
   $repBt.setAttribute('aria-expanded', folha.repAberto ? 'true' : 'false');
   $repCorpo.hidden = !folha.repAberto;
-  $repTipos.querySelectorAll('[data-rep]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.rep === f.tipo ? 'true' : 'false'));
+  const outro = f.outro === true;
+  $repTipos.querySelectorAll('[data-rep]').forEach((b) => b.setAttribute('aria-pressed', (outro ? 'outro' : f.tipo) === b.dataset.rep ? 'true' : 'false'));
+  $repOutro.textContent = outro ? 'A cada ' + f.cada + ' ' + UNIDADES_REPETE[f.tipo][f.cada > 1 ? 1 : 0] : 'Outro intervalo…';
+  $repCadaSec.hidden = !outro;
+  if (document.activeElement !== $repCada) $repCada.value = String(outro ? f.cada : 1);
+  $repUnidades.querySelectorAll('[data-un]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.un === f.tipo ? 'true' : 'false'));
   const semanal = f.tipo === 'semana' || f.tipo === 'semana2';
   $repDias.hidden = !semanal;
   const dias = diasDaFolha();
   $repDias.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', dias.includes(Number(b.dataset.dia)) ? 'true' : 'false'));
   const escolhas = Nucleo.escolhasDoDia(f, folha.data);
   const mensal = f.tipo === 'mes';
-  const ultimo = mensal && f.ultimoDia;
+  const ultimo = mensal && f.ultimoDia, ordem = mensal && !ultimo ? f.ordem : null;
   $repMes.hidden = !mensal && !escolhas.length; // no "Todo ano", só quando há dois dias para escolher
   $repMes.setAttribute('aria-label', mensal ? 'Dia do mês' : 'Dia do ano');
   $repDiaN.textContent = escolhas.length ? escolhas[0].rotulo : 'No dia ' + Nucleo.deIso(folha.data).getDate();
-  $repDiaN.setAttribute('aria-pressed', !ultimo && (!escolhas.length || escolhas[0].marcado) ? 'true' : 'false');
+  $repDiaN.setAttribute('aria-pressed', !ultimo && !ordem && (!escolhas.length || escolhas[0].marcado) ? 'true' : 'false');
   $repDiaN2.hidden = !escolhas.length;
   if (escolhas.length) {
     $repDiaN2.textContent = escolhas[1].rotulo;
-    $repDiaN2.setAttribute('aria-pressed', !ultimo && escolhas[1].marcado ? 'true' : 'false');
+    $repDiaN2.setAttribute('aria-pressed', !ultimo && !ordem && escolhas[1].marcado ? 'true' : 'false');
   }
   $repUltimo.hidden = !mensal;
   $repUltimo.setAttribute('aria-pressed', ultimo ? 'true' : 'false');
+  desenharOrdens(mensal ? Nucleo.ordensDoDia(folha.data, f.ordem || folha.ordemVista) : [], ordem, 2 + escolhas.length / 2);
   $repFimSec.hidden = !ligado;
   $repFim.querySelectorAll('[data-fim]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.fim === f.fim.tipo ? 'true' : 'false'));
   $repAteBt.textContent = f.fim.tipo === 'data' && f.fim.data ? 'Até ' + dataBR(f.fim.data) : 'Até uma data…';
@@ -15540,6 +15602,23 @@ function desenharRepete() {
   if ($repComeca.textContent !== (comeca ? 'Começa ' + comeca : '')) $repComeca.replaceChildren(...(comeca ? ['Começa ', el('strong', '', comeca)] : []));
   // o calendário do "Até…" acompanha o começo da série, e sai com as escolhas que o abriram
   if (quadro && quadro.id === 'f-rep-ate-bt') { if (ligado && folha.repAberto) pintarCalendario(); else fecharQuadro(true, false); }
+}
+// v32: "Na 4ª quarta" e "Na última quarta", do Dia escolhido, depois do "No último dia"; quem fica sozinho na linha a ocupa inteira.
+function desenharOrdens(ordens, atual, antes) {
+  const focado = document.activeElement && document.activeElement.dataset.ordem;
+  $repMes.querySelectorAll('[data-ordem]').forEach((b) => b.remove());
+  ordens.forEach((o, i) => {
+    const b = elChip(o.rotulo, !!atual && atual.n === o.n && atual.dia === o.dia, () => {
+      if (!folha) return;
+      folha.rep.ordem = { n: o.n, dia: o.dia };
+      folha.rep.ultimoDia = false;
+      mudouRepete();
+    });
+    b.dataset.ordem = o.n + ':' + o.dia;
+    b.classList.toggle('larga', i === ordens.length - 1 && (antes + ordens.length) % 2 === 1);
+    $repMes.append(b);
+    if (focado === b.dataset.ordem) b.focus({ preventScroll: true });
+  });
 }
 // A regra mudou: o Dia também é redesenhado (numa série nova, o chip aceso é o 1º dia do padrão), e ele redesenha a
 // linha "Repete". Se a frase mandava nele e a escolha é outra, o trecho fica no título até mudar; se a escolha não desdiz a
@@ -15570,9 +15649,25 @@ $repBt.addEventListener('click', () => {
 $repTipos.addEventListener('click', (e) => {
   const b = e.target.closest('[data-rep]');
   if (!b || !folha) return;
-  folha.rep.tipo = b.dataset.rep;
+  const f = folha.rep;
+  if (b.dataset.rep !== 'outro') { f.tipo = b.dataset.rep; f.outro = false; }
+  else if (!f.outro) { [f.tipo, f.cada] = OUTRO_INTERVALO[f.tipo]; f.outro = true; }
   mudouRepete();
 });
+$repUnidades.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-un]');
+  if (!b || !folha) return;
+  folha.rep.tipo = b.dataset.un;
+  mudouRepete();
+});
+// Como em "Quantas vezes": enquanto digita, só vale um número de 1 a 99; ao sair do campo, volta ao que vale.
+$repCada.addEventListener('input', () => {
+  if (!folha) return;
+  const n = Number($repCada.value);
+  if (Number.isInteger(n) && n >= 1 && n <= Nucleo.LIMITE_CADA) { folha.rep.cada = n; mudouRepete(); }
+});
+$repCada.addEventListener('change', () => { if (folha) { $repCada.value = String(folha.rep.cada); desenharRepete(); } });
+$repCada.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); $repCada.blur(); } });
 $repDias.addEventListener('click', (e) => {
   const b = e.target.closest('[data-dia]');
   if (!b || !folha) return;
@@ -15586,6 +15681,7 @@ $repDias.addEventListener('click', (e) => {
 function escolherDiaFixo(usar) {
   if (!folha) return;
   folha.rep.ultimoDia = false;
+  if (folha.rep.ordem) { folha.ordemVista = folha.rep.ordem; folha.rep.ordem = null; } // continua à mão, para voltar atrás
   if (folha.rep.ancora && typeof folha.rep.ancora === 'object') folha.rep.ancora.usar = usar;
   mudouRepete();
 }
@@ -15667,7 +15763,7 @@ $avisoBt.addEventListener('click', () => {
 // mão nem do "Onde" escrito à mão.
 // O texto procurado é o título sem o dia e a hora da frase ("amanhã 15h dent" procura "dent").
 function atualizarSugestoes() {
-  const texto = folha && folha.leitura ? Nucleo.lerCompromisso($titulo.value, hojeIso()).tituloLimpo : $titulo.value;
+  const texto = folha && folha.leitura ? lerDaFolha($titulo.value, folha.leitura).tituloLimpo : $titulo.value;
   const lista = folha && !folha.id ? Nucleo.sugerirTitulos(estado.tarefas, texto, 3, estado.cats, hojeIso(), Nucleo.sugestoesTiradas(dadosListas, Nucleo.SUGESTOES_DE_TITULO)) : [];
   $sugestoes.replaceChildren(...lista.map(elSugestao));
   $sugestoes.hidden = !lista.length;
@@ -15732,7 +15828,7 @@ function usarSugestao(s) {
   if (!folha || folha.salvando) return;
   const L = folha.leitura;
   if (L && leituraTimer) lerTitulo();
-  const r = L ? Nucleo.lerCompromisso($titulo.value, hojeIso()) : null;
+  const r = L ? lerDaFolha($titulo.value, L) : null;
   const frase = r ? r.trechos.map((t) => $titulo.value.slice(t.ini, t.fim).trim()).join(' ') : '';
   $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
@@ -17423,7 +17519,7 @@ function desenharFicha() {
   $fiSituacao.classList.toggle('atr', atr);
   $fiSituacao.classList.toggle('nr', est === 'naoRolou');
   // T4: a regra por extenso ("Repete toda semana (ter, qui)"); a ocorrência mudada sozinha diz isso.
-  const regra = t.serie && typeof t.serie === 'object' ? Nucleo.regraPorExtenso(t.serie.regra) : '';
+  const regra = t.serie && typeof t.serie === 'object' ? semPartir(Nucleo.regraPorExtenso(t.serie.regra)) : '';
   $fiRepete.hidden = !regra;
   $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : '') : '';
   // T8: com os avisos ligados neste aparelho, o aviso de um compromisso com hora, em aberto, de hoje em diante: "Aviso:

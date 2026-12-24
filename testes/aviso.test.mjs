@@ -15,9 +15,10 @@ function montar() {
     addEventListener: (ev, f) => (ouvintes[ev] ||= []).push(f),
     disparar: (ev) => (ouvintes[ev] || []).forEach((f) => f()),
     append: (...n) => $toast.filhos.push(...n),
-    replaceChildren: (...n) => { const saiu = $toast.foco && $toast.filhos.includes($toast.foco); $toast.filhos = n; if (saiu) { $toast.foco = null; $toast.disparar('focusout'); } },
+    replaceChildren: (...n) => { const saiu = $toast.foco && todos().includes($toast.foco); $toast.filhos = n; if (saiu) { $toast.foco = null; $toast.disparar('focusout'); } },
   };
-  const el = (tag, classe, texto) => ({ tag, classe, texto, addEventListener(ev, f) { this[ev] = f; } });
+  const todos = () => $toast.filhos.flatMap((n) => [n, ...n.filhos]); // v32: os botões ficam juntos, dentro de um .botoes
+  const el = (tag, classe, texto) => ({ tag, classe, texto, filhos: [], append(...n) { this.filhos.push(...n); }, addEventListener(ev, f) { this[ev] = f; } });
   const api = new Function('$toast', 'el', 'setTimeout', 'clearTimeout', 'posicionarToast', 'mostrarAvisoNaFila', 'mostrarAvisoGuardado',
     trecho + '\nreturn { toast, fecharToast };')($toast, el,
     (f, ms) => { prazos.set(prox, { f, em: agora + ms }); return prox++; }, (id) => prazos.delete(id), () => {}, () => {}, () => {});
@@ -28,7 +29,7 @@ function montar() {
       prazos.delete(id); agora = p.em; p.f();
     }
   };
-  return { ...api, $toast, passar, botao: () => $toast.filhos.find((n) => n.tag === 'button'), texto: () => $toast.filhos[0].texto };
+  return { ...api, $toast, passar, botao: () => todos().find((n) => n.tag === 'button'), texto: () => $toast.filhos[0].texto };
 }
 
 test('com uma ação, o aviso fica pelo menos 8 s; sem ação, o prazo pedido', () => {
