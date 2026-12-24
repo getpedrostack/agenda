@@ -208,6 +208,7 @@ medidas apontaram foi corrigido depois, e as frases viraram testes.
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
 - Mudar um compromisso que já existe ("passa o dentista para sexta, na sala 306") muda o dia e a hora; o resto da frase não é guardado.
+- No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
 - Conta de horas ("quantas horas de ensaio eu tenho amanhã?") e a agenda de outra pessoa: ele diz que não sabe.
 - O reconhecimento é do navegador. Nome próprio e nome de café podem chegar escritos errado, e o app só conserta o que está nas regras.
 - No iPhone o reconhecimento depende da versão do sistema; não foi testado.
@@ -274,7 +275,9 @@ conferir a versão em Ajustes.
 5. Começar a falar, parar uns 2 segundos no meio e continuar. **Certo:** entra tudo no mesmo pedido.
 6. Outro pedido; não responder nada. **Certo:** pergunta mais uma vez e fecha o microfone.
 7. Repetir o 1 com barulho em volta e com fone de ouvido sem fio.
+8. Com um dentista marcado: "já passou o dentista?". **Certo:** ele responde e não marca nada. Depois: "muda o dentista pras quatro"; na pergunta, "sim".
+   **Certo:** muda a hora, e continua um dentista só.
 
 Se algo sair diferente, o que ajuda: o que foi dito, o que apareceu na tela e em que passo.
 
-**23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6 e o 7 ainda não.
+**23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6, o 7 e o 8 (que é da v32) ainda não.

@@ -52,6 +52,163 @@ cobrava, e em que o app ia mal sem que a nota caísse. As três param no 8 pela 
 | Abrir em qualquer rede | M | 6 | 8 | Com 5 s de demora por resposta, de 5,1 s para menos de meio segundo |
 | Falha à vista | M | 4 | 8 | Avisos parados, aparelhos sem se falar e agenda sem cópia agora se mostram sozinhos, com o botão que resolve |
 
+### O que a v32 passou a cobrar
+
+De novo, nenhuma nota de cima mudou. A quinta rodada mediu três coisas que a tabela não cobrava. Param no 8 pela mesma regra: as frases foram escritas por
+quem desenvolve, e nada disto foi visto na mão de quem usa nem numa impressora de verdade.
+
+| Dimensão | | v31 | v32 | Por quê |
+|---|---|---|---|---|
+| Entender o que se escreve e se fala | M | 5 | 8 | Em 110 frases nunca vistas, de 22 para 97 certas; e o que não foi entendido é dito |
+| Voltar atrás | M | 5 | 8 | O "Desfazer" tinha 8 segundos de vida, e o de uma lista levava junto o que veio depois |
+| No papel | M | 2 | 8 | A Semana saía sem o nome de nenhum compromisso, e a Agenda parava na primeira página |
+
+## v32, 24/12/2026: quinta rodada
+
+**De onde partiu.** Na régua de sempre a v31 não tinha defeito novo. Horas de uso simuladas, sem fechar o app, e a rolagem num celular 4 vezes mais lento
+também estavam em ordem. Esta rodada mediu o que nenhuma tinha medido: quanto o app **entende** do que a pessoa escreve e fala, o que sobra depois que o aviso
+some e o que sai na impressora. As frases foram escritas antes de olhar o código, e cada conjunto foi medido uma vez só: é daí que saem os números de baixo. E
+fez as duas pendências da v31: mais jeitos de repetir, e mudar um item de lista.
+
+**Confirmado pela pessoa em 23/12/2026:** no celular dela, "Enviar" abriu a janela de compartilhar. A v31 tinha deixado isso como algo que não dava para
+conferir aqui.
+
+### Problemas e mudanças
+
+| Medido na v31 | O que mudou | Por quê |
+|---|---|---|
+| De 45 jeitos de pedir uma repetição, a folha entendia 10 e a voz, 14. O resto ficava no título, calado, e o compromisso saía um só | 42 em cada uma: "a cada 3 meses", "dia sim, dia não", "toda 1ª segunda do mês", "todo dia menos domingo", "por 8 semanas", "os sábados de janeiro". No Repete, "Outro intervalo…" e a semana do mês. A que o app não sabe fazer ele diz: "Não sei repetir… Fica no título" | O que a pessoa pediu e não aconteceu tem de aparecer antes do "Salvar" |
+| De 45 perguntas ao secretário, 6 tinham resposta. A maior parte virava um compromisso novo, e "paguei a conta de luz?" marcava a conta como paga | 38 respondidas: o que passou, o primeiro e o último, quanto falta, onde, até que horas, feriados, o que está numa lista. **Uma pergunta nunca marca nem muda nada**; sem resposta, ele diz que não sabe, com "Marcar assim mesmo" | Perguntar e sair com a agenda mudada é o pior erro que um secretário comete |
+| Mandar mudar, falando, criava outro: "muda a reunião pras 11" virava "Muda a reunião para 11"; "das 10 pras 11" era lido 10:50; "o dentista não é mais quinta, é sexta" deixava dois dentistas. De 20 jeitos, 4 mudavam | "Pras" é hora, na fala e na folha; contar a mudança também muda. 17 de 20 (10 na medida cega) | O "pras" é como se fala |
+| Uma conta virava uma hora inventada: "pegar as duas caixas amanhã" ia para as 14:00. Nas 14 frases medidas, as 14 | São duas caixas, sem hora | "Nada é inventado" já era regra, e estava furada |
+| "Apaga o balé", sem balé na agenda, marcava "Apaga o balé"; "cancela tudo de amanhã", "Cancela tudo" | "Não achei “balé” na agenda", com "Marcar assim mesmo"; e "tudo de uma vez eu não sei", com o dia na tela | Uma ordem que não dá para cumprir se responde |
+| De 20 jeitos de escrever um dia, a folha lia 6, e o secretário lia outros | 17, com um leitor só para os dois. "Dias 14 e 20 às 10h" acende os dois e marca um compromisso em cada. "Quinta, dia 30", quando 30 é quarta, vira pergunta | A mesma frase tem de valer o mesmo em todo lugar |
+| Depois de 8 segundos não havia volta. E o "Desfazer" de uma lista apagava o que tinha sido riscado depois dele | Ctrl+Z e Ctrl+Y, 20 passos; "desfaz" e "refaz", ao secretário. Desfazer é juntar: volta só o que aquela mudança mudou | A regra de juntar já existia, entre os dois aparelhos |
+| Ctrl+P imprimia uma página só, em cinza-claro, com botões e abas; a Semana, sem o nome de nenhum compromisso | A aba da tela, escrita por inteiro numa folha feita para isso; as listas saem com o quadrado para riscar à caneta | É um uso de computador, e estava quebrado |
+| Um item escrito na lista errada: apagar e escrever de novo | "Levar para", na edição, com um toque | Pendência da v26 |
+| Na régua da Semana, a hora de agora cortava ao meio o rótulo vizinho em 14 minutos de cada hora, e no alto entrava embaixo do cabeçalho | O rótulo encostado some por aqueles minutos, e ela não passa do cabeçalho: nenhum corte em 420 minutos conferidos | Era visto todo dia no computador |
+| A dica da primeira vez, na Semana do computador, ficava fora da vista: a semana abre rolada até agora (259 px, à noite, em 1366 × 768) | Mora na barra do alto, que não rola | Uma dica que ninguém vê não ensina |
+| Com a letra dobrada, em 320 px, o aviso do pé virava uma palavra por linha, e "Este e os próximos" passava do fim da tela, com o "Cancelar" fora do alcance | Os botões descem para baixo da frase; a pergunta rola | |
+| Com a letra do navegador em 150%, os dias do mês pequeno se emendavam ("domseg") | Fica a primeira letra, como no Mês | |
+
+### Escolhas, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| Vários dias numa frase viram compromissos independentes | Uma repetição | "Dia 14 e dia 20" não é uma regra. Cada um se move e se risca sozinho; "Toda semana: seg, qua e sex?" fica a um toque |
+| Perguntar quando há dois dias possíveis | Escolher o mais provável | Um compromisso no dia errado é pior do que uma pergunta |
+| O dia só provável ("fim do mês", "Ceia de Natal") é oferecido, e o texto fica | Escolher e tirar do título | "Natal" também é uma cidade |
+| 20 passos, só enquanto o app está aberto | Um histórico guardado | Seria mais uma cópia da vida da pessoa no aparelho, e desfazer amanhã o de hoje é outra coisa: para isso existem os Apagados |
+| A regra nova viaja num campo à parte (`regra.mais`) | Mudar a regra que já existia | O outro aparelho pode estar na v31. Ela não entende o campo, não o apaga e não inventa um dia a mais |
+| No papel, uma folha própria | Ajustar a tela para impressão | A tela mostra um pedaço por vez, de propósito; o papel tem de mostrar tudo |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas separadas: a releitura das 3.500 linhas mudadas, 15 mil frases sorteadas, e a medição com as frases guardadas. Não é
+uma revisão independente. Cada achado foi reproduzido antes de corrigido.
+
+- **A regra "uma pergunta nunca marca" estava furada.** Ela era uma lista de jeitos de perguntar. Em 45 perguntas novas, com o verbo no meio ("já passou o
+  dentista?", "a oficina abre sábado?"), 18 ainda viravam compromisso (39 na v31). A regra virou do avesso: com o "?", é pergunta, a não ser que mande, que só
+  diga o nome, ou que convide. Restou 1, que é mesmo um pedido. Em outras 40, escritas depois e medidas uma vez só: 30 na v31, 2 aqui, já corrigidas.
+- **A comparação frase a frase entre as versões** (4.800 frases) achou o que as frases escritas não achavam: o "pras", as contas que viravam hora, e dois
+  pedidos que esta rodada tinha estragado ("você marca dentista quinta às 10?" e "dá pra mudar o dentista pra sexta?").
+- **"Posso marcar"** nasceu largo demais: "posso marcar uma reunião sexta às 15h?" parou de marcar. Agora, com nome, é um pedido, e ele confere antes; com
+  "algo" ou "alguma coisa", pergunta pelos horários livres.
+- **"Almoço de Natal às 13h"**, dito ao secretário, ia para hoje. Agora ele pergunta o dia.
+- **"Pilates às seg e qua"** virava uma data só, com o título cortado.
+- **No meio de uma conversa**, "já paguei a conta de luz?" era lido como desistência.
+- **A resposta do secretário se repetia**: o título dizia o que a linha logo abaixo já mostrava. Ficou só a resposta.
+- **O mês com um dia maior do que a folha** saía com a primeira página em branco: 11 folhas onde cabiam 6.
+- **No papel, a cor da categoria não tinha nome**, contra a regra do próprio sistema.
+- **Num app vazio, o primeiro compromisso de todos** não voltava com Ctrl+Z.
+- **Com a letra dobrada**, a barra da categoria ficava solta no meio da resposta, e a lista achada na busca, longe do ícone dela.
+- **Ler tantas repetições tinha um preço**: num celular lento, a letra que completa o primeiro dia ("dentista qui…") passou a segurar a tela pelo dobro do
+  tempo da v31. Agora só se procura o que a frase dá pista de ter, e ela ficou mais rápida do que na v31. As duas leituras deram o mesmo em 27 mil frases
+  sorteadas.
+- **A conta da régua estava inflada**: o roteiro acusava 122 de 420 minutos na v31, mas em boa parte deles o rótulo ficava todo coberto, o que não se nota.
+  Contado pela tinta na imagem, são 14 minutos por hora.
+- **Três defeitos nos próprios roteiros**, e não no app: o da impressão media as folhas seguintes com a cara da tela; o do minuto deixava o relógio virar no
+  meio da comparação; e a auditoria cortava, por tempo, as duas partes maiores.
+
+Contestado e mantido, com motivo:
+
+- *"Marca torra no Centro" vira "Torrar no Centro".* É o estilo dos títulos desde a v26: uma ação.
+- *A folha marca três compromissos em "academia seg, qua e sex 7h", e não uma repetição.* Sem "toda", ninguém disse que se repete. A pergunta fica ao lado.
+
+### Expectativas de teste mudadas, e por quê
+
+- `repete-frase.test.mjs`: "dia sim, dia não", "toda quarta de janeiro", "toda primeira segunda do mês", "todo dia menos domingo" e "toda última sexta do mês"
+  saíram da lista do que o app não sabe repetir, porque agora sabe. "Em 3 dias úteis", "até o quinto dia útil" e "seg e qui 7h" saíram da lista do que não é
+  lido, porque a folha passou a ler esses dias. O que continua sem saber continua lá, agora com o aviso cobrado.
+- `voz/validacao-5.json`, um caso: a fala diz "sexta sim, sexta não", e o gabarito tinha deixado isso de fora. Ficou mais exigente.
+- `tema.test.mjs`: só o endereço da regra, porque o bloco de cores do tema Papel vale também para a folha impressa.
+- `aviso.test.mjs`: só o que o teste põe no lugar da tela, com as funções novas. `sw.test.mjs`: o número da versão.
+- Fora do repositório, três roteiros: dois contavam com a atualização de antes da v31, e um, com uma repetição onde agora há um compromisso em cada dia.
+
+### Evidências
+
+Frases escritas antes de olhar o código e medidas uma vez só, nas duas versões:
+
+| | v31 | v32 |
+|---|---|---|
+| 45 jeitos de pedir uma repetição: a folha entende | 10 | 42 |
+| Os mesmos 45, falados: o secretário entende | 14 | 42 |
+| 20 jeitos de escrever um dia: a folha entende | 6 | 17 |
+| 45 perguntas ao secretário: vêm com a resposta certa | 6 | 38 |
+| 40 perguntas com o verbo no meio: viram um compromisso | 30 | 2 |
+| 20 jeitos de mudar um compromisso, falando: muda mesmo | 4 | 10 |
+| 14 contas ("pegar as duas caixas"): sem uma hora inventada | 0 | 14 |
+
+O mesmo gesto, com os mesmos dados:
+
+| | v31 | v32 |
+|---|---|---|
+| A Semana impressa: nomes de compromisso no papel, de 11 | 0 | 11 |
+| 900 compromissos impressos: folhas da Agenda, da Semana, do Mês e das Listas | 1 em cada, com o que coubesse | 14, 4, 6 e 6, com tudo |
+| Minutos de cada hora com um rótulo cortado na régua da Semana | 14 | 0 |
+| A letra mais lenta ao escrever "dentista quinta às 15h", processador 4 vezes mais lento, em três medidas | 18, 37 e 186 ms | 11, 17 e 99 ms |
+| Uma mudança desfeita depois que o aviso some | não | 20 passos, com Ctrl+Z ou "desfaz" |
+
+- **Testes:** 963 do app e 121 do servidor, todos passando (na v31, 899 e 121). As 65 conversas por voz, certas (60 na v31).
+- **Telas auditadas:** 2.728 na lista de sempre e 468 nas cenas novas: os mesmos 31 tipos de achado, todos já conhecidos.
+- **O que já estava bom ficou como estava:** 20 telas do dia a dia comparadas ponto a ponto com a v31, em celular e computador, claro e escuro. Só uma mudou: a
+  Semana do computador, na dica que passou para a barra.
+- **Roteiros no navegador:** 126, com mais de 4 mil conferências, na versão final. E os da casa, em `testes/tela/`: o papel (276), o voltar atrás
+  (69) e a régua (420 minutos).
+- **Frase a frase, entre as duas versões:** 4.800 frases dos testes e 13 mil sorteadas. Só mudou o que se quis mudar.
+- **Dois aparelhos ligados:** 24 cenas, com 282 conferências, e mais 12 de desfazer uma mudança que o outro aparelho já recebeu.
+- **Um aparelho ainda na v31:** 1.647 séries da v32 passaram por ela e voltaram inteiras; 5.376 mudanças foram desfeitas e refeitas sem sobrar diferença.
+- **Quem só atualiza:** abre na v32 os dados das versões 12, 18 e 21 a 31, sem perda.
+
+### Limites aceitos
+
+- Do que ficou guardado, seis frases ainda não saem como se esperava. Três repetições são lidas de outro jeito, que também faz sentido: "na primeira terça do
+  mês" marca só esse dia; "Inglês seg, qua e sex 7h", um em cada, com a repetição ao lado; "de terça a domingo", todo dia até esse domingo. Duas datas são só
+  oferecidas ("Exame 05-01", "fim de janeiro"). E uma pergunta ele diz que não sabe: "quantas horas de ensaio eu tenho amanhã?".
+- "Todo dia 5 e 20" e "de 8 em 8 horas" não cabem numa regra: ficam no título, com o aviso.
+- "Viagem ida 26/12 volta 2/1" marca só a ida; a volta fica no título.
+- Com vários dias numa frase, as fotos vão só para o primeiro compromisso.
+- Desmarcar tudo de um dia de uma vez o secretário não faz: diz isso e mostra o dia. Passar tudo para outro dia ele já fazia.
+- Ctrl+Z não atravessa um recarregamento, uma importação nem uma exclusão definitiva.
+- Com a letra do navegador em 200% no computador, os números de dois algarismos do mês pequeno ainda se encostam.
+- Um dos aparelhos na v31 pode deixar passar datas se mudar, com "Este e os próximos", uma série criada na v32.
+- O papel não leva anotações nem fotos, e em preto e branco as cores das categorias se confundem.
+- Tocar duas vezes seguidas em "Levar para" leva um item só, mas o segundo toque pode cair no vazio e fechar o teclado do celular.
+- A página cresceu 12%: 52 KB a mais, comprimida. Só pesa ao baixar a versão nova, porque o app abre da cópia guardada.
+
+### O que não dá para conferir aqui
+
+O mesmo das outras rodadas: o toque num celular de verdade, o Safari do iPhone e do iPad e um leitor de tela falando. E, desta: uma impressora de verdade, o
+Ctrl+Z num Mac e como o reconhecimento do celular escreve estas frases novas quando são faladas.
+
+### Pendências
+
+- O teste com três pessoas que nunca viram o app. Continua sendo a prova que falta para qualquer nota de uso acima de 8.
+- Os passos 6 a 8 do roteiro de voz, no celular da pessoa (`ASSISTENTE_DE_VOZ.md`).
+- Um modelo de linguagem para o título das falas longas: só com o sim da pessoa, porque o texto sairia do aparelho.
+- "Não sugerir mais", para os lugares do "Onde".
+- Para voltar à v31: a marca `v31-antes-da-quinta-rodada` no repositório.
+
 ## v31, 23/12/2026: quarta rodada
 
 **De onde partiu.** A mesma auditoria das outras rodadas, feita na v30, não achou regressão nem defeito novo no celular, fora uns textos que
