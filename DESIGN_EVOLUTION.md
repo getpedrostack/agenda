@@ -136,6 +136,133 @@ porque esta rodada achou um defeito que estava lá. Vale a regra de sempre: o qu
 | Confiabilidade | M | 8 | 8,5 | O defeito que a v33 levou ao ar tem agora um teste que o pega antes |
 | Qualidade percebida | J | 7,5 | 8 | De quem olhou as imagens. Quem decide é a pessoa |
 
+### O que a v36 passou a cobrar
+
+As dimensões pedidas pela pessoa para esta rodada. "v35" é a nota da mesma pergunta, feita agora à versão de antes; onde o pedido junta duas que a tabela de cima separa, vale a menor. Uma prova veio de
+fora: a pessoa viveu com os temas novos, escolheu um e o confirmou no celular dela. O resto do que depende de uma mão ou de um ouvido continua parando no 8.
+
+| Dimensão | | v35 | v36 | Por quê |
+|---|---|---|---|---|
+| Identidade e personalidade | J | 8 | 8,5 | Nenhuma cor nem letra mudou: o que mudou é a prova. Um tema foi escolhido, na tela de verdade |
+| Qualidade e sofisticação dos temas | M | 8 | 8,5 | A mesma prova, e as telas novas medidas nos doze. Falta o sol na rua |
+| Harmonia cromática e Gestalt | M | 8,5 | 9 | No Mês, uma viagem eram nomes iguais em fila; agora é uma forma só. O caminho até um lugar tem a cor do que vem depois dele |
+| Tipografia, geometria e alinhamento | M | 8,5 | 8,5 | As telas novas entraram na mesma régua, sem tamanho, canto nem distância novos |
+| Computador | M | 8,5 | 8,5 | O Planejar ao lado da agenda, e a hora de sair na grade |
+| Celular | M | 8 | 8 | Sem defeito conhecido novo; o que falta é a mão da pessoa |
+| Entre os aparelhos | M | 8 | 8 | O campo novo passa por um aparelho na versão de antes sem se perder |
+| Inteligência temporal | M | 8 | 8,5 | O app passou a saber o que cabe: a hora que ele oferece está livre e por vir, e o caminho conta |
+| Planejamento pessoal | M | 6 | 8 | O que esperava um horário era aberto um por um. Falta a pessoa planejar uma semana de verdade |
+| Secretário por voz | M | 8 | 8 | Responde o que antes não sabia. O que marca e muda não foi tocado: espera o retorno de quem usa |
+| Lembretes e avisos | M | 8 | 8 | O aviso conta da hora de sair. Nenhum celular de verdade o recebeu ainda |
+| Ergonomia | M | 8 | 8 | Uma lista que fugia do dedo, achada e corrigida antes de sair |
+| Produtividade | M | 8 | 8,5 | 28 toques viraram 7, ou 2 |
+| Desempenho | M | 8 | 8 | De 2 a 11 milésimos a mais, com 5.000 compromissos; 22 KB a mais para baixar |
+| Confiabilidade | M | 8,5 | 8,5 | Uma regra mudou, de propósito e com teste: a hora que já passou não vem para hoje |
+| Qualidade percebida | J | 8 | 8 | De quem olhou as imagens. Quem decide é a pessoa |
+
+O que se fez com as mesmas tarefas, na mesma semana inventada:
+
+| Tarefa | v35 | v36 |
+|---|---|---|
+| Dar horário às seis coisas que esperam | 28 toques, escolhendo entre horas fixas, sem saber quais estão livres | 7, uma a uma, só entre horas livres; ou 2, todas de uma vez |
+| Horas oferecidas no formulário, nos 7 dias, que já tinham passado ou estavam ocupadas | 21 de 35 | 0 de 30 |
+| Saber a que horas sair | de cabeça | no compromisso, na grade, no alto da tela, no aviso e pelo secretário |
+| Ver uma viagem no Mês | o mesmo nome em cada dia | uma faixa, com o nome uma vez por semana |
+| Perguntar "quantas horas de treino esta semana?" | "Isso eu não sei responder" | a resposta, e a Rotina a um toque |
+
+## v36, 24/12/2026: oitava rodada, o tempo que cabe
+
+**De onde partiu.** Um pedido da pessoa: o maior avanço real, sem novidade por novidade. A v35 mostrava o tempo muito bem e ajudava pouco a decidir o que fazer com ele. Quem abria o app com seis coisas
+sem horário escolhia no escuro, uma por uma, entre horas que o próprio app sabia que estavam ocupadas. Foi por aí que a rodada começou, e não pelas cores, que tinham acabado de agradar.
+
+### Problemas e mudanças
+
+| Medido na v35 | O que mudou | Por quê |
+|---|---|---|
+| De 35 horas prontas no formulário, 21 já tinham passado ou estavam ocupadas | Só entram as horas de costume da pessoa que cabem naquele dia, livres e por vir: "Hora · livres neste dia" | Uma sugestão que não serve custa mais do que nenhuma |
+| "Trazer para hoje", às 15h, trazia para as 9h o que era das 9h | A hora que já passou não vem: ele entra em hoje sem hora, e o aviso oferece o Planejar | Nascia atrasado. **É uma mudança de regra**; "Desfazer" devolve o dia e a hora |
+| Dar horário a seis coisas: 28 toques | **Planejar**: o que espera (atrasados, sem hora, "A fazer"), cada um com até dois horários que cabem, e um botão para todos | O app propõe; quem marca é a pessoa |
+| Dois compromissos em lugares diferentes pareciam caber, e o caminho não estava em lugar nenhum | **Tempo até lá**: a hora de sair aparece na agenda, na ficha, na grade e no alto; conflito, horário livre e aviso contam dela; um lugar já usado traz o tempo dele | A pessoa sabe quanto demora. Sem mapa, sem localização, e nada sai do aparelho |
+| No Mês, uma viagem era o mesmo nome em cada dia | Uma faixa só, atrás dos números no celular | A forma diz a duração; o nome, uma vez por semana, diz o quê |
+| De 25 perguntas sobre tempo ("quantas horas de treino esta semana?", "a que horas tenho que sair?"), nenhuma tinha resposta | O secretário responde, e o botão abre a Rotina, o Planejar ou o "Tempo até lá" | A conta já existia; faltava a pergunta. Ele só responde: nenhuma muda a agenda |
+
+### Escolhas, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| Propor, e esperar o toque | Encaixar tudo sozinho | Nada nesta agenda muda sem a pessoa |
+| Duas propostas, a primeira em destaque | Uma lista de horas | Duas dão uma saída e cabem lado a lado; o calendário abre o resto |
+| As propostas de uma tela não coincidem umas com as outras | Cada uma por si | Marcadas todas de uma vez, nenhuma cai em cima da outra |
+| O costume vem da família do título, depois da categoria | Um horário de fábrica | "Torra, lote 22" e "lote 25" são o mesmo trabalho. O que ficou em aberto não ensina: naquela hora ele não aconteceu |
+| Fora do Planejar: aniversário, feriado, vencimento, o que dura dias e o que se repete sem hora | Propor hora a tudo | São datas, e não tarefas |
+| Um campo só, `ida`, em minutos | Um compromisso de deslocamento à parte | Os dois se perderiam um do outro ao mudar de dia |
+| O tempo até o lugar dito pela pessoa | Mapa e trânsito, como nos outros | Pediria a localização e um serviço de fora, e o destino dela sairia do aparelho |
+| Um aviso só, contado da hora de sair | Um para sair e outro para a hora | Dois avisos para uma coisa só ensinam a ignorar os dois |
+| Com o caminho coberto por outro, o bloco diz a hora | A tira por cima do outro | Nada na grade esconde um compromisso |
+| Na folha do Planejar, o "Desfazer" vem ao fechar | Um aviso a cada toque | Ele fazia a folha crescer, e a linha seguinte fugia do dedo. O mesmo toque desmarca |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas com perguntas diferentes. Não é uma revisão independente. Cada achado foi reproduzido antes de corrigido.
+
+- **A hora de sair sumia da grade** quando outro compromisso cobria o caminho, que é justo quando mais importa. Agora sai na maior parte livre do caminho ou, sem nenhuma, no próprio bloco.
+- **Com a folha do Planejar ainda não cheia, marcar uma linha subia as outras 48 px**, embaixo do dedo. Quem achou foi o teste de tela novo, na primeira vez em que rodou.
+- **"Quantas horas de torra" somava também "torrador".** Um nome agora aceita uma letra a mais, e um verbo, três.
+- **"Só", nos filtros, ficava em cima das horas nos tablets de toque**, desde a v33.
+- **"A que horas eu tenho que sair?" no meio de uma confirmação** não era lida como pergunta. Agora é respondida, e o "Posso marcar?" continua de pé.
+
+Contestado e mantido, com motivo:
+
+- *Mais uma folha.* É a oitava. No computador ela não existe: é a coluna do dia, que já estava lá. No celular, o que espera e o dia em que cabe não têm lugar na mesma tela sem ela.
+- *O custo com 5.000 compromissos.* São até 11 milésimos, para pôr em ordem milhares de atrasados que uma agenda de verdade não tem.
+
+### Expectativas de teste mudadas, e por quê
+
+- `busca.test.mjs` e `design.test.mjs`: uma folha a mais, e a medida que o script escreve no caminho (`--pula`).
+- `quadro.test.mjs`: um botão a mais que abre o quadro de horas, "Sair às…". A regra é a mesma: nenhum campo abre o relógio do aparelho.
+- `perguntas.test.mjs`: três tipos novos entre os que só leem. Nenhum saiu.
+- `sw.test.mjs`: o número da versão.
+
+### Evidências
+
+- **Testes:** 1.078 do app e 121 do servidor, todos passando (na v35, 1.032 e 121).
+- **Em navegador, no código desta versão:** o teste novo, `planejar.py`, 59; aparência 126; Rotina 54; celular 88; dois aparelhos 50; computador, todas as partes; papel 276; voltar atrás 69; a régua em 420 minutos e
+  as 65 conversas por voz. Nenhum erro. O que cobre a folha do Planejar foi rodado de novo depois da última correção.
+- **Dois aparelhos, um deles ainda na v35:** o tempo até lá chega, não se perde quando o de antes edita o compromisso, e, num conflito, o lugar e o tempo dele andam juntos.
+- **Perguntas:** 36 frases novas, escritas antes de olhar o código e medidas uma vez só: 27 certas. As outras 9 foram corrigidas depois, e as 36 viraram testes.
+- **Contraste na tela pronta**, nos doze temas e com as duas cores: também o Planejar, o Mês com uma viagem, a Agenda e a Semana com a hora de sair.
+- **O tempo**, com 5.000 compromissos, em milésimos de segundo, o do meio:
+
+| | Agenda | Semana | Mês |
+|---|---|---|---|
+| Computador, v35 → v36 | 50 → 61 | 56 → 63 | 28 → 30 |
+| Celular, v35 → v36 | 50 → 56 | 20 → 27 | 14 → 21 |
+
+### Limites aceitos
+
+- Um aparelho ainda na v35 avisa pela hora do compromisso, e não pela de sair, e as repetições que ele criar até atualizar vêm sem o tempo até lá.
+- A volta não é contada, só a ida. O texto que se compartilha não diz a hora de sair.
+- Na Semana do celular, a linha não diz a hora de sair: ela está na Agenda, na ficha e no alto. No computador, um bloco baixo demais só a diz na dica.
+- O secretário não entende o tempo até lá na fala de marcar: em "dentista às 14, 40 minutos até lá", os 40 minutos sobram no título.
+- Uma viagem continua contando um compromisso por dia nos totais.
+- A primeira abertura desta versão baixa 593 KB, 4 % a mais do que a v35. Depois, o app abre da cópia guardada.
+
+### O que não dá para conferir aqui
+
+Um aviso contado da hora de sair chegando num celular de verdade; o Planejar na mão da pessoa, com a semana dela; as perguntas novas ditas em voz alta; e um leitor de tela falando.
+
+### Pendências
+
+- O retorno da pessoa sobre o secretário por voz: até ele, o que marca e muda não é tocado.
+- O teste com três pessoas que nunca viram o app.
+
+### Para uma próxima rodada
+
+- O secretário entender "40 minutos até lá" e já trazer o tempo de um lugar conhecido, junto com o que o retorno da pessoa pedir.
+- No título ditado, "para a" antes de lugar virar "à".
+- O Planejar aprender com o que é recusado: a proposta que a pessoa troca toda vez não devia ser a primeira.
+- Para voltar à v35: a marca `v35-antes-do-tempo-que-cabe` no repositório.
+
 ## v35, 24/12/2026: sétima rodada, os temas e a identidade
 
 **De onde partiu.** Um pedido da pessoa: um app com identidade própria, nas duas telas, com dez temas a partir de cores que ela enviou; e, junto, o tempo da rotina à vista e menos passos. A v34 era sólida

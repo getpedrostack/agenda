@@ -49,6 +49,7 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 - **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso, em
   letra forte quando o dia está cheio: dois terços ou mais do período de costume (`diaCheio`).
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
+  Uma viagem é uma faixa que atravessa os dias, com o nome uma vez por semana; clicar ou arrastar vale para o dia embaixo do mouse, e só para ele.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque.
 - **Listas**: todas abertas, em colunas, cada uma na coluna mais curta (`repartirListas`), para riscar sem entrar em nenhuma. Riscar não muda lista nenhuma de coluna.
@@ -68,6 +69,8 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 - "Sem hora" fica na faixa acima das horas. Não há compromisso "de dia inteiro" que feche 24 horas.
 - **O que ocupa vários dias é uma faixa só** (v35), na mesma linha em todas as colunas, com o nome uma vez e "dia 2 de 4" no nome falado (`faixasDeVarios`). Na agenda continua sendo o que era, um
   compromisso por dia, repetido e com fim, de 2 a 31 dias: nenhum campo novo, e uma versão de antes lê sem perder nada. O dia mudado à parte sai da faixa, e os outros ficam.
+- **O caminho até um lugar é uma tira pontilhada antes do bloco** (v36), da hora de sair até o começo, com "Sair às 13:20" se couber uma linha. Ela fica atrás de todos: onde outro compromisso a cobre, sobra o
+  maior trecho livre (`caminhoLivre`, no núcleo); sem nenhum, o bloco diz a hora antes do lugar.
 
 ## Um compromisso, do menor ao maior
 
@@ -76,7 +79,7 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 | Uma linha, estreito | o nome; a hora está na régua, na dica e no nome falado |
 | Uma linha, com largura | a hora e o nome |
 | Duas linhas ou mais | o horário e o nome, em quantas linhas couberem. Se o nome só cabe tomando a linha do horário, toma: **o nome vale mais do que a hora, que a régua já diz** |
-| Sobrando altura | também o lugar |
+| Sobrando altura | também o lugar e, com o caminho coberto por outro, a hora de sair antes dele |
 | Mouse parado | a dica: nome inteiro, horário e duração, categoria e lugar |
 | Escolhido | a ficha: tudo, com as ações |
 
@@ -100,7 +103,7 @@ dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não dis
 | Arrastar um compromisso | muda a hora e o dia; no Mês, só o dia | Shift com as setas; "Mover para", no menu |
 | Ctrl e arrastar | leva uma cópia | Ctrl+D; "Duplicar" |
 | Arrastar a borda de cima ou de baixo | muda o começo ou o fim | Ctrl com ↑ e ↓ |
-| Arrastar da coluna do dia para a grade | dá hora ao que não tem | "Mover para" |
+| Arrastar da coluna do dia, ou do Planejar, para a grade | dá hora ao que não tem | "Mover para"; os horários do Planejar |
 | Dois cliques | na grade e no Mês, marca; no nome do dia, abre o Dia | D |
 | Botão direito | o menu do compromisso, do vazio ou do dia | Shift+F10 |
 | F2 | muda o nome ali mesmo | |
@@ -114,7 +117,7 @@ celular; corrigida a letra, fica como a pessoa quis.
 
 ## Teclado
 
-T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, R a Rotina, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
+T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, R a Rotina, P o Planejar, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
 Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um tema ("tema sertão"), um compromisso, uma frase para marcar ou um pedido ("cancela a consulta de amanhã"). O pedido vai ao secretário, **por escrito e com o
 microfone desligado**, e vale a mesma conversa da voz: ele mostra o que entendeu e espera o sim. Quem decide que é pedido é `entenderPedido`, o mesmo de sempre; aqui não há outra leitura.
 
@@ -137,7 +140,10 @@ A caixa de cada categoria mostra ou esconde; "só" deixa uma; "Esconder tudo" e 
 
 A coluna do dia diz o que acontece agora e quanto falta (uma vez só, no alto dela; na lista, a hora em cobre), o que vem, os vãos de 30 minutos ou mais dentro do período de costume, o que coincide e o que ficou sem folga (menos de 15 minutos entre dois
 lugares diferentes). "Encontrar horário" procura 30 minutos, 1, 2 ou 3 horas, ou outra duração, dia a dia, com ou sem fim de semana, e o que não tem hora é avisado em vez de fechar o dia. O tempo de
-dois que coincidem conta uma vez. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
+dois que coincidem conta uma vez, e o caminho até um lugar ocupa o dia como o próprio compromisso. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
+
+**Planejar** (v36) toma o lugar do dia nessa mesma coluna, pelo botão do pé dela ("Planejar os 6 que esperam"), pela tecla P ou pelos comandos. Fica aberto enquanto se mexe na agenda ao lado: o que é arrastado, marcado ou
+apagado ali muda a lista na hora. As regras de quem entra e de que horas são propostas estão no núcleo (`esperandoHorario`, `planoDoTempo`), com teste.
 
 ## Um computador vazio
 
@@ -161,7 +167,9 @@ Lidas em dezembro de 2026, nas páginas oficiais. Nenhuma identidade foi copiada
 | Combinações de calendários com nome | Fantastical, Teams | marcar e desmarcar as mesmas caixas todo dia | **Sim**, até 8 |
 | Escala do tempo escolhida por quem usa | Outlook | dia cheio ilegível, dia vazio enorme | **Sim**, sete alturas e o encaixe à parte |
 | Arrastar do começo ao fim marca; a borda muda a duração | Calendário da Apple, Google Agenda | abrir o formulário para mudar 15 minutos | **Sim** |
-| O que não tem hora, ao lado, para levar à grade | Todoist, TickTick, Sunsama | planejar o dia pede duas telas | **Sim**, da coluna do dia |
+| O que não tem hora, ao lado, para levar à grade | Todoist, TickTick, Sunsama | planejar o dia pede duas telas | **Sim**, da coluna do dia e do Planejar |
+| Um horário proposto para cada tarefa, que só vale aceito | Morgen, Weekfit | achar o vão, um por um | **Sim**, no Planejar: dois por tarefa, sempre livres |
+| O tempo de ir ocupa o dia, e o aviso conta da saída | Fantastical, Calendário da Apple, BusyCal | "livre" às 14h, do outro lado da cidade | **Sim, sem mapa**: a pessoa diz quanto demora, e o lugar guarda. A localização não é pedida, e o destino não sai do aparelho |
 | Horas da madrugada dobradas | TickTick | rolagem até o primeiro compromisso | **Não**: esconderia o que está lá. A grade abre na hora certa e conta o que ficou de fora |
 | Uma janela de comandos, que ensina o atalho de cada um | Superhuman, Morgen, Akiflow | lembrar onde fica cada coisa | **Sim**, Ctrl+K |
 | Menu que muda conforme o que se clica | Linear, Akiflow | muitas ações, pouco espaço | **Sim**, com o vermelho no fim |
@@ -175,7 +183,7 @@ Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Ca
 ## O que ficou de fora, e por quê
 
 - **Escolher vários ao mesmo tempo**: as mudanças em grupo desta agenda já têm botão ("Trazer os 2 para hoje", "Este e os próximos"). Pede regra nova de desfazer, e nenhum uso pediu.
-- **Um campo "até o dia"**: um celular numa versão de antes não o entenderia. Uma viagem é uma repetição diária com fim, e desde a v35 aparece como uma faixa só. No Mês ela ainda é um nome por dia.
+- **Um campo "até o dia"**: um celular numa versão de antes não o entenderia. Uma viagem é uma repetição diária com fim, e aparece como uma faixa só, na grade (v35) e no Mês (v36).
 - **Cinco minutos na grade**: a linha de 15 minutos só ajudaria com a hora em 96 px ou mais; a prévia do arrasto já diz o minuto.
 - **Fechar as janelas de comandos e de atalhos com o Voltar do navegador**: Esc e um clique fora fecham.
 

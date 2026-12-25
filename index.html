@@ -11334,7 +11334,7 @@ Ela aparece aqui sozinha.</p></div>
     const antes = Math.max(-1, ...ocupados.filter((o) => o.ate <= h).map((o) => o.ate)), depois = Math.min(fim, ...ocupados.filter((o) => o.sai >= h + min).map((o) => o.sai));
     return depois < fim ? 'livre até ' + relogio(depois) : antes > ini ? 'livre desde ' + relogio(antes) : 'dia livre';
   }
-  // Por que ele espera: "Atrasado, qui 10 às 10:00", "Hoje, sem hora", "Amanhã, sem hora", "Da lista A fazer".
+  // Por que ele espera: "Atrasado, qui 17 dez às 10:00", "Hoje, sem hora", "Amanhã, sem hora", "Da lista A fazer".
   function textoDaEspera(x, hojeIso, nomeDaLista = 'A fazer') {
     if (x.tipo === 'item') return 'Da lista ' + nomeDaLista;
     const dia = diaRelativo(x.data, hojeIso);
@@ -22317,7 +22317,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v35';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v36';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

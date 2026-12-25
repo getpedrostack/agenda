@@ -1,7 +1,7 @@
 # O assistente de voz
 
-Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 (v32) entraram as perguntas, as repetições e os
-vários dias numa frase. Ler antes de mexer em qualquer coisa que envolva fala,
+Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 entraram as perguntas, as repetições e os
+vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -95,6 +95,9 @@ vira repetição.
 | `achar` | "quando é o dentista?", "qual foi o último show?", "em que lugar vai ser o ensaio?", "até que horas vai a reunião?" |
 | `estado` | "paguei a conta de luz?" Diz se está feito, com "Já fiz" para marcar com um toque |
 | `feriados`, `temNaLista`, `horas` | "tem feriado em janeiro?", "tem café na lista da feira?", "que horas são?" |
+| `tempo` | "quantas horas de treino esta semana?", "quanto tempo livre eu tenho amanhã?" Soma por nome ou por categoria, com o botão "Ver na Rotina" |
+| `saida` | "a que horas eu tenho que sair?", "que horas saio pro dentista?" Sem o tempo até lá, diz que não sabe, com "Dizer o tempo até lá" |
+| `planejar` | "me ajuda a organizar a semana", "o que está sem horário?" Diz quantos esperam, e o botão abre o Planejar. Quem marca é a pessoa, lá |
 | `naoSei` | "quanto custa a oficina?", "será que vai chover?", "a sala está livre?" |
 
 - **Com o "?", é pergunta**, mesmo dita de um jeito que o app nunca viu. Continua pedido o que manda ("marca dentista amanhã às 15h?", "você muda a reunião
@@ -201,6 +204,9 @@ resposta esperada, 6 → 38; repetições entendidas na fala, 14 → 42. No fim 
 viravam compromisso 30 → 2; das 20 maneiras de mudar um compromisso, mudavam mesmo 4 → 10; das 14 contas ("as duas caixas"), entendidas 0 → 14. O que essas
 medidas apontaram foi corrigido depois, e as frases viraram testes.
 
+**Perguntas sobre o tempo, na v36.** 25 frases na v35, nenhuma respondida. Com as três perguntas novas prontas, mais 36 escritas sem olhar o código e medidas uma vez só: 27 certas. O que falhou foi
+corrigido depois, e as frases viraram testes.
+
 **As conversas no navegador**: 65 roteiros, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
@@ -209,7 +215,8 @@ medidas apontaram foi corrigido depois, e as frases viraram testes.
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
 - Mudar um compromisso que já existe ("passa o dentista para sexta, na sala 306") muda o dia e a hora; o resto da frase não é guardado.
 - No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
-- Conta de horas ("quantas horas de ensaio eu tenho amanhã?") e a agenda de outra pessoa: ele diz que não sabe.
+- A agenda de outra pessoa: ele diz que não sabe.
+- O tempo até um lugar não é entendido na fala de marcar: em "dentista às 14, 40 minutos até lá", os 40 minutos sobram no título. Por enquanto, ele se diz no formulário.
 - O reconhecimento é do navegador. Nome próprio e nome de café podem chegar escritos errado, e o app só conserta o que está nas regras.
 - No iPhone o reconhecimento depende da versão do sistema; não foi testado.
 - O bipe de abertura é do Android. Uma página não consegue tirar.
