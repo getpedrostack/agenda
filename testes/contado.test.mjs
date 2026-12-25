@@ -38,10 +38,11 @@ test('um lugar na agenda para fazer uma coisa: o que se marca é a coisa, e o qu
     const p = pede(f);
     assert.deepEqual([p.tipo, dobra(p.titulo), p.data, p.hora || null, !!p.pedeHora], ['compromisso', dobra(titulo), data, hora, !hora], f);
   }
-  // a duração dita fica à vista no nome enquanto não há hora, e vira o término quando a hora vem
+  // a duração dita fica à vista no nome enquanto não há hora, e vira o término quando a hora vem. (Até aqui se esperava "Arrumar Casa": o C vinha do lugar "Casa Forte", que está na agenda,
+  // e era um defeito guardado como certo.)
   const g = pede('guarda duas horas domingo de manhã pra arrumar a casa'), h = N.aplicarMudancas(g, { hora: '09:00' }, agora);
-  assert.deepEqual([g.titulo, g.dura, g.pedeHora], ['Arrumar Casa por duas horas', 120, true]);
-  assert.deepEqual([h.titulo, h.hora, h.fim], ['Arrumar Casa', '09:00', '11:00']);
+  assert.deepEqual([g.titulo, g.dura, g.pedeHora], ['Arrumar casa por duas horas', 120, true]);
+  assert.deepEqual([h.titulo, h.hora, h.fim], ['Arrumar casa', '09:00', '11:00']);
   // a mesa, o remédio e a mala não são um lugar na agenda
   for (const [f, re] of [['reserva a mesa 4 pra sábado às oito da noite', /mesa 4/], ['preciso de um remédio pra dor amanhã', /Remédio/], ['arruma a mala pra viagem sexta', /mala/]]) assert.match(pede(f).titulo, re, f);
   // sem dizer o dia, ele mostra onde há tempo
