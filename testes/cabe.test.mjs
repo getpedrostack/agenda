@@ -75,7 +75,8 @@ test('trazer para hoje: a hora que ainda vem fica; a que já passou sai, com o t
   const ts = [tar('Orçamento', dia(-6), '10:00', '10:30'), tar('Ligar', dia(-1), '15:00', '15:15'), tar('Conta', dia(-1)), tar('Aula', dia(-2), '09:00', null, { serie: { id: 's1', indice: 3, regra: { freq: 'semana', dias: [1], intervalo: 1, inicio: dia(-30), fim: { tipo: 'nunca' } }, ate: dia(100) } })];
   const antes = plano(ts), r = N.limparAtrasados(ts, HOJE, 'hoje', '10:20'), por = Object.fromEntries(r.tarefas.map((t) => [t.titulo, plano(t)]));
   assert.equal(r.n, 4);
-  assert.equal(r.semHora, 2, 'duas perderam a hora que já tinha passado');
+  // os que ficam em hoje sem hora: os dois que a perderam e a Conta, que nunca teve. É o que o aviso diz, e o que o "Planejar" dele oferece
+  assert.equal(r.semHora, 3);
   assert.deepEqual([por.Orçamento.data, por.Orçamento.hora, 'fim' in por.Orçamento], [HOJE, null, false]);
   assert.deepEqual([por.Ligar.data, por.Ligar.hora, por.Ligar.fim], [HOJE, '15:00', '15:15']);
   assert.deepEqual([por.Conta.data, por.Conta.hora], [HOJE, null]);

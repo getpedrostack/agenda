@@ -90,7 +90,7 @@ test('nenhum símbolo escrito com letra no lugar de um ícone ("+", "×", "‹",
 
 test('toda folha tem o fechar no mesmo canto, e todo botão só de ícone tem nome', () => {
   const folhas = [...CORPO.matchAll(/<div class="folha-topo" id="([\w-]+)">([\s\S]*?)<\/div>(?=\s*\n)/g)];
-  assert.equal(folhas.length, 7); // a sétima é a Rotina (v35)
+  assert.equal(folhas.length, 8); // a sétima é a Rotina (v35); a oitava, o Planejar (v36)
   for (const [, id, dentro] of folhas) assert.match(dentro, /<button type="button" class="bt-ic" (?:data-fecha|id="aj-fechar") aria-label="Fechar">/, id);
   for (const m of CORPO.matchAll(/<button([^>]*)>\s*<svg[^>]*><use[^>]*\/><\/svg>\s*<\/button>/g)) assert.match(m[1], /aria-label="/, m[0].slice(0, 90));
 });

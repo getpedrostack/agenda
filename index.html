@@ -429,6 +429,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .day::after,.dock::before{content:"";position:absolute;left:0;right:0;height:var(--e2);pointer-events:none}
 .day::after{top:100%;background:linear-gradient(var(--fundo),transparent)}
 .dock::before{bottom:100%;background:linear-gradient(transparent,var(--fundo))}
+.dia-acoes{display:flex;align-items:center;gap:var(--e2)}
 .dnum{font:var(--t-tela);letter-spacing:var(--junto)}
 .dia-tx{min-width:0}
 .dlbl{display:block;font:var(--t-secao)}
@@ -1128,6 +1129,37 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .ro-rep li{display:grid;grid-template-columns:var(--e3) minmax(0,1fr) auto;align-items:center;gap:0 var(--e3);min-height:var(--toque);padding:var(--e1) 0}
 .ro-rep small{display:block;font:var(--t-meta);color:var(--texto-2)}
 
+/* ---------- 14c. planejar ---------- */
+/* O compromisso como na Semana, com o porquê da espera no lugar da hora; embaixo, os horários que cabem e o calendário. O primeiro, em
+   destaque, é o que o app escolheria; marcado, ganha o traço, e a linha fica do mesmo tamanho: as de baixo não fogem do dedo. */
+#planejar-corpo{padding-top:0}
+.pl-lista{margin-top:var(--e3)}
+.pl-item{padding:var(--e2) 0 var(--e3);border-top:var(--fio) solid var(--linha)}
+.pl-lista .pl-item .mini .abrir{grid-template-columns:var(--e3) minmax(0,1fr);padding:var(--e2) 0 var(--e2) var(--e2)}
+.pl-lista .pl-item .mini .abrir::before{grid-area:1/1;height:auto;align-self:stretch}
+.pl-item .mini .t{display:none}
+.pl-lista .pl-item .mini .lin{grid-area:1/2;flex-wrap:wrap;gap:0 var(--e2)}
+.pl-item .mini .ti{white-space:normal;overflow-wrap:anywhere}
+.pl-porque{width:100%;font:var(--t-meta);color:var(--texto-2)}
+.pl-item.ficou .pl-porque{font-weight:600;color:var(--texto)}
+.pl-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) var(--toque);gap:var(--e2)}
+.pl-hora{text-align:left}
+.pl-hora :is(b,small){display:block}
+.pl-hora b{font:inherit}
+.pl-hora small{font:var(--t-meta);color:var(--texto-2)}
+.pl-hora.destaque{background:var(--acao-suave);color:var(--acao);font:var(--t-botao)}
+.pl-hora:is(.destaque,[aria-pressed="true"]) small{color:var(--texto)}
+.pl-nada{grid-column:span 2;align-self:center;font:var(--t-apoio);color:var(--texto-3)}
+.pl-outro{width:auto;height:auto;min-height:var(--toque);border-radius:var(--r3);background:var(--sup-2)}
+@container painel (max-width:24rem){.pl-hora{padding-inline:var(--e2)}}
+@container painel (max-width:21rem){ /* celular estreito ou letra grande: um horário embaixo do outro, cada um numa linha */
+  .pl-horas{grid-template-columns:minmax(0,1fr) var(--toque)}
+  .pl-hora{grid-column:1;display:flex;flex-wrap:wrap;align-items:baseline;align-content:center;gap:0 var(--e2)}
+  .pl-nada{grid-column:1}
+  .pl-horas>span{display:none}
+  .pl-outro{grid-area:1/2/span 2/auto}
+}
+
 /* ---------- 15. o aviso e o visualizador de fotos ---------- */
 .toast{position:fixed;z-index:var(--z-aviso);left:var(--m-esq);right:var(--m-dir);bottom:calc(var(--abas) + var(--dock) + var(--e1) + env(safe-area-inset-bottom));max-width:var(--med-folha);margin:0 auto;min-height:var(--linha-alta);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:var(--e1);padding:var(--e1) var(--e1) var(--e1) var(--e4);border-radius:var(--r3);background:var(--aviso);box-shadow:var(--sombra-1);color:var(--aviso-texto);font:var(--t-hora);opacity:0;transform:translateY(8px);pointer-events:none;transition:opacity var(--medio) var(--curva),transform var(--medio) var(--curva)}
 .toast.visivel{opacity:1;transform:none;pointer-events:auto}
@@ -1739,6 +1771,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-campo{display:flex;flex-direction:column;gap:var(--e1);min-width:0;font:var(--t-legenda);font-weight:400;color:var(--texto-2)}
   .rs-achado{display:flex;align-items:center;justify-content:space-between;gap:var(--e2);width:calc(100% + 2*var(--e2));min-height:var(--alvo);margin:0 calc(-1*var(--e2));padding:0 var(--e2);font:var(--t-meta);color:var(--texto-2);text-align:left;border-radius:var(--r2)}
   .rs-achado b{font:var(--t-hora);color:var(--texto)}
+  .resumo .pl-lista{margin:0}
+  .resumo .pl-horas{grid-template-columns:repeat(2,minmax(0,1fr)) var(--alvo);gap:var(--e1)}
+  .resumo .pl-hora{padding:var(--e2)}
+  .resumo .pl-hora small{font:var(--t-legenda);font-weight:400}
+  .resumo .pl-outro{min-height:var(--alvo);border-radius:var(--r2)}
   /* esticar: as bordas de cima e de baixo do compromisso */
   .puxa{position:absolute;z-index:1;left:0;right:0;height:6px;cursor:ns-resize;touch-action:none}
   .puxa.inicio{top:0}
@@ -2034,6 +2071,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 <div class="folha" id="rotina" role="dialog" aria-modal="true" aria-labelledby="rotina-titulo">
   <div class="folha-topo" id="rotina-topo"><i class="alca" aria-hidden="true"></i><h2 id="rotina-titulo" tabindex="-1">Rotina</h2><button type="button" class="bt-ic" data-fecha aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
   <div class="folha-campos" id="rotina-corpo"></div>
+</div>
+<div class="folha" id="planejar" role="dialog" aria-modal="true" aria-labelledby="planejar-titulo">
+  <div class="folha-topo" id="planejar-topo"><i class="alca" aria-hidden="true"></i><h2 id="planejar-titulo" tabindex="-1">Planejar</h2><button type="button" class="bt-ic" data-fecha aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
+  <div class="folha-campos" id="planejar-corpo"></div>
+  <div class="folha-acoes" id="planejar-acoes"></div>
 </div>
 <div class="folha" id="folha" role="dialog" aria-modal="true" aria-labelledby="folha-titulo">
   <div class="folha-topo" id="folha-topo"><i class="alca" aria-hidden="true"></i><h2 id="folha-titulo" tabindex="-1">Novo compromisso</h2><button type="button" class="bt-ic" data-fecha aria-label="Fechar"><svg class="i" aria-hidden="true"><use href="#i-fechar"/></svg></button></div>
@@ -4736,7 +4778,7 @@ Ela aparece aqui sozinha.</p></div>
   }
   // Todos os atrasados de hojeIso (não só os que o bloco mostra). modo 'hoje': os de idsATrazer vão para hojeIso com a
   // mesma hora, se ela ainda vem (v36: a que já passou às `agora` sai, com o término: trazido às 10:20, o das 10:00 nascia atrasado de novo;
-  // semHora conta quantos), e uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': todos ficam feitos,
+  // semHora conta quantos ficam sem ela), e uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': todos ficam feitos,
   // cada um no seu dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o
   // mesmo objeto. Devolve { tarefas, n, semHora, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que
   // mudaram (data, hora, fim, feito, solta) e `depois` o retrato que a limpeza deixou. Nada a fazer: a mesma lista e n = 0.
@@ -4745,6 +4787,7 @@ Ela aparece aqui sozinha.</p></div>
     if (modo !== 'hoje' && modo !== 'feitos') throw new Error('modo');
     const desfazer = [];
     const trazer = modo === 'hoje' ? idsATrazer(tarefas, hojeIso) : null;
+    let semHora = 0;
     const lista = tarefas.map((t) => {
       if (!ehObj(t) || !ehAtrasado(t, hojeIso) || (trazer && !trazer.has(t.id))) return t;
       const y = Object.assign({}, t), antes = {};
@@ -4759,6 +4802,7 @@ Ela aparece aqui sozinha.</p></div>
           antes.fim = t.fim;
           porHoraEm(y, null);
         }
+        if (!y.hora) semHora++;
         if (ehObj(t.serie)) {
           antes.solta = t.serie.solta;
           y.serie = Object.assign({}, t.serie, { solta: true });
@@ -4768,7 +4812,7 @@ Ela aparece aqui sozinha.</p></div>
       return y;
     });
     if (!desfazer.length) return { tarefas, n: 0, semHora: 0, desfazer };
-    return { tarefas: lista, n: desfazer.length, semHora: desfazer.filter((d) => 'hora' in d.antes).length, desfazer };
+    return { tarefas: lista, n: desfazer.length, semHora, desfazer };
   }
   // Desfazer de limparAtrasados: cada compromisso que ainda está exatamente como a limpeza o deixou (fora o
   // `serie.ate`) volta ao que era nos campos que ela mudou; os outros campos ficam como estão agora. Um que mudou
@@ -11081,6 +11125,161 @@ Ela aparece aqui sozinha.</p></div>
     return relogio((h * 60 + min) % 1440);
   }
 
+  // ---- Planejar: um horário para o que ainda não tem (v36) ----
+  // O que espera um horário: os atrasados (de uma série, só o que "Trazer para hoje" traria), os compromissos sem hora de hoje aos próximos `dias`
+  // e o que está em aberto nas listas "A fazer". Cada um vem com até duas propostas de dia e hora que cabem de verdade: nunca no que já passou,
+  // em cima de um compromisso ou do caminho até ele, nem a mesma para dois. É só proposta: quem marca é a pessoa.
+  // Fica de fora o que é uma data, e não uma tarefa (aniversário, feriado, vencimento), o que dura vários dias e o que se repete sem hora.
+  const RE_SO_A_DATA = /^(?:(?:o|a|dia d[aeo]s?) )?(?:aniversario|niver|feriado|ferias|folga|recesso|natal|ano novo|reveillon|pascoa|carnaval|sao joao|finados|viagem|vencimento|vence)(?![a-z])/;
+  const LIMITE_PLANO = 20;
+  // "Torra do Catuaí, lote 22" e "lote 25" são o mesmo trabalho: os números não contam.
+  function familiaDoTitulo(s) { return chaveTitulo(s).replace(/[^a-z ]+/g, ' ').replace(/ +/g, ' ').trim(); }
+  // O costume da pessoa, nos últimos JANELA_HORAS dias e no que ela já marcou para a frente: por família do título e por categoria, quantas vezes cada
+  // hora, dia da semana e duração. De uma série conta um dia só para a hora (um remédio diário não faz a hora da categoria) e todos para os dias. O que
+  // ficou em aberto não ensina: naquela hora ele não aconteceu.
+  function costumesDe(tarefas, hojeIso) {
+    const desde = somaDias(hojeIso, -JANELA_HORAS), nomes = new Map(), cats = new Map(), series = new Set(), geral = { n: 0, dias: new Map(), comecos: [] };
+    const de = (mapa, k) => { if (!mapa.has(k)) mapa.set(k, { n: 0, horas: new Map(), dias: new Map(), duras: new Map(), comecos: [] }); return mapa.get(k); }, mais = (m, k) => m.set(k, (m.get(k) || 0) + 1);
+    const contam = (tarefas || []).filter((t) => ehObj(t) && t.data >= desde && minutosDe(t.hora) !== null && !naLixeira(t) && !geradaAdiante(t, hojeIso) && estadoDe(t) !== 'naoRolou' && !ehAtrasado(t, hojeIso)).sort((a, b) => (a.data < b.data ? 1 : a.data > b.data ? -1 : 0));
+    for (const t of contam) {
+      const sid = idDaSerie(t), dela = sid && series.has(sid), dia = deIso(t.data).getDay(), c = de(cats, t.cat);
+      c.n++; mais(c.dias, dia); geral.n++; mais(geral.dias, dia);
+      if (dela) continue;
+      if (sid) series.add(sid);
+      const x = de(nomes, familiaDoTitulo(t.titulo)), d = duracaoDe(t);
+      x.n++; mais(x.dias, dia); mais(x.horas, t.hora);
+      if (d !== null) mais(x.duras, d);
+      if (x.n > 2) continue; // o mesmo título, vinte vezes às 19:00, diz dele, e não da categoria inteira
+      mais(c.horas, t.hora); c.comecos.push(minutosDe(t.hora)); geral.comecos.push(minutosDe(t.hora));
+    }
+    return { nomes, cats, geral };
+  }
+  // De que hora a que hora as coisas começam, sem os extremos (a viagem das 6 não faz das 6 uma hora de telefonar). Com pouco para contar, das 8 às 19.
+  function faixaDeComeco(...usos) {
+    const u = usos.find((x) => x && x.comecos.length >= 6);
+    if (!u) return [480, 1140];
+    const l = u.comecos.slice().sort((a, b) => a - b), em = (q) => l[Math.round((l.length - 1) * q)];
+    return [em(0.15), em(0.85)];
+  }
+  const maisComum = (m) => { let r = null, max = 0; for (const [k, n] of m) if (n > max) { r = k; max = n; } return r; }; // empate: o mais recente
+  function esperandoHorario(tarefas, listas, { hoje, dias = 7 }) {
+    const trazer = idsATrazer(tarefas, hoje), ate = somaDias(hoje, dias - 1), out = [];
+    const deTarefa = (t, tipo) => out.push({ chave: 't:' + t.id, tipo, id: t.id, titulo: numaLinha(t.titulo), cat: t.cat, data: t.data, hora: t.hora || null, fim: t.fim || null, onde: t.onde || '', ida: normalizarIda(t.ida) });
+    for (const t of tarefas.filter((x) => ehObj(x) && trazer.has(x.id)).sort((a, b) => (a.data === b.data ? compararNoDia(a, b) : a.data < b.data ? -1 : 1))) if (!diaDeVarios(t)) deTarefa(t, 'atrasado');
+    const semHora = tarefas.filter((t) => ehObj(t) && t.data >= hoje && t.data <= ate && minutosDe(t.hora) === null && estadoDe(t) === 'aberto' && !naLixeira(t) && !idDaSerie(t) && !diaDeVarios(t) && !RE_SO_A_DATA.test(chaveTitulo(t.titulo)));
+    for (const t of semHora.sort((a, b) => (a.data === b.data ? compararNoDia(a, b) : a.data < b.data ? -1 : 1))) deTarefa(t, 'semHora');
+    for (const l of listas || []) { // a lista de um compromisso ainda por vir já tem a hora dele
+      if (tipoDaLista(l.nome).id !== 'afazer' || (l.vinculos.length && tarefas.some((t) => ehObj(t) && t.data >= hoje && estadoDe(t) === 'aberto' && !naLixeira(t) && listaDoCompromisso([l], t)))) continue;
+      for (const i of l.itens) if (!i.feito) out.push({ chave: 'i:' + i.id, tipo: 'item', listaId: l.id, itemId: i.id, titulo: numaLinha(i.texto), cat: '', data: null, hora: null, fim: null, onde: '', ida: null });
+    }
+    return out;
+  }
+  function planoDoTempo(tarefas, listas, { cats = [], hoje, agora, de = '07:00', ate = '22:00', dias = 7 }) {
+    const todos = esperandoHorario(tarefas, listas, { hoje, dias }), itens = todos.slice(0, LIMITE_PLANO), costume = costumesDe(tarefas, hoje), ini = minutosDe(de), fim = minutosDe(ate);
+    // O item de uma lista não tem categoria: vale a que o app daria ao mesmo nome, mas só com certeza. Aqui ninguém a confere antes de marcar, como na
+    // folha: "Trocar a lâmpada" virava trabalho por causa de "Trocar a peça do torrador". Sem certeza, a de quem não tem pista nenhuma.
+    const semCat = itens.filter((x) => x.tipo === 'item'), recentes = semCat.length && cats.length ? tarefas.filter((t) => ehObj(t) && t.data >= somaDias(hoje, -JANELA_HORAS)) : [];
+    if (cats.length) for (const x of semCat) { const a = assuntoDe(x.titulo, '', { cats, tarefas: recentes }); x.cat = a.certeza === 'alta' ? a.cat : assuntoDe('', '', { cats }).cat; }
+    const semana = Array.from({ length: dias }, (_, i) => somaDias(hoje, i)), noDia = new Map(semana.map((d, i) => [d, { longe: i, dia: deIso(d).getDay() }])), cedoDemais = minutosDe(agora) + FOLGA_CURTA;
+    const ocupados = new Map(), ocupado = (d) => { if (!ocupados.has(d)) ocupados.set(d, ocupadosEm(tarefas, d)); return ocupados.get(d); };
+    const cargas = new Map(), reservar = (x, p) => { // também nos dias vizinhos: ele pode atravessar a meia-noite, ou pedir a saída na véspera
+      for (const n of [-1, 0, 1]) { const d = somaDias(p.data, n), a = minutosDe(p.hora) - 1440 * n; cargas.delete(d); ocupado(d).push({ t: { onde: x.onde }, de: a, ate: a + x.min, sai: a - (x.ida || 0) }); }
+    };
+    const carga = (d) => { if (!cargas.has(d)) cargas.set(d, juntarTrechos(ocupado(d).map((o) => [Math.max(ini, o.de), Math.min(fim, o.ate)]).filter(([a, b]) => b > a)).reduce((n, [a, b]) => n + b - a, 0)); return cargas.get(d); };
+    const prontas = [], sabe = new Map(); // sabe: o que o costume diz de cada um
+    for (let m = Math.ceil(ini / 30) * 30; m < fim; m += 30) prontas.push(m);
+    for (const x of itens) {
+      const nome = costume.nomes.get(familiaDoTitulo(x.titulo)), cat = costume.cats.get(x.cat), dura = duracaoDe(x) ?? (nome ? maisComum(nome.duras) : null);
+      sabe.set(x, { nome, cat, faixa: faixaDeComeco(cat, costume.geral), dias: cat && cat.n >= 8 ? cat.dias : costume.geral.n >= 8 ? costume.geral.dias : null });
+      Object.assign(x, { dura, min: dura ?? DURACAO_PADRAO, propostas: [] });
+    }
+    // Quanto uma hora de um dia serve para ele, e por quê. O costume dele pesa mais que o da categoria, que pesa mais que o vão; perto pesa mais que longe.
+    const avaliar = (x, d, h) => {
+      const hora = relogio(h), { nome, cat, faixa: [cedo, tarde], dias: usa } = sabe.get(x), { dia, longe } = noDia.get(d), vezes = (nome && nome.horas.get(hora)) || 0, daCat = (cat && cat.horas.get(hora)) || 0;
+      let nota = -5 * longe, porque = '';
+      if (vezes) { nota += vezes > 1 ? 34 : 22; porque = vezes > 1 ? 'a hora de sempre' : 'como da última vez'; }
+      if (x.hora === hora) { nota += 4; porque = porque || 'na mesma hora'; }
+      if (daCat > 2) { nota += Math.min(14, 4 + 2 * daCat); const c = cats.find((k) => k.id === x.cat); if (!porque && c) porque = 'hora de costume'; }
+      if (nome && nome.n > 1 && (nome.dias.get(dia) || 0) * 10 >= nome.n * 6) nota += nome.n > 2 ? 22 : 12; // sempre na segunda
+      if (usa && !usa.get(dia)) nota -= 25; // um dia em que ela nunca marca nada disso
+      if (!vezes && x.hora !== hora) {
+        const fora = Math.max(cedo - h, h - tarde, 0);
+        nota -= fora > 60 ? 20 : fora ? 6 : 0; // fora das horas em que isso costuma começar
+        if (h < 780 && h + x.min > 720) nota -= 15; // em cima do almoço
+        if (h % 60) nota -= 2;
+      }
+      if (diaCheio(carga(d) + x.min, { de, ate })) nota -= 40;
+      return { nota, porque };
+    };
+    const cabe = (x, d, h) => {
+      if (noDia.get(d).longe * 1440 + h - (x.ida || 0) < cedoDemais) return false; // conta a hora de sair
+      return cabeAs(ocupado(d), h, x.min, x);
+    };
+    const propor = (x, diasDele, evitar, piso = -Infinity) => { // piso: abaixo dele, melhor não propor
+      const { nome } = sabe.get(x), dele = [...(nome ? nome.horas.keys() : []), ...(x.hora ? [x.hora] : [])].map(minutosDe);
+      let melhor = null;
+      for (const d of diasDele) for (const h of new Set(prontas.filter((m) => m + x.min <= fim).concat(dele))) {
+        if (!cabe(x, d, h) || (evitar && evitar(d, h))) continue;
+        const a = avaliar(x, d, h);
+        if (!melhor || a.nota > melhor.nota) melhor = Object.assign(a, { d, h });
+      }
+      if (!melhor || melhor.nota < piso) return null;
+      const p = { data: melhor.d, hora: relogio(melhor.h), fim: x.dura === null ? null : fimDepoisDe(relogio(melhor.h), x.dura), porque: melhor.porque || textoDoVao(ocupado(melhor.d), melhor.h, x.min, ini, fim) };
+      reservar(x, p);
+      return p;
+    };
+    // Quem já tem dia escolhe primeiro, e fica nele (se nele não cabe mais, vai para os seguintes); os outros têm a semana toda.
+    const vez = itens.filter((x) => x.tipo === 'semHora').concat(itens.filter((x) => x.tipo !== 'semHora'));
+    for (const x of vez) { const p = (x.tipo === 'semHora' && propor(x, [x.data])) || propor(x, x.tipo === 'semHora' ? semana.filter((d) => d > x.data) : semana); if (p) x.propostas.push(p); }
+    // a segunda é outra escolha de verdade: outro dia ou, no mesmo dia, outra parte dele
+    for (const x of vez) {
+      const [a] = x.propostas, longe = (d, h) => d === a.data && Math.abs(h - minutosDe(a.hora)) < 120;
+      const b = a && ((x.tipo === 'semHora' && a.data === x.data && propor(x, [x.data], longe, -5 * noDia.get(x.data).longe - 15)) || propor(x, semana.filter((d) => d !== a.data && d >= (x.tipo === 'semHora' ? x.data : hoje))));
+      if (b) x.propostas.push(b);
+    }
+    return { itens, mais: todos.length - itens.length };
+  }
+  // "livre até 14:00", "livre desde 17:00", "dia livre": o vão em que a hora está.
+  function textoDoVao(ocupados, h, min, ini, fim) {
+    const antes = Math.max(-1, ...ocupados.filter((o) => o.ate <= h).map((o) => o.ate)), depois = Math.min(fim, ...ocupados.filter((o) => o.sai >= h + min).map((o) => o.sai));
+    return depois < fim ? 'livre até ' + relogio(depois) : antes > ini ? 'livre desde ' + relogio(antes) : 'dia livre';
+  }
+  // Por que ele espera: "Atrasado, qui 10 às 10:00", "Hoje, sem hora", "Amanhã, sem hora", "Da lista A fazer".
+  function textoDaEspera(x, hojeIso, nomeDaLista = 'A fazer') {
+    if (x.tipo === 'item') return 'Da lista ' + nomeDaLista;
+    const dia = diaRelativo(x.data, hojeIso);
+    return x.tipo === 'atrasado' ? 'Atrasado, ' + dia + (x.hora ? ' às ' + x.hora : '') : dia[0].toUpperCase() + dia.slice(1) + ', sem hora';
+  }
+  // "Hoje às 15:00", "Sexta às 15:00"; daqui a uma semana ou mais, "Sex 25 dez às 15:00". Num botão, "Hoje, 15:00", como na faixa do topo.
+  function textoDaProposta(p, hojeIso, curto = false) {
+    const n = diasEntre(hojeIso, p.data);
+    return inicial(n > 1 && n < 7 ? DIAS_EXT[deIso(p.data).getDay()] : diaRelativo(p.data, hojeIso)) + (curto ? ', ' : ' às ') + p.hora;
+  }
+  // Põe na agenda as propostas escolhidas: [{ x, p }]. Os compromissos mudam de dia e de hora (a ocorrência de uma série, só ela); o item vira um compromisso
+  // novo e sai da lista. Não muta: devolve { tarefas, listas, ids }, os ids na ordem das escolhas (null: já não estava lá).
+  function marcarNoPlano(tarefas, listas, escolhas, agora) {
+    let ts = tarefas, ls = listas || [];
+    const ids = escolhas.map(({ x, p }) => {
+      if (x.id) {
+        if (!ts.some((t) => ehObj(t) && t.id === x.id && !naLixeira(t))) return null;
+        ts = ts.map((t) => {
+          if (!ehObj(t) || t.id !== x.id) return t;
+          const y = Object.assign({}, t, { data: p.data, hora: p.hora });
+          if (p.fim) y.fim = p.fim; else delete y.fim;
+          if (ehObj(t.serie)) y.serie = Object.assign({}, t.serie, { solta: true });
+          return y;
+        });
+        return x.id;
+      }
+      if (!ls.some((l) => l.id === x.listaId && l.itens.some((i) => i.id === x.itemId))) return null;
+      const nova = novaTarefa({ titulo: x.titulo, data: p.data, hora: p.hora, fim: p.fim, cat: x.cat }, agora);
+      ts = ts.concat(nova);
+      ls = ls.map((l) => (l.id === x.listaId ? Object.assign({}, l, { itens: l.itens.filter((i) => i.id !== x.itemId), mudadaEm: agora.getTime() }) : l));
+      return nova.id;
+    });
+    return { tarefas: ts, listas: ls, ids };
+  }
+
   // As horas a oferecer para um compromisso sem hora: as do período dito, ou as de costume, só as livres.
   const HORAS_DA_PARTE = { madrugada: ['05:00'], manha: ['08:00', '09:00', '10:00', '11:00'], tarde: ['14:00', '15:00', '16:00', '17:00'], noite: ['18:00', '19:00', '20:00', '21:00'] };
   function horasParaOferecer(tarefas, { id, data, periodo, hoje, desde = null }) {
@@ -11803,7 +12002,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { planoDoTempo, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -13286,9 +13485,12 @@ function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
   mais.append(icone('mais'));
   mais.setAttribute('aria-label', rotuloNovoNoDia(iso));
   mais.addEventListener('click', () => abrirFolha({ data: iso }));
-  faixa.append(mais);
+  if (ehHoje && planejarNoDia()) { const g = el('span', 'dia-acoes'); g.append(botaoMesa('bt-discreto', 'Planejar', () => abrirPlano()), mais); faixa.append(g); } else faixa.append(mais);
   return faixa;
 }
+// No celular, "Planejar" tem sempre o mesmo lugar: o dia de hoje, quando algo marcado espera um horário. O que só está em "A fazer" não o traz
+// (a lista tem o seu, na barra dela): aqui ele nunca sairia. No computador, é a coluna do dia.
+const planejarNoDia = () => !naMesa() && Nucleo.esperandoHorario(estado.tarefas, [], { hoje: diaAtual }).length > 0;
 // U14 e T10 (Onda 4): a contagem da faixa ("3 compromissos") e, em hoje, a forma só "4 de 7 pendentes" (a contagem e
 // o "faltam 4" da T1, juntos), com o número de pendentes no texto forte; sem nenhum pendente, "tudo feito" ou "nada
 // pendente". O leitor de tela ouve o texto como está escrito.
@@ -13680,9 +13882,8 @@ function limparAtrasadosAgora(modo) {
   focarHoje(modo === 'hoje' ? new Set(r.desfazer.map((d) => d.id)) : null);
   const tx = Nucleo.textosLimpar(r.n);
   toast(modo === 'hoje' ? tx.trazidos + (!r.semHora ? '' : r.semHora === r.n ? ', sem hora' : ', ' + r.semHora + ' sem hora') : tx.marcados, {
-    rotulo: 'Desfazer',
     ms: 8000,
-    acao: () => desfazerLimpezaAgora(r.desfazer, modo),
+    acoes: [...(modo === 'hoje' && r.semHora ? [{ rotulo: 'Planejar', acao: () => abrirPlano() }] : []), { rotulo: 'Desfazer', acao: () => desfazerLimpezaAgora(r.desfazer, modo) }],
   });
 }
 // Foco em Hoje: no primeiro cartão de `ids` (se houver), senão no primeiro cartão do dia ou no "Marcar um compromisso".
@@ -15412,6 +15613,7 @@ function render() {
   if (busca) acompanharBusca();
   if (painel === $lista && listaAberta) { preencherAbertas(listaAberta); desenharLista(); } // a folha da lista também
   if (painel === $rotina) desenharRotina();
+  if (painel === $planejar) desenharPlano();
   // C10: os Apagados abertos acompanham (o Desfazer de um aviso pode tirar um compromisso da lixeira)
   if (painel === $ajustes && lixeiraAberta && !confLixeira) desenharApagados();
   // C8: a lista das categorias também (as contagens), e a pergunta do apagar aberta (o N)
@@ -15485,6 +15687,8 @@ function ligarListaAoSalvar(t, { listaId = null, copia = false, sobreFicha = nul
   if (t && itemDaLista) { // "Marcar dia" num item de "A fazer": ele agora mora na agenda
     const l = listaPorId(itemDaLista.listaId);
     if (l) { l.itens = l.itens.filter((i) => i.id !== itemDaLista.itemId); l.mudadaEm = Date.now(); salvarListas(); }
+    const oPlano = planoDeVolta || plano;
+    if (oPlano) oPlano.ids.set('i:' + itemDaLista.itemId, t.id); // a linha dele, no Planejar, mostra onde ficou
   }
   if (t && itens && itens.length) { // "comprar café e pão na feira amanhã": o compromisso já vem com a lista
     if (!listaDe(t)) ligarListaAoSalvar(t);
@@ -16230,8 +16434,9 @@ function desenharLista() {
       lugar.append(b);
     }
   }
-  const agendar = !t && l.nome && Nucleo.tipoDaLista(l.nome).id !== 'afazer'; // em "A fazer", cada item tem o seu calendário
-  const chave = [l.id, edita, nomeia, agendar, c.total > 0, !!l.nome].join();
+  // em "A fazer", cada item tem o seu calendário, e "Planejar" procura o horário de todos
+  const afazer = Nucleo.tipoDaLista(l.nome).id === 'afazer', agendar = !t && l.nome && !afazer, planejar = !t && afazer && c.faltam > 0;
+  const chave = [l.id, edita, nomeia, agendar, planejar, c.total > 0, !!l.nome].join();
   if ($laAcoes.dataset.chave === chave) return; // riscar um item não refaz a barra
   $laAcoes.dataset.chave = chave;
   $laAcoes.classList.toggle('edicao', edita || nomeia);
@@ -16250,6 +16455,7 @@ function desenharLista() {
     const atual = () => listaPorId(l.id); // (trocada pela que veio de outra janela ou de outro aparelho)
     $laAcoes.replaceChildren(...[
       agendar ? elAcao('calendario', 'Agendar', () => listaNaAgenda(atual())) : null,
+      planejar ? elAcao('relogio', 'Planejar', () => abrirPlano()) : null,
       c.total ? elAcao('compartilhar', 'Enviar', () => enviarLista(atual())) : null,
       c.total || l.nome ? elAcao('lapis', 'Editar', () => { editarLista(atual(), true); $laCorpo.scrollTop = 0; }) : null,
       c.total || l.nome ? elAcao('lixeira', 'Apagar', () => apagarLista(l.id), true) : null,
@@ -19721,6 +19927,7 @@ function fecharCamada(devolver = true) {
   if (fechada === $fala) descartarFala();
   if (fechada === $lista) descartarListaAberta();
   if (fechada === $rotina) rotina = null;
+  if (fechada === $planejar) plano = null;
   if (fechada === $busca) descartarBusca();
   else if (busca && busca.porBaixo) { voltarParaBusca(); mostrarGuardados(); return; }
   modoDoPainel();
@@ -19737,6 +19944,7 @@ function fecharCamada(devolver = true) {
   if (devolver && !naAgenda) devolverFoco(); else quemAbriu = null;
   mostrarGuardados(); // sem folha, o rascunho guardado volta ao aviso
   if (voltaLista) requestAnimationFrame(() => { if (!painel) abrirLista(voltaLista); });
+  if (planoDeVolta && !painel) requestAnimationFrame(() => { const volta = planoDeVolta; planoDeVolta = null; if (volta && !painel) abrirPlano(volta); });
 }
 // Volta ao elemento que abriu a folha; se ele foi redesenhado, à barra da tarefa ou ao "+ tarefa" do dia.
 function devolverFoco() {
@@ -20742,7 +20950,8 @@ function descartarBusca() {
 }
 // O "Ver" de um aviso leva à agenda: fecha a ficha e a busca que estiver por baixo dela.
 function fecharLeitura() {
-  while (painel === $ficha || painel === $busca || painel === $lista || painel === $rotina) fecharPainel();
+  planoDeVolta = null;
+  while (painel === $ficha || painel === $busca || painel === $lista || painel === $rotina || painel === $planejar) fecharPainel();
 }
 
 // Os chips das categorias, na ordem dos Ajustes, e "Sem categoria" quando algum compromisso está sem uma (ou o filtro
@@ -23315,7 +23524,7 @@ function telaCalma() {
   if (listaEditando || listaNomeando || performance.now() - mexeuEm < 900) return false;
   const a = document.activeElement;
   if (a && /^(INPUT|TEXTAREA)$/.test(a.tagName) && a.value && a.id !== 'aj-sinc-campo') return false; // algo sendo escrito
-  return !painel || painel === $ficha || painel === $lista || painel === $busca || painel === $rotina || (painel === $ajustes && !subtela() && !ajConf);
+  return !painel || painel === $ficha || painel === $lista || painel === $busca || painel === $rotina || painel === $planejar || (painel === $ajustes && !subtela() && !ajConf);
 }
 // Outra janela gravou e o aviso dela ainda não chegou: o que está na memória daqui é velho.
 const memoriaEmDia = () => lerArmazenado(CHAVE) === textoConhecido && lerArmazenado(CHAVE_LISTAS) === textoListas;
@@ -24802,6 +25011,170 @@ function periodoAVista() {
   if (aba === 'mes') { const d = Nucleo.deIso(mesIso || diaAtual); return [Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth(), 1)), Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
   return [diaAtual, Nucleo.somaDias(diaAtual, 6)];
 }
+// ---- Planejar: um horário para o que espera (v36) ----
+// O que está atrasado, sem hora ou em "A fazer", cada um com até dois horários que cabem (Nucleo.planoDoTempo). Um toque marca, e nada muda sem
+// ele. No celular é uma folha; no computador, a coluna da direita, ao lado da agenda. Quem já recebeu hora continua na linha dele, com o horário
+// aceso: as outras não fogem do dedo, e tocado de novo ele volta a esperar.
+const $planejar = document.getElementById('planejar'), $plCorpo = document.getElementById('planejar-corpo'), $plAcoes = document.getElementById('planejar-acoes');
+let plano = null;        // { linhas: [o item de planoDoTempo, com `ficou` quando já não espera], mais, ids: chave → compromisso, voltar: chave → desfaz só ele, parado }
+let planoDeVolta = null; // no celular: o plano que espera fechar a ficha ou a folha aberta por ele
+ligarAlca(document.getElementById('planejar-topo'), $planejar);
+const quantosEsperam = () => Nucleo.esperandoHorario(estado.tarefas, dadosListas.listas, { hoje: diaAtual }).length;
+function abrirPlano(volta = null) {
+  if (painel === $rotina || painel === $lista || comCartao()) fecharPainel({ devolver: false });
+  if (painel) return;
+  plano = volta || { linhas: [], mais: 0, ids: new Map(), voltar: new Map(), parado: false };
+  if (!naMesa()) {
+    desenharPlano();
+    if (!volta) $plCorpo.scrollTop = 0;
+    abrirPainel($planejar, {}, document.getElementById('planejar-titulo'));
+    return;
+  }
+  achar = null;
+  if (!colunaAberta('painel')) abrirColuna('painel', true); else desenharResumo();
+  $resumo.scrollTop = 0;
+  const b = $resumo.querySelector('.pl-hora') || $resumo.querySelector('[data-f="fechar-plano"]');
+  if (b) b.focus({ preventScroll: true });
+}
+function fecharPlano() { plano = null; desenharResumo(); const b = $resumo.querySelector('[data-f="planejar"]'); if (b) b.focus({ preventScroll: true }); }
+// O compromisso de uma linha: ele mesmo ou, num item da lista, o que nasceu dele (desfeito, já não há).
+const compromissoDoPlano = (x) => estado.tarefas.find((t) => t.id === (x.id || plano.ids.get(x.chave))) || null;
+function itemDoPlano(x) { const l = listaPorId(x.listaId); return { l, i: (l && l.itens.find((y) => y.id === x.itemId)) || null }; }
+// O que houve com quem não espera mais: { feito } ou { data, hora }; null: saiu (apagado, "não rolou", tirado da lista).
+function ondeFicou(x) {
+  const t = compromissoDoPlano(x), { i } = itemDoPlano(x);
+  if (t) return Nucleo.estadoDe(t) === 'feito' ? { feito: true } : Nucleo.estadoDe(t) === 'aberto' && t.hora ? { data: t.data, hora: t.hora } : null;
+  return i && i.feito ? { feito: true } : null;
+}
+// Os dados mudaram: quem espera ganha propostas novas sem trocar de lugar; quem não espera mais mostra o que houve com ele, ou sai.
+function refazerPlano() {
+  const r = Nucleo.planoDoTempo(estado.tarefas, dadosListas.listas, { cats: estado.cats, hoje: diaAtual, agora: horaAgora(), de: mesa.de, ate: mesa.ate }), esperam = new Map(r.itens.map((x) => [x.chave, x])), linhas = [];
+  for (const x of plano.linhas) {
+    const y = esperam.get(x.chave), ficou = y ? null : ondeFicou(x);
+    esperam.delete(x.chave);
+    if (y || ficou) linhas.push(y || Object.assign({}, x, { ficou }));
+  }
+  Object.assign(plano, { linhas: linhas.concat(...esperam.values()), mais: r.mais });
+}
+// Grava as escolhas de uma vez, num passo só. As propostas da tela não coincidem umas com as outras: as que sobram continuam valendo como estão.
+function marcarDoPlano(escolhas) {
+  const eraT = estado.tarefas.slice(), eraL = dadosListas.listas, feitas = [];
+  const soDele = (ts, ls, id, l) => Nucleo.registrosDe(JSON.parse(JSON.stringify(ts.filter((t) => t.id === id))), null, Object.assign({}, dadosListas, { listas: JSON.parse(JSON.stringify(ls.filter((y) => y.id === l))) }));
+  let ts = eraT, ls = eraL;
+  for (const e of escolhas) {
+    const r = Nucleo.marcarNoPlano(ts, ls, [e], new Date()), id = r.ids[0];
+    if (!id) continue;
+    feitas.push({ x: e.x, p: e.p, id, antes: soDele(ts, ls, id, e.x.listaId), depois: soDele(r.tarefas, r.listas, id, e.x.listaId) });
+    [ts, ls] = [r.tarefas, r.listas];
+  }
+  if (!feitas.length) { render(); return; }
+  dadosListas.listas = ls;
+  if (!aplicarLista(ts) || (ls !== eraL && !salvarListas())) { dadosListas.listas = eraL; aplicarLista(eraT); toast(MSG_FALHA); render(); return; }
+  const desfazer = (quais) => () => { if (trocarPor(new Map(quais.flatMap((f) => [...f.depois])), new Map(quais.slice().reverse().flatMap((f) => [...f.antes]))) === false) toast(MSG_FALHA); };
+  if (plano) {
+    for (const f of feitas) { plano.ids.set(f.x.chave, f.id); plano.voltar.set(f.x.chave, desfazer([f])); f.x.ficou = { data: f.p.data, hora: f.p.hora }; }
+    plano.parado = !plano.mais || plano.linhas.some((x) => !x.ficou);
+    if (!plano.parado) { plano.linhas = []; $plCorpo.scrollTop = $resumo.scrollTop = 0; } // todos com hora, e ainda há mais: os seguintes tomam o lugar
+  }
+  render();
+  if (plano) plano.parado = false;
+  const [f] = feitas, sai = Nucleo.textoDaSaida({ hora: f.p.hora, ida: f.x.ida });
+  toast(feitas.length > 1 ? feitas.length + ' marcados' : 'Marcado para ' + minuscula(Nucleo.textoDaProposta(f.p, diaAtual)) + (sai ? ' · ' + minuscula(sai) : ''), { rotulo: 'Desfazer', ms: 8000, acao: desfazer(feitas) });
+}
+// A ficha ou a folha de um deles. No celular, o plano sai da frente e volta como estava quando ela fecha.
+function sairDoPlano(abrir) {
+  const volta = painel === $planejar ? plano : null;
+  if (volta) fecharPainel({ devolver: false });
+  abrir();
+  if (volta && painel) planoDeVolta = volta;
+}
+function outroHorario(x) {
+  const t = compromissoDoPlano(x), { l, i } = itemDoPlano(x);
+  sairDoPlano(() => { if (t) editarCompromisso(t.id); else if (i) { if (comCartao()) fecharPainel({ devolver: false }); if (!painel) marcarDiaDoItem(l, i); } });
+}
+// Um item de "A fazer", com o desenho de um compromisso sem hora.
+function elMiniDoItem(x) {
+  const feito = !!x.ficou, m = el('div', 'mini' + (feito ? ' feito' : '')), abrir = el('div', 'abrir'), lin = el('span', 'lin'), ck = el('button', 'ck');
+  pintarCat(m, catDe(x));
+  ck.type = 'button';
+  marcarCirculo(ck, feito ? 'feito' : 'aberto');
+  ck.append(el('i'));
+  ck.addEventListener('click', () => {
+    const { l, i } = itemDoPlano(x);
+    if (!i) return;
+    i.feito = !i.feito;
+    avisarFalha(listaMudou(l));
+    render();
+  });
+  lin.append(el('span', 'ti', x.titulo));
+  abrir.append(lin);
+  m.append(abrir, ck);
+  return m;
+}
+function elEspera(x) {
+  const t = compromissoDoPlano(x), m = t ? elMini(t) : elMiniDoItem(x), li = el('li', 'pl-item' + (x.ficou ? ' ficou' : '')), horas = el('div', 'pl-horas'), l = listaPorId(x.listaId);
+  const porque = x.ficou ? (x.ficou.feito ? 'Feito' : 'Marcado para ' + minuscula(Nucleo.textoDaProposta(x.ficou, diaAtual))) : [Nucleo.textoDaEspera(x, diaAtual, l ? l.nome : undefined), x.dura ? Nucleo.textoDuracao(x.dura) : ''].filter(Boolean).join(' · ');
+  m.querySelector('.lin').append(el('span', 'pl-porque', semPartir(porque)));
+  m.querySelector('.ck').dataset.f = 'ck:' + x.chave;
+  x.propostas.forEach((p, i) => {
+    const aceso = !!x.ficou && x.ficou.data === p.data && x.ficou.hora === p.hora, quando = Nucleo.textoDaProposta(p, diaAtual, true);
+    const b = botaoMesa('chip pl-hora' + (i ? '' : ' destaque'), '', () => { if (aceso) plano.voltar.get(x.chave)(); else marcarDoPlano([{ x, p }]); }, 'pl:' + i + x.chave);
+    b.append(el('b', '', quando), el('small', '', p.porque));
+    b.setAttribute('aria-pressed', String(aceso));
+    b.setAttribute('aria-label', x.titulo + ': ' + quando + ', ' + p.porque);
+    b.disabled = !!x.ficou && !(aceso && plano.voltar.has(x.chave));
+    horas.append(b);
+  });
+  if (!x.propostas.length) horas.append(el('p', 'pl-nada', 'Não cabe nos próximos 7 dias'));
+  else if (x.propostas.length < 2) horas.append(el('span'));
+  const outro = botaoMesa('bt-ic pl-outro', '', () => outroHorario(x), 'cal:' + x.chave);
+  outro.append(icone('calendario'));
+  outro.title = 'Outro dia ou hora';
+  outro.setAttribute('aria-label', 'Outro dia ou hora para ' + x.titulo);
+  horas.append(outro);
+  li.append(m, horas);
+  return li;
+}
+// O que a folha e a coluna têm em comum: a lista, e o botão que marca de uma vez os horários em destaque.
+function elListaDoPlano() {
+  const ul = el('ul', 'pl-lista');
+  ul.append(...plano.linhas.map(elEspera));
+  return [...(plano.linhas.length ? [ul] : [el('p', 'ro-nota', 'Sem atrasados, sem compromisso sem hora nos próximos 7 dias e sem nada em aberto na lista A fazer.')]), ...(plano.mais ? [el('p', 'ro-nota', 'E mais ' + plano.mais + ' depois destes.')] : [])];
+}
+function elMarcarTodos(classe) {
+  const escolhas = plano.linhas.filter((x) => !x.ficou && x.propostas.length).map((x) => ({ x, p: x.propostas[0] }));
+  return escolhas.length < 2 ? [] : [botaoMesa(classe, 'Marcar os ' + escolhas.length + ' em destaque', () => marcarDoPlano(escolhas), 'todos')];
+}
+function contaDoPlano() {
+  if (!plano.parado) refazerPlano();
+  const n = plano.linhas.filter((x) => !x.ficou).length;
+  return [n, n === 1 ? 'espera um horário' : n ? 'esperam um horário' : plano.linhas.length ? 'Tudo com horário' : 'Nada esperando horário'];
+}
+const notaDoPlano = () => (plano.linhas.some((x) => !x.ficou && x.propostas.length) ? 'Toque num horário para marcar. Todos estão livres.' : 'Os próximos 7 dias já estão cheios. O calendário mostra os outros.');
+function desenharPlano() {
+  const foco = $planejar.contains(document.activeElement) ? document.activeElement.dataset.f : null, y = $plCorpo.scrollTop, [n, texto] = contaDoPlano(), total = el('p', 'ro-total');
+  if (n) total.append(el('b', '', String(n)), ' ' + texto); else total.textContent = texto;
+  $plCorpo.replaceChildren(total, ...(n ? [el('p', 'ro-nota', notaDoPlano())] : []), ...elListaDoPlano());
+  $plAcoes.replaceChildren(...elMarcarTodos('btn'));
+  $plCorpo.scrollTop = y;
+  if (foco) ([...$planejar.querySelectorAll('[data-f]')].find((b) => b.dataset.f === foco && !b.disabled) || document.getElementById('planejar-titulo')).focus({ preventScroll: true });
+}
+function elColunaDoPlano() {
+  const [n, texto] = contaDoPlano(), topo = el('div', 'rs-topo'), h = el('h2', '', 'Planejar'), x = botaoMesa('bt-ic', '', fecharPlano, 'fechar-plano'), pe = el('div', 'rs-pe'), todos = elMarcarTodos('btn-sec');
+  h.append(el('small', '', (n ? n + ' ' : '') + texto));
+  x.append(icone('fechar', 'm'));
+  x.setAttribute('aria-label', 'Voltar ao dia');
+  topo.append(h, x);
+  pe.append(...todos);
+  return [topo, ...elListaDoPlano(), ...(todos.length ? [pe] : [])];
+}
+// Na folha do celular, o nome abre a ficha, e o plano volta quando ela fecha (elMini a abriria por conta própria, e só sem folha nenhuma).
+$plCorpo.addEventListener('click', (e) => {
+  const m = e.target.closest('button.abrir') && e.target.closest('.mini[data-id]');
+  if (!m) return;
+  e.stopPropagation();
+  sairDoPlano(() => abrirFicha(m.dataset.id));
+}, true);
 // ---- a Rotina: para onde vai o tempo de uma semana (v35) ----
 // Uma folha à parte, que só lê: nada aqui muda um compromisso, e as telas de todo dia continuam sem gráficos. Abre pelo número de compromissos
 // da Semana (no celular), pela coluna das categorias, pela Exibição, pelos comandos ou pela tecla R. As contas, e o que cada palavra quer dizer
@@ -25014,7 +25387,7 @@ function desenharResumo() {
   if (!colunaAberta('painel')) { if ($resumo.childElementCount) $resumo.replaceChildren(); return; }
   marcarDiaFoco();
   const botoes = () => [...$resumo.querySelectorAll('button,input')], i = $resumo.contains(document.activeElement) ? botoes().indexOf(document.activeElement) : -1, f = i < 0 ? null : document.activeElement.dataset.f, y = $resumo.scrollTop;
-  $resumo.replaceChildren(...(achar ? elAchar() : elODia(diaDoResumo())));
+  $resumo.replaceChildren(...(plano && painel !== $planejar ? elColunaDoPlano() : achar ? elAchar() : elODia(diaDoResumo())));
   $resumo.scrollTop = y;
   if (i >= 0) { const b = (f && botoes().find((x) => x.dataset.f === f)) || botoes()[Math.min(i, botoes().length - 1)]; if (b) b.focus({ preventScroll: true }); }
 }
@@ -25055,6 +25428,8 @@ function elODia(iso) {
   const pe = el('div', 'rs-pe'), livre = r.livres.reduce((n, [a, b]) => n + minDe(b) - minDe(a), 0);
   pe.append(el('p', '', (r.ocupado ? (Nucleo.diaCheio(r.ocupado, mesa) ? 'Dia cheio: ' : '') + Nucleo.textoDuracao(r.ocupado) + ' com compromisso' : 'Sem hora ocupada') + (iso < diaAtual ? '' : livre ? ' · ' + Nucleo.textoDuracao(livre) + ' livres ' + (hoje ? 'até ' : 'das ' + mesa.de + ' às ') + mesa.ate : ' · sem horário livre até ' + mesa.ate)));
   if (iso >= diaAtual) pe.append(botaoMesa('btn-sec', 'Encontrar horário', () => abrirAchar(iso), 'achar'));
+  const esperam = iso >= diaAtual ? quantosEsperam() : 0;
+  if (esperam) pe.append(botaoMesa('btn-sec', 'Planejar ' + (esperam === 1 ? 'o que espera' : 'os ' + esperam + ' que esperam'), () => abrirPlano(), 'planejar'));
   out.push(pe);
   return out;
 }
@@ -25113,6 +25488,7 @@ function elVao(hora, texto, acao) {
 let achar = null; // { min, uteis, inicio, dias }
 const DURACOES_DE_ACHAR = [30, 60, 120, 180];
 function abrirAchar(inicio = diaAtual, min = 60) {
+  plano = null;
   achar = { min, uteis: achar ? achar.uteis : false, inicio: inicio < diaAtual ? diaAtual : inicio, dias: 7 };
   if (!colunaAberta('painel')) abrirColuna('painel', true); else desenharResumo();
   $resumo.scrollTop = 0;
@@ -25769,6 +26145,7 @@ function comandos() {
     { texto: 'Ir para hoje', tecla: 'T', icone: 'calendario', outras: 'agora atual', acao: () => irParaHoje(true) },
     { texto: 'Próximo compromisso', tecla: 'N', icone: 'relogio', outras: 'a seguir', acao: irAoProximo },
     { texto: 'Encontrar horário livre', icone: 'relogio', outras: 'vago disponibilidade encaixar', acao: () => abrirAchar(diaDoResumo()) },
+    { texto: 'Planejar o que espera um horário', tecla: 'P', icone: 'relogio', outras: 'atrasados sem hora lista a fazer encaixar organizar planejamento sugestoes', acao: () => abrirPlano() },
     { texto: 'Rotina da semana', tecla: 'R', icone: 'rotina', outras: 'tempo horas categorias estatistica resumo equilibrio evolucao semanas livre', acao: abrirRotina },
     { texto: 'Pesquisar compromissos', tecla: '/', icone: 'lupa', outras: 'buscar procurar achar', acao: abrirBusca },
     { texto: 'Falar com o secretário', icone: 'microfone', outras: 'voz ditar assistente microfone', acao: () => abrirFala(true) },
@@ -25884,7 +26261,7 @@ document.body.append($atalhos);
 for (const d of [$paleta, $atalhos]) d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // o clique fora
 const ATALHOS = [
   ['Ir', [['T', 'Hoje'], ['J', 'Avançar'], ['K', 'Voltar'], ['N', 'Próximo compromisso'], ['/', 'Pesquisar']]],
-  ['Ver', [['D', 'Dia'], ['3', '3 dias'], ['W', 'Semana'], ['M', 'Mês'], ['A', 'Agenda'], ['L', 'Listas'], ['R', 'Rotina'], ['[', 'Coluna da esquerda'], [']', 'Coluna do dia']]],
+  ['Ver', [['D', 'Dia'], ['3', '3 dias'], ['W', 'Semana'], ['M', 'Mês'], ['A', 'Agenda'], ['L', 'Listas'], ['P', 'Planejar'], ['R', 'Rotina'], ['[', 'Coluna da esquerda'], [']', 'Coluna do dia']]],
   ['Marcar', [['C', 'Criar'], ['Ctrl+V', 'Colar o copiado'], ['Ctrl+Z', 'Desfazer'], ['Ctrl+Shift+Z', 'Refazer']]],
   ['No compromisso escolhido', [['Enter', 'Abrir'], ['E', 'Editar'], ['F2', 'Mudar o nome'], ['F', 'Feito, ou não'], ['Delete', 'Apagar'], ['Ctrl+D', 'Duplicar logo depois'], ['Ctrl+C', 'Copiar'], ['↑ ↓ ← →', 'Ir ao vizinho'], ['Shift+setas', 'Mudar a hora ou o dia'], ['Ctrl+↑ ↓', 'Mudar a duração'], ['Shift+F10', 'Abrir o menu']]],
 ];
@@ -25955,6 +26332,7 @@ document.addEventListener('keydown', (e) => {
   else if (k === 'j' || k === 'k') fez(() => andarNaVista(k === 'j' ? 1 : -1));
   else if (k === 'n') fez(irAoProximo);
   else if (k === 'r') fez(abrirRotina);
+  else if (k === 'p') fez(() => (plano ? fecharPlano() : abrirPlano()));
   else if (k === 'c') fez(() => { if (comCartao()) fecharPainel({ devolver: false }); criarNoDia(); });
   else if (k === '/') fez(() => { if (comCartao()) fecharPainel({ devolver: false }); abrirBusca(); });
   else if (k === '[' || k === ']') fez(() => abrirColuna(k === '[' ? 'lado' : 'painel'));
@@ -26125,7 +26503,7 @@ addEventListener('storage', (e) => {
       while (painel && painel !== $busca) fecharPainel();
       guardarRascunho(meu);
     }
-  } else if (painel && painel !== $ficha && painel !== $busca && painel !== $lista && painel !== $rotina) while (painel) fecharPainel();
+  } else if (painel && painel !== $ficha && painel !== $busca && painel !== $lista && painel !== $rotina && painel !== $planejar) while (painel) fecharPainel();
   estado = r.estado;
   fotoSinc = fotografar();
   leituraFalhou = false; // agora há dados lidos de verdade
