@@ -210,7 +210,7 @@ def caminho(b, publica, ctl):
     cel.poe(t('sh', 'Trocar o óleo', 0, None)); roda(cel, pc)
     cel.js('() => abrirPlano()'); cel.pg.locator('.pl-item', has_text='Trocar o óleo').locator('.pl-hora').first.click(); cel.pg.wait_for_timeout(200); roda(cel, pc)
     ver('o horário dado no Planejar chega ao outro', bool(pc.vivas()['sh']['hora']) and iguais(cel, pc), pc.vivas()['sh'])
-    cel.pg.locator('#toast button', has_text='Desfazer').first.click(); cel.pg.wait_for_timeout(200); roda(cel, pc)
+    cel.js('() => fecharPainel()'); cel.pg.locator('#toast button', has_text='Desfazer').first.click(); cel.pg.wait_for_timeout(200); roda(cel, pc)  # o aviso vem quando a folha fecha
     ver('e o Desfazer também', pc.vivas()['sh']['hora'] is None and iguais(cel, pc), pc.vivas()['sh'])
     return cel, pc
 

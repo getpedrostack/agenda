@@ -20082,9 +20082,10 @@ function abrirPainel(elFolha, origem, foco) {
 // devolver: o foco volta a quem abriu; não volta quando se clicou em outro lugar da agenda (o cartão do computador).
 function fecharPainel({ descartar = false, devolver = true } = {}) {
   if (!painel) return;
-  const rascunho = descartar && painel === $folha ? tirarRascunho() : null;
+  const rascunho = descartar && painel === $folha ? tirarRascunho() : null, marcados = painel === $planejar ? marcadosDoPlano() : [];
   fecharCamada(devolver);
   if (rascunho) avisarRascunho(rascunho);
+  if (marcados.length) avisarDoPlano(marcados);
 }
 function fecharCamada(devolver = true) {
   const fechada = painel, naAgenda = comCartao() && $app.contains(document.activeElement); // em volta do cartão, com o Tab: o foco fica onde está
@@ -25194,14 +25195,14 @@ function periodoAVista() {
 // ele. No celular é uma folha; no computador, a coluna da direita, ao lado da agenda. Quem já recebeu hora continua na linha dele, com o horário
 // aceso: as outras não fogem do dedo, e tocado de novo ele volta a esperar.
 const $planejar = document.getElementById('planejar'), $plCorpo = document.getElementById('planejar-corpo'), $plAcoes = document.getElementById('planejar-acoes');
-let plano = null;        // { linhas: [o item de planoDoTempo, com `ficou` quando já não espera], mais, ids: chave → compromisso, voltar: chave → desfaz só ele, parado }
+let plano = null;        // { linhas: [o item de planoDoTempo, com `ficou` quando já não espera], mais, ids: chave → compromisso, feitas: chave → o que marcarDoPlano fez dele, parado }
 let planoDeVolta = null; // no celular: o plano que espera fechar a ficha ou a folha aberta por ele
 ligarAlca(document.getElementById('planejar-topo'), $planejar);
 const quantosEsperam = () => Nucleo.esperandoHorario(estado.tarefas, dadosListas.listas, { hoje: diaAtual }).length;
 function abrirPlano(volta = null) {
   if (painel === $rotina || painel === $lista || comCartao()) fecharPainel({ devolver: false });
   if (painel) return;
-  plano = volta || { linhas: [], mais: 0, ids: new Map(), voltar: new Map(), parado: false };
+  plano = volta || { linhas: [], mais: 0, ids: new Map(), feitas: new Map(), parado: false };
   if (!naMesa()) {
     desenharPlano();
     if (!volta) $plCorpo.scrollTop = 0;
@@ -25248,21 +25249,25 @@ function marcarDoPlano(escolhas) {
   if (!feitas.length) { render(); return; }
   dadosListas.listas = ls;
   if (!aplicarLista(ts) || (ls !== eraL && !salvarListas())) { dadosListas.listas = eraL; aplicarLista(eraT); toast(MSG_FALHA); render(); return; }
-  const desfazer = (quais) => () => { if (trocarPor(new Map(quais.flatMap((f) => [...f.depois])), new Map(quais.slice().reverse().flatMap((f) => [...f.antes]))) === false) toast(MSG_FALHA); };
   if (plano) {
-    for (const f of feitas) { plano.ids.set(f.x.chave, f.id); plano.voltar.set(f.x.chave, desfazer([f])); f.x.ficou = { data: f.p.data, hora: f.p.hora }; }
+    for (const f of feitas) { plano.ids.set(f.x.chave, f.id); plano.feitas.set(f.x.chave, f); f.x.ficou = { data: f.p.data, hora: f.p.hora }; }
     plano.parado = !plano.mais || plano.linhas.some((x) => !x.ficou);
     if (!plano.parado) { plano.linhas = []; $plCorpo.scrollTop = $resumo.scrollTop = 0; } // todos com hora, e ainda há mais: os seguintes tomam o lugar
   }
   render();
   if (plano) plano.parado = false;
-  const [f] = feitas, sai = Nucleo.textoDaSaida({ hora: f.p.hora, ida: f.x.ida });
-  toast(feitas.length > 1 ? feitas.length + ' marcados' : 'Marcado para ' + minuscula(Nucleo.textoDaProposta(f.p, diaAtual)) + (sai ? ' · ' + minuscula(sai) : ''), { rotulo: 'Desfazer', ms: 8000, acao: desfazer(feitas) });
+  // Na folha, a linha já diz onde ficou, e o mesmo toque desfaz: o aviso a faria crescer, e as outras linhas fugiriam do dedo. Ele vem quando ela fecha.
+  if (painel !== $planejar || feitas.length > 1) avisarDoPlano(feitas);
 }
+function desfazerDoPlano(feitas) { if (trocarPor(new Map(feitas.flatMap((f) => [...f.depois])), new Map(feitas.slice().reverse().flatMap((f) => [...f.antes]))) === false) toast(MSG_FALHA); }
+const ondeMarcou = (p, ida) => { const sai = Nucleo.textoDaSaida({ hora: p.hora, ida }); return 'Marcado para ' + minuscula(Nucleo.textoDaProposta(p, diaAtual)) + (sai ? ' · ' + minuscula(sai) : ''); };
+const avisarDoPlano = (feitas) => toast(feitas.length > 1 ? feitas.length + ' marcados' : ondeMarcou(feitas[0].p, feitas[0].x.ida), { rotulo: 'Desfazer', ms: 8000, acao: () => desfazerDoPlano(feitas) });
+// O que o plano marcou e continua onde ele pôs.
+const marcadosDoPlano = () => [...plano.feitas.values()].filter((f) => estado.tarefas.some((t) => t.id === f.id && t.data === f.p.data && t.hora === f.p.hora));
 // A ficha ou a folha de um deles. No celular, o plano sai da frente e volta como estava quando ela fecha.
 function sairDoPlano(abrir) {
   const volta = painel === $planejar ? plano : null;
-  if (volta) fecharPainel({ devolver: false });
+  if (volta) fecharCamada(false); // sem o aviso do que foi marcado: ele ainda não acabou
   abrir();
   if (volta && painel) planoDeVolta = volta;
 }
@@ -25291,16 +25296,16 @@ function elMiniDoItem(x) {
 }
 function elEspera(x) {
   const t = compromissoDoPlano(x), m = t ? elMini(t) : elMiniDoItem(x), li = el('li', 'pl-item' + (x.ficou ? ' ficou' : '')), horas = el('div', 'pl-horas'), l = listaPorId(x.listaId);
-  const porque = x.ficou ? (x.ficou.feito ? 'Feito' : 'Marcado para ' + minuscula(Nucleo.textoDaProposta(x.ficou, diaAtual))) : [Nucleo.textoDaEspera(x, diaAtual, l ? l.nome : undefined), x.dura ? Nucleo.textoDuracao(x.dura) : ''].filter(Boolean).join(' · ');
+  const porque = x.ficou ? (x.ficou.feito ? 'Feito' : ondeMarcou(x.ficou, x.ida)) : [Nucleo.textoDaEspera(x, diaAtual, l ? l.nome : undefined), x.dura ? Nucleo.textoDuracao(x.dura) : ''].filter(Boolean).join(' · ');
   m.querySelector('.lin').append(el('span', 'pl-porque', semPartir(porque)));
   m.querySelector('.ck').dataset.f = 'ck:' + x.chave;
   x.propostas.forEach((p, i) => {
     const aceso = !!x.ficou && x.ficou.data === p.data && x.ficou.hora === p.hora, quando = Nucleo.textoDaProposta(p, diaAtual, true);
-    const b = botaoMesa('chip pl-hora' + (i ? '' : ' destaque'), '', () => { if (aceso) plano.voltar.get(x.chave)(); else marcarDoPlano([{ x, p }]); }, 'pl:' + i + x.chave);
+    const b = botaoMesa('chip pl-hora' + (i ? '' : ' destaque'), '', () => { if (aceso) desfazerDoPlano([plano.feitas.get(x.chave)]); else marcarDoPlano([{ x, p }]); }, 'pl:' + i + x.chave);
     b.append(el('b', '', quando), el('small', '', p.porque));
     b.setAttribute('aria-pressed', String(aceso));
     b.setAttribute('aria-label', x.titulo + ': ' + quando + ', ' + p.porque);
-    b.disabled = !!x.ficou && !(aceso && plano.voltar.has(x.chave));
+    b.disabled = !!x.ficou && !(aceso && plano.feitas.has(x.chave));
     horas.append(b);
   });
   if (!x.propostas.length) horas.append(el('p', 'pl-nada', 'Não cabe nos próximos 7 dias'));
@@ -25328,7 +25333,7 @@ function contaDoPlano() {
   const n = plano.linhas.filter((x) => !x.ficou).length;
   return [n, n === 1 ? 'espera um horário' : n ? 'esperam um horário' : plano.linhas.length ? 'Tudo com horário' : 'Nada esperando horário'];
 }
-const notaDoPlano = () => (plano.linhas.some((x) => !x.ficou && x.propostas.length) ? 'Toque num horário para marcar. Todos estão livres.' : 'Os próximos 7 dias já estão cheios. O calendário mostra os outros.');
+const notaDoPlano = () => (plano.linhas.some((x) => !x.ficou && x.propostas.length) ? 'Todos estão livres. Um toque marca, outro desmarca.' : 'Os próximos 7 dias já estão cheios. O calendário mostra os outros.');
 function desenharPlano() {
   const foco = $planejar.contains(document.activeElement) ? document.activeElement.dataset.f : null, y = $plCorpo.scrollTop, [n, texto] = contaDoPlano(), total = el('p', 'ro-total');
   if (n) total.append(el('b', '', String(n)), ' ' + texto); else total.textContent = texto;
