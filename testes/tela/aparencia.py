@@ -226,11 +226,16 @@ with sync_playwright() as p:
         pg.click(onde); passa(pg); pg.keyboard.type(texto)
         if enter: pg.keyboard.press('Enter')
 
+    # v36: uma viagem de vários dias, a hora de sair e o que espera um horário (com um já marcado, que ganha o contorno)
+    VIAGEM = [T(f'v{n}', 'Viagem para a serra', f'2026-12-{n}', cat='pessoal', serie={'id': 'v', 'indice': n - 23, 'ate': '2026-12-29', 'regra': {'freq': 'dia', 'intervalo': 1, 'inicio': '2026-12-23', 'fim': {'tipo': 'data', 'data': '2026-12-29'}}}) for n in range(23, 30)]
+    ESPERA = [T('s1', 'Consulta', '2026-12-23', '15:00', fim='16:00', onde='Rua do Futuro, 120', ida=40, cat='saude'), T('s2', 'Trocar o óleo', '2026-12-23'), T('s3', 'Ligar para o fornecedor', '2026-12-22', cat='torrefacao')]
+    com = lambda pg, ts: pg.evaluate('(ts) => { estado.tarefas.push(...ts); render(); }', ts)
+    planejar = lambda pg: (com(pg, ESPERA), pg.evaluate('() => abrirPlano()'), passa(pg, 500), pg.locator('.pl-hora').first.click())
     ESTADOS = {
-        'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
+        'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'agenda com a hora de sair': lambda pg: com(pg, ESPERA), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
                               'formulário': lambda pg: (pg.click('#bt-novo'), passa(pg), pg.fill('#f-titulo', 'Reunião com o fornecedor amanhã 11h30 até 12h30 torrefação'))}],
-        'contraste-folhas': [(412, 915), {'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria, 'rotina': lambda pg: pg.evaluate('() => abrirRotina()'), 'rotina de uma categoria': lambda pg: (pg.evaluate('() => abrirRotina()'), passa(pg), pg.locator('.ro-cat').first.click())}],
-        'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
+        'contraste-folhas': [(412, 915), {'planejar': planejar, 'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria, 'rotina': lambda pg: pg.evaluate('() => abrirRotina()'), 'rotina de uma categoria': lambda pg: (pg.evaluate('() => abrirRotina()'), passa(pg), pg.locator('.ro-cat').first.click())}],
+        'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'semana com viagem e hora de sair': lambda pg: (com(pg, VIAGEM + ESPERA), pg.click('[data-aba=semana]')), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'planejar': planejar, 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
                                  'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa')), 'rotina': lambda pg: (pg.keyboard.press('r'), passa(pg), pg.locator('.ro-cat').first.click())}],
     }
     for parte, ((largura, altura), estados) in ESTADOS.items():

@@ -2,6 +2,7 @@
 #   tema       "O mesmo tema nos meus aparelhos": trocar num troca no outro, vale a escolha mais nova, e nenhum compromisso muda por isso
 #   conflitos  marcar, mudar, apagar, fazer e repetir num e ver no outro; os dois mudando a mesma coisa sem internet; outro fuso
 #   versao     um aparelho ainda na versão de antes: python testes/tela/aparelhos.py versao v34-antes-dos-temas (uma etiqueta ou um commit)
+#   caminho    o tempo até lá (v36), com o outro aparelho na versão que não sabe dele, e depois os dois sabendo
 # Uma parte só: python testes/tela/aparelhos.py tema
 import json, subprocess, sys, urllib.parse, urllib.request
 from datetime import date, timedelta
@@ -187,13 +188,40 @@ def versao(b, publica, ctl):
     return cel, pc
 
 
+def caminho(b, publica, ctl):
+    cel, pc = Aparelho(b, publica, True, DADOS), Aparelho(b, publica, False, versao='v35-antes-do-tempo-que-cabe')
+    ligar(cel, pc)
+    sai = lambda a, i: a.js('(i) => Nucleo.saidaDe(estado.tarefas.find((t) => t.id === i))', i)
+    cel.mexe('a1', {'onde': 'Clube do Sol', 'ida': 40}); roda(cel, pc)
+    ver('a versão que não sabe do tempo até lá guarda o que chegou', pc.vivas()['a1'].get('ida') == 40 and iguais(cel, pc) and not pc.erros, [pc.vivas()['a1'], pc.erros])
+    pc.js('() => abrirFolha({ id: "a1" })'); pc.pg.fill('#f-titulo', 'Mudado no formulário de antes'); pc.pg.locator('#f-salvar').click(); pc.pg.wait_for_timeout(200); pc.fecha(); roda(pc, cel)
+    ver('e mudar outra coisa nela não apaga o tempo até lá', [cel.vivas()['a1'].get(k) for k in ('titulo', 'onde', 'ida')] == ['Mudado no formulário de antes', 'Clube do Sol', 40] and iguais(cel, pc), cel.vivas()['a1'])
+    ctl(fora=True); cel.mexe('a1', {'ida': 60}); pc.mexe('a1', {'nota': 'Levar o crachá'})
+    for a in (cel, pc): a.sinc()
+    ctl(fora=False); roda(cel, pc)
+    ver('um muda o tempo e o outro a anotação: ficam as duas', [[a.vivas()['a1'].get(k) for k in ('ida', 'nota')] for a in (cel, pc)] == [[60, 'Levar o crachá']] * 2, [a.vivas()['a1'] for a in (cel, pc)])
+    era = pc.agenda(); pc.versao = None; pc.abrir()
+    ver('atualizado, ele abre com a agenda inteira e já diz a hora de sair', pc.agenda() == era and sai(pc, 'a1') == {'hora': '09:00', 'vespera': False}, sai(pc, 'a1'))
+    ctl(fora=True); cel.mexe('a2', {'onde': 'Casa Verde', 'ida': 20}); cel.pg.wait_for_timeout(30); pc.mexe('a2', {'onde': 'Parque', 'ida': 90})
+    for a in (cel, pc): a.sinc()
+    ctl(fora=False); roda(cel, pc)
+    ver('os dois mudam o lugar: vale o mais novo, com o tempo dele, e nunca o lugar de um com o tempo do outro', [[a.vivas()['a2'].get(k) for k in ('onde', 'ida')] for a in (cel, pc)] == [['Parque', 90]] * 2, [a.vivas()['a2'] for a in (cel, pc)])
+    # dar um horário pelo Planejar num aparelho aparece no outro, e desfazer também
+    cel.poe(t('sh', 'Trocar o óleo', 0, None)); roda(cel, pc)
+    cel.js('() => abrirPlano()'); cel.pg.locator('.pl-item', has_text='Trocar o óleo').locator('.pl-hora').first.click(); cel.pg.wait_for_timeout(200); roda(cel, pc)
+    ver('o horário dado no Planejar chega ao outro', bool(pc.vivas()['sh']['hora']) and iguais(cel, pc), pc.vivas()['sh'])
+    cel.pg.locator('#toast button', has_text='Desfazer').first.click(); cel.pg.wait_for_timeout(200); roda(cel, pc)
+    ver('e o Desfazer também', pc.vivas()['sh']['hora'] is None and iguais(cel, pc), pc.vivas()['sh'])
+    return cel, pc
+
+
 servidor = subprocess.Popen(['node', str(RAIZ / 'testes/tela/servidor_local.mjs')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 try:
     PORTA, publica = servidor.stdout.readline().split()
     ctl = lambda **x: json.loads(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORTA}/_teste/ctl', data=json.dumps(x).encode()), timeout=10).read())
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--disable-features=LocalNetworkAccessChecks'])  # a página vem de um route, sem endereço de rede, e o navegador barraria o pedido dela a este computador
-        for parte in ((tema, conflitos, versao) if PARTE == 'tudo' else (globals()[PARTE],)):
+        for parte in ((tema, conflitos, versao, caminho) if PARTE == 'tudo' else (globals()[PARTE],)):
             aparelhos = parte(b, publica, ctl)
             ver(f'{parte.__name__}: sem erro nas páginas', not aparelhos[0].erros + aparelhos[1].erros, aparelhos[0].erros + aparelhos[1].erros)
             guardado = json.dumps(ctl())
