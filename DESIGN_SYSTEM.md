@@ -40,7 +40,8 @@ tokens; a tabela traz os dois originais (Petróleo e Papel), e o `THEMES.md`, os
 |---|---|---|---|
 | Fundo do calendário e da tela | `--fundo` | #0c1315 | #faf7f2 |
 | Barra do alto e colunas do computador; abas e barra de escrever do celular | `--painel` | #0c1315 | #faf7f2 |
-| Superfície erguida (presente, folhas) | `--sup-1` | #151f22 | #ffffff |
+| Superfície erguida (folhas) | `--sup-1` | #151f22 | #ffffff |
+| O presente, nas linhas: no escuro, dois degraus acima do fundo (com um só, no Scandalli e no Imperium mal se via); no claro, o branco | `--presente` | #1e2a2e | #ffffff |
 | Controle em repouso (campo, opção, botão secundário) | `--sup-2` | #1e2a2e | #f2ece3 |
 | Controle apertado, trilho | `--sup-3` | #2a383d | #e6ddd0 |
 | Bloco da grade de horas da Semana, e o do presente | `--bloco`, `--bloco-presente` | #151f22, #2a383d | #f2ece3, #ffffff |

@@ -94,6 +94,33 @@ Nenhum tema traz textura, desenho, símbolo ou letra própria. A referência de 
 
 E `testes/tela/aparencia.py contraste-celular`, `contraste-computador` e `contraste-folhas` medem na tela pronta o texto contra o que está de fato atrás dele.
 
+`testes/tela/aparencia.py cores` confere que a tela pinta **esta** página: com o tema guardado, como no aparelho de quem o escolheu, fotografa o app no celular e no
+computador e lê os pixels do fundo, das barras, do botão, do presente, do dia de hoje, do feito e da folha, e a cor das letras, contra a tabela das doze paletas. O nome do tema
+no `<html>` não basta: na rodada da v36, a ferramenta das imagens pedia um tema e recebia outro. Ele confere também que nenhum tema se confunde com outro do mesmo tom.
+
+## A maturidade de cada um (v38)
+
+Olhados um a um, no celular e no computador: Hoje, Semana, Mês, Planejar, formulário, secretário e Rotina. Toda cor pintada é do tema ou de uma categoria: não sobrou componente com cor própria.
+Dois pontos fracos apareceram nos escuros: **o presente mal subia do fundo** nas linhas, e **a escolha se confundia com a opção ao lado** onde a cor do que se toca é neutra.
+
+| Tema | O que o faz ser ele | O presente, sobre o fundo | A escolha, sobre a opção ao lado |
+|---|---|---|---|
+| Scandalli | Preto de piano; a madrepérola no que se toca; o vermelho, só no presente | 1,07 → 1,16:1 | 1,20 → 1,27:1, e era um cinza sem temperatura: agora tem o quente da madrepérola |
+| Valhalla | Ferro azulado e gelo, com a brasa no presente | 1,10 → 1,20:1 | 1,21:1 |
+| Imperium | As barras de vinho em volta do couro, e o ouro no que se toca | 1,07 → 1,16:1 | 1,21:1 |
+| Original Coffee | Café no fundo, petróleo nas barras e no presente, creme no que se toca | 1,09 → 1,20:1 | 1,24:1 |
+| Obsidian | Quase sem cor; o azul-metal, só no presente | 1,10 → 1,28:1 | 1,19 → 1,33:1; o antracite enviado (#25282e) entrou nos controles |
+| Caparaó | A mata, com o sol no presente | 1,13 → 1,32:1 | 1,24:1 |
+| Deep Ocean | O azul fundo e o turquesa | 1,09 → 1,32:1 | 1,26:1 |
+| Carbon | Grafite sem cor, e o laranja no presente | 1,10 → 1,21:1 | 1,20 → 1,35:1 |
+| Petróleo | O petróleo no que se toca, o cobre no presente | 1,12 → 1,27:1 | 1,14:1, e a cor muda |
+| Papel, Sertão, Nordic Light | O claro: o presente é o branco com sombra | Sem mudança | 1,05 a 1,08:1: o fundo sozinho não separa; quem separa é a cor da letra e o contorno |
+
+Por isso nenhuma escolha depende só do fundo: a proposta do Planejar ganhou um fio, e o que já foi marcado continua com o traço forte.
+
+Os dois mais próximos são Valhalla e Carbon: fundo, barras e botões quase iguais. O que os separa é o presente, brasa num e laranja no outro, e a temperatura. Ficaram assim porque
+são as cores enviadas para cada um; afastá-los seria trocar o gelo ou o aço por outra coisa.
+
 ### As categorias
 
 A cor da categoria é da pessoa e é a mesma em todo tema. O que muda é o tom em que ela aparece: `VISUAIS` diz, por tema, quanto da intensidade fica (`croma`), quanto

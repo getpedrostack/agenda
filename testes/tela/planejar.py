@@ -109,6 +109,17 @@ with sync_playwright() as p:
         pg.mouse.move(de['x'] + 60, de['y'] + 12); pg.mouse.down(); pg.mouse.move(de['x'] - 100, de['y'] + 60, steps=5); passa(pg, 100); pg.mouse.move(col['x'] + col['width'] / 2, 520, steps=8); passa(pg, 150); pg.mouse.up(); passa(pg, 600)
         ver('arrastado da coluna para a grade, ganha o dia e a hora de onde caiu', porque(pg, 'Enviar orçamento').startswith('Marcado para sábado'), porque(pg, 'Enviar orçamento'))
         tecla('Control+z'); clica(pg, linha(pg, 'Comprar sacas').locator('.pl-outro')); ver('o calendário abre a folha pequena, e o plano continua ao lado', pg.evaluate(ABERTA, 'folha') and pg.evaluate(TOTAL) == '5 esperam um horário'); tecla('Escape')
+        # v38: numa janela baixa a lista não cabe, e o botão que marca todos continua no pé da coluna, sem tapar a última linha nem a que o Tab alcança
+        pg.set_viewport_size({'width': 1280, 'height': 600}); passa(pg, 500)
+        PE = '() => { const c = document.getElementById("resumo"), p = c.querySelector(".rs-pe.preso").getBoundingClientRect(), k = c.getBoundingClientRect(); return { cabe: c.scrollHeight <= c.clientHeight, noPe: Math.abs(p.bottom - k.bottom) <= 1 && p.top > k.top, ult: [...c.querySelectorAll(".pl-item")].at(-1).getBoundingClientRect().bottom <= p.top + 1, foco: document.activeElement.closest(".pl-item") ? document.activeElement.getBoundingClientRect().bottom <= p.top + 1 : null }; }'
+        a = pg.evaluate(PE); ver('com a lista maior que a coluna, "Marcar os 5" está à vista', not a['cabe'] and a['noPe'], a)
+        pg.evaluate('() => { const c = document.getElementById("resumo"); c.scrollTop = 1e5; }'); passa(pg, 200); a = pg.evaluate(PE); ver('no fim da lista, ele não tapa a última linha', a['noPe'] and a['ult'], a)
+        pg.evaluate('() => { document.getElementById("resumo").scrollTop = 0; document.querySelector(".pl-item .pl-hora").focus(); }'); tapado = []
+        for _ in range(17):
+            tecla('Tab'); a = pg.evaluate(PE)
+            if a['foco'] is False: tapado.append(a)
+        ver('o Tab nunca fica atrás dele', not tapado, tapado[:2])
+        pg.set_viewport_size({'width': 1440, 'height': 900}); passa(pg, 500)
         tecla('p'); ver('P fecha, e a coluna volta ao dia', not pg.locator('.pl-item').count()); ver('nada mais mudou', pg.evaluate(DADOS) == era)
         fim(pg, 'computador')
 

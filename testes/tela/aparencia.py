@@ -3,13 +3,15 @@
 # "Desfazer" e continua depois de recarregar e na outra janela; e nenhuma troca toca num compromisso, no que está sendo escrito, na rolagem,
 # no dia escolhido nem na escuta do secretário. Com a letra maior, nada sai pela lateral.
 # E, nos doze temas e nas duas cores de cada um, todo texto à vista é lido contra o fundo que está mesmo atrás dele (WCAG 2.2, AA).
-# Uma parte só: aparencia.py celular | computador | atalhos | movimento | contraste-celular | contraste-folhas | contraste-computador
-import json, sys, urllib.parse
+# E os pixels: com o tema guardado, como no aparelho de quem o escolheu, o que se pinta na tela é a paleta escrita em THEMES.md, e nenhum tema se
+# confunde com outro. O nome do tema no <html> não basta: numa rodada, a ferramenta das imagens pedia um tema e recebia outro.
+# Uma parte só: aparencia.py celular | computador | atalhos | movimento | cores | contraste-celular | contraste-folhas | contraste-computador
+import base64, json, re, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'contraste-celular', 'contraste-folhas', 'contraste-computador']
+partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'cores', 'contraste-celular', 'contraste-folhas', 'contraste-computador']
 certas = erradas = 0
 
 
@@ -221,6 +223,49 @@ with sync_playwright() as p:
         ver('o secretário continua ouvindo', pg.evaluate(TEMA) == 'carbon' and pg.evaluate('() => [pedidos.join(), !!document.querySelector("#fala.aberta")].join()') == ouvindo and 'start' in ouvindo, ouvindo)
         ver('sem erros com movimento', not pg.erros, pg.erros)
         pg.context.close()
+    if 'cores' in partes:
+        # THEMES.md: tema → fundo, painel, superfície, texto, o que se toca, o presente em letra e cheio, atenção, perigo, feito
+        PALETA = {re.sub(r', claro$', '', c[0]): [re.search('#[0-9a-f]{6}', x)[0] for x in c[1:11]] for c in ([x.strip() for x in l.strip('|\n').split('|')] for l in (RAIZ / 'THEMES.md').read_text('utf8').splitlines()) if len(c) == 11 and '#' in c[1] and '#' in c[10]}
+        leitor = b.new_page()
+        def pinta(pg, pecas):  # os pixels da tela fotografada, no lugar de cada peça
+            onde = pg.evaluate('(ps) => ps.map(([q, x, y]) => { const e = [...document.querySelectorAll(q)].find((k) => k.getClientRects().length); if (!e) return [-1, -1]; const r = e.getBoundingClientRect(); return [r.left + x, y === null ? r.top + r.height / 2 : r.top + y]; })', pecas)
+            return leitor.evaluate('''async ([b, ps]) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+              return ps.map(([X, Y]) => X < 0 ? null : '#' + [...x.getImageData(X, Y, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, '0')).join('')); }''', [base64.b64encode(pg.screenshot()).decode(), onde])
+        rgb = lambda c: [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+        perto = lambda a, c: a is not None and max(abs(x - y) for x, y in zip(rgb(a), rgb(c))) <= 2
+        def lab(c):
+            r, g, z = [(v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (x / 255 for x in rgb(c))]
+            l, m, s = (.4122214708 * r + .5363325363 * g + .0514459929 * z) ** (1 / 3), (.2119034982 * r + .6806995451 * g + .1073969566 * z) ** (1 / 3), (.0883024619 * r + .2817188376 * g + .6299787005 * z) ** (1 / 3)
+            return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s]
+        dist = lambda a, c: 100 * sum((x - y) ** 2 for x, y in zip(lab(a), lab(c))) ** .5
+        letra = '(qs) => qs.map((q) => { const e = [...document.querySelectorAll(q)].find((k) => k.getClientRects().length), m = e && getComputedStyle(e).color.match(/\\d+/g); return m ? "#" + m.slice(0, 3).map((v) => (+v).toString(16).padStart(2, "0")).join("") : null; })'
+        for largura, altura in ((412, 915), (1366, 768)):
+            mesa, vistos = largura > 600, {}
+            pg = abrir(largura, altura, **{'agenda.v1': json.dumps({'tarefas': TAREFAS + [T('ag', 'Visita à fazenda', '2026-12-23', '09:30', fim='11:00', cat='torrefacao')]})})
+            for tema, nome, tom in pg.evaluate('() => Object.entries(Nucleo.VISUAIS).map(([id, v]) => [id, v.nome, v.tom])'):
+                claro = tom == 'claro'
+                pg.evaluate('([m, a]) => { localStorage["agenda.tema"] = m; localStorage["agenda.aparencia"] = JSON.stringify(a); localStorage["agenda.aba"] = "linha"; }', ['papel' if claro else 'escuro', {tom: tema}])
+                pg.reload(wait_until='domcontentloaded'); pg.wait_for_selector('#corpo > *', state='attached'); passa(pg, 600)
+                fundo, painel, sup, texto, acao, agora, cheio, atencao, perigo, feito = PALETA[nome]
+                presente, suave = pg.evaluate('() => ["--sup-1", "--sup-2", "--acao-suave"].map((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim())')[0 if claro else 1::1][0], pg.evaluate('() => getComputedStyle(document.documentElement).getPropertyValue("--acao-suave").trim()')
+                pecas = [['#corpo', 3, 300], ['.lado' if mesa else '.tabs', 4, 12], ['#bt-novo', 6, None], ['.task.acontece', 5, None], ['.task.feito .ck i', 5, None]]
+                r = pinta(pg, pecas); letras = pg.evaluate(letra, ['.task.acontece .tt', '.day.hoje .dnum', '.day.atr .t, .task.atrasada .t'])
+                pg.evaluate('() => document.querySelector("[data-aba=mes]").click()'); passa(pg, 500)
+                r += pinta(pg, [['.lm-dia.hoje .n, .lm-dia.hoje' if mesa else '.cell.hoje .dn', 5, None]] + ([['.tabs [aria-current=page]', 4, None]] if mesa else []))
+                pg.evaluate('() => abrirAjustes()'); passa(pg, 700)
+                r += pinta(pg, [['#ajustes', 8, 40]])
+                quer = [fundo, painel, acao, presente, feito, cheio] + ([suave] if mesa else []) + [sup]
+                ver(f'{largura}, {nome}: os pixels são os da paleta', pg.evaluate(TEMA) == tema and all(perto(x, y) for x, y in zip(r, quer)), [tema, list(zip(r, quer))])
+                ver(f'{largura}, {nome}: as letras são as da paleta', letras == [texto, agora, atencao], [letras, texto, agora, atencao])
+                vistos[tema] = (tom, [r[0], r[1], r[2], r[5]])
+            pares = sorted((sorted((dist(x, y) for x, y in zip(vistos[i][1], vistos[k][1])), reverse=True)[:2] + [i, k]) for i in vistos for k in vistos if i < k and vistos[i][0] == vistos[k][0])
+            # em OKLab ×100, 2 é o que se percebe com os dois lado a lado; o par mais próximo (Nordic Light e Papel) está em 6,8
+            ver(f'{largura}: nenhum tema se confunde com outro: entre dois do mesmo tom, uma das quatro cores que mais aparecem é bem diferente', len(vistos) == 12 and pares[0][0] >= 6, pares[:4])
+            ver(f'{largura}: a medida acusa um tema trocado', not all(perto(x, y) for x, y in zip(vistos['escuro'][1], vistos['scandalli'][1])))
+            if '-v' in sys.argv: print(sorted(pares, key=lambda x: x[1])[:6])
+            pg.context.close()
+        leitor.close()
+
     # o contraste, na tela de verdade
     def digita(pg, onde, texto, enter=False):
         pg.click(onde); passa(pg); pg.keyboard.type(texto)

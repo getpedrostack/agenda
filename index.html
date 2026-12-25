@@ -98,9 +98,9 @@
 [data-tema="obsidian"]{
   color-scheme:dark;
   --bloco:#191b1f;--bloco-presente:#2f333a;--decorrido:#353d46;
-  --fundo:#101113;--painel:#17191c;--sup-1:#191b1f;--sup-2:#202327;--sup-3:#2f333a;--linha:#25282d;--linha-fina:#1b1d21;--recuo:#141518;--veu:rgba(0,0,0,.7);
+  --fundo:#101113;--painel:#17191c;--sup-1:#191b1f;--sup-2:#25282e;--sup-3:#343942;--linha:#282b31;--linha-fina:#1b1d21;--recuo:#141518;--veu:rgba(0,0,0,.7);
   --texto:#eceff3;--texto-2:#b0b7c1;--texto-3:#8a929d;--contorno:#747d89;
-  --acao:#d5dae1;--acao-suave:#2c3037;--tinta:#121316;
+  --acao:#d5dae1;--acao-suave:#353c48;--tinta:#121316;
   --agora:#8fb0d6;--hoje:#829bb8;--tinta-hoje:#0f141a;
   --atencao:#d9bd7c;--perigo:#ec8f8a;--perigo-suave:#361f20;--feito:#69727f;
   --marca:#3c4a5c;--aviso:#2f333a;--aviso-texto:#eceff3;--aviso-acao:#d5dae1;
@@ -148,7 +148,7 @@
   --bloco:#18181b;--bloco-presente:#2f3036;--decorrido:#45292b;
   --fundo:#101012;--painel:#19191c;--sup-1:#18181b;--sup-2:#1f1f23;--sup-3:#2f3036;--linha:#242429;--linha-fina:#1a1a1d;--recuo:#131316;--veu:rgba(0,0,0,.7);
   --texto:#f5f1e7;--texto-2:#b9babd;--texto-3:#8f9197;--contorno:#777a82;
-  --acao:#e7e4dc;--acao-suave:#2e2d2e;--tinta:#141416;
+  --acao:#e7e4dc;--acao-suave:#36312a;--tinta:#141416;
   --agora:#f07278;--hoje:#c43c42;--tinta-hoje:#f9f5ec;
   --atencao:#d9c184;--perigo:#ffa07a;--perigo-suave:#3c211a;--feito:#7c7a75;
   --marca:#5b2a2e;--aviso:#2f3036;--aviso-texto:#f5f1e7;--aviso-acao:#e7e4dc;
@@ -196,7 +196,7 @@
   --bloco:#1a1d20;--bloco-presente:#31373a;--decorrido:#49362e;
   --fundo:#111315;--painel:#1b1f22;--sup-1:#1a1d20;--sup-2:#212528;--sup-3:#31373a;--linha:#262b2e;--linha-fina:#1c1f22;--recuo:#15171a;--veu:rgba(0,0,0,.7);
   --texto:#ebeff1;--texto-2:#b2b9bd;--texto-3:#8b9398;--contorno:#737c81;
-  --acao:#c6cfd4;--acao-suave:#2c3337;--tinta:#121517;
+  --acao:#c6cfd4;--acao-suave:#323b40;--tinta:#121517;
   --agora:#f1894c;--hoje:#d66a2b;--tinta-hoje:#17110c;
   --atencao:#f0c65a;--perigo:#ff8f92;--perigo-suave:#3b2023;--feito:#6c767b;
   --marca:#5a3a22;--aviso:#31373a;--aviso-texto:#ebeff1;--aviso-acao:#c6cfd4;
@@ -206,11 +206,11 @@
 [data-tema="escuro"][data-destaque]{--acao-suave:#363026;--acao:#ddd0bb;--aviso-acao:#ddd0bb;}
 [data-tema="papel"][data-destaque]{--acao-suave:#ebe6e3;--acao:#2f2925;--aviso-acao:#c6beb9;}
 [data-tema="valhalla"][data-destaque]{--acao-suave:#3b3125;--acao:#bd945e;--atencao:#ecd58a;--aviso-acao:#c19861;}
-[data-tema="obsidian"][data-destaque]{--acao-suave:#2b3037;--acao:#8fb0d6;--agora:#eceff3;--hoje:#d5dae1;--tinta-hoje:#121316;--decorrido:#3f4348;--aviso-acao:#8fb0d6;}
+[data-tema="obsidian"][data-destaque]{--acao-suave:#2b3a4c;--acao:#8fb0d6;--agora:#eceff3;--hoje:#d5dae1;--tinta-hoje:#121316;--decorrido:#3f4348;--aviso-acao:#8fb0d6;}
 [data-tema="imperium"][data-destaque]{--acao-suave:#353127;--acao:#e6dcc8;--aviso-acao:#e6dcc8;}
 [data-tema="coffee"][data-destaque]{--acao-suave:#4b3426;--acao:#cf9775;--aviso-acao:#cf9674;}
 [data-tema="caparao"][data-destaque]{--acao-suave:#474233;--acao:#ddd2b4;--aviso-acao:#ddd2b4;}
-[data-tema="scandalli"][data-destaque]{--acao-suave:#2d2d2f;--acao:#a8abb2;--aviso-acao:#a8abb2;}
+[data-tema="scandalli"][data-destaque]{--acao-suave:#2f3138;--acao:#a8abb2;--aviso-acao:#a8abb2;}
 [data-tema="sertao"][data-destaque]{--acao-suave:#e6d8d3;--acao:#34241d;--aviso-acao:#d8c3ba;}
 [data-tema="ocean"][data-destaque]{--acao-suave:#393c3d;--acao:#eaf2f4;--aviso-acao:#eaf2f4;}
 [data-tema="nordic"][data-destaque]{--acao-suave:#dee7e2;--acao:#3c6b52;--aviso-acao:#a3d0b6;}
@@ -220,6 +220,8 @@
   --e0:2px;--e1:4px;--e2:8px;--e3:12px;--e4:16px;--e5:20px;--e6:24px;--e8:32px;--e10:40px;--e12:48px;--e16:64px;
   /* o que passa da margem sem mexer nos eixos: a superfície do toque, do arrastar e do cartão do presente */
   --sangra:12px;
+  /* a superfície do presente nas linhas: no escuro, dois degraus acima do fundo; no claro, o branco */
+  --presente:var(--sup-2);
   /* encosto óptico: cada ícone tem um vazio diferente dentro da caixa do toque; com estes, o desenho encosta na margem */
   --enc-circulo:-10px;--enc-ajustes:-12px;--enc-mais:-16px;--enc-seta:-19px;
   /* cantos: o fio e a barra, detalhe, pequeno, controle, cartão, folha, círculo */
@@ -258,6 +260,7 @@
   --margem:20px;
   --m-esq:calc(var(--margem) + env(safe-area-inset-left));--m-dir:calc(var(--margem) + env(safe-area-inset-right));
 }
+:root[data-tom="claro"]{--presente:var(--sup-1)}
 @media (max-width:344px){:root{--margem:16px;--enc-seta:-16px}} /* com a margem menor, a seta encosta na borda, e não passa dela */
 @media (prefers-contrast:more){:root,:root[data-tema]{--texto-3:var(--texto-2);--linha:var(--contorno)}}
 @media (min-width:768px){:root{--margem:32px}}
@@ -504,7 +507,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .hf{display:block;margin-top:var(--fio);font:var(--t-meta);color:var(--texto-3)}
 .compacta .hf{display:none}
 /* o presente: a única superfície erguida da agenda. É o que está acontecendo; sem nada acontecendo, o próximo */
-:is(.acontece,.proximo){background:var(--sup-1);box-shadow:var(--sombra-1)}
+:is(.acontece,.proximo){background:var(--presente);box-shadow:var(--sombra-1)}
 :is(.acontece,.proximo) .abrir{min-height:var(--e16);padding-block:var(--e3)}
 :is(.acontece,.proximo) .t:not(.repetida),:is(.acontece,.proximo) .tt{font-weight:600}
 /* as que se encostam são uma superfície só, da mesma hora ou não: sem canto nem sombra entre elas */
@@ -515,7 +518,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .anda{--p:0;position:relative;display:block;height:var(--traco);margin:var(--e3) 0 var(--e1);border-radius:var(--r0);background:var(--sup-3)}
 .anda .ag{position:absolute;left:calc(-1*var(--eixo));top:50%;transform:translateY(-50%);font:var(--t-rotulo);color:var(--agora)}
 .anda::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--p)*100%);border-radius:inherit;background:var(--agora)}
-.anda::after{content:"";position:absolute;left:calc(var(--p)*100%);top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--sup-1)}
+.anda::after{content:"";position:absolute;left:calc(var(--p)*100%);top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--presente)}
 /* o resolvido: recua pela cor (nunca por opacidade), com o título riscado */
 .feito .t,.nao-rolou .t,.feito .tt,.nao-rolou .tt{color:var(--texto-3)}
 .feito .tt,.nao-rolou .tt{font-weight:400;text-decoration:line-through;text-decoration-thickness:1px}
@@ -563,7 +566,7 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .apagando.passou{background:var(--perigo)}
 .apagando.passou>.apagar-fundo{color:var(--tinta)}
 .apagando>:not(.apagar-fundo){background:var(--fundo);color:var(--texto)}
-.apagando>:is(.acontece,.proximo){background:var(--sup-1)}
+.apagando>:is(.acontece,.proximo){background:var(--presente)}
 .arrastando{transition:none!important}
 
 /* ---------- 6. a semana ---------- */
@@ -1172,6 +1175,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .pl-hora b{font:inherit}
 .pl-hora small{font:var(--t-meta);color:var(--texto-2)}
 .pl-hora.destaque{background:var(--acao-suave);color:var(--acao);font:var(--t-botao)}
+.pl-hora.destaque:not([aria-pressed="true"]){box-shadow:inset 0 0 0 var(--fio) var(--contorno)} /* a proposta: um fio; o traço forte, na cor do que se toca, é do que já foi marcado */
 .pl-hora:is(.destaque,[aria-pressed="true"]) small{color:var(--texto)}
 #planejar-topo{grid-template-columns:minmax(0,1fr) auto auto}
 #planejar-topo .bt-ic:not([data-fecha]){margin-right:0} /* só o último encosta na borda */
@@ -1655,6 +1659,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-vao.oculto-f{cursor:default}
   .rs-pe{margin-top:auto;padding-top:var(--e4);font:var(--t-apoio);color:var(--texto-2)}
   .rs-pe .btn-sec{width:100%;min-height:var(--e10);margin-top:var(--e2)}
+  /* o que marca todos de uma vez fica à vista, como na folha do celular, por mais longa que seja a lista */
+  .rs-pe.preso{position:sticky;z-index:var(--z-fixo);bottom:calc(-1*var(--e6));margin:auto calc(-1*var(--e4)) calc(-1*var(--e6));padding:var(--e1) var(--e4) var(--e3);background:var(--painel);border-top:var(--fio) solid var(--linha)}
+  .rs-pe.preso .btn-sec{background-color:var(--acao-suave);color:var(--acao);box-shadow:inset 0 0 0 var(--fio) var(--contorno)} /* com a cara dos horários em destaque, que são os que ele marca */
+  .resumo:has(>.preso){scroll-padding-bottom:var(--e16)}
   /* a grade: o nome dos dias e o que não tem hora ficam presos no alto; as horas, de borda a borda. Cada quarto de hora é um número inteiro de px */
   .corpo[data-vista="semana"],.corpo[data-vista="mes"]{padding-bottom:0}
   .week:not(.horas){grid-template-columns:repeat(var(--dias,7),minmax(0,1fr))}
@@ -3186,7 +3194,7 @@ Ela aparece aqui sozinha.</p></div>
     escuro: { nome: 'Petróleo', tom: 'escuro', fundos: ['#0c1315', '#151f22', '#1e2a2e'], painel: '#0c1315', texto2: '#adb8b6', destaques: ['Petróleo', 'Linho'] },
     papel: { nome: 'Papel', tom: 'claro', fundos: ['#faf7f2', '#ffffff', '#f2ece3'], painel: '#faf7f2', texto2: '#5f5349', destaques: ['Petróleo', 'Nanquim'] },
     valhalla: { nome: 'Valhalla', tom: 'escuro', fundos: ['#121619', '#1a2023', '#20272b'], painel: '#1b2226', texto2: '#adb9bb', croma: 0.84, luz: 0, suave: [0.18, 0.28], destaques: ['Gelo', 'Bronze'] },
-    obsidian: { nome: 'Obsidian', tom: 'escuro', fundos: ['#101113', '#191b1f', '#202327'], painel: '#17191c', texto2: '#b0b7c1', croma: 0.66, luz: 0.01, suave: [0.15, 0.24], destaques: ['Prata', 'Azul'] },
+    obsidian: { nome: 'Obsidian', tom: 'escuro', fundos: ['#101113', '#191b1f', '#25282e'], painel: '#17191c', texto2: '#b0b7c1', croma: 0.66, luz: 0.01, suave: [0.15, 0.24], destaques: ['Prata', 'Azul'] },
     imperium: { nome: 'Imperium', tom: 'escuro', fundos: ['#181513', '#211b18', '#2a211e'], painel: '#24171a', texto2: '#cbbfab', croma: 0.86, luz: 0, destaques: ['Ouro', 'Marfim'] },
     coffee: { nome: 'Original Coffee', tom: 'escuro', fundos: ['#211915', '#2b201a', '#352720'], painel: '#17282a', texto2: '#d6c2b1', croma: 0.95, luz: 0.02, destaques: ['Creme', 'Caramelo'] },
     caparao: { nome: 'Caparaó', tom: 'escuro', fundos: ['#14251f', '#1a2f27', '#203b32'], painel: '#0f1d18', texto2: '#bfcdbc', croma: 0.88, luz: 0.035, destaques: ['Sálvia', 'Areia'] },
@@ -26847,7 +26855,7 @@ function desenharPlano() {
   if (foco) ([...$planejar.querySelectorAll('[data-f]')].find((b) => b.dataset.f === foco && !b.disabled) || document.getElementById('planejar-titulo')).focus({ preventScroll: true });
 }
 function elColunaDoPlano() {
-  const [n, texto] = contaDoPlano(), topo = el('div', 'rs-topo'), h = el('h2', '', 'Planejar'), x = botaoMesa('bt-ic', '', fecharPlano, 'fechar-plano'), pe = el('div', 'rs-pe'), todos = elMarcarTodos('btn-sec');
+  const [n, texto] = contaDoPlano(), topo = el('div', 'rs-topo'), h = el('h2', '', 'Planejar'), x = botaoMesa('bt-ic', '', fecharPlano, 'fechar-plano'), pe = el('div', 'rs-pe preso'), todos = elMarcarTodos('btn-sec');
   h.append(el('small', '', (n ? n + ' ' : '') + texto));
   x.append(icone('fechar', 'm'));
   x.setAttribute('aria-label', 'Voltar ao dia');
