@@ -8323,6 +8323,7 @@ Ela aparece aqui sozinha.</p></div>
     + '(?:\\s*[,!.]+\\s*|\\s+(?=(?:o|a|os|as|esse|essa|aquele|aquela|acabou|quebrou|furou|chegou|to|tou|ta|eu|tu|voce|vc|me|nao|ah|olha|olhe|deixa|deixe|escuta|tem|tenho|temos|preciso|precisava|queria|quero|marca|anota|bota|coloca|agenda|poe|lembra|amanha|hoje|depois|na|no|nesta|nesse|segunda|terca|quarta|quinta|sexta|sabado|domingo|dia|esqueci|lembrei|vou|vai|a gente|sera|por favor|faz|ja|outra|mais|antes|tod[oa]s?|as|daqui|semana|proxim[oa]|e|que|so)(?![a-z])))(?=\\S)');
   function limparPedido(texto) {
     let t = semRepeticao(semMuletas(arrumarFala(String(texto === null || texto === undefined ? '' : texto).normalize('NFC').replace(/\s+/g, ' ').trim()))).replace(/[\s.!?…,;]+$/, '');
+    t = trocarDito(t, new RegExp('(?<=\\S{3}),? ' + SEM_QUANDO + '$'), () => ''); // "ir a Olinda qualquer dia desses": não diz quando, e não é título
     const enfim = RE_MAS_ENFIM.exec(dobrar(t)); // "choveu tanto hoje, mas enfim, amanhã…": o de antes era só conversa
     if (enfim && enfim.index > 0 && t.length - enfim.index - enfim[0].length > 8) t = t.slice(enfim.index + enfim[0].length);
     t = trocarDito(t, /,? (?:eu )?(?:acho que )?(?:nao sei se |nao lembro se )(?:eu )?(?:ja )?(?:te |lhe )?(?:disse|falei|contei|avisei|comentei)(?: isso)?(?= |$|,)/g, '');
@@ -8899,6 +8900,12 @@ Ela aparece aqui sozinha.</p></div>
     const rodeio = RE_RODEIO.exec(dobrar(texto)), t = rodeio ? texto.slice(rodeio[0].length) : texto, n = dobrar(t);
     if (RE_QUANDO_CONTA.test(n) || /^quanto (?:antes|mais)(?= )/.test(n) || /^o que .+ (?:e|eh) (?:[a-z]+(?:ar|er|ir)|que)(?= )/.test(n)) return false; // "o que eu tenho que fazer amanhã é ligar pro banco"
     if (/^vai (?:chover|fazer (?:sol|frio|calor)|esfriar|esquentar|nublar)(?= |$)/.test(n)) return true;
+    // "que roupa eu levo pra apresentação": o "que" com o nome de uma coisa e quem faz logo depois só pergunta
+    if (/^(?:(?:e|mas|entao) )*(?:(?:com|de|em|pra|para|por) )?que (?!(?:eu|a gente|nos|voce|vc|tu|tem|tenho|bom|boa|pena|nem|se|nao|ja|vai|o|a|os|as)(?![a-z]))[a-z]+ (?:eu|a gente|nos|voce|vc|tu|ele|ela|eles|elas|(?:o|a|os|as|meu|minha) [a-z]+)(?= |$)/.test(n)) return true;
+    if (/^(?:(?:e|mas|entao) )*alguem (?!me |nos |pra |para |que )/.test(n) && RE_CONJUGADO.test(n)) return true;
+    // a palavra que pergunta no meio ("a torrefação ocupa quantas horas da minha sexta") e o "algum" com "tem" ou "tá": sem resposta, diz que não sabe. "Perguntar quantas pessoas vão" é uma tarefa
+    const meio = /(?<=[a-z0-9] )(?:quant[oa]s?|que horas?|quais|qual)(?= [a-z])/.exec(n), antesDela = meio ? t.slice(0, meio.index) : '';
+    if (!RE_INTERROGA.test(n) && !RE_MANDA.test(n) && RE_CONJUGADO.test(n) && (meio ? !/,/.test(antesDela) && !/(?:^| )(?:sobre|de|com|pra|para|por|ate|em|sei|saber|seja|tanto|faz|importa|todos?|todas?|nao)$|(?<![a-z])(?:disse|falou|avisou|mandou|pediu|explicou|perguntou|contou|combinou|escreveu|mostrou)(?![a-z])/.test(dobrar(antesDela).trim()) && !tokensDe(antesDela).some((x, i) => ehVerbo(x, i)) : RE_ALGUM.test(n) && RE_TER_OU_ESTAR.test(n) && !ehVerbo(tokensDe(t)[0] || { w: '' }, 0))) return true;
     const q = lerFrase(t, hoje);
     if (RE_INTERROGA.test(n)) return perguntou || !!rodeio || !(q.data || q.hora) || !/^(?:quando|quem|onde|a?onde|(?:com|pra|para|de) quem)(?= )/.test(n);
     if (!perguntou || RE_MANDA.test(n)) return false;
@@ -8962,21 +8969,22 @@ Ela aparece aqui sozinha.</p></div>
     semHora: 'sem (?:hora|horario)(?: (?:marcad[oa]|definid[oa]|cert[oa]|nenhum[a]?))?|(?:falta|faltou|faltam|preciso|precisa|tenho que)(?: (?:eu|a gente))? (?:definir|marcar|dar|botar|colocar|por|escolher|decidir|acertar) (?:a |o |um |uma )?(?:hora|horario)|nao (?:tem|tao com|estao com|marquei|defini|botei) (?:a |o )?(?:hora|horario)|esperando (?:um |uma )?(?:hora|horario)',
     atrasado: 'atrasad[oa]s?|pendentes?|pendencias?|devendo|(?:pra|para) tras|em aberto|(?:deixei de|nao) (?:fiz|fazer|dei conta|cumpri|terminei|resolvi)|deixei passar|pass(?:ou|aram) (?:do prazo|batido)|vencid[oa]s?|esqueci(?: de fazer)?|escap(?:ou|aram)',
     faz: '(?:faz|fazem|tem|ha) (?:quanto tempo|quant[oa]s (?:dias|semanas|meses|anos)|muito tempo)(?: que)?|(?:quanto tempo|quant[oa]s (?:dias|semanas|meses|anos)) (?:(?:faz|fazem)(?: que)?|(?:tem|ha) que)|desde quando',
-    falta: '(?:ainda )?falt(?:a|am|ando|ava)(?: (?:muito|quanto|pouco))?(?: tempo)?|(?:quanto|muito)(?: tempo)?(?: ainda)?(?: que)? falta|daqui a (?:quanto tempo|quant[oa]s [a-z]+)|em quanto tempo|quanto tempo ate|quanto tempo (?:eu )?(?:ainda )?tenho ate',
+    falta: '(?<!quanto (?:tempo )?)(?:ainda )?(?:vai )?demor(?:a|ar)(?: (?:muito|quanto|pouco))?(?= +(?:pra|para|pro|ate) (?!(?:chegar|ir|la)(?![a-z])))|(?:ainda )?falt(?:a|am|ando|ava)(?: (?:muito|quanto|pouco))?(?: tempo)?|(?:quanto|muito)(?: tempo)?(?: ainda)?(?: que)? falta|daqui a (?:quanto tempo|quant[oa]s [a-z]+)|em quanto tempo|quanto tempo ate|quanto tempo (?:eu )?(?:ainda )?tenho ate',
     fim: 'ate (?:que horas?|quando)|(?:que horas?|quando)(?: (?:e|eh) que)?(?= .*(?:acab|termin|encerr))|(?:vai )?(?:acab|termin|encerr|finaliz)(?:a|am|ar|ou|o|amos)',
     comeco: '(?:vai )?(?:comec|inici)(?:a|am|ar|ou|o|amos)',
-    viagem: 'distancia|longe|perto|quanto tempo (?:de viagem|de estrada|de carro)|quanto(?: tempo)? (?:eu |a gente )?(?:leva|demora|levo|demoro|gasto|da|vou levar)(?:(?: (?:pra|para) (?:chegar|ir))?(?: daqui)?(?= (?:ate|em|n[ao]|pr[ao]|a[ao]?|para|la) )| (?:pra|para) (?:chegar|ir)(?: la)?)',
+    viagem: 'distancia|longe|perto|(?:demora|leva)(?: muito| quanto| pouco| bastante)?(?: tempo)?(?: (?:pra|para))(?: eu| a gente)? (?:chegar|ir)(?: la)?|quanto tempo (?:de viagem|de estrada|de carro)|quanto(?: tempo)? (?:eu |a gente )?(?:leva|demora|levo|demoro|gasto|da|vou levar)(?:(?: (?:pra|para) (?:chegar|ir))?(?: daqui)?(?= (?:ate|em|n[ao]|pr[ao]|a[ao]?|para|la) )| (?:pra|para) (?:chegar|ir)(?: la)?)',
     dura: 'quanto(?: tempo)? (?:vai )?(?:dura|durar|demora|demorar|leva|levar|durou|demorou)|(?:vai )?(?:dura|durar|demora|demorar|leva|levar|durou|demorou) (?:quanto(?: tempo)?|muito)|(?:qual )?(?:e |eh )?a duracao',
     quantoTempo: 'quanto(?: d[oe])?(?: meu)? tempo|quantas horas|(?:o )?total de horas',
     quantos: 'quant[oa]s(?: vezes)?',
     se: '(?<=^ *(?:(?:e|mas|entao) )*)se(?= +(?:eu|a gente) (?:sair|sai|for|partir))',
     sair: '(?:tenho que |tenho de |preciso |devo |vou (?:ter que )?|tem que |hora de )?(?:sair|sai[ao]|partir|pegar (?:a )?estrada|(?:por|botar|colocar) o pe na estrada|pegar o carro|ir (?:andando|saindo))(?: de casa| daqui)?',
     chegar: '(?:da tempo de )?cheg(?:o|ar|amos|aria)(?: la)?(?: (?:na hora|a tempo|atrasad[oa]|em cima da hora))?|a tempo|na hora(?= d)',
-    livre: 'livr(?:e|es|inh[oa])|vag[oa]s?|disponive(?:l|is)|disponibilidade|desocup(?:ad[oa]s?|o|a)|de folga|folga|(?:vai )?sobr(?:a|am|ar|ando|ou|aria)|brech(?:a|as|inha|inhas)|burac(?:o|os|inho|inhos)|janel(?:a|as|inha|inhas)(?= |$)|espac(?:o|os|inho|inhos)|respir(?:ar|o)|de boa|a toa|sem nada|sem compromissos?',
+    resta: '(?<=(?:o que|oque|que coisas?|quais)(?: (?:e|eh) que)?(?: (?:me|ainda|nos|mais))* +)(?:sobr(?:a|ou|aram|am)|rest(?:a|ou|aram|am))(?! +(?:de )?(?:tempo|livre|hora|horario))(?:(?: (?:pra|para|de|por|a))?(?: (?:eu|mim|a gente|nos))? (?:fazer|resolver|cumprir|terminar))?',
+    livre: '(?<=(?:tem|tenho|temos|ha|existe|sobra|resta)(?: ainda)?(?: algum| um| mais| mais algum)? +)(?:horario|tempo|espaco)(?: (?:bom|bons|legal))?(?= {2,}| *$)|livr(?:e|es|inh[oa])|vag[oa]s?|disponive(?:l|is)|disponibilidade|desocup(?:ad[oa]s?|o|a)|de folga|folga|(?:vai )?sobr(?:a|am|ar|ando|ou|aria)|brech(?:a|as|inha|inhas)|burac(?:o|os|inho|inhos)|janel(?:a|as|inha|inhas)(?= |$)|espac(?:o|os|inho|inhos)|respir(?:ar|o)|de boa|a toa|sem nada|sem compromissos?',
     leve: 'folgad[oa]s?|folgadinh[oa]|tranquil[oa]s?|tranquilinh[oa]|calm[oa]s?|vazi[oa]s?|sossegad[oa]s?|leves?|mansinh[oa]|suave',
     cheio: 'chei[oa]s?|cheinh[oa]s?|lotad[oa]s?|' + E_COMO_ESTA + 'corrid[oa]s?|puxad[oa]s?|apertad[oa]s?|pesad[oa]s?|ocupad[oa]s?|carregad[oa]s?|sobrecarregad[oa]s?|agitad[oa]s?|movimentad[oa]s?|atarefad[oa]s?|tumultuad[oa]s?|atolad[oa]s?|enrolad[oa]s?|entupid[oa]s?|abarrotad[oa]s?|correria|cansativ[oa]s?|intens[oa]s?|' + E_COMO_ESTA + 'punk',
-    caber: '(?:(?:da|daria|tem como|teria como|rola|rolaria|consig[oa]|consegu(?:e|imos|iria)|posso|podemos|poderia|sera que da)(?: (?:pra|para))?(?: (?:eu|mim|a gente))? )?(?:cab(?:e|em|er|eria|eriam|ia)|encaix[a-z]*|esprem[a-z]*|enfi(?:o|ar))|da(?:ria)?(?: (?:pra|para|pro|tempo))(?: (?:de|pra|para|d[aeo]))?(?: (?:eu|mim|a gente)(?= [a-z]+r ))?|tem como|teria como|rola|rolaria|consig[oa]|consegu(?:e|imos|iria)|posso|podemos|poderia|(?:tem|tenho|sobra|ha|arrumo|arranjo|acho) (?:um |algum )?(?:tempo|tempinho|horario|espaco|lugar|hora) (?:pra|para|pro|de)',
-    proximo: 'proxim[oa]s?(?: vez(?: que)?)?|de novo|novamente|a seguir|em seguida|(?:depois|saindo) daqui',
+    caber: '(?:qual )?(?:(?:e|eh|seria) )?(?:o |a )?melhor (?:dia|horario|hora|momento|periodo)(?: (?:da semana|do dia|livre))? (?:pra|para|pro)(?= )|(?:(?:da|daria|t(?:em|enho|emos|inha|eria) como|rola|rolaria|consig[oa]|consegu(?:e|imos|iria)|posso|podemos|poderia|sera que da)(?: (?:pra|para))?(?: (?:eu|mim|a gente))? )?(?:cab(?:e|em|er|eria|eriam|ia)|encaix[a-z]*|esprem[a-z]*|enfi(?:o|ar))|da(?:ria)?(?: (?:pra|para|pro|tempo))(?: (?:de|pra|para|d[aeo]))?(?: (?:eu|mim|a gente)(?= [a-z]+r ))?|t(?:em|enho|emos|inha|eria|eriam) (?:como|jeito(?= de )|chance(?= de )|(?:alguma )?(?:possibilidade|condic(?:ao|oes))(?= de ))|(?:e|eh|seria) possivel|ha como|rola|rolaria|consig[oa]|consegu(?:e|imos|iria)|posso|podemos|poderia|(?:tem|tenho|sobra|ha|arrumo|arranjo|acho) (?:um |algum )?(?:tempo|tempinho|horario|espaco|lugar|hora) (?:pra|para|pro|de)',
+    proximo: 'proxim[oa]s?(?: vez(?: que)?)?|(?<=^ *(?:(?:e|qual|quando) +(?:(?:e|eh) +)?)?(?:[oa]s? +))(?:seguintes?|outr[oa]s?(?= *$)|d[eo] depois(?= *$))|de novo|novamente|a seguir|em seguida|(?:depois|saindo) daqui',
     ultimo: '(?:pela )?ultim[oa]s?(?: vez(?: que)?)?|mais recentes?|derradeir[oa]|anterior(?:es)?',
     onde: '(?:pra |para )?a?onde|cade|(?:em )?(?:que|qual)(?: (?:e|eh))?(?: o)? (?:lugar|local|endereco)|(?:o )?(?:lugar|local|endereco)',
     quem: '(?:com |de |pra |para )?quem',
@@ -8990,7 +8998,9 @@ Ela aparece aqui sozinha.</p></div>
     + ' algumas nada tudo todo toda todos todas inteiro inteira outro outra outros outras agenda agendas calendario compromisso compromissos evento eventos horario horarios hora horas tempo tempinho dia dias data semana mes ano periodo periodos turno parte manha tarde noite marcado marcada marcados'
     + ' marcadas marcar marquei marcou marcamos marco agendado agendada agendei anotado anotada anotei programado programada programacao tarefa tarefas atividade atividades fazer faco fiz feito ter tenho tem temos tinha tive teve terei vou vai vamos ir ia fui foi ser sou sera seria era estar estou to tou'
     + ' ta esta estao tao estava tava fica fico ficar ficou ha havia existe existem cai caem dizer diz fala falar mostra ver saber sabe sei queria quero gostaria favor pode podia poder preciso precisa devo deveria tipo fim comeco inicio total apenas realmente enfim qual quais quem quando quanto quanta como'
-    + ' cade onde sao foram seja partir dentro durante entre ultimo proximo dar deu resolver reservei reservado reservada gastei gasto gastar passo passei uso usei seguidas seguidos seguida livre mim lembra mano rapaz visse ue eita ave entre cada quase').split(' '));
+    + ' cade onde sao foram seja partir dentro durante entre ultimo proximo dar deu resolver reservei reservado reservada gastei gasto gastar passo passei uso usei seguidas seguidos seguida livre mim lembra mano rapaz visse ue eita ave entre cada quase'
+    + ' momento momentos altura ocasiao instante qualquer horinha horinhas minuto minutos planejado planejada previsto prevista combinado combinada acertado acertada ocupa ocupam ocupou toma tomam tomou consome consumiu rola rolar rolando rolou acontece acontecer acontecendo'
+    + ' aconteceu aparece apareceu consta fazendo faria teria haveria estaria estarei ficaria ficarei haver tomada resto restante demais so mesma').split(' '));
   // As palavras de um mesmo assunto: quem pergunta pela sanfona acha a aula de acordeão. A resposta mostra o título como está escrito.
   const FAMILIAS = ['sanfona acordeao acordeom safona', 'academia treino treinar malhar malhacao musculacao ginastica', 'show apresentacao apresentar tocar', 'baile forro', 'reuniao call', 'medico medica doutor doutora consulta', 'dentista odontologista odonto', 'jantar janta', 'viagem viajar',
     'carro oficina mecanico', 'missa igreja culto', 'estudo estudar', 'corrida correr', 'terapia terapeuta psicologo psicologa', 'fisioterapia fisio fisioterapeuta', 'mercado supermercado', 'aniversario niver', 'dermatologista dermato', 'cardiologista cardio', 'almoco almocar', 'barbeiro barbearia cabeleireiro'].map((l) => l.split(' '));
@@ -9100,37 +9110,91 @@ Ela aparece aqui sozinha.</p></div>
   const RE_PEDE_COM_JEITO = new RegExp('^(?:(?:e|mas|entao|sera que|sera|ai) )*(?:(?:eu|a gente|voce|vc|tu) )?(?:(?:da|daria|tem|teria)(?: como)?(?: (?:pra|para|de))?|posso|podemos|consig[oa]|consegue|pode|poderia|podia)(?: (?:eu|a gente|voce|vc|tu|me|nos|mim))* (?:marc|agend|anot|coloc|bot|adicion|registr|cri|inclu|lembr|avis|mud|pass|remarc|adi|antecip|adiant|atras|transfer|troc|alter|desmarc|cancel|apag|tir|exclu|remov|risc|desfa|refa|repet|empurr|jog)[a-z]*r?(?![a-z])');
   const RE_ORDEM = new RegExp('^(?:(?:e|mas|entao|ai|agora|pode|me|nos|ja) )*(?:' + V_MOVER + '|' + V_TIRAR + '|' + V_APAGAR + ')(?= |$)');
   // A pergunta entendida: { p: o pedido, forte }, ou null. forte: vem antes das regras de cima, que não chegam lá.
-  const RE_VERBO_ABRE = new RegExp('^(?:se (?:(?:eu|a gente|nos) )?sair(?:mos)? (?=.* cheg)|(?:e|mas|entao|ai|ainda|ja|eu|a gente|la|se|por acaso|sera|hoje|(?:depois de )?amanha|dia \\d{1,2}|(?:de|a) (?:manha|tarde|noite)|(?:antes|depois) d[aeo]s? [a-z]+(?: d[aeo] [a-z]+)?|(?:(?:n?[oa]|n?ess[ea]|n?est[ea]|minha|meu|para|pra|pro) )*(?:agenda|dia|semana|mes|manha|tarde|noite|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim de semana)(?:-feira| feira)?(?: que vem)?|algum(?:a)?|ate|saindo)[, ]+)*(?:chego|(?<=^se .*)[a-z0-9: ]+ chego|tem|tenho|temos|ha|cabem?|caberia|sobram?|sobrou|da(?= (?:pra|para|pro|tempo))|daria|consigo|consegue|posso|podemos|rola|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite))|estao|tao|fico|fica|vou|vai|faltam?|marquei|existem?|tive|teve|chego)(?![a-z])');
+  const RE_VERBO_ABRE = new RegExp('^(?:se (?:(?:eu|a gente|nos) )?sair(?:mos)? (?=.* cheg)|(?:e|mas|entao|ai|ainda|ja|eu|a gente|la|se|por acaso|sera|hoje|(?:depois de )?amanha|dia \\d{1,2}|(?:de|a) (?:manha|tarde|noite)|(?:antes|depois) d[aeo]s? [a-z]+(?: d[aeo] [a-z]+)?|(?:(?:n?[oa]|n?ess[ea]|n?est[ea]|minha|meu|para|pra|pro) )*(?:agenda|dia|semana|mes|manha|tarde|noite|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim de semana)(?:-feira| feira)?(?: que vem)?|algum(?:a)?|ate|saindo)[, ]+)*(?:chego|(?<=^se .*)[a-z0-9: ]+ chego|tem|tenho|temos|ha|cabem?|caberia|sobram?|sobrou|da(?= (?:pra|para|pro|tempo))|daria|consigo|consegue|posso|podemos|rola|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite))|estao|tao|fico|fica|vou|vai|faltam?|marquei|existem?|tive|teve|chego|demora)(?![a-z])');
+  // O microfone quase nunca escreve o "?". "Algum", "alguma coisa", "alguém" com um verbo de ter ou de estar perguntam assim mesmo ("alguma coisa minha tá encavalada");
+  // "tenho algumas sacas pra entregar" e "tenho que levar algum documento" contam.
+  const RE_ALGUM = /(?<![a-z])(?:algum|alguma|algo|alguem)(?![a-z])/, RE_TER_OU_ESTAR = /(?<![a-z])(?:(?:tem|tenho|temos|tive|teve|tinha|vou ter|vai ter|ha)(?! (?:que|de) )|existe|rola|rolou|sobrou|ficou|marquei|marcamos|esqueci|deixei|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite|segunda|terca|quarta|quinta|sexta))|cai|caiu|bate|aconteceu)(?![a-z])/;
+  const RE_ABRE_PERGUNTA = /^(?:(?:e|mas|entao|ai) )*(?:(?:a|em|de|com|por|pra|para|ate|desde) )?(?:que|qual|quais|quando|quem|a?onde|cade|quant[oa]s?|o que|oque|como)(?= )/;
+  // "algum dia desses", "uma hora dessas", "em algum momento": não dizem quando, e não são o nome de nada
+  const SEM_QUANDO = '(?:(?:em )?(?:algum|qualquer|um|num) dia des[st]es|(?:em )?(?:alguma|qualquer|uma|numa) hora des[st]as|em (?:algum|qualquer) (?:momento|horario)|(?:em alguma|a qualquer) hora|a qualquer momento)';
+  // O que se conta de um compromisso que já está na agenda: "cancelaram a aula de quinta", "o Cláudio não vem amanhã", "a feira não vai rolar". Vira a pergunta de sempre ("Desmarcar…?"),
+  // nunca um compromisso novo. "O Cláudio confirmou a reunião" mostra qual é, e diz que isso a agenda não guarda. Todas as palavras têm de estar explicadas; senão, null.
+  const NOTICIAS = Object.entries({
+    adiou: '(?:adi|remarc)(?:ou|aram)|(?:foi|foram|esta|ta|ficou|vai ser) (?:adiad|remarcad)[oa]s?|mudou de (?:dia|data|hora|horario)|nao (?:vai|vao) (?:mais )?ser(?: mais)?',
+    caiu: '(?:cancel|desmarc)(?:ou|aram|amos|ei)|suspend(?:eu|eram)|(?:foi|foram|esta|estao|ta|tao|ficou|ficaram) (?:cancelad|desmarcad|suspens)[oa]s?|nao (?:vai|vao|vou|vamos) (?:mais |poder |conseguir |dar )*(?:(?:pra |para )?(?:ir|vir|rolar|acontecer|participar|comparecer|existir)|dar certo|ter|poder)(?: mais)?|nao (?:vem|vou|vai|posso ir|consigo ir|pode vir)(?: mais)?|ja era(?= *$)|caiu(?= *$)|furou(?= *$)',
+    confirmou: 'confirm(?:ou|aram)|(?:foi|foram|esta|estao|ta|tao|ficou) confirmad[oa]s?',
+  }).map(([k, f]) => [k, palavra(f)]);
+  const RE_ORDEM_NO_FIM = /,? (?:(?:pode|por favor|entao|ja|ai) )*(?:tir(?:a|ar)|cancel(?:a|ar)|desmarc(?:a|ar)|apag(?:a|ar)|remov(?:e|er))(?: (?:isso|ela|ele|esse|essa|da agenda|(?:pra|para) mim|por favor|ai))*$/;
+  function noticiaDita(dito, { perguntou = false, tarefas = [], cats = [], agora = new Date() } = {}) {
+    const n0 = dobrar(dito), fim = RE_ORDEM_NO_FIM.exec(n0), corpo = fim && fim.index > 3 ? dito.slice(0, fim.index) : dito, n = dobrar(corpo), achada = NOTICIAS.find(([, re]) => re.test(n)), qual = achada ? achada[0] : corpo !== dito ? 'caiu' : null;
+    if (!qual || RE_ABRE_PERGUNTA.test(n) || RE_MANDA.test(n) || /^(?:alguem|voce|vc|tu|sera|se|caso|quando)(?= )|^[a-z]+[aei]r(?= )|(?<![a-z])(?:se|caso) (?=[^,]*$)/.test(achada ? n.slice(0, achada[1].exec(n).index) : n) || (perguntou && qual !== 'confirmou') || lerFrase(dito, isoDia(agora)).hora) return null;
+    const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes()), s = partesDaPergunta(achada ? trocarDito(corpo, achada[1], () => '   ') : corpo, { hoje, agora, agoraH, foi: false });
+    const ditas = (dobrar(s.t).match(/[a-z0-9][a-z0-9'-]*/g) || []).filter((w) => !GRUDE.has(w));
+    if (!ditas.length || s.hora) return null;
+    const vivos = tarefas.filter((x) => ehObj(x) && !naLixeira(x) && estadoDe(x) === 'aberto' && (x.data > hoje || (x.data === hoje && (!x.hora || minutosDe(x.hora) + duracaoUsada(x) > minutosDe(agoraH))))), pd = s.quando;
+    const r = acharPeloSentido(vivos, ditas.map(singular), cats, true), quais = r.nivel < 4 ? ordenarPorDia(r.quais) : [];
+    if (!quais.length) {
+      const parte = achada ? /^(.*(?:,| e) )/.exec(n.slice(0, achada[1].exec(n).index)) : null, r2 = parte ? noticiaDita(corpo.slice(parte[0].length), { perguntou, tarefas, cats, agora }) : null; // "choveu e a feira foi cancelada"
+      if (r2) return r2;
+      // "o voo da Lia foi cancelado", e ele não está na agenda: diz isso, em vez de marcar a notícia. "Não vou trabalhar amanhã" pode ser um recado para si
+      const nome = aparar(s.t.replace(/\s+/g, ' '));
+      return achada && nome && !/^nao /.test(achada[1].exec(n)[0]) && qual !== 'confirmou' ? { tipo: 'naoAchei', nome, onde: 'na agenda', texto: String(dito).trim() } : null;
+    }
+    const noDia = pd ? quais.filter((x) => x.data >= pd.de && x.data <= pd.ate) : quais;
+    if (!noDia.length) return { tipo: 'naoAchei', nome: numaLinha(quais[0].titulo), onde: pd.de === pd.ate ? 'na agenda desse dia' : 'na agenda desses dias', texto: String(dito).trim() };
+    const series = new Set(), itens = noDia.filter((x) => { const k = ehObj(x.serie) ? x.serie.id : null; if (!k || pd) return true; if (series.has(k)) return false; series.add(k); return true; }).map((x) => x.id);
+    if (qual === 'confirmou') return { feriado: null, tipo: 'achar', nome: numaLinha(noDia[0].titulo), itens, naoGuarda: 'confirmação' };
+    return qual === 'adiou' ? { tipo: 'mover', itens, destinos: null } : { tipo: 'desmarcar', itens };
+  }
   function sentidoDaPergunta(dito, { perguntou = false, tarefas = [], cats = [], agora = new Date(), contexto = null } = {}) {
-    const hoje = isoDia(agora), agoraMin = agora.getHours() * 60 + agora.getMinutes(), agoraH = hhmm(agoraMin), rodeio = RE_RODEIO_SOLTO.exec(dobrar(dito)), texto = rodeio ? dito.slice(rodeio[0].length) : dito, n0 = dobrar(texto);
+    const hoje = isoDia(agora), agoraMin = agora.getHours() * 60 + agora.getMinutes(), agoraH = hhmm(agoraMin), rodeio = RE_RODEIO_SOLTO.exec(dobrar(dito)), texto = trocarDito(rodeio ? dito.slice(rodeio[0].length) : dito, palavra(SEM_QUANDO, 'g'), () => '').replace(/\s+/g, ' ').trim(), n0 = dobrar(texto);
     if (!n0 || RE_MANDA.test(n0) || RE_ORDEM.test(n0) || RE_PEDE_COM_JEITO.test(n0)) return null;
-    // sem o "?": "quando eu sair do serviço" conta, "ver que dia o Paulo pode" é uma tarefa e "não tenho ensaio amanhã" afirma
-    if (!perguntou && !rodeio && (RE_QUANDO_CONTA.test(n0) || ehVerbo(tokensDe(texto)[0] || { w: '' }, 0) || /(?:^| )nao (?:tenho|tem|temos|vou|vai|vamos|posso|quero|preciso|consigo|ha|da|cabe|sobrou|sobra)(?= )/.test(n0))) return null;
+    // sem o "?": "quando eu sair do serviço" conta, "ver que dia o Paulo pode" é uma tarefa e "não tenho ensaio amanhã" afirma ("o que eu tenho que não tem hora" pergunta)
+    const abre = RE_ABRE_PERGUNTA.test(n0), nega = /(?:^| )nao (?:tenho|tem|temos|vou|vai|vamos|posso|quero|preciso|consigo|ha|da|cabe|sobrou|sobra)(?= )/.exec(n0), algum = !abre && RE_ALGUM.test(n0) && RE_TER_OU_ESTAR.test(n0);
+    if (!perguntou && !rodeio && (RE_QUANDO_CONTA.test(n0) || ehVerbo(tokensDe(texto)[0] || { w: '' }, 0) || (nega && !abre && !/(?<![a-z])que$/.test(n0.slice(0, nega.index))))) return null;
     const interroga = /(?<![a-z])(?:que horas?|(?<=^(?:(?:e|mas|entao|ai|me|diz|a|em|de|para|pra|ate|desde|com|por|sera)[, ]+)*)que(?= )|que(?= (?:dias?|semana|mes|data|lugar|local|altura|horarios?)(?![a-z]))|(?:qual|quais)(?= )|quando|a?onde|cade|quem|quant[oa]s?|o que|oque|como (?:e |eh )?(?:que )?(?:ta|to|esta|estou|vai|fica|ficou|anda|vao|estao))(?![a-z])/.test(n0);
     // sem o "?" e sem "quando", "qual", só o verbo na frente faz a pergunta: "tem ensaio amanhã", "amanhã cabe um treino". "Baile há 2 h" e "a última cabe no fim" afirmam
-    const verbo = RE_VERBO_ABRE.test(n0), prova = perguntou || rodeio || interroga ? 2 : verbo ? 1 : 0;
-    const ctx = assuntoVale(contexto, agora) ? contexto : null, continua = /^(?:e|entao|mas|ah|ai|dai|hum)(?= )/.test(n0);
-    if (!prova && !(ctx && continua)) return null;
-    const foi = noPassado(n0), s = partesDaPergunta(texto, { hoje, agora, agoraH, foi }), c = {};
+    const verbo = RE_VERBO_ABRE.test(n0), prova = perguntou || rodeio || interroga || algum ? 2 : verbo ? 1 : 0;
+    const ctx = assuntoVale(contexto, agora) ? contexto : null, continua = /^(?:e|entao|mas|ah|ai|dai|hum|so|somente|apenas)(?= )/.test(n0);
+    if (!prova && !(ctx && (continua || n0.split(' ').length <= 5))) return null; // logo depois de uma resposta, "sexta de tarde" sozinha ainda é dela
+    const foi = noPassado(n0), seguinte = /(?<![a-z])(?:n?[oa] )?(dia|semana|mes) seguinte(?![a-z])/.exec(n0), s = partesDaPergunta(seguinte ? texto.slice(0, seguinte.index) + '  ' + texto.slice(seguinte.index + seguinte[0].length) : texto, { hoje, agora, agoraH, foi }), c = {};
+    if (seguinte && !s.quando) {
+      const x = ctx && ctx.de && (seguinte[1] === 'dia' ? ctx.de === ctx.ate : seguinte[1] === 'semana' && diasEntre(ctx.de, ctx.ate) === 6) ? ctx : null, d = seguinte[1] === 'dia' ? somaDias(x ? x.de : hoje, 1) : null;
+      s.quando = d ? { de: d, ate: d, rotulo: rotuloDoDiaDito(d, hoje), periodo: null } : x ? { de: somaDias(x.de, 7), ate: somaDias(x.ate, 7), rotulo: 'De ' + dataCurta(somaDias(x.de, 7), hoje) + ' a ' + dataCurta(somaDias(x.ate, 7), hoje), periodo: null } : (periodoDaPergunta(seguinte[1] === 'semana' ? 'semana que vem' : 'mês que vem', hoje, false) || [null])[0];
+    }
     let t = s.t, n = dobrar(t);
     const some = (i, k) => { t = t.slice(0, i) + ' '.repeat(k) + t.slice(i + k); n = dobrar(t); };
     for (const [k, re] of IDEIAS) for (const m of [...n.matchAll(re)]) { if (!c[k]) c[k] = { i: m.index, fim: m.index + m[0].length, dito: m[0] }; some(m.index, m[0].length); }
+    if (prova > 1 && /(?<![a-z])(?:que|quais|compromissos?|eventos?|coisas?|tarefas?|atividades?)(?: (?:e|eh|que|eu|me|ainda|meus?|minhas?|nossos?|nossas?))* nao (?:tem|tenho|temos|ta|tao|esta|estao|e|eh|sao|foi|foram|vai|vao|precisa|precisam|sei)(?![a-z])/.test(n)) return { p: { tipo: 'naoSei', texto: dito }, forte: true };
     // ---- os compromissos de que se fala ----
     const passou = (x) => !acontecendo(x, hoje, agoraH) && estadoDe(x) !== 'naoRolou' && (x.data < hoje || estadoDe(x) === 'feito' || (x.data === hoje && !!x.hora && minutosDe(x.hora) + duracaoUsada(x) <= agoraMin));
     const vem = (x) => estadoDe(x) === 'aberto' && (x.data > hoje || (x.data === hoje && (!x.hora || x.hora > agoraH))), chave = (x) => x.data + (x.hora || '99');
     const adiante = (l) => l.filter(vem).sort((a, b) => (chave(a) < chave(b) ? -1 : 1)), atras = (l) => l.filter(passou).sort((a, b) => (chave(a) > chave(b) ? -1 : 1));
     const cabeEm = (p) => (x) => !p || (x.data >= p.de && x.data <= p.ate && (!p.periodo || (!!x.hora && x.hora >= PARTE_DO_DIA[p.periodo][0] && x.hora <= PARTE_DO_DIA[p.periodo][1])) && (!s.desde || (!!x.hora && x.hora >= s.desde)) && (!s.limite || (!!x.hora && x.hora < s.limite)));
     const daConversa = (id) => (tarefas || []).find((x) => ehObj(x) && x.id === id && !naLixeira(x)) || null, alvo = ctx && ctx.alvo ? daConversa(ctx.alvo) : null;
-    // perto de quê: "antes da aula de acordeão", "depois do almoço", "depois dela"
+    // perto de quê: "antes da aula de acordeão", "depois do almoço", "depois dela", "entre a dentista e a entrega"
     const perto = {};
+    // o compromisso com hora que essas palavras dizem, o próximo ou o do dia dito
+    const quemE = (ws, dia = null) => {
+      const q = ws.filter((w) => !GRUDE.has(w)), r = q.length ? acharPeloSentido(tarefas, q) : { nivel: 9 }, quais = r.nivel < 4 ? r.quais.filter((x) => x.hora && (!dia || x.data === dia)) : [];
+      return (s.quando ? quais.filter((x) => x.data >= s.quando.de && x.data <= s.quando.ate && estadoDe(x) === 'aberto') : adiante(quais))[0] || null;
+    };
+    const doisLados = /(?<![a-z])entre((?: [a-z0-9'-]+){3,})/.exec(n), ditosLados = doisLados ? doisLados[1].trim().split(' ') : [];
+    for (let i = 1; i < ditosLados.length - 1 && !perto.antes; i++) {
+      const a = ditosLados[i] === 'e' ? quemE(ditosLados.slice(0, i)) : null;
+      for (let k = Math.min(ditosLados.length, i + 8); a && k > i + 1 && !perto.antes; k--) {
+        const b = quemE(ditosLados.slice(i + 1, k), a.data);
+        if (!b || b.id === a.id) continue;
+        [perto.depois, perto.antes] = b.hora < a.hora ? [b, a] : [a, b];
+        some(doisLados.index, 'entre'.length + 1 + ditosLados.slice(0, k).join(' ').length);
+      }
+    }
     for (const m of [...n.matchAll(/(?<![a-z])(antes|depois|apos)(?: (?:d[aeo]s?|[ao]s?)(?![a-z]))?((?: [a-z0-9'-]+)*)|(?<![a-z])(antes|depois) (d(?:isso|ela|ele|essa|esse|aqui))(?![a-z])/g)]) {
       const lado = (m[1] || m[3]) === 'antes' ? 'antes' : 'depois', ws = (m[2] || '').trim().split(' ').filter(Boolean);
       if (m[4] || /^(?:isso|ela|ele|essa|esse|dela|dele|disso|dessa|desse)$/.test(ws[0] || '')) { if (alvo) { perto[lado] = alvo; some(m.index, m[0].length); } continue; }
       let achou = false;
       for (let k = Math.min(ws.length, 7); k > 0 && !achou; k--) {
-        const q = ws.slice(0, k).filter((w) => !GRUDE.has(w));
-        if (!q.length) continue;
-        const r = acharPeloSentido(tarefas, q), quais = r.nivel < 4 ? r.quais.filter((x) => x.hora) : [], dele = (s.quando ? quais.filter((x) => x.data >= s.quando.de && x.data <= s.quando.ate && estadoDe(x) === 'aberto') : adiante(quais))[0] || null;
+        const dele = quemE(ws.slice(0, k));
         if (!dele) continue;
         perto[lado] = dele; achou = true;
         some(m.index, n.slice(m.index).indexOf(ws.slice(0, k).join(' ')) + ws.slice(0, k).join(' ').length);
@@ -9144,7 +9208,8 @@ Ela aparece aqui sozinha.</p></div>
     const semNome = !q.length, r = semNome ? { nivel: 9, quais: [], semNinguem: [] } : acharPeloSentido(tarefas, q, cats, noLugar), achou = r.quais.length > 0;
     const generico = /(?<![a-z])(?:compromissos?|eventos?|coisas?|atividades?|tarefas?|algo|nada|alguma?)(?![a-z])/.test(n0);
     const nome = semNome ? '' : aparar(t.slice(sobra[0].i, sobra[sobra.length - 1].i + sobra[sobra.length - 1].w.length).replace(/\s+/g, ' '));
-    const estranho = !semNome && !achou;
+    // "qual dia eu tô mais tranquilo pra viajar": o que vem depois do "pra" é o motivo, e não um compromisso da agenda
+    const paraQue = !semNome && /(?<![a-z])(?:pra|para|pro)(?: +(?:eu|mim|a gente|nos))? +$/.test(n.slice(0, sobra[0].i)) && (/(?:ar|er|ir|or)$/.test(sobra[0].w) || !achou), estranho = !semNome && !achou;
     // ---- o período ----
     const dias = (k, rotulo) => ({ de: hoje, ate: somaDias(hoje, k), rotulo, periodo: null }), umDia = (iso) => ({ de: iso, ate: iso, rotulo: rotuloDoDiaDito(iso, hoje), periodo: null });
     const janela = Object.assign({}, s.desde ? { desde: s.desde } : {}, s.limite ? { limite: s.limite } : {}), temJanela = !!(s.desde || s.limite), doContexto = ctx && ctx.de ? { de: ctx.de, ate: ctx.ate, rotulo: ctx.rotulo, periodo: null } : null;
@@ -9155,17 +9220,19 @@ Ela aparece aqui sozinha.</p></div>
     const achar = (quais, campo, mais = {}) => Object.assign({ feriado: null, tipo: 'achar', nome: nome || (ctx && ctx.nome) || '', itens: quais.slice(0, 40).map((x) => x.id) }, campo && campo !== 'quando' ? { campo } : {}, mais);
     const livre = c.livre || c.leve, comSuperlativo = c.mais || c.menos;
     // ---- a pergunta curta, que continua a de antes: "e depois das quinze?", "e na sexta?", "e de noite?" ----
-    if (ctx && ctx.p && semNome && !Object.keys(c).length && !interroga && !generico && (s.quando || temJanela || s.dura || ancora) && !s.hora && n0.split(' ').length <= 9 && (continua || perguntou || !verbo)) {
+    if (ctx && ctx.p && semNome && !Object.keys(c).length && !interroga && !generico && (s.quando || temJanela || ancora || (s.dura && (prova || continua))) && !s.hora && n0.split(' ').length <= 9 && (continua || perguntou || !verbo)) {
       const antes = /^(?:agenda|cabe|carga|compara|entre|conflitos|quantos|tempo)$/.test(ctx.p.tipo) ? ctx.p : { tipo: 'agenda' }, segue = {};
       for (const k of ['tipo', 'livre', 'simNao', 'nome', 'itens', 'quer', 'por', 'conta', 'modo', 'vezes', 'dura', 'deCostume']) if (antes[k] !== undefined) segue[k] = antes[k];
       return forte(Object.assign(segue, s.dura ? { dura: s.dura } : {}, periodo(umDia(hoje), true)));
     }
+    if (!prova && !continua) return null;
     // ---- a intenção ----
     if (c.conflito && !estranho && (prova > 1 || verbo)) return forte(Object.assign({ tipo: 'conflitos' }, periodo(dias(29, 'Próximos 30 dias'), continua), semNome ? {} : { itens: adiante(r.quais).map((x) => x.id) }));
     if (c.semHora && semNome) return forte({ tipo: 'planejar', texto: dito });
+    if (semNome && !foi && !c.livre && (c.resta || (s.quando && /(?<![a-z])o que(?: (?:e|eh) que)?(?: (?:me|ainda|eu|nos|mais))* falta(?![a-z])/.test(n0)))) return forte(Object.assign({ tipo: 'agenda' }, periodo(umDia(hoje), true)));
     if (c.atrasado && semNome && !c.livre && !c.cheio && (prova > 1 || n0.split(' ').length < 8)) return forte({ tipo: 'atrasados' });
     if (estranho && generico && perguntou && !Object.keys(c).length && /(?<![a-z])(?:tem|tenho|temos|ha|existe|marquei|vou ter|vai ter)(?![a-z])/.test(n0) && /(?<![a-z])(?:em|n[ao]s?|com|pr[ao]|para) $/.test(n.slice(0, sobra[0].i).replace(/\s+/g, ' '))) return fraca(achar([], null, { existe: true }));
-    if (estranho && !(c.caber || (c.livre && s.dura))) return null;
+    if (estranho && !(c.caber || (c.livre && s.dura) || (paraQue && (c.mais || c.menos) && (c.livre || c.leve || c.cheio)))) return null;
     // sair: "se eu sair uma e meia, chego na hora?", "a que horas eu pego a estrada?"
     const doEvento = achou ? (s.quando ? r.quais.filter(cabeEm(s.quando)) : r.quais) : alvo && semNome && !s.quando && !generico ? [alvo] : [];
     if (c.sair && s.sai && (c.se || prova > 1 || (c.chegar && /^(?:e )?(?:saindo|sair|se|eu)(?![a-z])/.test(n0)))) { const x = adiante(doEvento)[0] || (semNome ? adiante((tarefas || []).filter((y) => ehObj(y) && !naLixeira(y) && y.hora && cabeEm(s.quando || umDia(hoje))(y)))[0] : null); return x ? forte({ tipo: 'seSair', id: x.id, hora: s.sai }) : null; }
@@ -9176,20 +9243,23 @@ Ela aparece aqui sozinha.</p></div>
     // qual o mais livre, qual o mais cheio
     const cheioDeCoisa = /(?<![a-z])(?:mais|menos) (?:compromissos?|coisas?|eventos?|atividades?|tarefas?)(?![a-z])/.test(n0);
     const comparado = /(?<![a-z])(?:mais|menos|maior(?:es)?|menor(?:es)?|melhor|pior) (?:(?:de|com|dia|periodo|horario|espaco|tempo|hora|momento|parte|agenda|bem|meio) )*(?:livres?|vazi|vag|tranquil|folgad|calm|leve|sossegad|desocupad|cheio|cheia|corrid|puxad|apertad|pesad|ocupad|carregad|lotad|agitad|movimentad|atarefad|espac|brecha|buraco|janela|intervalo|folga|tempo|horari|compromiss|coisa|evento|atividade|tarefa)|(?<![a-z])(?:melhor|pior|maior|menor) (?:dia|horario|periodo|espaco|momento|brecha|janela|intervalo|folga)/.test(n0);
-    if (comSuperlativo && comparado && (livre || c.cheio || cheioDeCoisa) && semNome && !c.caber && !(c.mais && /^mais$/.test(c.mais.dito) && /(?<![a-z])mais (?:algum|alguma|uma?|algo|nada)(?![a-z])/.test(n0))) {
+    if (comSuperlativo && comparado && (livre || c.cheio || cheioDeCoisa) && (semNome || paraQue) && !c.caber && !(c.mais && /^mais$/.test(c.mais.dito) && /(?<![a-z])mais (?:algum|alguma|uma?|algo|nada)(?![a-z])/.test(n0))) {
       const sim = !!(livre && !c.cheio), quer = (!!c.mais && !c.menos) === sim ? 'livre' : 'cheio', por = /(?<![a-z])(?:periodo|turno|parte|espaco|brecha|buraco|janela|intervalo|horarios?)(?![a-z])/.test(n0) && !/(?<![a-z])dias?(?![a-z]) (?:mais|menos|com)/.test(n0) ? 'periodo' : 'dia';
+      if (/(?<![a-z])(?:que|qual)(?: (?:e|eh))?(?: a)? (?:semana|mes)(?![a-z])/.test(n0)) return forte({ tipo: 'naoSei', texto: dito }); // compara dias e horários; semanas e meses, ainda não
       return forte(Object.assign({ tipo: 'compara', quer, por }, periodo(dias(6, 'Próximos 7 dias'))));
     }
     // cabe? "dá para encaixar um treino antes da aula?", "tenho duas horas disponíveis amanhã?"
-    const temQuando = !!(s.quando || s.hojeDito || temJanela || ancora || s.dura || s.hora), soPode = !!c.caber && !/cab|encaix|esprem|enfi|temp|horario|espaco|lugar|hora/.test(c.caber.dito);
+    const temQuando = !!(s.quando || s.hojeDito || temJanela || ancora || s.dura || s.hora), soPode = !!c.caber && !/cab|encaix|esprem|enfi|temp|horario|espaco|lugar|hora|melhor/.test(c.caber.dito), melhor = !!c.caber && /melhor/.test(c.caber.dito);
+    const queDia = soPode && !achou && prova > 1 && /(?<![a-z])(?:que dia|que horas?|quando|qual (?:o )?(?:dia|horario))(?![a-z])/.test(n0); // "que dia dá pra levar o carro na oficina?"
     const outraCoisa = soPode && /^ *(?:faltar|deixar|esquecer|atrasar|desistir|perder|saber|contar|parar|pular|matar|ficar sem|chegar)(?![a-z])/.test(n.slice(c.caber.fim));
-    const deveCaber = c.caber && !(s.hora && !s.dura) && (!estranho || sobra[0].i > c.caber.i) && !outraCoisa && (temQuando || (!soPode && prova > 1));
+    const deveCaber = c.caber && !(s.hora && !s.dura) && (!estranho || sobra[0].i > c.caber.i) && !outraCoisa && (temQuando || queDia || (!soPode && prova > 1));
     if (!foi && (deveCaber || (c.livre && (s.dura || ancora) && (semNome || /(?<![a-z])(?:pra|para|pro|de) /.test(n))))) {
       const oQue = semNome ? '' : nome, usual = s.dura || !oQue ? null : duracaoDeCostume(tarefas, r.quais);
       if (interroga && !ancora && s.dura) return null; // "quando eu posso marcar uma reunião de 2 horas?": os dias em que cabe, que a leitura de antes já mostra
       if (!oQue && !s.dura && !ancora) return forte(Object.assign({ tipo: 'agenda', livre: true, simNao: true }, periodo(dias(2, 'Próximos 3 dias'), true)));
-      return forte(Object.assign({ tipo: 'cabe', nome: oQue }, s.dura ? { dura: s.dura } : usual ? { dura: usual, deCostume: true } : {}, s.hora ? { hora: s.hora } : {}, perto.antes ? { antes: perto.antes.id } : {}, perto.depois ? { depois: perto.depois.id } : {}, periodo(dias(6, 'Próximos 7 dias'), true)));
+      return forte(Object.assign({ tipo: 'cabe', nome: oQue }, s.dura ? { dura: s.dura } : usual ? { dura: usual, deCostume: true } : {}, s.hora ? { hora: s.hora } : {}, perto.antes ? { antes: perto.antes.id } : {}, perto.depois ? { depois: perto.depois.id } : {}, melhor ? { melhor: true } : {}, periodo(dias(6, 'Próximos 7 dias'), true)));
     }
+    if (perto.antes && perto.depois && semNome && !foi && (livre || c.quantoTempo || c.dura || /(?<![a-z])(?:tempo|intervalo|folga)(?![a-z])/.test(n0))) return forte(Object.assign({ tipo: 'cabe', nome: '', antes: perto.antes.id, depois: perto.depois.id }, periodo(umDia(hoje))));
     if (/(?<![a-z])entre(?![a-z])/.test(s.t) && (livre || c.quantoTempo || c.dura || /(?<![a-z])tempo(?![a-z])/.test(n0)) && (semNome || achou)) return semNome ? forte(Object.assign({ tipo: 'entre' }, periodo(umDia(hoje), true))) : null;
     const simNao = !interroga;
     if (c.livre && semNome && (prova > 1 || temQuando || /(?<![a-z])(?:horarios?|horas?|tempo|espaco|agenda|dias?|folga|livre|burac|brecha|vaga|janela)/.test(n0))) {
@@ -9201,7 +9271,7 @@ Ela aparece aqui sozinha.</p></div>
     // de um compromisso só: quanto falta, há quanto tempo, o último, o próximo, onde, com quem, até que horas
     const vivos = (tarefas || []).filter((x) => ehObj(x) && !naLixeira(x)), noPeriodo = r.quais.filter(cabeEm(s.quando)), daAntes = !generico && !s.quando && ctx;
     const ditas = achou ? null : daAntes && ctx.nome ? dobrar(ctx.nome).split(/[^a-z0-9]+/).filter((w) => w && !GRUDE.has(w)).map(singular) : null, irmaos = ditas && ditas.length ? acharPeloSentido(tarefas, ditas, cats).quais : [];
-    if (c.falta && !(semNome && s.quando) && !/(?<![a-z])o que(?: (?:e|eh) que)?(?: (?:eu|ainda))* falt/.test(n0) && /(?<![a-z])(?:quanto|quant[oa]s|muito|pouco|daqui a|tempo)(?![a-z])/.test(n0)) {
+    if (c.falta && !(semNome && s.quando) && !/(?<![a-z])o que(?: (?:e|eh) que)?(?: (?:eu|ainda))* falt/.test(n0) && /(?<![a-z])(?:quanto|quant[oa]s|muito|pouco|daqui a|tempo|demora|demorar)(?![a-z])/.test(n0)) {
       const x = achou ? adiante(noPeriodo) : alvo && !generico && !s.quando ? [alvo] : semNome ? adiante(vivos.filter((y) => y.hora && cabeEm(s.quando)(y))) : [];
       if (x.length) return (achou ? fraca : forte)(achar(x.slice(0, 1), 'falta', achou ? {} : { nome: numaLinha(x[0].titulo) }));
       return semNome ? fraca({ tipo: 'proximo' }) : null;
@@ -9214,15 +9284,15 @@ Ela aparece aqui sozinha.</p></div>
     }
     if (c.proximo && !(semNome && s.quando)) {
       const l = achou ? noPeriodo : daAntes && irmaos.length ? irmaos : [], a = adiante(l), i = alvo && !achou && a.includes(alvo) ? a.indexOf(alvo) + 1 : 0;
-      if (l.length) return (achou && !c.onde && !c.quem ? forte : forte)(achar(a.length > i ? a.slice(i) : a.length && i ? [] : atras(l), c.onde ? 'onde' : c.quem ? 'quem' : c.falta ? 'falta' : null, Object.assign({ vem: true }, achou ? {} : { nome: ctx.nome })));
+      if (l.length) return (achou && !c.onde && !c.quem ? forte : forte)(achar(a.length > i ? a.slice(i) : a.length && i ? [] : atras(l), c.onde ? 'onde' : c.quem ? 'quem' : c.falta ? 'falta' : null, Object.assign({ vem: true }, i && a.length <= i ? { depoisDe: alvo.id } : {}, achou ? {} : { nome: ctx.nome })));
       if (semNome) { const x = adiante(vivos.filter((y) => y.hora))[0]; return c.onde && x ? forte(achar([x], 'onde', { nome: numaLinha(x.titulo) })) : fraca({ tipo: 'proximo' }); }
       return null;
     }
     const daSemana = /(?<![a-z])semana(?![a-z])/.test(n0) && !/(?:fim|final|fins) de semana/.test(n0) && s.quando && { 'Semana que vem': 1, 'Semana passada': -1, 'Semana retrasada': -2, 'Esta semana': 0, 'Próximos 7 dias': 0 }[s.quando.rotulo], esteMes = s.quando && (s.quando.rotulo === 'Este mês' || s.quando.rotulo === inicial(MESES_EXT[agora.getMonth()]));
     const aindaVem = /(?<![a-z])(?:ainda|vou|vai|falta|faltam|daqui|ate|proxim[oa]s?|restam?|sobram?)(?![a-z])/.test(n0), mesInteiro = esteMes ? { de: hoje.slice(0, 8) + '01', ate: isoDia(new Date(agora.getFullYear(), agora.getMonth() + 1, 0)), rotulo: 'Este mês', periodo: null } : null;
-    if (c.quantos && (achou || (semNome && (generico || (daAntes && irmaos.length)))) && !/quant[oa]s (?:dias?|semanas?|mes|meses|minutos?|horas?)(?![a-z])/.test(n0)) {
+    if (c.quantos && (achou || (semNome && (generico || (daAntes && irmaos.length)))) && !/quant[oa]s (?:semanas?|mes|meses|minutos?|horas?)(?![a-z])/.test(n0) && !(semNome && /quantos dias?(?![a-z])/.test(n0))) {
       const quais = achou ? r.quais : generico ? null : irmaos, modo = foi ? 'foi' : aindaVem ? 'vem' : 'todos', x = s.quando ? (modo === 'todos' && mesInteiro) || s.quando : modo === 'foi' ? { de: somaDias(hoje, -365), ate: hoje, rotulo: 'No último ano', periodo: null } : null;
-      return (generico && !achou && !ctx ? fraca : forte)(Object.assign({ tipo: 'quantos', nome: achou ? nome : generico ? '' : ctx.nome, modo, vezes: /quantas vezes/.test(n0) }, quais ? { itens: quais.map((y) => y.id) } : {}, x ? Object.assign({}, x, janela) : periodo(dias(365, 'Daqui em diante'), true), daSemana !== undefined && daSemana !== false && daSemana !== null && (modo === 'todos' || daSemana !== 0) ? { semana: daSemana } : {}));
+      return (generico && !achou && !ctx ? fraca : forte)(Object.assign({ tipo: 'quantos', nome: achou ? nome : generico ? '' : ctx.nome, modo, vezes: /quantas vezes/.test(n0) }, /quantos dias?(?![a-z])/.test(n0) ? { emDias: true } : {}, quais ? { itens: quais.map((y) => y.id) } : {}, x ? Object.assign({}, x, janela) : periodo(dias(365, 'Daqui em diante'), true), daSemana !== undefined && daSemana !== false && daSemana !== null && (modo === 'todos' || daSemana !== 0) ? { semana: daSemana } : {}));
     }
     if (c.quantoTempo && achou && !c.dura && !c.viagem && !c.livre) {
       const x = mesInteiro || s.quando || umDia(hoje), cat = r.nivel === 4 ? (cats || []).find((k) => k.id === r.quais[0].cat) : null, semana = daSemana !== undefined && daSemana !== false && daSemana !== null ? daSemana : s.quando ? undefined : 0;
@@ -9244,8 +9314,9 @@ Ela aparece aqui sozinha.</p></div>
         return fraca(achar(l.length ? l : s.quando ? [] : atras(r.quais), null, Object.assign({ existe: true }, s.quando ? { rotulo: s.quando.rotulo, dia: s.quando.de } : {})));
       }
     }
+    if ((c.comeco || c.fim) && semNome && !c.onde && !c.quem && s.quando && s.quando.de === s.quando.ate && !foi && prova > 1 && !s.hora) return fraca(Object.assign({ tipo: 'agenda' }, s.quando, { ponta: c.fim ? 'ultimo' : 'primeiro' }));
     // o dia, com as horas que a pessoa disse
-    if (semNome && temJanela && (interroga || verbo) && !c.quantos) return forte(Object.assign({ tipo: 'agenda' }, periodo(umDia(hoje), true)));
+    if (semNome && temJanela && (prova > 1 || verbo) && !c.quantos && !((c.comeco || c.fim) && s.fina)) return forte(Object.assign({ tipo: 'agenda' }, periodo(umDia(hoje), true)));
     if (semNome && s.quando && (prova > 1 || (prova && ha && generico)) && !s.hora && !Object.keys(c).some((k) => k !== 'quando' && k !== 'quantos' && k !== 'mais')) return fraca(Object.assign({ tipo: 'agenda' }, periodo(null), foi ? { passado: true } : {}));
     return null;
   }
@@ -9286,6 +9357,9 @@ Ela aparece aqui sozinha.</p></div>
       const so = new RegExp('^(?:as? )?(' + N_FALADO + ')(?: e (meia|' + N_FALADO + '))?$').exec(dobrar(destino));
       const h = so ? horaFalada(valorFalado(so[1]), so[2] ? (so[2] === 'meia' ? 30 : valorFalado(so[2])) : 0, null) : null;
       const r = h ? { data: null, hora: h, nome: '' } : nomeDito(destino, hoje);
+      r.nome = r.nome.replace(/(?:^|[ ,]+)(?:umas?|uns|l[aá]|pelas?|por volta(?: d[aeo]s?)?|tipo|mais ou menos|cerca de|mesmo)(?=[ ,]|$)/gi, '').replace(/^[ ,]+|[ ,]+$/g, ''); // "sexta de tarde, umas quatro horas"
+      const parte = r.hora ? /^(?:(?:de|da|a) )?(manha|tarde|noite|madrugada)$/.exec(dobrar(r.nome)) : null; // "sexta de noite, lá pelas oito": a parte do dia veio longe da hora
+      if (parte) { const min = minutosDe(r.hora); r.nome = ''; if (/tarde|noite/.test(parte[1]) && min < 720) r.hora = hhmm(min + 720); }
       if ((r.data || r.hora) && !r.nome) return volta(c, () => Object.assign({}, r.data ? { data: r.data } : {}, r.hora ? { hora: r.hora } : {}));
     }
     // falta para quando: "adia a reunião", "muda o dentista", "altera a hora do dentista". "Muda a senha do wifi", com "Mudar a senha do wifi" na agenda, é ela mesma
@@ -9949,9 +10023,9 @@ Ela aparece aqui sozinha.</p></div>
   }
   function entenderPedido(texto, op = {}) {
     const agora = op.agora || new Date(), ctx = assuntoVale(op.contexto, agora) ? op.contexto : null;
-    if (!ctx || op.semPergunta) return (op.semPergunta ? null : tempoDoMarcado(texto, op)) || entenderSolto(texto, op);
+    if (!ctx || op.semPergunta) return (op.semPergunta ? null : tempoDoMarcado(texto, op) || avisoDoMarcado(texto, op)) || entenderSolto(texto, op);
     const hoje = isoDia(agora), alvo = ctx.alvo ? (op.tarefas || []).find((t) => ehObj(t) && t.id === ctx.alvo && !naLixeira(t)) : null, dia = ctx.de && ctx.de === ctx.ate ? ctx.de : null;
-    const tempo = tempoDoMarcado(texto, op, alvo);
+    const tempo = tempoDoMarcado(texto, op, alvo) || avisoDoMarcado(texto, op, alvo);
     if (tempo) return tempo;
     let dito = String(texto === null || texto === undefined ? '' : texto).normalize('NFC');
     if (dia) dito = trocarDito(dito, RE_NESSE_DIA, () => 'dia ' + Number(dia.slice(8)) + ' de ' + MESES_EXT[Number(dia.slice(5, 7)) - 1]);
@@ -10003,6 +10077,8 @@ Ela aparece aqui sozinha.</p></div>
     // "o que eu tenho que fazer amanhã é ligar pro banco": conta, e não pergunta
     m = perguntou ? null : /^(o que (?:(?:eu|a gente) )?(?:tenho|tem|temos|preciso|precisa|falta)(?: (?:que|de|pra|para))?(?: (?:fazer|resolver))?)( .*?)?( (?:e|eh) )((?:o|a|os|as|um|uma|meu|minha|[a-z]+(?:ar|er|ir)) .+)$/.exec(n);
     if (m) { const p = pedacos(t, m); t = (p[3] + ' ' + (p[1] || '')).replace(/\s+/g, ' ').trim(); n = dobrar(t); }
+    const noticia = semPergunta || m || confirmado || mudancaContada(t) ? null : noticiaDita(comoFoiDito(texto), { perguntou, tarefas, cats, agora });
+    if (noticia) return noticia;
     const sentido = semPergunta || m || confirmado ? null : sentidoDaPergunta(comoFoiDito(texto), { perguntou, tarefas, cats, agora, contexto });
     if (sentido && sentido.forte) return sentido.p;
     if (perguntou && RE_SE_CABE.test(dobrar(String(texto).trim()))) {
@@ -10131,7 +10207,7 @@ Ela aparece aqui sozinha.</p></div>
   const ATE_LA = '(?:(?:de casa |daqui )?(?:ate|pra|para) la|(?:pra|para|ate) chegar(?: la)?)';
   const NOME_T = '(?!(?:as?|os?|umas?|pelas?|la|mais|meio|meia|noite|tarde|manha|madrugada|final|fim|comeco|almoco|jantar|natal|ano|semana|mes|' + DIA_OU_HORA + '|proxim[oa]|dia|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|' + N_FALADO + ')(?![a-z]))[a-z0-9][a-z0-9 ]{1,40}?';
   const ANTES_DE = '(?: (?:d[ao] (?:hora|horario|compromisso|consulta|reuniao|aula|evento|inicio|comeco|show|ensaio|prova|exame|voo)|de comecar|que comece)(?: marcad[oa])?)?(?![a-z0-9])';
-  const HORA_T = '(?:\\d{1,2}(?::\\d\\d|h\\d{0,2}|(?![\\d:h]))|meio-? ?dia|meia-? ?noite|' + N_FALADO + ')(?: horas?)?(?: e (?:meia|pouco|' + N_FALADO + ')(?![a-z]))?(?: da (?:manha|tarde|noite|madrugada))?';
+  const HORA_T = '(?:(?:vinte e cinco|vinte|quinze|dez|cinco|\\d{1,2})(?: minutos)? (?:pr[ao]s?|para(?: [ao]s?)?) (?:' + N_FALADO + '|\\d{1,2}|meio-? ?dia|meia-? ?noite)(?![a-z0-9])|\\d{1,2}(?::\\d\\d|h\\d{0,2}|(?![\\d:h]))|meio-? ?dia|meia-? ?noite|' + N_FALADO + ')(?: horas?)?(?: e (?:meia|pouco|' + N_FALADO + ')(?![a-z]))?(?: da (?:manha|tarde|noite|madrugada))?';
   const EU_QUERO = '(?:(?:eu|a gente|quero|queria|queremos|preciso|precisamos|precisa|gostaria de|gosto de|tenho que|tenho de|tem que|tem de|temos que|devo|deve|vou|vou ter que|pretendo|prefiro|ê bom|ê para|ê pra|pediram (?:pra|para)|pra|para|la|sempre) )*';
   const AVISA = '(?:(?:(?:pode |voce pode )?(?:me |nos )?(?:avis(?:a|e|ar)|lembr(?:a|e|ar)|cham(?:a|e|ar)|cutuc(?:a|ar|ue)|alert(?:a|e|ar)|notifi(?:ca|car|que))(?:-me)?)|(?:(?:com|quero|coloca|bota|poe|cria|deixa|um|uma|o|a) )*(?:aviso|alerta|lembrete|alarme|notificacao))';
   // [k, a frase, sóSe(m, antes, depois)]: na ordem em que se tentam. O grupo 1 é o tempo; o 2, quando há, o lugar ou a palavra a conferir.
@@ -10140,13 +10216,16 @@ Ela aparece aqui sozinha.</p></div>
     ['naSaida', LIGA + AVISA + '(?: (?:quando|na|a|so|for|der|chegar|estiver|em))* (?:hora|horario) (?:de (?:eu )?sair|da saida)(?: de casa)?(?![a-z0-9])()'],
     ['avisoDoComeco', LIGA + AVISA + '(?: (?:com|de|uns|umas|faltando))* (' + TEMPO + ') (?:antes|de antecedencia) (?:de comecar|d[aeo] ([a-z]+)(?: marcad[oa])?)(?![a-z0-9])', (m, a, d) => !m[2] || /^(?:hora|horario|compromisso|evento|inicio|comeco)$/.test(m[2]) || new RegExp('(?<![a-z])' + m[2] + '(?![a-z])').test(a + ' ' + d)],
     ['antes', LIGA + EU_QUERO + '(?:sair|saio|saindo|saimos|saida)(?: (?:de casa|daqui|do trabalho|de la))? (?:com )?' + UNS + '(' + TEMPO + ') (?:antes|de antecedencia)' + ANTES_DE],
-    ['sair', LIGA + EU_QUERO + '(?:sair|saio|saindo|saimos|saida)(?: (?:de casa|daqui))? (?:as|a|umas|pelas|la pelas|por volta das?) (' + HORA_T + ')(?=\\s*$|\\s*[,.;:!?\\u0010]| (?:e|mas|pra la|para la)(?![a-z]))'],
+    ['sair', LIGA + EU_QUERO + '(?:sair|saio|saindo|saimos|saida)(?: (?:de casa|daqui))? (?:(?:as|a|umas|pelas|la pelas|por volta das?) )?(' + HORA_T + ')(?=\\s*$|\\s*[,.;:!?\\u0010]| (?:e|mas|pra la|para la)(?![a-z]))'],
     ['folga', LIGA + EU_QUERO + '(?:chegar(?:mos)?|chego|chegando|chegamos|estar|aparecer|me apresentar)(?: (?:la|no local|no lugar|ao local|por la))? (?:com )?' + UNS + '(' + TEMPO + '|' + N_TEMPO + ') (?:antes|de antecedencia|adiantad[oa]|mais cedo)' + ANTES_DE],
     ['folga', LIGA + '(?:(?:coloca|colocar|coloque|poe|por|bota|botar|deixa|deixar|da|acrescenta|adiciona|inclui|soma|quero|com|mais|e|reserva|tem|tenho|preciso de|uma?|ai|tambem) )*' + UNS + '(' + TEMPO + ') (?:a mais )?(?:de|como) (?:folga|margem(?: de seguranca)?|antecedencia|sobra|tolerancia|seguranca)(?: (?:(?:pra|para) (?:chegar(?: la)?|o transito|qualquer coisa|imprevistos?|nao (?:me )?atrasar)|no (?:caminho|trajeto|transito)|antes))?(?![a-z0-9])', (m, a) => !RE_FALA_DE_AVISO.test(a)],
     ['folga', LIGA + '(?:(?:coloca|poe|bota|deixa|da|quero|com|mais|e|tem|uma?|a) )*(?:folga|margem(?: de seguranca)?|antecedencia|tolerancia) (?:(?:de|ê de|ê|eh) )?' + UNS + '(' + TEMPO + ')(?: (?:pra|para) chegar(?: la)?)?(?![a-z0-9])', (m, a) => !RE_FALA_DE_AVISO.test(a)],
     ['caminho', LIGA + SAO_T + ' ' + UNS + '(' + TEMPO + ') (?:' + M_FORTE + '|' + M_MEIO + ')' + MAIS_M],
     ['caminho', LIGA + SAO_T + ' ' + UNS + '(' + TEMPO + ') (?:ate|(?:pra|para) chegar (?:n[oa]s?|ao?|em|ate))(?: (?:o|a|os|as))? (' + NOME_T + ')' + FIM_T],
     ['caminho', LIGA + EU_LEVO + ' ' + UNS + '(' + TEMPO + ')' + FIM_T],
+    ['caminho', LIGA + '(?:eu |a gente )?(?:chego|chegamos|chega|estou|to|tou)(?: (?:la|no local|no lugar))? em ' + UNS + '(' + TEMPO + ')(?: (?:la|no local))?(?! (?:antes|depois)(?![a-z]))' + FIM_T],
+    ['caminho', LIGA + 'em ' + UNS + '(' + TEMPO + ') (?:eu |a gente )?(?:chego|chegamos|chega|estou|to|tou)(?: (?:la|no local|no lugar))?' + FIM_T],
+    ['caminho', LIGA + '(?:(?:la|o lugar|o local|isso|ele|ela) )?(?:fica|ê|eh|esta|ta)(?: (?:bem|muito|meio|super|aqui|ali|logo))* (?:pert(?:o|inho)|longe|do lado|colad[oa])(?: (?:daqui|de casa|da minha casa|de mim))?(?:\\s*[,.;:]\\s*| )(?:(?:sao|ê|da|leva|levo|a|e|coisa de) )*' + UNS + '(' + TEMPO + ')(?: (?:' + M_FORTE + '|' + M_MEIO + '))*' + FIM_T],
     ['caminho', LIGA + '(?:' + SAO_T + ') ' + UNS + '(' + N_TEMPO + ') (?:pra|para|ate) chegar(?: la)?(?![a-z0-9])'],
     ['caminho', LIGA + ATE_LA + ',? ' + SAO_T + ' ' + UNS + '(' + TEMPO + ')(?![a-z0-9])' + MAIS_M],
     ['caminho', LIGA + '(?:tenho|temos|tem|com|mais|pego|pega|enfrento|encaro|faco) ' + UNS + '(' + TEMPO + ')(?: ' + M_MEIO + ')? ' + M_FORTE + MAIS_M],
@@ -10178,7 +10257,7 @@ Ela aparece aqui sozinha.</p></div>
   const dobrarComE = (s) => { const n = dobrar(s); return n.length === s.length ? n.replace(/(?<![a-z0-9])e(?![a-z0-9])/g, (x, i) => (/[éÉ]/.test(s[i]) ? 'ê' : x)) : n; };
   function temposDitos(texto, { soDeFora = false } = {}) {
     let t = String(texto || '').replace(/\s+/g, ' ').trim();
-    if (t.length > 800 || !/\d|(?<![a-z])(?:meia|hora|horinha|minut|quarto)|sair|saida|chegar|(?<![a-z])(?:levo|levamos|demor|gast)/.test(dobrar(t))) return null; // um texto desse tamanho é um recado ditado, e não um pedido com o caminho
+    if (t.length > 800 || !/\d|(?<![a-z])(?:meia|hora|horinha|minut|quarto)|(?<![a-z])(?:sai(?:o|r|ndo|da|mos)|cheg(?:o|ar|ando|amos)|levo|levamos|demor|gast)/.test(dobrar(t))) return null; // um texto desse tamanho é um recado ditado, e não um pedido com o caminho
     const ditos = [], cortar = (ini, fim, d) => {
       const antes = t.slice(0, ini), depois = t.slice(fim);
       ditos.push(Object.assign(d, { marca: ditos.length, dito: d.dito || t.slice(ini, fim) }));
@@ -10291,7 +10370,33 @@ Ela aparece aqui sozinha.</p></div>
     return pedidos.every(Boolean) ? Object.assign({}, p, { pedidos }) : null;
   }
   const NOME_DE_LUGAR = /^(?:o |a )?(?:consultorio|clinica|hospital|local|lugar|endereco|compromisso|reuniao|evento)$/; // "até o consultório": não diz onde
+  // "reserva sábado das três às cinco pra limpar o depósito", "me arruma uma hora na quinta pra estudar", "preciso de um horário amanhã pra cortar o cabelo": o que se marca vem depois
+  // do "pra", e o que vem antes é só tempo. Devolve a frase na ordem de sempre ("limpar o depósito sábado das três às cinco"), ou null: em "reserva a mesa 4 pra sábado", a mesa não é tempo.
+  const LUGAR_NA_AGENDA = '(?:horario|horinha|hora|tempo|tempinho|brech(?:a|inha)|espac(?:o|inho)|janel(?:a|inha)|vag(?:a|uinha)|encaixe|intervalo|momento|lugar(?:zinho)?)';
+  const RE_PEDE_LUGAR = new RegExp('^(?:(?:(?:eu )?(?:quero|queria|preciso|precisava|gostaria|pode|poderia|consegue)(?: (?:de|que (?:voce|vc|tu)))?|(?:da|tem como|teria como)(?: (?:pra|para))?|voce|vc|tu|por favor|me|nos|ai|e|entao)(?: |, ?))*'
+    + '((?:reserv|separ|guard|arrum|arranj|descol|encontr|ach)(?:a|ar|e)|procur(?:a|ar|e)|bloque(?:ia|ar|ie)|consegu(?:e|ir)|tir(?:a|ar|e)|deix(?:a|ar|e)|abr(?:e|ir|a)|ve|ver|(?:marc|agend)(?:a|ar)(?= (?:um|uma|meia|\\d)))? ?((?!(?:pra|para|pro) )[a-z0-9:]+(?: (?!(?:pra|para|pro) )[a-z0-9:]+){0,11}) (?:pra|para|pro)(?: (?:eu|a gente))? (?!(?:la|mim|nos|isso|ele|ela|voce|depois|hoje|amanha|(?:o |a )?(?:' + DA_SEMANA + '))(?![a-z]))(.+)$');
+  function lugarPedido(texto, agora) {
+    const t = String(texto || '').replace(/\s+/g, ' ').replace(/[\s.!?]+$/, '').trim(), n = dobrar(t), m = t.length < 200 ? RE_PEDE_LUGAR.exec(n) : null;
+    if (!m) return null;
+    const meio = m[2].trim(), oQue = t.slice(t.length - m[3].length), so = new RegExp('^(?:(?:de )?(?:um|umas?|uns|algum|alguma) )?(?:' + LUGAR_NA_AGENDA + '|' + TEMPO + ')(?![a-z])').test(meio);
+    if (!m[1] && !so) return null; // "preciso de um remédio pra dor"
+    const dura = new RegExp('^(?:de )?(?:umas |uns )?(' + TEMPO + ')(?![a-z0-9])').exec(meio), resto = (dura ? meio.slice(dura[0].length) : meio).replace(new RegExp('(?<![a-z])(?:(?:um|umas?|uns|algum|alguma|de) )*' + LUGAR_NA_AGENDA + '(?: (?:livre|vag[oa]|disponivel))?(?![a-z])', 'g'), ' ').replace(/(?<![a-z])(?:livre|vag[oa]|disponivel|reservad[oa]|bloquead[oa]|inteir[oa]|tod[oa])(?![a-z])/g, ' ').replace(/\s+/g, ' ').trim();
+    // o que há entre o verbo e o "pra" tem de ser só tempo
+    const quando = resto.replace(/^(?:n?[ao] )?(manha|tarde|noite) (?:de|da|do) (?=[a-z])(.+)$/, '$2 de $1'), s = quando ? partesDaPergunta(quando, { hoje: isoDia(agora), agora, agoraH: '00:00', foi: false }) : null;
+    if (s && (dobrar(s.t).match(/[a-z0-9]+/g) || []).some((w) => !/^(?:o|a|no|na|de|do|da|em|um|uma|as|das|e|entre|la|pelas?|minha|meu|dia)$/.test(w))) return null;
+    if (!so && !(s && (s.quando || s.desde || s.hora))) return null;
+    return { texto: (oQue + ' ' + quando).trim(), dura: dura ? { k: 'dura', min: tempoFalado(dura[1]), dito: 'por ' + t.substr(n.indexOf(dura[1]), dura[1].length) } : null };
+  }
   function entenderSolto(texto, op = {}) {
+    const lugar = op.semPergunta ? null : lugarPedido(limparPedido(texto), op.agora || new Date());
+    if (lugar) {
+      const q = entenderSolto(lugar.texto, Object.assign({}, op, { semPergunta: true })), p = lugar.dura && lugar.dura.min && q.tipo === 'compromisso' && !q.dura && !q.fim ? comTempos(q, { ditos: [lugar.dura], inteiro: '' }, op) || q : q;
+      if (p.tipo === 'compromisso' && p.titulo) {
+        // sem dizer o dia, ele procura nos próximos; com o dia e sem a hora, pergunta qual, com os horários livres à mão
+        if (!p.data && !p.hora) return Object.assign({ tipo: 'cabe', nome: p.comHora || p.titulo }, p.dura ? { dura: p.dura } : {}, { de: isoDia(op.agora || new Date()), ate: somaDias(isoDia(op.agora || new Date()), 6), rotulo: 'Próximos 7 dias', periodo: p.periodo || null });
+        return p.hora ? p : Object.assign(p, { pedeHora: true });
+      }
+    }
     const x = temposDitos(texto), p = x && x.resto ? comTempos(entenderFrase(x.resto, op), x, op) : null;
     return p || entenderFrase(texto, op);
   }
@@ -10302,7 +10407,7 @@ Ela aparece aqui sozinha.</p></div>
     if (!x || !x.ditos.every((d) => /^(?:caminho|folga|antes)$/.test(d.k)) || RE_MANDA.test(dobrar(x.resto))) return null;
     const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes()), m = mudancasDosTempos(x.ditos, null, agora);
     const vem = tarefas.filter((t) => ehObj(t) && !naLixeira(t) && estadoDe(t) === 'aberto' && t.hora && (t.data > hoje || (t.data === hoje && t.hora > agoraH)));
-    const nome = (x.resto || m.ondeDito || '').replace(/[.!?]+$/, '').replace(/ (?:eu|a gente|nós)$/i, '').replace(/^(?:(?:para|pra|pro|o|a|os|as|no|na|do|da|em|ao|ate|até|meu|minha|eu|chegar|ir) )+/i, ''), mudancas = {};
+    const nome = (x.resto || m.ondeDito || '').replace(/^(?:n[ãa]o|na verdade|ali[áa]s|ent[ãa]o|mas|ah)(?=[ ,]|$)[ ,]*/i, '').replace(/[.!?]+$/, '').replace(/(?:^|[ ,]+)(?:pode (?:marcar|anotar)|por favor|t[áa] bom)$/i, '').replace(/ (?:eu|a gente|nós)$/i, '').replace(/^(?:(?:para|pra|pro|o|a|os|as|no|na|do|da|em|ao|ate|até|meu|minha|eu|chegar|ir) )+/i, ''), mudancas = {};
     for (const k of ['caminho', 'folga', 'antes']) if (k in m) mudancas[k] = m[k];
     if (!nome || (m.ondeDito && !x.resto && NOME_DE_LUGAR.test(dobrar(nome)))) return alvo && vem.includes(alvo) ? { tipo: 'caminho', itens: [alvo.id], mudancas } : nome ? null : { tipo: 'naoSei', texto: String(texto).trim(), falta: 'qual' };
     const ditas = palavrasDe(nome).filter((w) => w.length > 2), a = ditas.length ? acharPeloSentido(vem, ditas, cats, true) : null, quais = a && a.nivel < 4 ? a.quais : [];
@@ -10310,6 +10415,57 @@ Ela aparece aqui sozinha.</p></div>
     // "o consultório fica a meia hora daqui", sem dia e sem nada assim na agenda: não é um compromisso novo
     const q = quandoDito(normalizarFala(x.resto, agora, {}), hoje);
     return /(?:^| )(?:fica|ficam|ate|pra|para)(?: |$)/.test(dobrar(texto)) && !q.data && !q.hora && !/\d/.test(x.resto) ? { tipo: 'naoAchei', nome: aparar(nome), onde: 'na agenda, daqui em diante', texto: String(texto).trim() } : null;
+  }
+  // "me avisa uma hora antes da reunião de amanhã", "me lembra da dentista meia hora antes", "tira o aviso da academia" e, logo depois de uma resposta, só "me avisa um dia antes": o aviso
+  // de um compromisso que já está na agenda. { tipo: 'avisar', itens, aviso | doComeco }, ou null: sem ninguém assim daqui em diante, é um pedido novo ("me avisa meia hora antes do jogo").
+  const QUANTO_ANTES = '((?:uns |umas )?(?:' + TEMPO + '|(?:' + N_FALADO + '|\\d{1,2}) dias?)|na hora|na vespera|no dia anterior)', O_AVISO = '(?:aviso|lembrete|alerta|alarme)s?', AVISAR = '(?:me |nos )?(?:avis|lembr|alert|cham|cutuc)(?:a|ar|e)(?:-me)?', DE_QUE = '(?:d[aeo]s?|sobre(?: [ao]s?)?|pr[ao]s?|para(?: [ao]s?)?|n[ao]s?)';
+  const DO_AVISO = [
+    ['tira', '(?:nao (?:precisa |quero que )?(?:(?:voce|vc|tu) )?' + AVISAR + '(?: mais)?|(?:tir(?:a|ar|e)|remov(?:e|er|a)|deslig(?:a|ar|ue)|apag(?:a|ar|ue)|cancel(?:a|ar|e)) (?:os? |esses? )?' + O_AVISO + ')(?: ' + DE_QUE + ' (.+))?$'],
+    ['muda', '(?:mud|troc|pass|coloc|bot|deix)(?:a|ar|e|ue) os? ' + O_AVISO + '(?: ' + DE_QUE + ' (.+?))? (?:pra|para|em|de|com) ' + QUANTO_ANTES + '(?: antes)?$'],
+    ['nome', AVISAR + ' ' + DE_QUE + ' (.+?),? (?:(?:com|faltando) )?' + QUANTO_ANTES + '(?: (?:antes|de antecedencia))$'],
+    ['quanto', '(?:' + AVISAR + '(?: (?:so|com|faltando))* ' + QUANTO_ANTES + '(?: (?:antes|de antecedencia)|(?<=na hora|na vespera|no dia anterior))|(?:(?:coloc|bot|cri|quer)(?:a|ar|e|o|ue)|poe|por|com)(?: (?:um|o))? ' + O_AVISO + '(?: (?:de|com|para|pra))? ' + QUANTO_ANTES + '(?: (?:antes|de antecedencia))?)(?:(?: (d[aeo]s?|que|n[ao]s?|pr[ao]s?|para(?: [ao]s?)?)) (.+))?$'],
+  ].map(([k, f]) => [k, new RegExp('^(?:(?:por favor|pode|poderia|e|mas|entao|ai|ah|eu|quero que|queria que|voce|vc|tu|nao (?:me )?esquec(?:e|er|a) de)[, ]+)*' + f)]);
+  function quantoAntes(s) {
+    const t = dobrar(s || '').replace(/^(?:uns|umas) /, '').trim(), d = new RegExp('^(' + N_FALADO + '|\\d{1,2}) dias?$').exec(t);
+    const min = t === 'na hora' ? 0 : /^(?:na vespera|no dia anterior)$/.test(t) ? 1440 : d ? valorFalado(d[1]) * 1440 : new RegExp('^' + TEMPO + '$').test(t) ? tempoFalado(t) : null; // só um tempo dito: "pode anotar" não é "na hora"
+    return min !== null && min >= 0 && min <= LIMITE_AVISO ? min : null;
+  }
+  function avisoDoMarcado(texto, { tarefas = [], agora = new Date(), cats = [] }, alvo = null) {
+    const t = String(texto || '').normalize('NFC').replace(/\s+/g, ' ').replace(/[\s.!?]+$/, '').trim(), n = dobrar(t);
+    if (t.length > 160 || !new RegExp('(?<![a-z])(?:' + AVISAR + '|' + O_AVISO + ')(?![a-z])').test(n)) return null;
+    let nome = '', r = null;
+    for (const [k, re] of DO_AVISO) {
+      const m = re.exec(n);
+      if (!m) continue;
+      const min = k === 'tira' ? false : quantoAntes(k === 'quanto' ? m[1] || m[2] : m[2]), fala = k === 'quanto' ? m[4] : m[1];
+      if (min === null) continue;
+      nome = fala ? t.slice(k === 'nome' || k === 'muda' ? n.indexOf(fala, m[0].indexOf(' ')) : t.length - fala.length).slice(0, fala.length) : '';
+      r = k === 'quanto' && m[1] && /^d/.test(m[3] || '') && min ? { doComeco: min } : { aviso: min };
+      break;
+    }
+    if (!r) { // "me avisa vinte minutos antes de sair pra dentista", "me avisa quando for a hora de sair pra reunião"
+      const x = new RegExp('^(?:(?:e|entao|pode|por favor)[, ]+)*' + AVISAR + '(?![a-z])').test(n) ? temposDitos(t, { soDeFora: true }) : null;
+      if (!x || x.ditos.length !== 1 || !/^(?:aviso|avisoDoComeco|naSaida)$/.test(x.ditos[0].k)) return null;
+      nome = x.resto; r = x.ditos[0].k === 'avisoDoComeco' ? { doComeco: x.ditos[0].min } : { aviso: x.ditos[0].min };
+    }
+    const sair = /^(?:(?:d?a hora de|eu|a gente) )*sair(?: (?:de casa|daqui))?(?: (?:pra|para|pro)(?: [ao]s?(?= ))?)?(?: |$)/.exec(dobrar(nome));
+    if (sair && r.doComeco) { nome = nome.slice(sair[0].length); r = { aviso: r.doComeco }; } // "antes de sair pra dentista": conta da saída, e não do começo
+    const hoje = isoDia(agora), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes()), vem = tarefas.filter((x) => ehObj(x) && !naLixeira(x) && estadoDe(x) === 'aberto' && (x.data > hoje || (x.data === hoje && (!x.hora || x.hora > agoraH))));
+    if (!nome || /^(?:isso|ela|ele|ess[ae]|dela|dele|disso)$/.test(dobrar(nome))) return alvo && vem.includes(alvo) ? Object.assign({ tipo: 'avisar', itens: [alvo.id] }, r) : null;
+    nome = trocarDito(nome, new RegExp('(?<= )d?as (?=(?:' + N_FALADO + '|\\d{1,2})(?![a-z]))'), () => 'às '); // "a reunião das três"
+    const x = lerFrase(normalizarFala(nome, agora, {}), hoje), s = partesDaPergunta(x.hora ? nome.replace(/ (?:às|ao) .*$/i, '') : nome, { hoje, agora, agoraH, foi: false }), ditas = (dobrar(s.t).match(/[a-z0-9][a-z0-9'-]*/g) || []).filter((w) => !GRUDE.has(w)).map(singular);
+    if (x.data && !s.quando) s.quando = { de: x.data, ate: x.data };
+    if (!ditas.length && !x.hora) return null;
+    const a = ditas.length ? acharPeloSentido(vem, ditas, cats, false) : { nivel: 1, quais: vem }, hora = x.hora || null, series = new Set();
+    const quais = ordenarPorDia(a.nivel < 4 ? a.quais : []).filter((x) => (!s.quando || (x.data >= s.quando.de && x.data <= s.quando.ate)) && (!hora || x.hora === hora)).filter((x) => { const k = ehObj(x.serie) ? x.serie.id : null; if (!k || s.quando) return true; if (series.has(k)) return false; series.add(k); return true; });
+    return quais.length ? Object.assign({ tipo: 'avisar', itens: quais.map((x) => x.id) }, r) : null;
+  }
+  // O dia e a hora em que o primeiro aviso toca: { data, hora, passou }, ou null (sem hora, ou sem aviso).
+  function quandoToca(t, padrao, agora = new Date()) {
+    const a = normalizarAviso(t.aviso), h = instanteLocal(t.data, t.hora);
+    if (h === null || a === false) return null;
+    const q = h - ((idaValida(t.ida) ? t.ida : 0) + (a === null ? padrao : a)) * 60000;
+    return { data: isoDia(new Date(q)), hora: hhmmDe(q), passou: q <= agora.getTime() };
   }
   // Marcado de novo num lugar onde já se foi: o tempo até lá é o da última vez, dito e à vista antes do sim. Só vale o que a pessoa já disse.
   function comIdaDeAntes(p, tarefas) {
@@ -11122,6 +11278,10 @@ Ela aparece aqui sozinha.</p></div>
     if (contexto.acao === 'caminho') { // "Sair às 14:30 para a reunião?" "Não, são vinte minutos."
       const c = lerResposta(String(texto || '').replace(/^\W*n[ãa]o\W+/i, ''), Object.assign({}, contexto, { acao: null, etapa: 'campo', campo: 'ida' })), k = c.mudancas || {};
       if (k.caminho || k.folga || k.antes) return { tipo: 'corrigir', mudancas: k };
+    }
+    if (contexto.acao === 'avisar') { // "Avisar amanhã, às 14:00, da reunião?" "Não, duas horas antes."
+      const q = quantoAntes(dobrar(String(texto || '')).replace(/[.!?]+$/, '').replace(new RegExp('^\\W*(?:nao\\W+)?(?:' + AVISAR + ' )?(?:com )?'), '').replace(/ (?:antes|de antecedencia)$/, ''));
+      if (q !== null) return { tipo: 'corrigir', mudancas: { aviso: q } };
     }
     const tp = contexto.acao ? null : temposDitos(texto, { soDeFora: true }), m = tp ? mudancasDosTempos(tp.ditos, (contexto.rascunho || {}).hora, contexto.agora || new Date()) : null;
     if (!m) return lerRespostaSemTempos(texto, contexto);
@@ -12369,7 +12529,8 @@ Ela aparece aqui sozinha.</p></div>
     if (p.nome) { // "quantos ensaios eu tenho esse mês", "tem show em janeiro"
       const nome = '“' + p.nome + '”', fora = acharPeloNome((tarefas || []).filter((t) => t.data < p.de || t.data > p.ate), p.nome, { hoje, agora: agoraH, todos: true, foi: !!p.passado })[0];
       const outro = fora && !p.passado && fora.data > p.ate && estadoDe(fora) === 'aberto' ? 'O próximo é ' + diaEHora(fora, hoje) + '.' : fora && p.passado ? 'O último foi ' + diaEHora(fora, hoje) + '.' : '';
-      if (!n) { const titulo = quando + ': não achei ' + nome + '.'; return { titulo, fala: titulo + (outro ? ' ' + outro : ''), nota: outro, dias: outro ? [{ data: fora.data, rotulo: '', itens: [fora], livres: [], comDia: true }] : [], acoes: outro || p.passado ? [] : [{ tipo: 'marcar', rotulo: 'Marcar', titulo: inicial(p.nome), data: um ? p.de : hoje, hora: null }] }; }
+      const noDia = !n && !outro && um && !p.passado ? ordenarDia((tarefas || []).filter((t) => t.data === p.de && !naLixeira(t) && estadoDe(t) === 'aberto')) : []; // a palavra não está em nada: mostra o dia, em vez de parar no "não achei"
+      if (!n) { const titulo = quando + ': não achei ' + nome + '.'; return { titulo, fala: titulo + (outro ? ' ' + outro : ''), nota: outro || (noDia.length ? 'O que há nesse dia:' : ''), dias: outro ? [{ data: fora.data, rotulo: '', itens: [fora], livres: [], comDia: true }] : noDia.length ? [{ data: p.de, rotulo: '', itens: noDia, livres: [] }] : [], acoes: outro || p.passado ? [] : [{ tipo: 'marcar', rotulo: 'Marcar', titulo: inicial(p.nome), data: um ? p.de : hoje, hora: null }] }; }
       const primeiros = todos.slice(0, 8), titulo = quando + ': ' + (n === 1 ? numaLinha(todos[0].titulo) + ', ' + diaEHora(todos[0], hoje) : n + ' com ' + nome + ' no nome') + '.';
       return { titulo, fala: n === 1 ? titulo : titulo + ' ' + primeiros.slice(0, 3).map((t) => inicial(diaEHora(t, hoje))).join('. ') + '.', nota: n > 8 ? 'Mostro os 8 primeiros.' : '', dias: emLista(primeiros) };
     }
@@ -12393,7 +12554,11 @@ Ela aparece aqui sozinha.</p></div>
       const n = diasEntre(hoje, p.feriado.data), e = p.feriado.nome + ' é ' + diaDoFeriado(p.feriado, hoje) + '.', falta = n > 1 ? 'Faltam ' + n + ' dias' : n === 1 ? 'Falta 1 dia' : '';
       return p.campo === 'falta' && falta ? { titulo: falta + '. ' + e } : { titulo: e, nota: n > 1 ? falta + '.' : '' };
     }
-    if (!t) return { titulo: (p.rotulo ? p.rotulo + ': não achei “' : 'Não achei “') + p.nome + (p.rotulo ? '”.' : '” na agenda.'), acoes: p.passado || p.existe ? [] : [{ tipo: 'marcar', rotulo: 'Marcar', titulo: inicial(p.nome), data: p.dia || hoje, hora: null }] };
+    const deAntes = !t && p.depoisDe ? (tarefas || []).find((x) => x.id === p.depoisDe) : null;
+    if (deAntes) return { titulo: 'Depois de ' + numaLinha(deAntes.titulo) + ', ' + diaEHora(deAntes, hoje) + ', não há outro marcado.' };
+    // a palavra não está em nada, mas o dia foi dito: mostra o dia, em vez de parar no "não achei"
+    const noDia = !t && p.dia && !p.passado ? ordenarDia((tarefas || []).filter((x) => ehObj(x) && x.data === p.dia && !naLixeira(x) && estadoDe(x) === 'aberto')) : [];
+    if (!t) return { nota: p.rotulo && noDia.length ? 'O que há nesse dia:' : '', dias: p.rotulo && noDia.length ? [{ data: p.dia, rotulo: '', itens: noDia, livres: null }] : [], titulo: (p.rotulo ? p.rotulo + ': não achei “' : 'Não achei “') + p.nome + (p.rotulo ? '”.' : '” na agenda.'), acoes: p.passado || p.existe ? [] : [{ tipo: 'marcar', rotulo: 'Marcar', titulo: inicial(p.nome), data: p.dia || hoje, hora: null }] };
     const nome = numaLinha(t.titulo), n = diasEntre(hoje, t.data), ini = t.hora ? minutosDe(t.hora) : null, agoraMesmo = acontecendo(t, hoje, hhmm(agoraMin));
     const passou = (x) => !acontecendo(x, hoje, hhmm(agoraMin)) && (x.data < hoje || estadoDe(x) === 'feito' || (x.data === hoje && !!x.hora && minutosDe(x.hora) + duracaoUsada(x) <= agoraMin));
     const foi = passou(t), emAberto = foi && estadoDe(t) === 'aberto', quando = diaEHora(t, hoje), e = nome + (foi ? ' foi ' : ': ') + quando + '.', onde = t.onde ? 'Onde: ' + t.onde : '';
@@ -12418,6 +12583,7 @@ Ela aparece aqui sozinha.</p></div>
     if (p.campo === 'quem' && !/ (?:com|do|da|dos|das) /.test(dobrar(nome))) return com('Não está escrito com quem.', t.nota ? 'Observação: ' + numaLinha(t.nota).slice(0, 160) : '', 'Em ' + nome + ' não está escrito com quem.' + (t.nota ? ' ' + numaLinha(t.nota).slice(0, 160) : ''));
     const emCurso = p.emCurso ? (tarefas || []).find((x) => x.id === p.emCurso) : null; // "quando foi a última torra?", com uma acontecendo: a de agora ainda não foi
     if (p.existe && !foi) return com('Sim: ' + e, onde);
+    if (p.naoGuarda) return com(e, 'A agenda não guarda a ' + p.naoGuarda + '.' + (onde ? ' ' + onde : ''));
     return com(e, foi && p.vem ? 'Daqui em diante não há outro marcado.' : foi ? [n < 0 ? 'Faz ' + nDias(-n) + '.' : '', emAberto ? 'Ainda está em aberto.' : '', emCurso ? numaLinha(emCurso.titulo) + ' está acontecendo agora.' : ''].filter(Boolean).join(' ') : onde);
   }
   // "tem feriado semana que vem", "amanhã é feriado", "quais os feriados de janeiro". As datas juninas não são feriado.
@@ -12597,10 +12763,12 @@ Ela aparece aqui sozinha.</p></div>
     }
     const dias = [];
     for (let d = p.de < hoje ? hoje : p.de; d <= p.ate && dias.length < 5; d = somaDias(d, 1)) { const vaos = vaosEm(d, p.dura || 15); if (vaos.length) dias.push({ data: d, rotulo: rotuloDoDiaDito(d, hoje), itens: [], livres: vaos }); }
+    if (p.melhor && !so) { const soma = (x) => x.livres.reduce((n, v) => n + tamanho(v), 0); dias.sort((a, b) => soma(b) - soma(a) || (a.data < b.data ? -1 : 1)); } // o dia com mais tempo livre primeiro
     const primeiro = dias[0];
     if (primeiro) {
       const v = primeiro.livres, ds = dias.slice(0, 4), lista = v.slice(0, 3).map(dasAs).join(' ou ');
-      if (!p.dura) return { titulo: quando + ': ' + (v.length === 1 ? textoDuracao(tamanho(v[0])) + (tamanho(v[0]) < 120 && tamanho(v[0]) >= 60 ? ' livre, ' : ' livres, ') + dasAs(v[0]) : nEspacos(v.length) + (v.length === 1 ? ' livre' : ' livres') + ', o maior de ' + textoDuracao(Math.max(...v.map(tamanho)))) + '.', nota: oQue ? 'Diga quanto tempo leva, e eu digo se cabe.' : '', dias: ds, acoes: [marcar(primeiro.data, v[0][0])] };
+      if (p.melhor && !so) return { titulo: 'O dia com mais tempo livre é ' + minuscula1(primeiro.rotulo) + rel + ': ' + lista + '.', nota: nota0 + (p.dura || !oQue ? '' : 'Diga quanto tempo leva, e eu digo se cabe.'), dias: ds, acoes: [marcar(primeiro.data, v[0][0])] };
+      if (!p.dura) return { titulo: (so ? quando : primeiro.rotulo + rel) + ': ' + (v.length === 1 ? textoDuracao(tamanho(v[0])) + (tamanho(v[0]) < 120 && tamanho(v[0]) >= 60 ? ' livre, ' : ' livres, ') + dasAs(v[0]) : nEspacos(v.length) + (v.length === 1 ? ' livre' : ' livres') + ', o maior de ' + textoDuracao(Math.max(...v.map(tamanho)))) + '.', nota: (so || ds.length < 2 ? '' : 'Também ' + ds.slice(1).map((x) => minuscula1(x.rotulo).split(',')[0]).join(', ').replace(/, ([^,]+)$/, ' e $1') + '. ') + (oQue ? 'Diga quanto tempo leva, e eu digo se cabe.' : ''), dias: ds, acoes: [marcar(primeiro.data, v[0][0])] };
       const tambem = ds.slice(1).map((x) => minuscula1(x.rotulo).split(',')[0]);
       return { titulo: (oQue ? 'Cabe: ' : 'Sim: ' + cabe + ' ') + (so ? minuscula1(quando) : minuscula1(primeiro.rotulo) + rel) + ', ' + lista + '.', nota: nota0 + (tambem.length ? 'Também ' + tambem.join(', ').replace(/, ([^,]+)$/, ' e $1') + '.' : ''), dias: ds, acoes: [marcar(primeiro.data, v[0][0])] };
     }
@@ -12649,9 +12817,9 @@ Ela aparece aqui sozinha.</p></div>
     const l = p.modo === 'foi' ? quais.filter(veio) : p.modo === 'vem' ? quais.filter((t) => !veio(t) || acontecendo(t, hoje, agoraH)) : quais, n = l.length, quando = (p.semana === 0 ? 'Esta semana' : p.rotulo) + (p.periodo ? FALA_PARTE[p.periodo] : '') + falaJanela(p), foram = l.filter(veio).length, vem = n - foram;
     if (!n) return { titulo: quando + ': ' + (p.nome ? (p.vezes ? 'nenhuma vez, não achei “' : 'não achei “') + p.nome + '”' : p.modo === 'vem' ? 'nada mais marcado' : 'nada marcado') + '.' };
     // o nome dito está nos títulos, ou o que conta é do mesmo assunto ("treino" e a academia)? a resposta diz qual dos dois
-    const noTitulo = !p.nome || l.every(temONome(p.nome)), oQue = p.vezes ? (n === 1 ? ' vez' : ' vezes') : !p.nome ? (n === 1 ? ' compromisso' : ' compromissos') : noTitulo ? ' com “' + p.nome + '” no nome' : ' ligados a “' + p.nome + '”';
+    const noTitulo = !p.nome || l.every(temONome(p.nome)), nd = new Set(l.map((t) => t.data)).size, oQue = p.emDias ? (nd === 1 ? ' dia' : ' dias') + ' com ' + (noTitulo ? '“' + p.nome + '”' : 'algo ligado a “' + p.nome + '”') : p.vezes ? (n === 1 ? ' vez' : ' vezes') : !p.nome ? (n === 1 ? ' compromisso' : ' compromissos') : noTitulo ? ' com “' + p.nome + '” no nome' : ' ligados a “' + p.nome + '”';
     const um = n === 1 ? numaLinha(l[0].titulo) + ', ' + diaEHora(l[0], hoje) : '';
-    return { titulo: quando + ': ' + (um && !p.vezes ? um : n + oQue + (um ? ', ' + um : '')) + '.', nota: (p.modo !== 'todos' || !foram ? '' : !vem ? (n === 1 ? 'Já passou.' : 'Todos já passaram.') : foram + (foram === 1 ? ' já passou, ' : ' já passaram, ') + vem + ' por vir.') + (n > 8 ? ' Mostro os 8 primeiros.' : ''), dias: [{ data: l[0].data, rotulo: '', itens: l.slice(0, 8), livres: null, comDia: de !== ate }] };
+    return { titulo: quando + ': ' + (um && !p.vezes && !p.emDias ? um : (p.emDias ? nd : n) + oQue + (um ? ', ' + um : '')) + '.', nota: (p.modo !== 'todos' || !foram ? '' : !vem ? (n === 1 ? 'Já passou.' : 'Todos já passaram.') : foram + (foram === 1 ? ' já passou, ' : ' já passaram, ') + vem + ' por vir.') + (n > 8 ? ' Mostro os 8 primeiros.' : ''), dias: [{ data: l[0].data, rotulo: '', itens: l.slice(0, 8), livres: null, comDia: de !== ate }] };
   }
   // "se eu sair uma e meia, chego na hora da dentista?": só com o tempo até lá que a pessoa disse
   function respostaSeSair(tarefas, p, { hoje }) {
@@ -13274,7 +13442,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -18554,7 +18722,7 @@ function responderPergunta(texto, outras) {
   if (r.tipo === 'confirmar') { if (m.sim) passar({ tipo: 'salvar' }); else naoEntendi(); return; }
   if (!ps) { // uma ação à espera do sim ("Desmarcar Dentista?")
     if (r.tipo === 'rejeitar') { responder({ frase: 'Tudo bem, não mudei nada.', encerrar: true }); return; }
-    if (/^(?:corrigir|completar)$/.test(r.tipo) && m.mudar && (r.mudancas.data || r.mudancas.hora || m.acao === 'caminho')) { m.mudar(r.mudancas); return; }
+    if (/^(?:corrigir|completar)$/.test(r.tipo) && m.mudar && (r.mudancas.data || r.mudancas.hora || m.acao === 'caminho' || (m.acao === 'avisar' && r.mudancas.aviso !== undefined))) { m.mudar(r.mudancas); return; }
     const p = Nucleo.entenderPedido(texto, contextoDaFala());
     if (/^(?:vazio|sim|fechar|descartar|naoAchei)$/.test(p.tipo) || (p.tipo === 'compromisso' && !p.data)) naoEntendi(); else { falaAberta.mesa = null; pedir(texto); }
     return;
@@ -18741,6 +18909,30 @@ const FAZER = {
       };
       responder({ frase: Nucleo.textoDaSaida(novo) + ' para ' + t.titulo + '?', nota: maiuscula(quandoFalado(t)) + '. ' + maiuscula(Nucleo.textoDaIda(novo)) + '.' + (t.serie ? ' Muda só este, não os outros da repetição.' : ''),
         acoes: [{ rotulo: 'Anotar', principal: true, sim }], pergunta: { etapa: 'acao', acao: 'caminho', nome: t.titulo, sim, base: novo, mudar: (m) => FAZER.caminho({ itens: [t.id], mudancas: m, base: novo }) } });
+    });
+  },
+  // "me avisa uma hora antes da reunião de amanhã": o aviso de um compromisso que já está na agenda, dito com a hora em que ele toca, e só depois do sim
+  avisar(p) {
+    escolher(p.itens.map((id) => estado.tarefas.find((t) => t.id === id)).filter(Boolean), 'Qual deles?', (t) => {
+      if (!t.hora) { responder({ frase: t.titulo + ' está sem hora: sem ela, não há quando avisar.', acoes: [{ rotulo: 'Pôr a hora', principal: true, acao: () => daFala(() => abrirFolha(t)) }] }); return; }
+      const antes = { aviso: t.aviso, serie: t.serie }, por = (x, v) => { if (v.aviso === undefined || v.aviso === null) delete x.aviso; else x.aviso = v.aviso; if (v.serie) x.serie = v.serie; else delete x.serie; };
+      const aviso = p.aviso === false ? false : p.doComeco !== undefined ? Math.max(0, p.doComeco - (t.ida || 0)) : p.aviso, novo = Object.assign({}, t, { aviso }), toca = Nucleo.quandoToca(novo, cfgAv.antecedencia);
+      const dito = (q) => (q.data === hojeIso() ? '' : diaFalado(q.data) + ', ') + 'às ' + q.hora, so = t.serie ? ' Muda só este, não os outros da repetição.' : '';
+      const gravar = (a, q) => () => {
+        por(t, { aviso: a, serie: t.serie ? Object.assign({}, t.serie, { solta: true }) : null });
+        if (!salvar()) { por(t, antes); responder({ frase: MSG_FALHA }); return; }
+        render();
+        falarDe(t);
+        responder({ frase: a === false ? 'Pronto: ' + t.titulo + ' fica sem aviso.' : 'Anotado: aviso ' + dito(q) + ', de ' + t.titulo + '.', nota: a === false || avisosLigados() ? '' : 'Os avisos estão desligados neste aparelho. Ligue em Ajustes.', encerrar: true, desfazer: () => { const x = estado.tarefas.find((y) => y.id === t.id); if (x) { por(x, antes); salvar(); render(); } } });
+      };
+      if (toca && toca.passou) { // a hora desse aviso já foi: diz isso, e oferece o que ainda dá
+        const naHora = Nucleo.quandoToca(Object.assign({}, t, { aviso: 0 }), 0);
+        responder({ frase: 'Esse aviso já teria tocado, às ' + toca.hora + '.', nota: maiuscula(quandoFalado(t)) + '.', acoes: naHora && !naHora.passou ? [{ rotulo: 'Avisar às ' + naHora.hora, principal: true, sim: gravar(0, naHora) }] : [], pergunta: naHora && !naHora.passou ? { etapa: 'acao', acao: 'avisar', nome: t.titulo, sim: gravar(0, naHora), mudar: (m) => FAZER.avisar({ itens: [t.id], aviso: m.aviso }) } : null });
+        return;
+      }
+      const sim = gravar(aviso, toca);
+      responder({ frase: aviso === false ? 'Tirar o aviso de ' + t.titulo + '?' : 'Avisar ' + dito(toca) + ', de ' + t.titulo + '?', nota: maiuscula(quandoFalado(t)) + '.' + (aviso === false ? '' : ' ' + Nucleo.textoAvisoFicha(aviso, cfgAv.antecedencia, t.ida, t.folga) + '.') + so,
+        acoes: [{ rotulo: aviso === false ? 'Tirar' : 'Anotar', principal: true, sim }], pergunta: { etapa: 'acao', acao: 'avisar', nome: t.titulo, sim, mudar: (m) => FAZER.avisar({ itens: [t.id], aviso: m.aviso }) } });
     });
   },
   naoAchei(p) {

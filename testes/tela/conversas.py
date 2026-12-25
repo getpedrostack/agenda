@@ -276,6 +276,17 @@ def _(c):
 def _(c):
     c.abrir(); c.falar('Marca um jantar hoje às oito e meia da noite.'); c.anda(500); c.falar('marca reunião com o fornecedor sexta às dez da manhã, levo vinte minutos'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Jantar'); na_tela(c, 'Reunião com fornecedor')
     c.falar('pode marcar os dois'); acabou(c, 2); tem(c, 0, titulo='Jantar', data='2026-12-23', hora='20:30', ida=None); tem(c, 1, titulo='Reunião com fornecedor', data='2026-12-25', hora='10:00', ida=20)
+@cena('X9 me avisa uma hora antes: muda o aviso do que já está marcado, com o sim, e o Ctrl+Z devolve', tarefas=DIA)
+def _(c):
+    av = "() => { const t = estado.tarefas.find((t) => t.id === 're'); return [t.aviso === undefined ? null : t.aviso, estado.tarefas.length]; }"
+    c.abrir(); c.falar('me avisa uma hora antes da reunião com o fornecedor'); c.anda(500); na_tela(c, 'Avisar amanhã, às 14:00, de Reunião com fornecedor?'); quer(c.js(av) == [None, 4], 'gravou sem o sim: %s' % c.js(av))
+    c.falar('não, duas horas antes'); c.anda(500); na_tela(c, 'Avisar amanhã, às 13:00'); quer(c.js(av) == [None, 4], 'gravou sem o sim'); c.falar('pode anotar'); c.anda(5000); quer(c.js(av) == [120, 4], 'não gravou: %s' % c.js(av))
+    c.anda(3000); c.pg.keyboard.press('Control+z'); c.anda(500); quer(c.js(av) == [None, 4], 'o Ctrl+Z não desfez: %s' % c.js(av))
+@cena('X10 cancelaram a reunião: pergunta se desmarca, e não marca a notícia', tarefas=DIA)
+def _(c):
+    quantos = "() => estado.tarefas.filter((t) => !t.apagadoEm).map((t) => t.id).join()"
+    c.abrir(); antes = c.js(quantos); c.falar('cancelaram a reunião com o fornecedor'); c.anda(3000); na_tela(c, 'Desmarcar Reunião com fornecedor, amanhã, das 15:00 às 16:00?'); quer(c.js(quantos) == antes, 'mudou sem o sim')
+    c.falar('pode'); c.anda(6000); quer(c.js(quantos) == ','.join(x for x in antes.split(',') if x != 're'), 'ficou: ' + c.js(quantos))
 DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
 @cena('R qual deles, e desmarca', tarefas=DENT)
 def _(c):

@@ -224,7 +224,7 @@ test('as letras "a)", "b)", "c)" não voltam: nem no estilo, nem no núcleo, nem
 });
 
 test('o presente é a única superfície erguida; o que passou em aberto fica em âmbar, e a cor vale mais que a do resolvido', () => {
-  assert.ok(regra(':is(.acontece,.proximo)').includes('background:var(--sup-1)') && regra(':is(.acontece,.proximo)').includes('box-shadow:var(--sombra-1)'));
+  assert.ok(regra(':is(.acontece,.proximo)').includes('background:var(--presente)') && regra(':is(.acontece,.proximo)').includes('box-shadow:var(--sombra-1)')); // v38: a cor dele é um token próprio, que no escuro sobe dois degraus (THEMES.md)
   assert.ok(regra('.mt .rel').includes('color:var(--agora)'));
   assert.ok(regra('.task .t.atencao,.atrasada .t,.vencida .t').includes('color:var(--atencao)'));
   assert.ok(css.indexOf('.task .t.atencao,.atrasada .t,.vencida .t{') > css.indexOf('.feito .t,.nao-rolou .t,.feito .tt,.nao-rolou .tt{'));
