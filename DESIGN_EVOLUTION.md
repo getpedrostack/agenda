@@ -353,6 +353,7 @@ Com a v38 já no ar, as imagens do site publicado, lidas uma a uma, mostraram o 
 - **"Atrasados 2" que abria o Planejar**, quando a coluna tinha sido fechada com ele dentro. Quem achou foi o teste da barra.
 
 Cada um tem o seu teste. No fim: 1.151 de unidade e 122 do servidor, sem erro; na tela, o Planejar (87), o Desfazer (69), o dia no computador (368), as colunas (18) e uma parte da geometria (35).
+No site publicado, a v38 virou v39 sozinha em 3,6 s no celular e 2,8 s no computador, com os mesmos dados, e 18 conferências em cada um passaram, com um aparelho de teste e o servidor dos avisos bloqueado.
 
 ## v36, 24/12/2026: oitava rodada, o tempo que cabe
 
