@@ -66,6 +66,15 @@ test('"a consulta de terça", e nesta terça não há: a da terça mais perto', 
   assert.deepEqual(p('muda a consulta de terça pra quarta').destinos, [{ data: '2026-12-23', hora: '14:00' }]);
   assert.equal(p('apaga a consulta de amanhã').tipo, 'naoAchei');
 });
+test('pedir para mudar sem dizer para quando: pergunta, em vez de marcar "Muda o dentista"', () => {
+  for (const f of ['muda o dentista', 'muda o horário do dentista', 'altera o dentista', 'antecipa o dentista', 'adianta o dentista', 'mude a hora do dentista', 'adia o dentista']) {
+    const p = pede(f); assert.deepEqual([p.tipo, p.itens, p.destinos], ['mover', ['den'], null], f);
+  }
+  // o que não está na agenda, ou já se chama assim, continua sendo a tarefa que é
+  assert.equal(pede('muda a senha do wifi').tipo, 'compromisso');
+  const com = TAREFAS.concat([tar('sen', 'Mudar a senha do wifi', '2026-12-24', null)]);
+  for (const f of ['mudar a senha do wifi', 'muda a senha do wifi']) assert.equal(N.entenderPedido(f, { tarefas: com, listas: [], agora: AGORA, cats: [] }).tipo, 'compromisso', f);
+});
 test('mudar para onde ele já está: diz quando é, em vez de perguntar', () => {
   for (const f of ['muda o dentista pras 15h', 'o dentista vai ser às 15h', 'o dentista mudou pra quinta']) { const p = pede(f); assert.deepEqual([p.tipo, p.itens], ['achar', ['den']], f); }
 });

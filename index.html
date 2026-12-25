@@ -9288,7 +9288,8 @@ Ela aparece aqui sozinha.</p></div>
       const r = h ? { data: null, hora: h, nome: '' } : nomeDito(destino, hoje);
       if ((r.data || r.hora) && !r.nome) return volta(c, () => Object.assign({}, r.data ? { data: r.data } : {}, r.hora ? { hora: r.hora } : {}));
     }
-    const c = /^(?:adi|remarc|transf)/.test(m[1]) ? acha(corpo) : [];
+    // falta para quando: "adia a reunião", "muda o dentista", "altera a hora do dentista". "Muda a senha do wifi", com "Mudar a senha do wifi" na agenda, é ela mesma
+    const c = /^(?:adi|remarc|transf)/.test(m[1]) ? acha(corpo) : /^(?:mud|alter|antecip)[ae] $/.test(m[1]) ? acha(corpo).filter((x) => !dobrar(x.titulo).startsWith(m[1].slice(0, 3))) : [];
     return c.length ? { tipo: 'mover', itens: c.map((x) => x.id), destinos: null } : null;
   }
   // ---- da fala ao título ----
