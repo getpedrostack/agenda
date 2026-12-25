@@ -224,6 +224,8 @@ Contestado e mantido, com motivo:
 | Celular, v35 | 15 / 20 | 6 / 10 | 6 / 9 | 3 / 5 |
 
 - **Trocar de tema** com 1.000 compromissos: 19 no computador e 8 no celular, no meio de 20 trocas. Nada é redesenhado: a rolagem, o dia escolhido, o que se escreve e o secretário ouvindo continuam onde estavam.
+- **No ar, em 24/12/2026:** dois navegadores com a v34 instalada antes de publicar, um como celular e um como computador, passaram sozinhos para a v35 em 3,7 e 3 segundos, com os mesmos dados e na mesma aba,
+  e abriram sem internet. No site publicado, experimentar, cancelar e aplicar um tema, reabrir já nele, deslizar de lado, puxar a borda da coluna e abrir a Rotina: 11 conferências no celular e 12 no computador, nenhuma falha.
 
 ### Limites aceitos
 
@@ -236,7 +238,7 @@ Contestado e mantido, com motivo:
 ### O que não dá para conferir aqui
 
 Os temas na tela de um celular de verdade, na rua e à noite (uma tela AMOLED mostra os pretos de outro jeito); o dedo de lado numa mão só; um leitor de tela falando; e o tema viajando entre os aparelhos da
-pessoa, que aqui foi conferido com dois navegadores e um servidor de mentira.
+pessoa, que aqui foi conferido com dois navegadores e uma cópia do servidor rodando nesta máquina.
 
 ### Pendências
 
