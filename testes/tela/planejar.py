@@ -94,7 +94,8 @@ with sync_playwright() as p:
         ver('nada mais mudou', pg.evaluate(DADOS) == era)
         pg.go_back(); passa(pg, 700); ver('o Voltar do aparelho fecha a folha, sem aviso quando nada ficou marcado', not pg.evaluate(ABERTA, 'planejar') and not pg.locator('#toast.visivel').count())
         # trazer os atrasados não leva junto a hora que já passou
-        clica(pg, pg.locator('button', has_text='Trazer os 2 para hoje')); ver('o que vinha das 10h vem para hoje sem hora, e o aviso oferece o Planejar', '"o1","Enviar orçamento","2026-12-23",null' in pg.evaluate(DADOS) and pg.locator('#toast button', has_text='Planejar').count() == 1, pg.locator('#toast').inner_text())
+        clica(pg, pg.locator('.day.atr .dia-alt')); clica(pg, pg.locator('button', has_text='Trazer os 2 para hoje')); ver(  # v38: os atrasados são uma faixa, e as ações dela aparecem quando ela abre
+            'o que vinha das 10h vem para hoje sem hora, e o aviso oferece o Planejar', '"o1","Enviar orçamento","2026-12-23",null' in pg.evaluate(DADOS) and pg.locator('#toast button', has_text='Planejar').count() == 1, pg.locator('#toast').inner_text())
         clica(pg, pg.locator('#toast button', has_text='Desfazer')); ver('Desfazer devolve o dia e a hora', pg.evaluate(DADOS) == era)
         fim(pg, 'celular')
 

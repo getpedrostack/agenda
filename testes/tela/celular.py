@@ -1,8 +1,9 @@
 # celular.py: a Agenda no celular, com dedo de verdade (os toques entram pelo navegador, e não por código). Precisa do Playwright.
 #   gestos    deslizar troca de semana e de mês; rolar não troca; o toque abre; segurar leva o compromisso, e não a semana
 #   varios    o que dura vários dias diz em que dia está, na Agenda, na Semana e na ficha
+#   hoje      a tela de abrir o app: a faixa dos atrasados, o tempo livre, a hora de agora, o fim do dia, e nada que mude de lugar debaixo do dedo
 #   tamanhos  sete telas (de 360 a 430 de largura, e deitado), as quatro abas e a letra maior: nada sai pelo lado e todo botão tem alvo de toque
-# Uma parte só: python testes/tela/celular.py gestos | varios | tamanhos (tamanhos:1/3 roda um terço)
+# Uma parte só: python testes/tela/celular.py gestos | varios | hoje | tamanhos (tamanhos:1/3 roda um terço)
 import json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
@@ -10,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
 HOJE = date(2026, 12, 16)  # uma quarta-feira, às 10:20
-partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'tamanhos']]
+partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'hoje', 'tamanhos']]
 certas = erradas = 0
 
 
@@ -48,14 +49,14 @@ LISTAS = {'versao': 1, 'historico': {}, 'listas': [{'id': 'L1', 'nome': 'Mercado
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    def abrir(largura, altura, aba, **pref):
+    def abrir(largura, altura, aba, hora='10:20', **pref):
         c = b.new_context(viewport={'width': largura, 'height': altura}, service_workers='block', locale='pt-BR', reduced_motion='reduce', color_scheme='dark', has_touch=True, is_mobile=True, device_scale_factor=2)
         c.route('**/*', lambda r: servir(r) if 'localhost:8765' in r.request.url else r.abort())
         pg = c.new_page()
         pg.set_default_timeout(8000)
         pg.erros = []
         pg.on('pageerror', lambda e: pg.erros.append(str(e)))
-        pg.clock.install(time='2026-12-16T10:20:00')
+        pg.clock.install(time=f'2026-12-16T{hora}:00')
         g = {'agenda.dicas': json.dumps({'semana': 1, 'mes': 1, 'horas': 1}), 'agenda.v1': json.dumps({'versao': 1, 'tarefas': TAREFAS}), 'agenda.listas': json.dumps(LISTAS), 'agenda.tema': 'escuro', 'agenda.aba': aba, **pref}
         pg.add_init_script('(g => { if (sessionStorage.posto) return; sessionStorage.posto = 1; for (const k in g) localStorage.setItem(k, g[k]); })(' + json.dumps(g) + ')')
         pg.goto('http://localhost:8765/agenda/', wait_until='domcontentloaded')
@@ -116,6 +117,43 @@ with sync_playwright() as p:
             ver('na ficha, junto da regra', pg.locator('#fi-repete').inner_text().endswith('· dia 3 de 4'), pg.locator('#fi-repete').inner_text())
             ver('varios: sem erro na página', not pg.erros, pg.erros)
             pg.context.close()
+        elif parte == 'hoje':
+            ANTES = [t(f'a{i}', n, -i - 1, h) for i, (n, h) in enumerate([('Pagar a conta de luz', None), ('Enviar o orçamento', '10:00'), ('Ligar para a operadora', '15:00'), ('Levar o carro à oficina', '08:00'), ('Devolver o livro', None)])]
+            CEDO = [t('cedo', 'Musculação', 0, '06:30', '07:30', 'saude')]
+            agenda = lambda l: {'agenda.v1': json.dumps({'versao': 1, 'tarefas': l + [x for x in TAREFAS if x['data'] >= dia(0)]})}
+            CAIXA = "(s) => { const e = [...document.querySelectorAll(s)].find((x) => x.offsetParent), r = e.getBoundingClientRect(); return [r.left, r.top, r.width, r.height].map(Math.round); }"
+            LINHAS = "() => [...document.querySelectorAll('.atrasados .task')].map((x) => Math.round(x.getBoundingClientRect().top))"
+            meio = lambda c: (c[0] + c[2] / 2, c[1] + c[3] / 2)
+            feitos = lambda pg: pg.evaluate("() => JSON.parse(localStorage.getItem('agenda.v1')).tarefas.filter((x) => x.feito).length")
+            for larg, alt in ((412, 915), (360, 800), (320, 640)):
+                pg = abrir(larg, alt, 'linha', **agenda(ANTES + CEDO))
+                at, hj = pg.evaluate(CAIXA, '.day.atr'), pg.evaluate(CAIXA, '.day.hoje')
+                ver(f'{larg}: cinco atrasados são uma faixa, da altura da de hoje, e hoje vem logo abaixo', at[3] <= 62 and abs(at[3] - hj[3]) <= 5 and 0 <= hj[1] - at[1] - at[3] <= 1, [at, hj])
+                agora, pe = pg.evaluate(CAIXA, '.task.acontece'), pg.evaluate(CAIXA, '#dock')
+                ver(f'{larg}: o que está acontecendo está inteiro na primeira tela', agora[1] + agora[3] <= pe[1], [agora, pe])
+                ver(f'{larg}: o tempo livre de hoje é o da conta única, embaixo do Planejar', pg.evaluate("() => document.querySelector('.day.hoje .dia-plano .dia-livre').textContent === Nucleo.livreHoje(estado.tarefas, { hoje: diaAtual, agora: horaAgora(), de: mesa.de, ate: mesa.ate }).texto"))
+                ver(f'{larg}: sem erro na página', not pg.erros, pg.erros); pg.context.close()
+            pg = abrir(412, 915, 'linha', **agenda(ANTES + CEDO))
+            hora = lambda: pg.evaluate("() => document.querySelector('.anda .ag').textContent")
+            ver('a hora de agora está no que está acontecendo', hora() == '10:20', hora()); pg.clock.run_for(60500); pg.wait_for_timeout(40); ver('e anda com o relógio', hora() == '10:21', hora())
+            topo = pg.evaluate(CAIXA, '.day.atr')[1]; pg.touchscreen.tap(*meio(pg.evaluate(CAIXA, '.day.atr .dia-alt'))); passa(pg); y = pg.evaluate(LINHAS)
+            ver('a faixa abre no lugar, com os cinco', len(y) == 5 and pg.evaluate(CAIXA, '.day.atr')[1] == topo, [y, topo, pg.evaluate(CAIXA, '.day.atr')])
+            pg.touchscreen.tap(*meio(pg.evaluate(CAIXA, '.atrasados .task:nth-of-type(2) .ck, .atrasados .task .ck'))); passa(pg)
+            ver('marcar um atrasado não tira os outros do lugar', pg.evaluate(LINHAS) == y and feitos(pg) == 1, [y, pg.evaluate(LINHAS), feitos(pg)])
+            ver('e o número da faixa acompanha', pg.evaluate("() => document.querySelector('.day.atr .dia-tx').innerText").replace('\n', ' ').startswith('Atrasados 4'), pg.evaluate("() => document.querySelector('.day.atr .dia-tx').innerText"))
+            pg.context.close()
+            # o dedo que bate duas vezes: o segundo toque não acha outro botão no lugar (na v37, fechar a dica marcava um compromisso como feito)
+            pg = abrir(412, 915, 'semana', **agenda(CEDO), **{'agenda.dicas': '{}'})
+            duas = lambda s: [pg.touchscreen.tap(*onde) or passa(pg, 120) for onde in [meio(pg.evaluate(CAIXA, s))] * 2] and passa(pg, 700)
+            duas('.dica-aba button'); ver('dois toques no × da dica fecham a dica e não marcam nada', feitos(pg) == 0 and pg.evaluate("() => ![...document.querySelectorAll('.dica-aba button')].some((x) => x.offsetParent)"), feitos(pg))
+            pg.touchscreen.tap(*meio(pg.evaluate(CAIXA, '.mini .ck'))); passa(pg, 700); ver('um toque no círculo marca', feitos(pg) == 1, feitos(pg))
+            duas('.mini.feito .ck'); ver('dois toques no mesmo círculo valem os dois', feitos(pg) == 1, feitos(pg))
+            ver('sem erro na página', not pg.erros, pg.erros); pg.context.close()
+            # a partir das 18:00, o que ficou de hoje chama para fechar o dia; ela só abre a conversa
+            pg = abrir(412, 915, 'linha', hora='18:30', **agenda(CEDO)); antes = pg.evaluate("() => localStorage.getItem('agenda.v1')")
+            ver('às 18:30 aparece "Fechar o dia"', pg.locator('.fecha-dia').count() == 1); pg.locator('.fecha-dia').scroll_into_view_if_needed(); passa(pg); pg.locator('.fecha-dia').tap(); passa(pg, 700)
+            ver('ele abre a conversa e não muda nada', pg.locator('#fala').is_visible() and pg.evaluate("() => localStorage.getItem('agenda.v1')") == antes); pg.context.close()
+            pg = abrir(412, 915, 'linha', hora='17:30', **agenda(CEDO)); ver('antes das 18:00, não', pg.locator('.fecha-dia').count() == 0); pg.context.close()
         elif parte == 'tamanhos':
             # cada botão à vista: um quadrado de 24 px no meio dele responde por ele (WCAG 2.5.8), e os do polegar, um de 44
             MEDE = """() => {

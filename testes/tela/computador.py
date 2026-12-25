@@ -6,13 +6,14 @@
 #   filtros    o escondido continua ocupando; combinações; horário livre; o que fica guardado
 #   colunas    a largura das duas colunas: com o mouse, com as teclas, de volta à de fábrica, guardada, e nunca no lugar da agenda
 #   varios     o que dura vários dias é uma faixa só, na mesma linha em todas as colunas
+#   hoje       o que vem, o tempo livre, os atrasados e o Planejar estão à vista em toda janela, uma vez só, e nada se encosta na barra
 # Precisa do Playwright: python testes/tela/computador.py [parte] [pasta do app]
 import json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros', 'colunas', 'varios']
+PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros', 'colunas', 'varios', 'hoje']
 args = sys.argv[1:]
 parte, _, fatia = (args.pop(0) if args and args[0].split(':')[0] in PARTES else '').partition(':')
 RAIZ = Path(args[0]) if args else Path(__file__).resolve().parents[2]
@@ -352,6 +353,40 @@ def varios(b):
     a.tecla('Escape')
     ok('varios: sem erro na página', not a.erros, str(a.erros)[:300])
     a.fecha()
+
+
+def hoje(b):
+    # o que se precisa saber de hoje, em cada janela, com as colunas abertas e fechadas (v38)
+    MEDE = """() => {
+      const ve = (e) => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden', r = (e) => e.getBoundingClientRect();
+      const topo = [...document.querySelector('.top').children].flatMap((e) => getComputedStyle(e).display === 'contents' ? [...e.children] : [e]).filter((e) => ve(e) && r(e).width > 0 && getComputedStyle(e).position !== 'absolute').map(r).sort((x, y) => x.left - y.left);
+      const faixa = document.querySelector('.colh-estado'), dia = [...document.querySelectorAll('.col.hoje .colh-dia,.colh-estado>*')].filter(ve).map(r);
+      const junta = (l) => l.some((x, i) => i && x.left < l[i - 1].right - 1), seguir = document.querySelector('.top .a-seguir'), naFaixa = document.querySelector('.colh-seguir');
+      return { junta: junta(topo), fora: topo.some((x) => x.right > innerWidth + 1), juntaDia: junta(dia), foraDia: dia.some((x) => x.right > innerWidth + 1),
+        seguir: [ve(seguir), ve(naFaixa)], texto: ve(seguir) ? seguir.innerText : ve(naFaixa) ? naFaixa.innerText : '', largura: ve(seguir) ? r(seguir).width : 0, inteiro: ve(seguir) && seguir.scrollWidth <= seguir.clientWidth,
+        titulo: document.getElementById('rotulo-mes').innerText, cortado: document.getElementById('rotulo-mes').scrollWidth > document.getElementById('rotulo-mes').clientWidth + 1,
+        planejar: [...document.querySelectorAll('button')].filter((e) => ve(e) && /^Planejar/.test(e.innerText.trim())).length, faixa: ve(faixa) ? faixa.innerText.replace(/\\s+/g, ' ') : null, lado: document.documentElement.scrollWidth > innerWidth };
+    }"""
+    dados = semana() + [{'id': f'x{i}', 'titulo': n, 'data': dia(-i - 1), 'hora': None, 'cat': 'casa', 'feito': False, 'criadoEm': 1700000001000, 'nota': '', 'fotos': []} for i, n in enumerate(['Pagar a conta de luz', 'Enviar o orçamento'])]
+    for larg, alt in ((1920, 1080), (1440, 900), (1366, 768), (1280, 720), (1100, 720), (700, 720)):
+        a = App(b, larg, alt, prefs={'agenda.v1': json.dumps({'versao': 1, 'tarefas': dados, 'cats': CATS})}, hora='09:20')
+        for painel in (False, True) if larg >= 1200 else (False,):
+            for lado in (True, False) if larg >= 1024 else (False,):
+                a.js("([p, l]) => { abrirColuna('painel', p); abrirColuna('lado', l); }", [painel, lado]); a.passa()
+                for n, vista in ((1, 'semana'), (3, 'semana'), (7, 'semana'), (None, 'mes'), (None, 'linha')):
+                    a.js("([v, n]) => (n ? verVista(v, n) : verVista(v))", [vista, n]); a.passa(); m = a.js(MEDE); qual = f'{larg}, {vista} {n or ""}, esquerda {"aberta" if lado else "fechada"}, dia {"aberto" if painel else "fechado"}'
+                    ok(f'hoje: {qual}: nada se encosta nem sai pelo lado', not (m['junta'] or m['fora'] or m['juntaDia'] or m['foraDia'] or m['lado']), str(m))
+                    if painel: ok(f'hoje: {qual}: com a coluna do dia, a barra não repete o que vem', m['seguir'] == [False, False] and m['faixa'] is None, str(m))
+                    elif n == 1 or larg >= 1366: ok(f'hoje: {qual}: o que vem aparece uma vez, na barra ou na faixa do dia', sum(m['seguir']) == 1 and m['texto'].startswith('Em 10 min') and (not m['largura'] or m['inteiro'] or m['largura'] >= 223), str(m))
+                    if lado or painel or vista == 'linha' or n == 1: ok(f'hoje: {qual}: o Planejar está à vista, uma vez só', m['planejar'] == 1, str(m))
+                    if n == 1 and not painel: ok(f'hoje: {qual}: a faixa diz o marcado, o livre e os atrasados', 'com compromisso · ' in m['faixa'] and 'até 22:00' in m['faixa'] and 'Atrasados 2' in m['faixa'], str(m))
+                    if larg >= 1100: ok(f'hoje: {qual}: o título não é cortado', not m['cortado'], str(m))
+        if larg == 1440:
+            a.js("() => { abrirColuna('painel', false); verVista('semana', 1); }"); a.passa(); a.p.click('.colh-estado .dia-atr'); a.passa()
+            ok('hoje: "Atrasados 2" abre a coluna do dia neles', a.js("() => { const g = document.getElementById('rs-atrasados'), r = g && g.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }"))
+            a.js("() => { abrirColuna('painel', false); verVista('linha'); }"); a.passa()
+            ok('hoje: na Agenda, o nome do dia e a hora de agora começam onde começam os títulos e as horas', a.js("() => { const x = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return Math.abs(x('.day.hoje .dlbl') - x('.task .tt')) <= 1 && Math.abs(x('.day.hoje .dnum') - x('.task .t')) <= 2; }"), str(a.js("() => ['.day.hoje .dlbl', '.task .tt', '.day.hoje .dnum', '.task .t'].map((s) => document.querySelector(s).getBoundingClientRect().left)")))
+        a.fecha()
 
 
 with sync_playwright() as pw:

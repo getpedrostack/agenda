@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { carregarNucleo } from './nucleo.mjs';
 
-// T1 (Onda 4): U13, o que vem a seguir no topo (aSeguir, textoASeguir); U14, a faixa de hoje (faixaDoDia); P3, o bloco
-// Atrasados com o título na primeira tela (textoVerAtrasados, cartoesQueCabem).
+// T1 (Onda 4): U13, o que vem a seguir no topo (aSeguir, textoASeguir); U14, a faixa de hoje (faixaDoDia, livreHoje); P3, o
+// bloco Atrasados (faixaDosAtrasados).
 const N = carregarNucleo();
 const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const CSS = HTML.match(/<style>([\s\S]*?)<\/style>/)[1];
@@ -217,31 +217,36 @@ test('faixaDoDia: conta só os do dia pedido, fora da lixeira; a virada do mês 
 });
 
 // ---------- P3 ----------
-test('textoVerAtrasados: "Ver os N", e "Ver" com um só, com o nome falado por extenso', () => {
-  assert.deepEqual(plano(N.textoVerAtrasados(5)), { texto: 'Ver os 5', falado: 'Ver os 5 atrasados' });
-  assert.deepEqual(plano(N.textoVerAtrasados(10)), { texto: 'Ver os 10', falado: 'Ver os 10 atrasados' });
-  assert.deepEqual(plano(N.textoVerAtrasados(2)), { texto: 'Ver os 2', falado: 'Ver os 2 atrasados' });
-  assert.deepEqual(plano(N.textoVerAtrasados(1)), { texto: 'Ver', falado: 'Ver o atrasado' });
+// Até a v37, o bloco Atrasados abria com os cartões que coubessem e um "Ver os N" (textoVerAtrasados e cartoesQueCabem, que mediam os cartões antes de
+// pintar): a intenção era o dia de hoje não sair da primeira tela. Na v38 o bloco é uma faixa da altura das outras, com os nomes, que abre no lugar: não
+// há o que medir, e as duas funções saíram. A intenção continua cobrada, agora na tela (testes/tela/celular.py, "hoje").
+test('faixaDosAtrasados: os nomes do mais perto de hoje para trás; aberta, desde quando; falada, as duas coisas', () => {
+  const l = [t('Pagar a conta\nda luz', '2026-12-08'), t('Orçamento', '2026-12-10', '10:00'), t('Banco', '2026-12-11')];
+  assert.deepEqual(plano(N.faixaDosAtrasados(l, HOJE)), { nomes: 'Banco, Orçamento, Pagar a conta da luz', desde: 'desde ter 8', falado: '3 atrasados: Banco, Orçamento, Pagar a conta da luz' });
+  assert.equal(N.faixaDosAtrasados([t('x', '2026-11-30')], HOJE).desde, 'desde 30 nov');
+  assert.equal(l[0].data, '2026-12-08'); // a lista de quem chamou não é virada
 });
 
-test('cartoesQueCabem: sem excesso ficam todos; tira os mais antigos até caber; nada cabe é o resumido (0)', () => {
-  const h = [50, 50, 50];
-  assert.equal(N.cartoesQueCabem(h, 0), 3);
-  assert.equal(N.cartoesQueCabem(h, -40), 3);
-  assert.equal(N.cartoesQueCabem(h, 1), 2);
-  assert.equal(N.cartoesQueCabem(h, 50), 2);
-  assert.equal(N.cartoesQueCabem(h, 51), 1);
-  assert.equal(N.cartoesQueCabem(h, 100), 1);
-  assert.equal(N.cartoesQueCabem(h, 101), 0);
-  assert.equal(N.cartoesQueCabem(h, 150), 0);
-  assert.equal(N.cartoesQueCabem(h, 900), 0); // nem resumido cabe: fica resumido assim mesmo (o título no alto)
-  // alturas diferentes: o mais antigo (o primeiro) sai antes
-  assert.equal(N.cartoesQueCabem([80, 20, 20], 70), 2);
-  assert.equal(N.cartoesQueCabem([20, 20, 80], 30), 1);
-  // sem cartões, nenhum
-  assert.equal(N.cartoesQueCabem([], 30), 0);
-  assert.equal(N.cartoesQueCabem(null, 30), 0);
-  assert.equal(N.cartoesQueCabem(h, NaN), 3);
+test('livreHoje: os vãos de meia hora ou mais, de agora ao fim do dia de costume, sem o que está marcado nem o caminho', () => {
+  const op = (agora, x = {}) => ({ hoje: HOJE, agora, ...x }), livre = (l, agora, x) => plano(N.livreHoje(l, op(agora, x)));
+  const almoco = t('Almoço', HOJE, '12:00', { fim: '13:00' });
+  assert.deepEqual(livre([almoco], '10:00'), { min: 660, texto: '11 h livres', falado: '11 h livres até as 22:00' });
+  assert.equal(livre([almoco], '11:40').min, 540);                                      // os 20 min antes do almoço não contam
+  assert.equal(livre([almoco], '12:30').min, 540);                                      // o que está acontecendo ocupa até o fim
+  assert.equal(livre([t('Médico', HOJE, '15:00', { fim: '16:00', ida: 40 })], '14:00').min, 360);  // de 14:00 às 14:20 não dá meia hora; a saída é às 14:20
+  assert.equal(livre([almoco], '10:00', { ate: '18:00' }).falado, '7 h livres até as 18:00');      // o dia de costume é o de cada pessoa
+  assert.equal(livre([t('Baile', HOJE, '18:00', { fim: '23:30' })], '17:45').texto, 'nada livre');
+  assert.equal(livre([], '20:30').texto, '1 h 30 livre');
+  assert.equal(N.livreHoje([], op('21:31')), null);                                     // o dia de costume acabou: não há o que dizer
+  assert.equal(N.livreHoje([], op('23:10')), null);
+});
+
+test('livreHoje: é o mesmo número do resumo do dia, e o filtro das categorias não o muda', () => {
+  const l = [t('a', HOJE, '09:00', { fim: '10:30' }), t('b', HOJE, '14:00', { fim: '15:00', ida: 30 }), t('c', HOJE, '19:00', { fim: '21:00' }), t('d', AMANHA, '08:00', { fim: '20:00' }), t('e', HOJE)];
+  for (const agora of ['06:10', '09:40', '13:20', '16:05', '20:40']) {
+    const r = N.resumoDoDia(l, HOJE, { hoje: HOJE, agora, de: '07:00', ate: '22:00' }), soma = plano(r.livres).reduce((n, [x, y]) => n + (Number(y.slice(0, 2)) * 60 + Number(y.slice(3))) - (Number(x.slice(0, 2)) * 60 + Number(x.slice(3))), 0);
+    assert.equal(N.livreHoje(l, { hoje: HOJE, agora }).min, soma, agora);
+  }
 });
 
 // ---------- o rótulo do topo, no HTML, no CSS e no relógio da tela ----------
@@ -302,7 +307,7 @@ function montarASeguir(tarefas, quando) {
   const bloco = UI.match(/\/\/ ---- U13 \(Onda 4\): o que vem a seguir, no topo ----\n([\s\S]*?)\n\/\/ O toque no "a seguir"/)[1];
   const estado = { tarefas };
   const fabrica = new Function('document', 'Nucleo', 'el', 'Date', 'ROTULO_ABA', 'estado',
-    'let leituraFalhou = false; const aba = "linha";\n' + bloco +
+    'let leituraFalhou = false; const aba = "linha", naMesa = () => false;\n' + bloco + // o celular; o encaixe na barra do computador (v38) é medido em testes/tela/computador.py
     '\nreturn { atualizarASeguir, encaixarASeguir, falhar: (v) => { leituraFalhou = v; } };');
   const f = fabrica({ getElementById: () => r }, N, el, Relogio, { linha: 'Agenda', semana: 'Semana', mes: 'Mês' }, estado);
   return { r, estado, relogio, ...f };
