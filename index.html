@@ -10783,6 +10783,16 @@ Ela aparece aqui sozinha.</p></div>
     }
     return out;
   }
+  // Quantos minutos têm dois trechos ou mais.
+  function minutosEmDobro(trechos) {
+    let soma = 0, n = 0, desde = 0;
+    for (const [m, passo] of trechos.flatMap(([a, b]) => [[a, 1], [b, -1]]).sort((x, y) => x[0] - y[0] || x[1] - y[1])) {
+      if (n > 1) soma += m - desde;
+      n += passo;
+      desde = m;
+    }
+    return soma;
+  }
   // O dia para o painel do lado. Tudo o que ocupa conta, mostrado ou escondido por filtro: quem chama passa a agenda inteira.
   //  agora: os que estão acontecendo; proximo: o primeiro que ainda vem (hoje) ou o primeiro do dia (nos dias que vêm); ocupado: minutos,
   //  sem contar duas vezes o que coincide; livres: os vãos de `min` ou mais no período de costume, de agora em diante;
@@ -10926,7 +10936,7 @@ Ela aparece aqui sozinha.</p></div>
     const doTopo = (l) => { const alto = Math.max(0, ...l.map((d) => d.min)), quais = l.filter((d) => d.min === alto); return !alto || quais.length === l.length ? [] : quais.map((d) => d.data); }; // todos iguais: nenhum é o maior
     return {
       de: inicio, ate: somaDias(inicio, 6), n: semana.length, semHora: semana.filter((x) => !x.trecho).length,
-      planejado, feito: conta(semana).feito, semResposta: soma(semana.filter((x) => !x.feito && x.trecho && x.trecho[1] <= neste)), coincide: porCat.reduce((n, c) => n + c.min, 0) - planejado,
+      planejado, feito: conta(semana).feito, semResposta: soma(semana.filter((x) => !x.feito && x.trecho && x.trecho[1] <= neste)), coincide: minutosEmDobro(semana.filter((x) => x.trecho && duracaoDe(x.t) !== null).map((x) => x.trecho)), // sem término dito, a hora reservada é suposição
       cats: porCat, dias, semanas, cheios: doTopo(dias), folgas: doTopo(livres),
       livre: livres.reduce((n, d) => n + d.min, 0), vaos: livres.flatMap((d) => d.vaos.map((v) => Object.assign({ data: d.data }, v))),
       repetem: [...series].map(([id, l]) => ({ id, titulo: numaLinha(l[0].t.titulo), cat: l[0].cat, dias: [...new Set(l.map((x) => x.t.data))].sort(), min: soma(l) })).sort((a, b) => b.min - a.min || (a.titulo < b.titulo ? -1 : 1)),
@@ -24653,7 +24663,7 @@ function desenharRotina() {
   const qual = { '-1': 'semana passada', 0: 'esta semana', 1: 'semana que vem' }[longe];
   partes.push(elBarra(tituloSemana(rotina.inicio) + (qual ? ', ' + qual : ''), 'Semana anterior', 'Próxima semana', (p) => verNaRotina({ inicio: Nucleo.somaDias(rotina.inicio, 7 * p) })));
   // o total, e o que se sabe dele
-  const total = el('p', 'ro-total'), nota = [r.feito ? Nucleo.tempoDito(r.feito, 'marcad') + ' como feit' + Nucleo.flexaoDoTempo(r.feito) : '', r.semResposta ? tempo(r.semResposta) + ' sem resposta' : '', r.coincide ? tempo(r.coincide) + ' com dois ao mesmo tempo' : '', r.semHora ? rotuloContagem(r.semHora) + ' sem hora' : ''].filter(Boolean);
+  const total = el('p', 'ro-total'), nota = [r.feito ? Nucleo.tempoDito(r.feito, 'marcad') + ' como feit' + Nucleo.flexaoDoTempo(r.feito) : '', r.semResposta ? tempo(r.semResposta) + ' sem resposta' : '', r.coincide ? tempo(r.coincide) + ' com mais de um ao mesmo tempo' : '', r.semHora ? rotuloContagem(r.semHora) + ' sem hora' : ''].filter(Boolean);
   if (r.planejado) total.append(el('b', '', tempo(r.planejado)), ' planejad' + Nucleo.flexaoDoTempo(r.planejado)); else total.textContent = r.n ? 'Nada com hora marcada nesta semana' : 'Nada marcado nesta semana';
   partes.push(total);
   if (nota.length) partes.push(el('p', 'ro-nota', nota.join(' · ')));

@@ -30,7 +30,7 @@ T = lambda i, titulo, data, hora=None, fim=None, cat='pessoal', **x: {'id': i, '
 REGRA = {'freq': 'semana', 'intervalo': 1, 'dias': [3], 'inicio': '2026-12-16', 'fim': {'tipo': 'nunca'}}
 AULA = lambda n, data: T(f'aula-{n}', 'Acordeão', data, '19:00', '20:00', 'forro', serie={'id': 'aula', 'regra': REGRA, 'indice': n, 'ate': '2027-01-06', 'campos': True})
 # A semana de 20 a 26 de dezembro, com hoje na quarta, 23, às 10h: 10 h planejadas (segunda das 8 às 13, quarta das 19 às 20, sábado das 22 às 2),
-# 4 h feitas, 2 h sem resposta, 1 h com dois ao mesmo tempo e um compromisso sem hora. O que não rolou fica fora.
+# 4 h feitas, 2 h sem resposta, 1 h com mais de um ao mesmo tempo e um compromisso sem hora. O que não rolou fica fora.
 TAREFAS = [T('torra', 'Torra', '2026-12-21', '08:00', '12:00', 'torrefacao', feito=True), T('entrega', 'Entrega', '2026-12-21', '11:00', '13:00'), T('dente', 'Dentista', '2026-12-22', '09:00', '10:00', 'saude', estado='naoRolou'),
            AULA(0, '2026-12-16'), AULA(1, '2026-12-23'), AULA(2, '2026-12-30'), T('sacas', 'Comprar sacas', '2026-12-24', cat='torrefacao'), T('baile', 'Baile', '2026-12-26', '22:00', '02:00', 'forro'), T('antes', 'Torra', '2026-12-15', '08:00', '10:00', 'torrefacao', feito=True)]
 CORPO = '() => document.getElementById("rotina-corpo").innerText.replace(/\\s+/g, " ")'
@@ -65,7 +65,7 @@ with sync_playwright() as p:
         bt.click(); passa(pg)
         texto = pg.evaluate(CORPO)
         for nome, trecho in {'a semana do calendário': '20 – 26 dez, esta semana', 'o planejado, sem contar em dobro': '10 h planejadas', 'o feito, só o que foi marcado': '4 h marcadas como feitas', 'o que passou e ninguém respondeu': '2 h sem resposta',
-                             'o que coincide': '1 h com dois ao mesmo tempo', 'o que não tem hora': '1 compromisso sem hora', 'a categoria que leva mais tempo primeiro': 'Forró 45% 5 h Torrefação 36% 4 h Pessoal 18% 2 h', 'o dia mais cheio': 'Mais cheio: segunda.',
+                             'o que coincide': '1 h com mais de um ao mesmo tempo', 'o que não tem hora': '1 compromisso sem hora', 'a categoria que leva mais tempo primeiro': 'Forró 45% 5 h Torrefação 36% 4 h Pessoal 18% 2 h', 'o dia mais cheio': 'Mais cheio: segunda.',
                              'os mais livres, de hoje em diante': 'Mais livres, daqui em diante: quinta, sexta e sábado.', 'a comparação': '7 h a mais do que na semana anterior.', 'o que se repete': 'Acordeão qua 1 h', 'o livre, como estimativa': 'Cerca de 56 h daqui até sábado, entre 07:00 e 22:00. É uma estimativa'}.items():
             ver('diz ' + nome, trecho in texto, texto)
         ver('não afirma o que não sabe: nem meta, nem nota, nem o que não rolou', not any(x in texto for x in ('Dentista', 'meta', 'nota ', 'Saúde')), texto)

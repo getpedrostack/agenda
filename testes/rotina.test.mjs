@@ -23,8 +23,15 @@ test('planejado: a união dos horários, e nunca a soma do que coincide', () => 
   const x = r([t('a', 1, '08:00', '12:00'), t('b', 1, '10:00', '11:00', { cat: 'pes' }), t('c', 1, '11:30', '13:00')]);
   assert.equal(x.planejado, 300, 'das 8 às 13');
   assert.deepEqual(x.cats.map((c) => [c.id, c.n, c.min]), [['torra', 2, 300], ['pes', 1, 60]], 'cada categoria com o seu, sem contar em dobro o que coincide nela');
-  assert.equal(x.coincide, 60, 'a hora que está nas duas');
+  // era 60, a sobra da soma das categorias sobre o total: deixava de fora o que coincide na mesma categoria, e a tela fala do tempo com mais de um
+  assert.equal(x.coincide, 90, 'das 10 às 11 com outra categoria, e das 11h30 às 12 na mesma');
   assert.equal(x.dias[1].min, 300);
+});
+test('com mais de um ao mesmo tempo: três juntos contam uma vez, encostar não é coincidir, e sem término dito não se afirma nada', () => {
+  assert.equal(r([t('a', 1, '09:00', '11:00'), t('b', 1, '10:00', '10:30'), t('c', 1, '10:15', '12:00')]).coincide, 60, 'das 10 às 11');
+  assert.equal(r([t('a', 1, '09:00', '10:00'), t('b', 1, '10:00', '11:00')]).coincide, 0);
+  assert.equal(r([t('a', 1, '10:00'), t('b', 1, '10:30', '11:30')]).coincide, 0, 'a hora do primeiro é suposição do app');
+  assert.equal(r([t('a', 1, '22:00', '02:00'), t('b', 2, '01:00', '03:00')]).coincide, 60, 'depois da meia-noite');
 });
 test('feito é só o que a pessoa marcou: o que passou não vira feito', () => {
   const ts = [t('a', 0, '08:00', '10:00', { feito: true }), t('b', 0, '14:00', '15:00'), t('c', 1, '09:00', '10:00'), t('d', 3, '09:00', '12:00'), t('e', 0, '16:00', '18:00', { estado: 'naoRolou' })];
