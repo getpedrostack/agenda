@@ -44,7 +44,7 @@ class Conversa:
         l = s.pg.locator(sel, has_text=texto) if texto else s.pg.locator(sel); l = l.first; (l.tap if s.toque else l.click)()
     def abrir(s): s.tocar('#bt-falar'); s.anda(400)
     def diz(s, t, fecha=True): ok = s.js('([t, f]) => __tel.final(t, f)', [t, fecha]); return ok
-    def salvos(s): return s.js("() => JSON.parse(localStorage.getItem('agenda.v1')).tarefas.filter((t) => t.criadoEm > 1700000000001).map((t) => ({ titulo: t.titulo, data: t.data, hora: t.hora, fim: t.fim || null, cat: t.cat, onde: t.onde || '', nota: t.nota || '', aviso: t.aviso === undefined ? null : t.aviso, serie: !!t.serie }))")
+    def salvos(s): return s.js("() => JSON.parse(localStorage.getItem('agenda.v1')).tarefas.filter((t) => t.criadoEm > 1700000000001).map((t) => ({ titulo: t.titulo, data: t.data, hora: t.hora, fim: t.fim || null, cat: t.cat, onde: t.onde || '', nota: t.nota || '', aviso: t.aviso === undefined ? null : t.aviso, ida: t.ida || null, folga: t.folga || null, serie: !!t.serie }))")
     def tela(s): return s.js("() => { const f = document.getElementById('fala'); return painel === f ? f.innerText.replace(/\\n+/g, ' | ') : '(agenda)'; }")
     def tel(s): return s.js("() => ({ bipes: __tel.bipes - EXTRA, ouvindo: __tel.ouvindo(), max: __tel.maxAbertos, falou: __tel.falou.slice() })".replace('EXTRA', str(getattr(s, 'extra', 0))))
     def fim(s): s.c.close()
@@ -236,7 +236,7 @@ def segue(c, t): c.anda(4500); quer(not c.tel()['ouvindo'], 'ficou ouvindo depoi
 @cena('X1 a conversa continua: o dia, depois das quinze, coloca, pode marcar', tarefas=DIA)
 def _(c):
     c.abrir(); c.falar('o que eu tenho amanhã'); c.anda(500); na_tela(c, 'Amanhã: 3 compromissos'); segue(c, 'e depois das quinze'); c.anda(500); na_tela(c, 'Amanhã, depois das 15:00: 2 compromissos')
-    segue(c, 'então coloca uma hora de estudo de sanfona às quatro'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Estudo de sanfona'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Estudo de sanfona', data='2026-12-24', hora='16:00')
+    segue(c, 'então coloca uma hora de estudo de sanfona às quatro'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Estudo de sanfona'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Estudo de sanfona', data='2026-12-24', hora='16:00', fim='17:00')
 @cena('X2 a conversa continua: muda ela, e só depois do sim', tarefas=DIA)
 def _(c):
     onde = "() => (({ data, hora }) => data + ' ' + hora)(estado.tarefas.find((t) => t.id === 'co'))"
@@ -256,6 +256,26 @@ def _(c):
     feito = "() => estado.tarefas.find((t) => t.id === 'ens').feito"
     c.abrir(); c.falar('o que eu fiz ontem?'); c.anda(3000); na_tela(c, 'Ontem: 1 compromisso, feito'); quer(c.js("() => [...document.querySelectorAll('#fala .fa-ck')].length") == 1, 'falta o círculo de feito')
     c.tocar('#fala .fa-ck'); c.anda(600); quer(not c.js(feito), 'não desmarcou'); na_tela(c, 'ainda em aberto'); quer(c.js("() => document.activeElement.classList.contains('fa-ck')"), 'o foco saiu do círculo'); c.tocar('#fala .fa-ck'); c.anda(600); quer(c.js(feito), 'não marcou de novo'); acabou(c, 0, fechada=False)
+# v38: os quatro tempos em volta de um compromisso (o caminho, a folga, a duração e o aviso) ficam à vista antes do sim, e só entram com ele
+@cena('X5 o caminho dito: à vista antes do sim, e fora do título')
+def _(c):
+    c.abrir(); c.falar('Marca uma consulta com o dermatologista amanhã às dez da manhã. São quarenta minutos até lá.'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Consulta com dermatologista'); na_tela(c, 'Sair às 09:20'); na_tela(c, '40 min até lá')
+    c.anda(6000); quer('sair às 9:20' in c.tel()['falou'][-1], c.tel()['falou'][-1]); c.falar('pode marcar'); acabou(c); tem(c, titulo='Consulta com dermatologista', data='2026-12-24', hora='10:00', ida=40, cat='saude')
+@cena('X6 caminho, folga e aviso, um de cada vez')
+def _(c):
+    c.abrir(); c.falar('Tenho um jantar às dezenove horas, levo quarenta minutos para chegar e quero chegar dez minutos antes.'); c.anda(500); na_tela(c, 'Sair às 18:10'); na_tela(c, '10 min de folga'); c.falar('e me avisa quinze minutos antes de sair'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, '17:55')
+    c.falar('na verdade são cinquenta minutos até lá'); c.anda(500); na_tela(c, 'Sair às 18:00'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Jantar', hora='19:00', ida=60, folga=10, aviso=15)
+@cena('X7 que horas eu saio? não sei; levo meia hora: entra no que já está marcado, com o sim', tarefas=DIA)
+def _(c):
+    ida = "() => { const t = estado.tarefas.find((t) => t.id === 're'); return [t.ida || 0, estado.tarefas.length]; }"
+    c.abrir(); c.falar('que horas eu tenho que sair pra reunião com o fornecedor'); c.anda(500); na_tela(c, 'Não sei quanto tempo leva até lá.'); segue(c, 'levo meia hora'); c.anda(500); na_tela(c, 'Sair às 14:30'); quer(c.js(ida) == [0, 4], 'gravou sem o sim')
+    c.falar('não, são vinte minutos'); c.anda(500); na_tela(c, 'Sair às 14:40'); quer(c.js(ida) == [0, 4], 'gravou sem o sim')
+    c.falar('quero chegar cinco minutos antes'); c.anda(500); na_tela(c, 'Sair às 14:35'); c.falar('pode anotar'); c.anda(5000); quer(c.js(ida) == [25, 4], 'não gravou: %s' % c.js(ida))
+    c.anda(3000); c.pg.keyboard.press('Control+z'); c.anda(500); quer(c.js(ida) == [0, 4], 'o Ctrl+Z não desfez: %s' % c.js(ida))
+@cena('X8 outro compromisso, com um na mesa: entram os dois, e o primeiro fica como estava')
+def _(c):
+    c.abrir(); c.falar('Marca um jantar hoje às oito e meia da noite.'); c.anda(500); c.falar('marca reunião com o fornecedor sexta às dez da manhã, levo vinte minutos'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Jantar'); na_tela(c, 'Reunião com fornecedor')
+    c.falar('pode marcar os dois'); acabou(c, 2); tem(c, 0, titulo='Jantar', data='2026-12-23', hora='20:30', ida=None); tem(c, 1, titulo='Reunião com fornecedor', data='2026-12-25', hora='10:00', ida=20)
 DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
 @cena('R qual deles, e desmarca', tarefas=DENT)
 def _(c):

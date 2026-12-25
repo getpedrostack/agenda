@@ -151,3 +151,22 @@ test('"às sete" pode ser da manhã ou da noite: a outra fica a um toque', () =>
   assert.equal(N.outroTurno('19:00'), '07:00');
   assert.equal(N.outroTurno('16:00'), null); // quatro da madrugada, não
 });
+
+// Até a v37, "marca reunião com o Cláudio sexta às dez", com um jantar à espera do sim, mudava o jantar de dia, de hora e de companhia.
+test('com um compromisso na mesa, um pedido inteiro é outro compromisso, e não uma mudança no que está ali', () => {
+  const N2 = carregarNucleo(), agora = new Date(2026, 11, 16, 10, 20), cats = [{ id: 'pessoal', nome: 'Pessoal' }, { id: 'saude', nome: 'Saúde' }];
+  const mesa = (titulo) => ({ etapa: 'confirmacao', rascunho: { tipo: 'compromisso', titulo, data: '2026-12-16', hora: '20:30', rep: null }, agora, cats, tarefas: [], listas: [] });
+  const le = (f, titulo = 'Jantar') => { const r = N2.lerResposta(f, mesa(titulo)), p = r.pedido || {}; return r.tipo === 'outro' ? ['outro', p.titulo, p.data, p.hora || null] : [r.tipo, JSON.parse(JSON.stringify(r.mudancas || null))]; };
+  assert.deepEqual(le('marca reunião com o Cláudio sexta às dez'), ['outro', 'Reunião com Cláudio', '2026-12-18', '10:00']);
+  assert.deepEqual(le('Marca uma consulta com o dermatologista amanhã às duas da tarde. São quarenta minutos até lá.').slice(0, 2), ['outro', 'Consulta com dermatologista']);
+  for (const f of ['treino amanhã às seis', 'coloca treino amanhã às seis', 'pode marcar treino amanhã às seis', 'tenho também treino amanhã às seis']) assert.deepEqual(le(f), ['outro', 'Treino', '2026-12-17', '18:00'], f);
+  assert.deepEqual(le('aula de sanfona amanhã às seis', 'Aula de inglês'), ['outro', 'Aula de sanfona', '2026-12-17', '18:00']);
+  // com um "não" na frente, ou no mesmo dia e hora, é o mesmo, com o nome certo
+  assert.deepEqual(le('não, marca treino amanhã às seis'), ['corrigir', { titulo: 'Treino', data: '2026-12-17', hora: '18:00' }]);
+  assert.deepEqual(le('marca treino hoje às oito e meia da noite'), ['corrigir', { titulo: 'Treino', data: '2026-12-16', hora: '20:30' }]);
+  // e o que é uma mudança continua sendo
+  for (const [f, quer, titulo] of [['marca o jantar às nove', { hora: '21:00' }], ['marca pra amanhã às oito', { data: '2026-12-17', hora: '20:00' }], ['coloca o horário para as nove', { hora: '21:00' }], ['marca um jantar com a Joana amanhã às oito', { data: '2026-12-17', hora: '20:00', titulo: 'Jantar com Joana' }],
+    ['passa para sexta às dez', { data: '2026-12-18', hora: '22:00' }, 'Aula de inglês'], ['a consulta é amanhã às nove', { data: '2026-12-17', hora: '21:00' }, 'Dentista'], ['marca isso amanhã às oito', { data: '2026-12-17', hora: '20:00' }]]) assert.deepEqual(le(f, titulo), ['corrigir', quer], f);
+  const dois = N2.lerRespostaDeVarios('marca reunião com o Cláudio sexta às dez', { etapa: 'confirmacao', rascunhos: [mesa('Jantar').rascunho, mesa('Dentista').rascunho], agora, cats, tarefas: [], listas: [] });
+  assert.deepEqual([dois.tipo, dois.pedido.titulo], ['outro', 'Reunião com Cláudio']);
+});

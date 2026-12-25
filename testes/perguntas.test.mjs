@@ -269,7 +269,8 @@ test('a hora de sair: lê a que há, e sem o tempo até lá diz que não sabe', 
 
 test('o que espera um horário, e o que só parece pergunta de tempo', () => {
   for (const f of ['planejar a semana', 'me ajuda a organizar a semana', 'quero organizar meu dia', 'o que está esperando horário?', 'o que ainda tá sem horário', 'quais tarefas estão sem hora', 'abre o planejar', 'arruma um horário pras coisas atrasadas']) assert.equal(pede(f).tipo, 'planejar', f);
-  const marca = { 'planejar a semana sexta às 18h': 'Planejar semana', 'planejar a festa de Lia sábado às 10': 'Planejar festa de Lia', 'organizar a despensa sábado': 'Organizar despensa', 'sair pra jantar amanhã às 20h': 'Sair para jantar', 'somar as horas extras da equipe sexta': 'Somar horas extras da equipe', 'treino de 2 horas amanhã às 6': 'Treino de 2 horas' };
+  const marca = { 'planejar a semana sexta às 18h': 'Planejar semana', 'planejar a festa de Lia sábado às 10': 'Planejar festa de Lia', 'organizar a despensa sábado': 'Organizar despensa', 'sair pra jantar amanhã às 20h': 'Sair para jantar', 'somar as horas extras da equipe sexta': 'Somar horas extras da equipe', 'treino de 2 horas amanhã às 6': 'Treino' }; // v38: as duas horas saem do título e viram o fim
   for (const [f, titulo] of Object.entries(marca)) assert.deepEqual([pede(f).tipo, pede(f).titulo], ['compromisso', titulo], f);
+  assert.deepEqual([pede('treino de 2 horas amanhã às 6').hora, pede('treino de 2 horas amanhã às 6').fim], ['18:00', '20:00']);
   assert.deepEqual(['quantas horas faltam pro show?', 'quanto tempo dura a reunião com o Paulo?', 'faz quanto tempo que eu fui no dentista?', 'quantos ensaios eu tenho esse mês?', 'quando tenho horário livre essa semana?', 'quantas horas são?'].map((f) => pede(f).tipo), ['achar', 'achar', 'achar', 'quantos', 'agenda', 'horas']); // v38: "quantos ensaios" tem conta própria
 });
