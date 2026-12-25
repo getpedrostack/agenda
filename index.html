@@ -2059,7 +2059,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
         </div>
       </div>
       <div class="grupo f-hora">
-        <div class="lbl" id="lbl-hora">Hora</div>
+        <div class="lbl" id="lbl-hora">Hora<span class="lbl-valor" id="f-hora-dica"></span></div>
         <div class="chips grade" id="f-horas" role="group" aria-labelledby="lbl-hora">
           <button type="button" class="chip" id="f-sem-hora">Sem hora</button>
           <button type="button" class="chip larga" id="f-outra-hora-bt" aria-expanded="false" aria-label="Escolher outra hora">Outra hora…</button>
@@ -4511,6 +4511,15 @@ Ela aparece aqui sozinha.</p></div>
   // depois de hoje, desempate pela hora menor; o que faltar vem do padrão, sem repetir. Uma série conta uma vez só,
   // com a hora da ocorrência mais recente que conta. Saem em ordem crescente. A lixeira não conta (C10).
   function horasFrequentes(tarefas, hojeIso, n = 3) {
+    const horas = horasPorUso(tarefas, hojeIso).slice(0, n);
+    for (const h of HORAS_PADRAO) {
+      if (horas.length >= n) break;
+      if (!horas.includes(h)) horas.push(h);
+    }
+    return horas.sort();
+  }
+  // Todas as usadas duas vezes ou mais, da mais usada para a menos.
+  function horasPorUso(tarefas, hojeIso) {
     const desde = somaDias(hojeIso, -JANELA_HORAS);
     const conta = new Map();
     const series = new Map(); // id da série → a ocorrência mais recente que conta
@@ -4521,14 +4530,7 @@ Ela aparece aqui sozinha.</p></div>
       conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
     }
     for (const t of series.values()) conta.set(t.hora, (conta.get(t.hora) || 0) + 1);
-    const horas = [...conta].filter(([, c]) => c >= 2)
-      .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
-      .slice(0, n).map(([h]) => h);
-    for (const h of HORAS_PADRAO) {
-      if (horas.length >= n) break;
-      if (!horas.includes(h)) horas.push(h);
-    }
-    return horas.sort();
+    return [...conta].filter(([, c]) => c >= 2).sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1)).map(([h]) => h);
   }
 
   // Sem acento, minúsculo e com espaços simples: "Ensaio  com o Trio" e "ensaio com o trio" são o mesmo título.
@@ -4691,12 +4693,13 @@ Ela aparece aqui sozinha.</p></div>
     return new Set(ids);
   }
   // Todos os atrasados de hojeIso (não só os que o bloco mostra). modo 'hoje': os de idsATrazer vão para hojeIso com a
-  // mesma hora, e uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': todos ficam feitos,
+  // mesma hora, se ela ainda vem (v36: a que já passou às `agora` sai, com o término: trazido às 10:20, o das 10:00 nascia atrasado de novo;
+  // semHora conta quantos), e uma ocorrência de série fica `solta` (é "só este", como o Mover). modo 'feitos': todos ficam feitos,
   // cada um no seu dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o
-  // mesmo objeto. Devolve { tarefas, n, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que
-  // mudaram (data, feito, solta) e `depois` o retrato que a limpeza deixou. Nada a fazer: a mesma lista e n = 0.
+  // mesmo objeto. Devolve { tarefas, n, semHora, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que
+  // mudaram (data, hora, fim, feito, solta) e `depois` o retrato que a limpeza deixou. Nada a fazer: a mesma lista e n = 0.
   // Modo desconhecido lança 'modo'.
-  function limparAtrasados(tarefas, hojeIso, modo) {
+  function limparAtrasados(tarefas, hojeIso, modo, agora = null) {
     if (modo !== 'hoje' && modo !== 'feitos') throw new Error('modo');
     const desfazer = [];
     const trazer = modo === 'hoje' ? idsATrazer(tarefas, hojeIso) : null;
@@ -4709,6 +4712,11 @@ Ela aparece aqui sozinha.</p></div>
       } else {
         antes.data = t.data;
         y.data = hojeIso;
+        if (agora && t.hora && t.hora <= agora) {
+          antes.hora = t.hora;
+          antes.fim = t.fim;
+          porHoraEm(y, null);
+        }
         if (ehObj(t.serie)) {
           antes.solta = t.serie.solta;
           y.serie = Object.assign({}, t.serie, { solta: true });
@@ -4717,8 +4725,8 @@ Ela aparece aqui sozinha.</p></div>
       desfazer.push({ id: t.id, antes, depois: retratoSemAte(y) });
       return y;
     });
-    if (!desfazer.length) return { tarefas, n: 0, desfazer };
-    return { tarefas: lista, n: desfazer.length, desfazer };
+    if (!desfazer.length) return { tarefas, n: 0, semHora: 0, desfazer };
+    return { tarefas: lista, n: desfazer.length, semHora: desfazer.filter((d) => 'hora' in d.antes).length, desfazer };
   }
   // Desfazer de limparAtrasados: cada compromisso que ainda está exatamente como a limpeza o deixou (fora o
   // `serie.ate`) volta ao que era nos campos que ela mudou; os outros campos ficam como estão agora. Um que mudou
@@ -4734,6 +4742,7 @@ Ela aparece aqui sozinha.</p></div>
       desfeitos.push(t.id);
       const y = Object.assign({}, t), a = d.antes;
       if ('data' in a) y.data = a.data;
+      if ('hora' in a) { y.hora = a.hora; if (a.fim) y.fim = a.fim; }
       if ('feito' in a) { if (a.feito === undefined) delete y.feito; else y.feito = a.feito; }
       if ('solta' in a && ehObj(y.serie)) {
         const s = Object.assign({}, y.serie);
@@ -10575,6 +10584,32 @@ Ela aparece aqui sozinha.</p></div>
     return duas.sort((a, b) => Math.abs(a - m) - Math.abs(b - m) || b - a).map(hhmm);
   }
 
+  // ---- as horas em que cabe (v36) ----
+  // O que a folha oferece para um dia: as horas de costume, da mais usada para a menos, em que o compromisso inteiro cabe (livres e, hoje, ainda
+  // por vir) e, no que faltar, as horas cheias que melhor se espalham pelo dia. Na semana de referência, 21 das 35 horas que a folha oferecia já
+  // tinham passado ou esbarravam em algo. Um dia sem lugar oferece menos, e nunca uma hora ruim. dura: em minutos (sem dizer, 1 h).
+  function horasQueCabem(tarefas, { id = null, data, dura = null, hoje, agora = null, n = 5 }) {
+    const ocupados = ocupadosEm(tarefas, data, id), min = dura || DURACAO_PADRAO, desde = data === hoje && agora ? minutosDe(agora) : -1;
+    const cabe = (h) => h > desde && ocupados.every((o) => h >= o.ate || h + min <= o.de), out = [...new Set(horasPorUso(tarefas, hoje).concat(HORAS_PADRAO))].map(minutosDe).filter(cabe).slice(0, n);
+    for (const meia of [0, 30]) {
+      const cheias = [];
+      for (let h = 480 + meia; h <= 1320; h += 60) if (cabe(h) && !out.includes(h)) cheias.push(h);
+      const longe = (h) => Math.min(...out.map((x) => Math.abs(x - h)));
+      while (out.length < n && cheias.length) out.push(cheias.splice(cheias.reduce((melhor, h, i) => (longe(h) > longe(cheias[melhor]) ? i : melhor), 0), 1)[0]);
+    }
+    return out.sort((a, b) => a - b).map(hhmm);
+  }
+  // Levar um compromisso para outro dia (v36): a hora vai junto, menos para hoje quando ela já passou. Aí vale a próxima meia hora em que ele cabe,
+  // até as 22:00, ou nenhuma, e quem mostra o botão diz isso antes do toque. conflito: o que já há nessa hora no dia de chegada ('' sem nada); a hora
+  // não muda sozinha por causa dele.
+  function horaNoDestino(tarefas, t, data, { hoje, agora }) {
+    if (!t.hora) return { hora: null, mudou: false, conflito: '' };
+    if (data !== hoje || t.hora > agora) return { hora: t.hora, mudou: false, conflito: textoConflito(tarefas, { id: t.id, data, hora: t.hora, fim: t.fim }) };
+    const ocupados = ocupadosEm(tarefas, data, t.id), min = duracaoUsada(t);
+    for (let h = (Math.floor(minutosDe(agora) / 30) + 1) * 30; h <= 1320; h += 30) if (ocupados.every((o) => h >= o.ate || h + min <= o.de)) return { hora: hhmm(h), mudou: true, conflito: '' };
+    return { hora: null, mudou: true, conflito: '' };
+  }
+
   // v19: a semana numa grade de horas (telas largas): a posição diz a hora, e a altura, a duração. dias: os de semana().
   // { de, ate, dias: [{ data, semHora: [tarefa], blocos: [{ t, de, dura, cabe, faixa, faixas, curto, semFim, atravessa }] }] }:
   //  - de e ate: as horas da grade, das 7 às 22 no mínimo, abrindo para o que passa disso (e para a hora de agora, `minAgora`);
@@ -10973,8 +11008,8 @@ Ela aparece aqui sozinha.</p></div>
   // As horas a oferecer para um compromisso sem hora: as do período dito, ou as de costume, só as livres.
   const HORAS_DA_PARTE = { madrugada: ['05:00'], manha: ['08:00', '09:00', '10:00', '11:00'], tarde: ['14:00', '15:00', '16:00', '17:00'], noite: ['18:00', '19:00', '20:00', '21:00'] };
   function horasParaOferecer(tarefas, { id, data, periodo, hoje, desde = null }) {
-    const base = periodo ? HORAS_DA_PARTE[periodo] : horasFrequentes(tarefas, hoje, 4);
-    return base.filter((h) => (!desde || h > desde) && !textoConflito(tarefas, { id, data, hora: h })).slice(0, 4);
+    if (!periodo) return horasQueCabem(tarefas, { id, data, hoje, agora: desde, n: 4 });
+    return HORAS_DA_PARTE[periodo].filter((h) => (!desde || h > desde) && !textoConflito(tarefas, { id, data, hora: h })).slice(0, 4);
   }
 
   // ---- o que o secretário responde ----
@@ -11691,7 +11726,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { horasQueCabem, horaNoDestino, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -13558,7 +13593,7 @@ function elLimparAtrasados(n, nTrazer) {
 // Hoje e o foco fica no primeiro compromisso trazido (ou, nos feitos, no começo de hoje).
 function limparAtrasadosAgora(modo) {
   if (hojeIso() !== diaAtual) virar(); // a meia-noite passou e o tique ainda não redesenhou: "hoje" é o dia novo
-  const r = Nucleo.limparAtrasados(estado.tarefas, diaAtual, modo);
+  const r = Nucleo.limparAtrasados(estado.tarefas, diaAtual, modo, horaAgora());
   if (!r.n) { render(); return; }
   if (!aplicarLista(r.tarefas)) { toast(MSG_FALHA); return; }
   atrasadosAbertos = false;
@@ -13566,7 +13601,7 @@ function limparAtrasadosAgora(modo) {
   irParaHoje(false);
   focarHoje(modo === 'hoje' ? new Set(r.desfazer.map((d) => d.id)) : null);
   const tx = Nucleo.textosLimpar(r.n);
-  toast(modo === 'hoje' ? tx.trazidos : tx.marcados, {
+  toast(modo === 'hoje' ? tx.trazidos + (!r.semHora ? '' : r.semHora === r.n ? ', sem hora' : ', ' + r.semHora + ' sem hora') : tx.marcados, {
     rotulo: 'Desfazer',
     ms: 8000,
     acao: () => desfazerLimpezaAgora(r.desfazer, modo),
@@ -14566,10 +14601,11 @@ function terminarArraste(soltou) {
 // "Este e os próximos" não a toca mais. Para mudar o dia da série, muda-se a regra na folha.
 // C4: remarcar limpa o "não rolou" (ele vale para quando não rolou); o Desfazer devolve os dois.
 function voltarHora(t, antes) { t.hora = antes.hora; if (antes.fim) t.fim = antes.fim; else delete t.fim; }
+// hora: null, a de sempre; '', sem hora.
 function moverPara(id, origem, destino, hora = null) {
   const t = estado.tarefas.find((x) => x.id === id);
   if (!t || t.data !== origem) return false;
-  const horaAntes = hora && hora !== t.hora ? { hora: t.hora, fim: t.fim } : null; // null: a hora fica
+  const horaAntes = hora !== null && (hora || null) !== (t.hora || null) ? { hora: t.hora, fim: t.fim } : null; // null: a hora fica
   if (destino === origem && !horaAntes) return false;
   const serieAntes = t.serie;
   const estadoAntes = retratoEstado(t);
@@ -14589,12 +14625,14 @@ function moverPara(id, origem, destino, hora = null) {
 // para qua 9 dez, 14:15" ou, no mesmo dia, "Movido para 14:15". Desfazer devolve só a data e a hora (e o `solta` de antes, e o "não
 // rolou" que o mover tirou: eraNaoRolou), e só se elas ainda são as do destino.
 function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, horas = null) {
-  const quando = [...(destino === origem ? [] : [rotuloDataAvulsa(destino).toLowerCase()]), ...(horas ? [horas.nova] : [])].join(', '), passo = ultimoPasso();
+  const quando = [...(destino === origem ? [] : [rotuloDataAvulsa(destino).toLowerCase()]), ...(horas ? [horas.nova || 'sem hora'] : [])].join(', '), passo = ultimoPasso(), foi = estado.tarefas.find((y) => y.id === id);
+  // v36: levado só de dia, com a hora junto, ele pode cair em cima de outro: o aviso diz (quem escolheu a hora já viu, na prévia ou na folha)
+  const conflito = foi && !horas ? Nucleo.textoConflito(estado.tarefas, foi) : '';
   const desfazer = {
     rotulo: 'Desfazer',
     acao: () => {
       const x = estado.tarefas.find((y) => y.id === id);
-      if (!x || x.data !== destino || (horas && x.hora !== horas.nova)) return; // mudou depois (editado, outra janela): não mexe
+      if (!x || x.data !== destino || (horas && (x.hora || '') !== horas.nova)) return; // mudou depois (editado, outra janela): não mexe
       const serieAgora = x.serie, horaAgoraDele = { hora: x.hora, fim: x.fim };
       const estadoAgora = retratoEstado(x);
       x.data = origem;
@@ -14622,12 +14660,16 @@ function avisarMovido(id, origem, destino, daSerie = null, eraNaoRolou = false, 
   };
   // No computador, só a hora mudou: vale também para os próximos, como ao esticar. Mudar o dia da semana é mudar a regra, e isso é na folha.
   const tambem = naMesa() && daSerie && horas && destino === origem ? [{ rotulo: 'Nos próximos também', acao: () => { desfazerComo(passo, desfazer.acao); mudarCompromisso(id, Nucleo.moverHora(horas, horas.nova), 'Movido para ' + horas.nova, 'proximos'); } }] : [];
-  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + quando, { ms: 5000, acoes: [...tambem, desfazer] });
+  toast((daSerie ? 'Movido só este para ' : 'Movido para ') + quando + (conflito ? '. ' + conflito : ''), { ms: conflito ? 8000 : 5000, acoes: [...tambem, desfazer] });
 }
 // "Ver" do aviso de salvo: na aba atual, leva ao dia do compromisso, rola até o cartão e o realça (~1 s, só cor).
 // Linha: abre os Atrasados se ele está entre os escondidos, ou desenha o passado até ele e abre o dia dele (C3).
 // Semana: a semana dele, com a coluna à vista. Mês: o mês dele, com o dia selecionado.
 const REALCE_MS = 1200;
+// O Mover da ficha e o do menu (v36): o botão diz a hora quando ela não pode ser a mesma ("Hoje às 12:30": a das 10:00 já passou).
+const horaLa = (t, destino) => Nucleo.horaNoDestino(estado.tarefas, t, destino, { hoje: hojeIso(), agora: horaAgora() });
+function rotuloDoMover(nome, t, destino) { const h = horaLa(t, destino); return nome + (!h.mudou ? '' : h.hora ? ' às ' + h.hora : ', sem hora'); }
+function levarPara(t, destino) { const h = horaLa(t, destino); if (destino !== t.data) moverPara(t.id, t.data, destino, h.mudou ? h.hora || '' : null); }
 // Deixa a Linha pronta para desenhar o cartão de `t` (sem redesenhar): o bloco Atrasados aberto, se ele está entre os
 // escondidos; o corte do passado ou do futuro estendido até ele; e o dia passado dele aberto (C3).
 function prepararLinhaPara(t) {
@@ -17012,8 +17054,8 @@ const FAZER = {
     const de = r.dia === hoje ? 'De hoje' : r.dia === Nucleo.somaDias(hoje, -1) ? 'De ontem' : 'De ' + diaFalado(r.dia);
     const queVem = () => { const x = Nucleo.fecharDia(estado.tarefas, new Date(), p.dia || null).vem; return { rotulo: maiuscula(para) + ': ' + (x.length ? plural(x.length, 'compromisso', 'compromissos') : 'nada marcado'), itens: x }; };
     const sim = () => {
-      const vao = r.passar.map(achar).filter(Boolean).map((t) => ({ t, d: { data: r.para, hora: t.hora } }));
-      remarcarEResponder(vao, 'Pronto, passei ' + (vao.length === 1 ? vao[0].t.titulo : vao.length) + ' para ' + para + '.', () => ({ titulo: 'Dia fechado', dias: [queVem()], encerrar: false }));
+      const vao = r.passar.map(achar).filter(Boolean).map((t) => ({ t, d: { data: r.para, hora: r.para === hoje && t.hora && t.hora <= horaAgora() ? null : t.hora } })), sem = vao.filter((x) => x.t.hora && !x.d.hora).length; // a hora que já passou não vem
+      remarcarEResponder(vao, 'Pronto, passei ' + (vao.length === 1 ? vao[0].t.titulo : vao.length) + ' para ' + para + (!sem ? '' : sem === vao.length ? ', sem hora' : ', ' + sem + ' sem hora') + '.', () => ({ titulo: 'Dia fechado', dias: [queVem()], encerrar: false }));
     };
     const aoMarcar = marcarNaFala(() => FAZER.fecharDia({ dia: p.dia, vistos, manter: true }));
     const frase = n ? de + (n === 1 ? ' ficou 1 em aberto.' : ' ficaram ' + n + ' em aberto.') : itens.length ? 'Tudo certo, nada ficou em aberto.' : de + ', nada ficou em aberto.';
@@ -17554,6 +17596,7 @@ function desenharDias() {
   folha.repErro = null; // o dia pode ter mudado: o aviso da data final é refeito no próximo Salvar
   desenharRepete();     // "No dia N" e o dia da semana marcado acompanham o dia
   desenharEstadoFolha(); // o "Não rolou" só aparece com o dia em hoje ou antes
+  if (folha.horasDe && folha.horasDe !== folha.data) desenharHora();
 }
 // "Marcar como feito" e "Não rolou" (só na edição; os dois se excluem). "Não rolou" só com o dia da folha em hoje ou no
 // passado, ou se já está ligado. Sumindo com o foco nele, o foco vai para o "Marcar como feito".
@@ -17579,9 +17622,16 @@ function marcarLido(b) {
   b.classList.add('lido');
   b.append(el('span', 'so-leitor', ', lido do texto'));
 }
-// "Sem hora", as 5 horas mais usadas (calculadas ao abrir a folha, para não trocarem de lugar debaixo do dedo)
+// "Sem hora", as 5 horas em que ele cabe no dia (só mudam com o dia, para não trocarem de lugar debaixo do dedo)
 // e "Outra hora…", que abre o quadro de horas. Uma hora fora da lista aparece nele mesmo, marcado.
+const $horaDica = document.getElementById('f-hora-dica');
 function desenharHora() {
+  // v36: as horas à mão são as em que ele cabe no dia escolhido. Mudou o dia, mudam elas; a hora já escolhida fica, nem que seja em "Outra hora…"
+  if (folha.horasDe !== folha.data) {
+    folha.horas = Nucleo.horasQueCabem(estado.tarefas, { id: folha.id, data: folha.data, dura: folha.dur, hoje: hojeIso(), agora: horaAgora() });
+    folha.horasDe = folha.data;
+    $horaDica.textContent = folha.horas.length ? 'livres neste dia' : 'nenhuma livre neste dia';
+  }
   $semHora.setAttribute('aria-pressed', folha.hora ? 'false' : 'true');
   const focada = $horas.contains(document.activeElement) ? document.activeElement.dataset.hora : undefined;
   const L = folha.leitura;
@@ -19085,7 +19135,7 @@ function abrirFolha(alvo, rascunho = null) {
     feito: r ? r.feito : edicao ? Nucleo.estadoDe(edicao) === 'feito' : false, // só na edição; vale ao salvar
     naoRolou: r ? !!r.naoRolou : edicao ? Nucleo.estadoDe(edicao) === 'naoRolou' : false, // C4, idem
     avulsa: r ? r.avulsa : data,
-    horas: Nucleo.horasFrequentes(estado.tarefas, hojeIso(), 5), // fixas enquanto a folha está aberta
+    horas: [], horasDe: null, // as horas à mão, e o dia de que elas são (desenharHora)
     horaTocada: r ? r.horaTocada : false, // hora/categoria escolhidas à mão: a sugestão não passa por cima
     catTocada: r ? r.catTocada : false,
     ondeTocado: r ? !!r.ondeTocado : false, // C9: o "Onde" escrito à mão (ou copiado): a sugestão também não passa por cima
@@ -20340,6 +20390,7 @@ function desenharFicha() {
     if (!destinos.hoje && document.activeElement === $fiHoje) $fiMoverBt.focus({ preventScroll: true });
     $fiHoje.hidden = !destinos.hoje;
   }
+  if (destinos.hoje) $fiHoje.textContent = rotuloDoMover('Hoje', t, destinos.hoje);
   if ($fiAmanha.disabled !== (destinos.amanha === t.data)) {
     if (document.activeElement === $fiAmanha) $fiMoverBt.focus({ preventScroll: true });
     $fiAmanha.disabled = destinos.amanha === t.data; // já é amanhã
@@ -20485,7 +20536,7 @@ function moverDaFicha(destino) {
   const t = tarefaDaFicha();
   if (!t) return;
   mostrarMover(false);
-  if (destino !== t.data) moverPara(t.id, t.data, destino); // render() redesenha a ficha; o aviso traz Desfazer
+  levarPara(t, destino); // render() redesenha a ficha; o aviso traz Desfazer
 }
 $fiHoje.addEventListener('click', () => { const t = tarefaDaFicha(); const d = t && Nucleo.destinosMover(t.data, hojeIso()).hoje; if (d) moverDaFicha(d); });
 $fiAmanha.addEventListener('click', () => { const t = tarefaDaFicha(); if (t) moverDaFicha(Nucleo.destinosMover(t.data, hojeIso()).amanha); });
@@ -25320,7 +25371,7 @@ addEventListener('resize', () => fecharMenu(false));
 $corpo.addEventListener('scroll', () => { if (!menuBotao) fecharMenu(false); }, { passive: true }); // o da barra não sai do lugar com a agenda
 
 function itensDoCompromisso(t) {
-  const feito = Nucleo.estadoDe(t) === 'feito', hoje = hojeIso(), para = (data) => () => { if (data !== t.data) moverPara(t.id, t.data, data); };
+  const feito = Nucleo.estadoDe(t) === 'feito', hoje = hojeIso(), para = (data) => () => levarPara(t, data);
   const passo = Nucleo.logoDepois(t);
   return [
     { texto: 'Abrir', icone: 'agenda', tecla: 'Enter', acao: () => abrirFicha(t.id) },
@@ -25330,7 +25381,7 @@ function itensDoCompromisso(t) {
     { texto: feito ? 'Voltar a pendente' : 'Marcar como feito', icone: 'check', tecla: 'F', acao: () => alternarFeito(t.id) },
     { texto: 'Mover para', icone: 'mover', sub: () => {
       const d = Nucleo.destinosMover(t.data, hoje);
-      return [...(d.hoje ? [{ texto: 'Hoje', acao: para(d.hoje) }] : []), { texto: 'Amanhã', acao: para(d.amanha) }, { texto: 'Uma semana depois', acao: para(d.semana) }, { texto: 'Escolher o dia…', acao: () => escolherNaFicha(t.id, $fiMoverBt, 'fi-escolher') }];
+      return [...(d.hoje ? [{ texto: rotuloDoMover('Hoje', t, d.hoje), acao: para(d.hoje) }] : []), { texto: 'Amanhã', acao: para(d.amanha) }, { texto: 'Uma semana depois', acao: para(d.semana) }, { texto: 'Escolher o dia…', acao: () => escolherNaFicha(t.id, $fiMoverBt, 'fi-escolher') }];
     } },
     { texto: 'Categoria', cor: corDaCat(t), sub: () => estado.cats.map((c) => ({ texto: c.nome, cor: c.cor, marcado: c.id === t.cat, acao: () => { if (c.id !== t.cat) mudarCompromisso(t.id, { cat: c.id }, 'Agora é ' + c.nome); } })) },
     ...(avisosLigados() && t.hora ? [{ texto: 'Lembrete', icone: 'sino', sub: () => Nucleo.opcoesAviso(cfgAv.antecedencia, t.aviso).map((o) => ({ texto: o.rotulo, marcado: Nucleo.normalizarAviso(t.aviso) === o.valor, acao: () => mudarCompromisso(t.id, { aviso: o.valor }, Nucleo.textoAvisoFicha(o.valor, cfgAv.antecedencia)) })) }] : []),
