@@ -20,7 +20,7 @@ quarta só existe quando a pessoa responde "Recebi a notificação". O app nunca
 | Minimizado, ou em outro app | O push mostra | push |
 | Navegador fechado, no Android | O push mostra: quem recebe é o sistema | push |
 | Navegador fechado, no computador | Só chega quando o navegador abrir, se ainda servir | validade do push |
-| Tela bloqueada | O push de alta prioridade acorda o aparelho | push; confirmar no teste |
+| Tela bloqueada | O push de alta prioridade acorda o aparelho | push; visto num celular de verdade em 25/12/2026, 2 s depois do envio |
 | Economia de bateria | Costuma chegar. O que segura é o app "em suspensão" (Samsung: Bateria › Limites de uso em segundo plano) | ajuste do aparelho |
 | Sem internet por um tempo | Chega na volta, até 4 h depois: com som, se ainda servir; se não, em silêncio, dizendo que atrasou | `atraso`, `valeAte` |
 | Mudança feita sem internet | O navegador manda os horários quando ela voltar, mesmo com o app fechado | Background Sync, onde existe |
@@ -28,7 +28,7 @@ quarta só existe quando a pessoa responde "Recebi a notificação". O app nunca
 | Atualização do app | A inscrição e o espelho ficam | service worker |
 | A inscrição morreu | Volta quando o app abre ou, com ele instalado, na conferência de fundo | `pushsubscriptionchange`, Periodic Sync |
 
-"Costuma" e "confirmar" são de propósito: aqui não há como provar o que um celular de verdade faz. O teste guiado existe para isso.
+"Costuma" é de propósito: aqui não há como provar o que um celular de verdade faz, e uma vez não é sempre. O teste guiado existe para isso.
 
 ## O que o app guarda sobre cada aviso
 

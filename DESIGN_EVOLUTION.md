@@ -180,7 +180,7 @@ estava lá. O que depende de uma mão, de um ouvido ou de um celular de verdade 
 | Entender um jeito novo de perguntar | M | 5 | 7 | Em frases de outras pessoas, 47 de 108 respondidas viraram 64. Um terço ainda vira rascunho: longe de resolvido |
 | Conversa que continua | M | 3 | 8 | Cada pergunta começava do zero. O assunto agora vale por três minutos |
 | Marcar com o caminho, a folga e o aviso, por voz | M | 3 | 7,5 | Nenhuma de 10 frases saía certa; na primeira medida, 7. Tudo à vista antes do sim |
-| Lembretes e avisos | M | 7 | 8 | Quatro falhas na cadeia, que já estavam lá, corrigidas. Só um celular com a tela bloqueada passa daqui |
+| Lembretes e avisos | M | 7 | 8 | Quatro falhas na cadeia, que já estavam lá, corrigidas. O teste com a tela bloqueada chegou num celular de verdade; falta a constância, dia após dia |
 | Planejamento pessoal | M | 7,5 | 8,5 | Propunha qualquer hora livre a qualquer coisa. Agora sabe de dia útil, de respiro, de prazo e do que a pessoa prefere, e diz por quê |
 | Tela de hoje | M | 7,5 | 8,5 | O dia inteiro na primeira tela, onde antes cabiam 7 ou 8 dos 9 |
 | Qualidade dos temas | M | 8 | 8,5 | No Scandalli e no Imperium o que está acontecendo mal subia do fundo. O teste agora lê os pixels |
@@ -323,12 +323,13 @@ Contestado e mantido, com motivo:
 
 ### O que não dá para conferir aqui
 
-Um lembrete contado da hora de sair chegando num celular com a tela bloqueada; as perguntas novas ditas em voz alta, com o ouvido do aparelho dela; e um leitor de tela falando. `AVISOS.md` e `ASSISTENTE_DE_VOZ.md`
+Conferido depois, em 25/12/2026, no celular da pessoa: o teste com a tela bloqueada chegou. O aparelho mandou o recibo 2 s depois do envio, e ela confirmou que viu. Continuam sem prova:
+um lembrete contado da hora de sair chegando (o caminho é o mesmo; a hora, só os testes daqui conferem); as perguntas novas ditas em voz alta, com o ouvido do aparelho dela; e um leitor de tela falando. `AVISOS.md` e `ASSISTENTE_DE_VOZ.md`
 têm os passos, de três e de cinco minutos.
 
 ### Pendências
 
-- O retorno da pessoa sobre o secretário por voz e sobre os dois roteiros acima.
+- O retorno da pessoa sobre o secretário por voz e sobre o lembrete da hora de sair.
 - O teste com três pessoas que nunca viram o app.
 
 ### Para uma próxima rodada
