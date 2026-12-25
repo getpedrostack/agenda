@@ -113,7 +113,8 @@ test('plano: a hora de costume da categoria pede três vezes, e um título repet
   const dela = (h, k) => tar('Assunto ' + 'abcdefgh'[k], dia(-1 - k), h, null, { cat: 'torrefacao' });
   const com = N.planoDoTempo([dela('14:00', 1), dela('14:00', 2), dela('14:00', 5), tar('Sacaria', dia(1), null, null, { cat: 'torrefacao' })], [], OPC).itens[0].propostas[0];
   assert.deepEqual(plano([com.hora, com.porque]), ['14:00', 'hora de costume']);
-  assert.ok(com.motivos.includes('Às 14:00 você costuma marcar Torrefação.'), 'e "Por quê?" diz de onde veio: ' + com.motivos); // v39
+  assert.ok(com.motivos.includes('Você costuma marcar Torrefação às 14:00.'), 'e "Por quê?" diz de onde veio: ' + com.motivos); // v39
+  assert.ok(!com.motivos.some((m) => /^Às \d/.test(m)), 'na tela, a frase vem depois de "Amanhã às 14:00"'); // v40
   const repetido = Array.from({ length: 8 }, (_, k) => tar('Aula', dia(-7 * (k + 1)), '19:00', '20:00', { cat: 'forro' })).concat(tar('Estudo', dia(1), null, null, { cat: 'forro' }));
   assert.doesNotMatch(N.planoDoTempo(repetido, [], OPC).itens[0].propostas.map((p) => p.porque).join(), /como d|sempre|costume/, 'o costume da Aula não é o do Estudo nem o do Forró inteiro');
 });

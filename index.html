@@ -12453,7 +12453,7 @@ Ela aparece aqui sozinha.</p></div>
     const curto = (s) => (s.length > 36 ? s.slice(0, 35).trimEnd() + '…' : s), motivosDe = (x, d, h) => {
       const hora = relogio(h), { nome, cat, tipo, prefere, prazo } = sabe.get(x), c = cats.find((k) => k.id === x.cat), vezes = (nome && nome.horas.get(hora)) || 0, oc = aoRedor(x, d), sai = saidaPara(oc, h, x), out = [];
       if (vezes > 1) out.push('Das últimas ' + nome.n + ' vezes, ' + (vezes === nome.n ? 'todas' : vezes) + ' foram às ' + hora + '.'); else if (vezes) out.push(ultimaHora(nome) === hora ? 'Da última vez que você marcou isso, foi às ' + hora + '.' : 'Uma das últimas ' + nome.n + ' vezes foi às ' + hora + '.');
-      else if (c && cat && (cat.horas.get(hora) || 0) > 2) out.push('Às ' + hora + ' você costuma marcar ' + numaLinha(c.nome) + '.');
+      else if (c && cat && (cat.horas.get(hora) || 0) > 2) out.push('Você costuma marcar ' + numaLinha(c.nome) + ' às ' + hora + '.');
       const antes = oc.filter((o) => o.ate <= sai && o.ate > 0).sort((a, b) => b.ate - a.ate)[0], depois = oc.filter((o) => o.sai >= h + x.min && o.sai < 1440).sort((a, b) => a.sai - b.sai)[0], nomeDe = (o) => curto(numaLinha(o.t.titulo || 'outro compromisso')) + (o.t.proposto ? ' (outra proposta)' : '');
       const ateQuando = depois && relogio(depois.sai) + (depois.sai < depois.de ? ', a hora de sair para ' + nomeDe(depois) : '');
       if (antes && depois) out.push('Livre das ' + relogio(antes.ate) + ' às ' + ateQuando + (depois.sai < depois.de ? '' : ', entre ' + nomeDe(antes) + ' e ' + nomeDe(depois)) + '.');
@@ -23918,7 +23918,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v39';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v40';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
