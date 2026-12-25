@@ -8972,7 +8972,7 @@ Ela aparece aqui sozinha.</p></div>
   const E_COMO_ESTA = '(?<=(?<![a-z])(?:ta|esta|tao|estao|estar|ser|e|eh|sera|vai|fica|ficou|mais|menos|muito|bem|meio|bastante|super|dia|semana|mes|agenda|manha|tarde|noite|feira|' + 'segunda|terca|quarta|quinta|sexta|sabado|domingo|amanha|hoje|ou|to|tou|estou|tava|estava) +)';
   // A ordem conta: a expressão comprida vem antes da palavra solta, e o que uma ideia leva não serve a outra.
   const IDEIAS = Object.entries({
-    conflito: 'conflit[a-z]*|choqu[a-z]*|choc(?:a|am|ando|ou|aram)(?: (?:de )?horarios?)?|coincid[a-z]*|encaval[a-z]*|sobrep[a-z]*|bat(?:e|em|endo|eu|eram)(?: (?:as? |os? |de )?(?:horas?|horarios?|frente))?(?: uma? (?:com [oa]|n[oa]) outr[oa])?|(?:n?[ao] )?mesm[ao] (?:hora|horario)|ao mesmo tempo|(?:em )?dois lugares|uma? (?:em|por) cima d[ao] outr[oa]',
+    conflito: 'conflit[a-z]*|choqu[a-z]*|choc(?:a|am|ando|ou|aram)(?: (?:de )?horarios?)?|coincid[a-z]*|encaval[a-z]*|sobrep[a-z]*|bat(?:e|em|endo|eu|eram)(?: (?:as? |os? |de )?(?:horas?|horarios?|frente))?(?: uma? (?:com [oa]|n[oa]) outr[oa])?|(?:n?[ao] )?mesm[ao] (?:hora|horario)|ao mesmo tempo|(?:em )?dois lugares|(?:uma? )?(?:em|por) cima d(?:[ao]s?|e) (?:outr[oa]s?|coisa)',
     semHora: 'sem (?:hora|horario)(?: (?:marcad[oa]|definid[oa]|cert[oa]|nenhum[a]?))?|(?:falta|faltou|faltam|preciso|precisa|tenho que)(?: (?:eu|a gente))? (?:definir|marcar|dar|botar|colocar|por|escolher|decidir|acertar) (?:a |o |um |uma )?(?:hora|horario)|nao (?:tem|tao com|estao com|marquei|defini|botei) (?:a |o )?(?:hora|horario)|esperando (?:um |uma )?(?:hora|horario)',
     atrasado: 'atrasad[oa]s?|pendentes?|pendencias?|devendo|(?:pra|para) tras|em aberto|(?:deixei de|nao) (?:fiz|fazer|dei conta|cumpri|terminei|resolvi)|deixei passar|pass(?:ou|aram) (?:do prazo|batido)|vencid[oa]s?|esqueci(?: de fazer)?|escap(?:ou|aram)',
     faz: '(?:faz|fazem|tem|ha) (?:quanto tempo|quant[oa]s (?:dias|semanas|meses|anos)|muito tempo)(?: que)?|(?:quanto tempo|quant[oa]s (?:dias|semanas|meses|anos)) (?:(?:faz|fazem)(?: que)?|(?:tem|ha) que)|desde quando',
@@ -8983,9 +8983,9 @@ Ela aparece aqui sozinha.</p></div>
     dura: 'quanto(?: tempo)? (?:vai )?(?:dura|durar|demora|demorar|leva|levar|durou|demorou)|(?:vai )?(?:dura|durar|demora|demorar|leva|levar|durou|demorou) (?:quanto(?: tempo)?|muito)|(?:qual )?(?:e |eh )?a duracao',
     quantoTempo: 'quanto(?: d[oe])?(?: meu)? tempo|quantas horas|(?:o )?total de horas',
     quantos: 'quant[oa]s(?: vezes)?',
-    se: '(?<=^ *(?:(?:e|mas|entao) )*)se(?= +(?:eu|a gente) (?:sair|sai|for|partir))',
-    sair: '(?:tenho que |tenho de |preciso |devo |vou (?:ter que )?|tem que |hora de )?(?:sair|sai[ao]|partir|pegar (?:a )?estrada|(?:por|botar|colocar) o pe na estrada|pegar o carro|ir (?:andando|saindo))(?: de casa| daqui)?',
-    chegar: '(?:da tempo de )?cheg(?:o|ar|amos|aria)(?: la)?(?: (?:na hora|a tempo|atrasad[oa]|em cima da hora))?|a tempo|na hora(?= d)',
+    se: '(?<=^ *(?:(?:e|mas|entao) )*)se(?= +(?:eu|a gente) (?:sair|sai|for|partir))|(?<![a-z])se(?= +(?:(?:eu|a gente|nos) +)?(?:sair|partir))',
+    sair: '(?:tenho que |tenho de |preciso |devo |vou (?:ter que )?|tem que |hora de )?(?:sair|sai[ao]|partir|pegar (?:a )?estrada|(?:por|botar|colocar) o pe na estrada|pegar o carro|ir (?:andando|saindo))(?: de casa| daqui)?|(?:saindo|partindo)(?: de casa)?(?! daqui)',
+    chegar: '(?:(?:da tempo de|(?:da|daria) (?:pra|para)|consigo|consegue|conseguimos) )?cheg(?:o|ar|amos|arei|aremos|aria|armos)(?: la)?(?: (?:na hora|a tempo|atrasad[oa]|em cima da hora))?|a tempo|na hora(?= d)|me atras(?:o|aria)',
     resta: '(?<=(?:o que|oque|que coisas?|quais)(?: (?:e|eh) que)?(?: (?:me|ainda|nos|mais))* +)(?:sobr(?:a|ou|aram|am)|rest(?:a|ou|aram|am))(?! +(?:de )?(?:tempo|livre|hora|horario))(?:(?: (?:pra|para|de|por|a))?(?: (?:eu|mim|a gente|nos))? (?:fazer|resolver|cumprir|terminar))?',
     livre: '(?<=(?:tem|tenho|temos|ha|existe|sobra|resta)(?: ainda)?(?: algum| um| mais| mais algum)? +)(?:horario|tempo|espaco)(?: (?:bom|bons|legal))?(?= {2,}| *$)|livr(?:e|es|inh[oa])|vag[oa]s?|disponive(?:l|is)|disponibilidade|desocup(?:ad[oa]s?|o|a)|de folga|folga|(?:vai )?sobr(?:a|am|ar|ando|ou|aria)|brech(?:a|as|inha|inhas)|burac(?:o|os|inho|inhos)|janel(?:a|as|inha|inhas)(?= |$)|espac(?:o|os|inho|inhos)|respir(?:ar|o)|de boa|a toa|sem nada|sem compromissos?',
     leve: 'folgad[oa]s?|folgadinh[oa]|tranquil[oa]s?|tranquilinh[oa]|calm[oa]s?|vazi[oa]s?|sossegad[oa]s?|leves?|mansinh[oa]|suave',
@@ -9072,7 +9072,7 @@ Ela aparece aqui sozinha.</p></div>
       const x = new RegExp('(?<![a-z0-9])' + antes + HORA_DITA + '( em diante| (?:pra|para) frente)?').exec(n), h = x && (campo === 'limite' || x[7] || !/^(?:de|das) /.test(x[0])) ? emHora(x.slice(1, 7)) : null;
       if (h && !s[campo]) { s[campo] = h; tira(x.index, x[0].length); }
     }
-    m = new RegExp('(?<![a-z])(?:sair|saindo|sai|partir|partindo)(?: de casa| daqui)? (?:[ao]s? |la pelas? |umas? |depois das? )?' + HORA_DITA).exec(n);
+    m = new RegExp('(?<![a-z])(?:sair|saindo|sai|partir|partindo)(?: de casa| daqui)? (?:so )?(?:[ao]s? |la pelas? |umas? |depois das? )?' + HORA_DITA).exec(n);
     if (m && emHora(m.slice(1, 7))) { s.sai = emHora(m.slice(1, 7)); const ini = n.slice(m.index).search(/(?<=(?:sair|saindo|sai|partir|partindo)(?: de casa| daqui)?) /); tira(m.index + ini, m[0].length - ini); }
     // a parte do dia mais fina do que manhã, tarde e noite
     const FINAS = [['(?:n?[oa] )?(?:fim|final|fin(?:al)?zinho) d[ae] manha', '10:00', '12:00'], ['(?:n?[oa] )?(?:fim|final|fin(?:al)?zinho) d[ae] tarde', '16:00', '18:30'], ['(?:n?[oa] )?(?:fim|final|fin(?:al)?zinho) d[ae] noite', '21:00', '23:59'], ['(?:n?[oa] )?(?:comeco|comecinho|inicio) d[ae] manha|(?:de manha )?(?:bem |logo )?(?:cedinho|cedo)', '05:00', '09:00'],
@@ -9122,6 +9122,9 @@ Ela aparece aqui sozinha.</p></div>
   const RE_VERBO_ABRE = new RegExp('^(?:se (?:(?:eu|a gente|nos) )?sair(?:mos)? (?=.* cheg)|(?:e|mas|entao|ai|ainda|ja|eu|a gente|la|se|por acaso|sera|hoje|(?:depois de )?amanha|dia \\d{1,2}|(?:de|a) (?:manha|tarde|noite)|(?:antes|depois) d[aeo]s? [a-z]+(?: d[aeo] [a-z]+)?|(?:(?:n?[oa]|n?ess[ea]|n?est[ea]|minha|meu|para|pra|pro) )*(?:agenda|dia|semana|mes|manha|tarde|noite|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim de semana)(?:-feira| feira)?(?: que vem)?|algum(?:a)?|ate|saindo)[, ]+)*(?:chego|(?<=^se .*)[a-z0-9: ]+ chego|tem|tenho|temos|ha|cabem?|caberia|sobram?|sobrou|da(?= (?:pra|para|pro|tempo))|daria|consigo|consegue|posso|podemos|rola|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite))|estao|tao|fico|fica|vou|vai|faltam?|marquei|existem?|tive|teve|chego|demora)(?![a-z])');
   // O microfone quase nunca escreve o "?". "Algum", "alguma coisa", "alguém" com um verbo de ter ou de estar perguntam assim mesmo ("alguma coisa minha tá encavalada");
   // "tenho algumas sacas pra entregar" e "tenho que levar algum documento" contam.
+  // "se eu sair às duas, dá tempo de chegar no dentista", "saindo às duas eu me atraso": uma hora de sair e um desfecho já perguntam, com qualquer verbo no meio
+  const RE_SE_SAIR = new RegExp('(?<![a-z])(?:se (?:(?:eu|a gente|nos) )?(?:sair|partir)(?:mos)?|saindo|partindo)(?: de casa| daqui)? (?:so )?(?:[ao]s? |la pelas? |umas? |depois das? )?' + HORA_DITA),
+    RE_DESFECHO = /(?<![a-z])(?:cheg(?:o|a|amos|arei|aremos|aria)|(?:da|daria|consigo|consegue)(?: (?:pra|para|tempo|eu|a gente))*(?: (?:de|pra|para))?(?: cheg(?:ar|armos))?|me atras(?:o|aria)|se atrasa|atrasad[oa]s?|a tempo|em cima da hora)(?![a-z])/;
   const RE_ALGUM = /(?<![a-z])(?:algum|alguma|algo|alguem)(?![a-z])/, RE_TER_OU_ESTAR = /(?<![a-z])(?:(?:tem|tenho|temos|tive|teve|tinha|vou ter|vai ter|ha)(?! (?:que|de) )|existe|rola|rolou|sobrou|ficou|marquei|marcamos|esqueci|deixei|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite|segunda|terca|quarta|quinta|sexta))|cai|caiu|bate|aconteceu)(?![a-z])/;
   const RE_ABRE_PERGUNTA = /^(?:(?:e|mas|entao|ai) )*(?:(?:a|em|de|com|por|pra|para|ate|desde) )?(?:que|qual|quais|quando|quem|a?onde|cade|quant[oa]s?|o que|oque|como)(?= )/;
   // "algum dia desses", "uma hora dessas", "em algum momento": não dizem quando, e não são o nome de nada
@@ -9170,10 +9173,11 @@ Ela aparece aqui sozinha.</p></div>
     if (!n0 || RE_MANDA.test(n0) || RE_ORDEM.test(n0) || RE_PEDE_COM_JEITO.test(n0)) return null;
     // sem o "?": "quando eu sair do serviço" conta, "ver que dia o Paulo pode" é uma tarefa e "não tenho ensaio amanhã" afirma ("o que eu tenho que não tem hora" pergunta)
     const abre = RE_ABRE_PERGUNTA.test(n0), nega = /(?:^| )nao (?:tenho|tem|temos|vou|vai|vamos|posso|quero|preciso|consigo|ha|da|cabe|sobrou|sobra)(?= )/.exec(n0), algum = !abre && RE_ALGUM.test(n0) && (RE_TER_OU_ESTAR.test(n0) || (!!pedeVer && /^(?:(?:e|mas|entao) )?alguma? /.test(n0)));
-    if (!perguntou && !rodeio && (RE_QUANDO_CONTA.test(n0) || ehVerbo(tokensDe(texto)[0] || { w: '' }, 0) || (nega && !abre && !/(?<![a-z])que$/.test(n0.slice(0, nega.index))))) return null;
+    const hipotese = RE_SE_SAIR.test(n0) && RE_DESFECHO.test(n0);
+    if (!perguntou && !rodeio && !hipotese && (RE_QUANDO_CONTA.test(n0) || ehVerbo(tokensDe(texto)[0] || { w: '' }, 0) || (nega && !abre && !/(?<![a-z])que$/.test(n0.slice(0, nega.index))))) return null;
     const interroga = /(?<![a-z])(?:que horas?|(?<=^(?:(?:e|mas|entao|ai|me|diz|a|em|de|para|pra|ate|desde|com|por|sera)[, ]+)*)que(?= )|que(?= (?:dias?|semana|mes|data|lugar|local|altura|horarios?)(?![a-z]))|(?:qual|quais)(?= )|quando|a?onde|cade|quem|quant[oa]s?|o que|oque|como (?:e |eh )?(?:que )?(?:ta|to|esta|estou|vai|fica|ficou|anda|vao|estao))(?![a-z])/.test(n0);
     // sem o "?" e sem "quando", "qual", só o verbo na frente faz a pergunta: "tem ensaio amanhã", "amanhã cabe um treino". "Baile há 2 h" e "a última cabe no fim" afirmam
-    const verbo = RE_VERBO_ABRE.test(n0), prova = perguntou || rodeio || interroga || algum ? 2 : verbo ? 1 : 0;
+    const verbo = RE_VERBO_ABRE.test(n0), prova = perguntou || rodeio || interroga || algum || hipotese ? 2 : verbo ? 1 : 0;
     const ctx = assuntoVale(contexto, agora) ? contexto : null, continua = /^(?:e|entao|mas|ah|ai|dai|hum|so|somente|apenas)(?= )/.test(n0);
     if (!prova && !(ctx && (continua || n0.split(' ').length <= 5))) return null; // logo depois de uma resposta, "sexta de tarde" sozinha ainda é dela
     const foi = noPassado(n0), seguinte = /(?<![a-z])(?:n?[oa] )?(dia|semana|mes) seguinte(?![a-z])/.exec(n0), s = partesDaPergunta(seguinte ? texto.slice(0, seguinte.index) + '  ' + texto.slice(seguinte.index + seguinte[0].length) : texto, { hoje, agora, agoraH, foi }), c = {};
@@ -9257,7 +9261,7 @@ Ela aparece aqui sozinha.</p></div>
     if (estranho && !(c.caber || (c.livre && s.dura) || (paraQue && (c.mais || c.menos) && (c.livre || c.leve || c.cheio)))) return null;
     // sair: "se eu sair uma e meia, chego na hora?", "a que horas eu pego a estrada?"
     const doEvento = achou ? (s.quando ? r.quais.filter(cabeEm(s.quando)) : r.quais) : alvo && semNome && !s.quando && !generico ? [alvo] : [];
-    if (c.sair && s.sai && (c.se || prova > 1 || (c.chegar && /^(?:e )?(?:saindo|sair|se|eu)(?![a-z])/.test(n0)))) { const x = adiante(doEvento)[0] || (semNome ? adiante((tarefas || []).filter((y) => ehObj(y) && !naLixeira(y) && y.hora && cabeEm(s.quando || umDia(hoje))(y)))[0] : null); return x ? forte({ tipo: 'seSair', id: x.id, hora: s.sai }) : null; }
+    if ((c.sair || hipotese) && s.sai && (c.se || prova > 1 || (c.chegar && /^(?:e )?(?:saindo|sair|se|eu)(?![a-z])/.test(n0)))) { const x = adiante(doEvento)[0] || (semNome ? adiante((tarefas || []).filter((y) => ehObj(y) && !naLixeira(y) && y.hora && cabeEm(s.quando || umDia(hoje))(y)))[0] : null); return x ? forte(Object.assign({ tipo: 'seSair', id: x.id, hora: s.sai }, /(?<![a-z])atras(?:ad[oa]s?|o|a|aria)(?![a-z])/.test(n0) ? { atraso: true } : {})) : null; }
     if (c.sair && !c.livre && (c.quando || c.chegar) && (/estrada|andando|saindo|carro|de casa|tenho|preciso|devo|tem que|hora de|vou ter/.test(c.sair.dito) || achou)) {
       if (doEvento.length) return forte(Object.assign({ tipo: 'saida', nome: nome || numaLinha(doEvento[0].titulo), itens: adiante(doEvento).slice(0, 8).map((x) => x.id) }, periodo(Object.assign(dias(365, 'Daqui em diante')))));
       return semNome ? fraca(Object.assign({ tipo: 'saida', nome: '' }, periodo(umDia(hoje), true))) : null;
@@ -12431,6 +12435,7 @@ Ela aparece aqui sozinha.</p></div>
         if (vao < FOLGA_CURTA) nota -= o.sai < o.de || (o.t.onde && !mesmoLugar(o.t, x)) ? 12 : vao < 10 ? 3 : 0;
       }
       if (diaCheio(carga(d) + x.min, { de, ate })) nota -= 40;
+      if (prazo && prazo >= hoje && d > prazo) porque = 'depois do prazo'; // nada coube até lá: é o que mais importa saber antes de marcar
       return { nota, porque };
     };
     const cabe = (x, d, h) => {
@@ -12900,7 +12905,7 @@ Ela aparece aqui sozinha.</p></div>
     const s = caminhoDe(t) ? saidaDe(t) : null, dele = numaLinha(t.titulo) + ' é ' + diaEHora(t, hoje) + '.';
     if (!s) return { titulo: 'Não sei quanto tempo leva até lá.', nota: dele + ' Com o tempo até lá, eu digo se dá.', dias: linha, acoes: [{ tipo: 'ida', rotulo: 'Dizer o tempo até lá', id: t.id }] };
     const chega = minutosDe(p.hora) + caminhoDe(t), dif = minutosDe(t.hora) - chega;
-    return { titulo: (dif >= 0 ? 'Sim: ' : 'Não: ') + 'saindo às ' + p.hora + ', a chegada é às ' + hhmm(chega % 1440) + (dif > 0 ? ', ' + textoDuracao(dif) + ' antes.' : dif < 0 ? ', ' + textoDuracao(-dif) + ' depois do começo.' : ', em cima da hora.'), nota: 'A hora de sair é ' + s.hora + '. ' + dele, dias: linha };
+    return { titulo: ((p.atraso ? dif < 0 : dif >= 0) ? 'Sim: ' : 'Não: ') + 'saindo às ' + p.hora + ', a chegada é às ' + hhmm(chega % 1440) + (dif > 0 ? ', ' + textoDuracao(dif) + ' antes.' : dif < 0 ? ', ' + textoDuracao(-dif) + ' depois do começo.' : ', em cima da hora.'), nota: 'A hora de sair é ' + s.hora + '. ' + dele, dias: linha };
   }
   // O próximo com hora marcada, quanto falta e a hora de sair
   function respostaDoProximo(tarefas, agora) {

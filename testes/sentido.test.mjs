@@ -74,6 +74,18 @@ test('o que não está na agenda ele não inventa: diz que não achou, ou que n�
   assert.match(responde('tenho alguma coisa em Boa Viagem?').titulo, /Entregar café/);
 });
 
+test('uma hora de sair e um desfecho já perguntam, com qualquer verbo; e "chego atrasado?" tem o sim do atraso', () => {
+  const R = {
+    'se eu sair às 14h dá tempo de chegar no dentista': 'Não', 'saindo às duas da tarde dá tempo de chegar no dentista': 'Não', 'dá pra chegar no dentista saindo às duas da tarde': 'Não',
+    'dá tempo de chegar no dentista se eu sair uma e quinze': 'Sim', 'se a gente sair uma e quinze dá pra chegar no dentista': 'Sim', 'consigo chegar no dentista saindo à uma da tarde': 'Sim',
+    'se eu partir à uma da tarde daria tempo pro dentista': 'Sim', 'saindo só às duas ainda chego': 'Não',
+    'saindo de casa uma e vinte eu chego atrasado no dentista': 'Não', 'se eu sair de casa à uma e meia eu me atraso pro dentista': 'Sim',
+  };
+  for (const [f, quer] of Object.entries(R)) { const p = pede(f); assert.equal(p.tipo, 'seSair', f); assert.ok(N.respostaDaPergunta(p, op()).titulo.startsWith(quer + ': saindo às '), f + ' → ' + N.respostaDaPergunta(p, op()).titulo); }
+  for (const f of ['sair às duas da tarde pra chegar cedo no centro', 'saindo às duas da tarde passar no mercado', 'sair de casa às 14h', 'se eu sair cedo passar no mercado']) assert.equal(pede(f).tipo, 'compromisso', f);
+  for (const f of ['tem alguma coisa em cima da outra essa semana', 'marquei alguma coisa por cima de outra']) assert.equal(pede(f).tipo, 'conflitos', f);
+});
+
 test('uma pergunta nunca muda a agenda, e uma afirmação não vira pergunta', () => {
   const antes = JSON.stringify(AGENDA), op1 = Object.assign(op(), { tarefas: AGENDA });
   for (const f of ['Amanhã ainda cabe alguma coisa?', 'Dá para encaixar um treino antes da aula de acordeão?', 'Tenho algum conflito de horário?', 'e se eu sair uma e meia, chego na dentista?']) N.respostaDaPergunta(N.entenderPedido(f, op1), op1);

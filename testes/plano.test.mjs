@@ -294,6 +294,10 @@ test('plano: o prazo e a pressa ditos no nome', () => {
   for (const p of r[0].propostas) assert.ok(p.data <= '2026-12-21', p.data);
   assert.ok(r[0].propostas[0].motivos.some((m) => m.startsWith('Dentro do prazo')));
   assert.equal(r[1].propostas[0].data, dia(3), 'a pressa escolhe primeiro');
+  assert.ok(r[0].propostas.every((p) => p.porque !== 'depois do prazo'));
+  // nada cabe até o prazo: a proposta que passa dele diz isso no próprio botão, antes de qualquer outro motivo
+  const [tarde] = N.planoDoTempo(cheia.concat(tar('Feira', dia(3), '07:00', '21:30')), afazer('Separar amostras até dia ' + Number(dia(3).slice(8))), OPC).itens;
+  assert.ok(tarde.propostas.length && tarde.propostas.every((p) => p.data > dia(3) && p.porque === 'depois do prazo'), JSON.stringify(tarde.propostas));
 });
 
 test('plano: depois de uma noite que entrou pela madrugada, a manhã espera', () => {
