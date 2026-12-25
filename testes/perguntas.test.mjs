@@ -25,7 +25,7 @@ const LISTAS = [
 const CTX = { tarefas: TAREFAS, listas: LISTAS, agora: AGORA, cats: [] };
 const pede = (f, o) => puro(N.entenderPedido(f, Object.assign({}, CTX, o)));
 const responde = (f, o) => { const p = pede(f, o); return puro(N.respostaDaPergunta(p, Object.assign({}, CTX, o))); };
-const SO_LE = /^(?:agenda|achar|feriados|temNaLista|estado|horas|naoSei|proximo|atrasados|verLista|tempo|saida|planejar)$/;
+const SO_LE = /^(?:agenda|achar|feriados|temNaLista|estado|horas|naoSei|proximo|atrasados|verLista|tempo|saida|planejar|carga|compara|cabe|entre|conflitos|quantos|seSair)$/;
 
 // [a pergunta, o título da resposta, a linha de baixo (se importa), a fala (se diz mais do que o título)]
 const RESPOSTAS = [
@@ -59,7 +59,7 @@ const RESPOSTAS = [
   ['tem show no fim de semana?', 'Fim de semana: não achei “show”.', 'O próximo é quinta, 31 de dezembro, às 22:00.'], ['o que eu tenho com o Paulo', 'Daqui em diante: Reunião com Paulo, segunda, 28 de dezembro, das 10:00 às 11:30.'],
   // a hora
   ['tenho algo às 19h amanhã?', 'Sim: amanhã, às 19:00, tem Ensaio com o trio, das 19:00 às 21:00.'], ['estou livre sexta às 15h?', 'Sim: sexta, 25 de dezembro, às 15:00, está livre.'], ['eu tô livre dia 28 às 10 horas', 'Não: segunda, 28 de dezembro, às 10:00, tem Reunião com Paulo, das 10:00 às 11:30.'],
-  ['estou livre dia 29 às 14h30?', 'Terça, 29 de dezembro, às 14:30, está livre, mas às 15:00 tem Dentista.'], ['quando eu posso marcar uma reunião de 2 horas?', 'Onde cabem 2 h'], ['tenho tempo pra uma reunião de uma hora na segunda', 'Segunda, 28 de dezembro: onde cabe 1 h'],
+  ['estou livre dia 29 às 14h30?', 'Terça, 29 de dezembro, às 14:30, está livre, mas às 15:00 tem Dentista.'], ['quando eu posso marcar uma reunião de 2 horas?', 'Onde cabem 2 h'], ['tenho tempo pra uma reunião de uma hora na segunda', 'Cabe: segunda, 28 de dezembro, das 08:00 às 10:00 ou das 11:30 às 20:00.'],
   // o calendário
   ['que dia é hoje?', 'Hoje é quarta, 23 de dezembro.', '1 compromisso.'], ['que dia da semana é 15 de janeiro?', '15 de janeiro de 2027 é sexta.', 'Nada marcado.'], ['dia 31 cai em que dia da semana', '31 de dezembro é quinta.'], ['amanhã é que dia', 'Amanhã é quinta, 24 de dezembro.'],
   ['que horas são?', 'Agora são 10:00.'], ['que dia cai o Natal?', 'Natal é sexta, 25 de dezembro.', 'Faltam 2 dias.'], ['quando é o carnaval?', 'Carnaval é segunda e terça, 8 e 9 de fevereiro de 2027.'], ['quando é o carnaval de 2028', 'Carnaval é segunda e terça, 28 e 29 de fevereiro de 2028.'],
@@ -169,7 +169,8 @@ test('as que a medição às cegas pegou: "em que lugar", "faltam quantos dias p
     ['em que lugar vai ser o ensaio?', 'Casa Verde'], ['em qual horário é o ensaio?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['que horário é o dentista', 'Dentista: terça, 29 de dezembro, às 15:00.'],
     ['quantos dias faltam pro carnaval?', 'Faltam 47 dias.'], ['faltam quantos dias pro réveillon?', 'Faltam 8 dias.'], ['quanto falta para o natal?', 'Faltam 2 dias.'], ['quanto falta pra amanhã?', 'Falta 1 dia.'],
     ['qual foi o último show que eu fiz?', 'Show no Clube do Sol foi sábado, 28 de novembro, às 21:00.'], ['qual foi a última torra que a gente fez?', 'Torra lote Catuaí foi quinta, 10 de dezembro, às 14:00.'],
-    ['tá livre dia 30 de tarde?', 'Quarta, 30 de dezembro à tarde: seus horários livres'], ['está livre amanhã?', 'Amanhã: seus horários livres'], ['amanhã às 15h tá livre', 'Sim: amanhã, às 15:00, está livre.'], ['amanhã às 20h tá livre?', 'Não: amanhã, às 20:00, tem Ensaio com o trio, das 19:00 às 21:00.'],
+    ['tá livre dia 30 de tarde?', 'Sim: quarta, 30 de dezembro à tarde está livre, das 12:00 às 18:00.'], ['está livre amanhã?', 'Sim: amanhã tem 1 espaço livre, das 08:00 às 19:00.'], // v38: a pergunta de sim ou não tem a resposta no título
+    ['amanhã às 15h tá livre', 'Sim: amanhã, às 15:00, está livre.'], ['amanhã às 20h tá livre?', 'Não: amanhã, às 20:00, tem Ensaio com o trio, das 19:00 às 21:00.'],
     ['posso marcar algo sexta de manhã?', 'Sexta, 25 de dezembro de manhã: seus horários livres'], ['dá pra marcar alguma coisa amanhã às 20h?', 'Não: amanhã, às 20:00, tem Ensaio com o trio, das 19:00 às 21:00.'], ['posso marcar mais alguma coisa às 9h?', 'Sim: amanhã, às 09:00, está livre.'], ['tem como marcar outra coisa hoje', 'Hoje: seus horários livres'],
   ]) { assert.match(pede(f).tipo, SO_LE, f); assert.equal(responde(f).titulo, titulo, f); }
   assert.equal(responde('quantos dias faltam pro carnaval?').fala, 'Faltam 47 dias. 8 de fevereiro de 2027 é segunda. Carnaval.');
@@ -187,12 +188,14 @@ const COM_INTERROGACAO = [
   ['preciso confirmar a vacina?', 'Vacina do cachorro: terça, 12 de janeiro de 2027, às 10:00.'], ['eu já fui na oficina?', 'Ainda não: está em aberto.'],
   ['o ensaio acabou?', 'Ensaio com o trio: amanhã, das 19:00 às 21:00.'], ['já passou o dentista?', 'Ainda não foi. Dentista: terça, 29 de dezembro, às 15:00.'],
   ['a conta de luz venceu?', 'Pagar conta de luz foi domingo, 20 de dezembro.'], ['o show vai até que horas?', 'Show no Clube do Sol: quinta, 31 de dezembro, às 22:00.'], ['falta quanto tempo pro show?', 'Faltam 8 dias.'],
-  ['essa semana tá cheia?', 'Próximos 7 dias: 6 compromissos'], ['tá muito corrido amanhã?', 'Amanhã: 1 compromisso'], ['tá tudo certo pra amanhã?', 'Amanhã: 1 compromisso'], ['hoje eu tenho que fazer mais o quê?', 'Hoje: 1 compromisso'],
+  // v38: "tá cheia?" pede uma resposta, e não só a lista; ela vem com os números de onde saiu
+  ['essa semana tá cheia?', 'Não: nos próximos 7 dias, 6 compromissos e 7 h 30 ocupadas.'], ['tá muito corrido amanhã?', 'Não: amanhã está tranquilo, com 1 compromisso, 2 h ocupadas.'], ['tá tudo certo pra amanhã?', 'Amanhã: 1 compromisso'], ['hoje eu tenho que fazer mais o quê?', 'Hoje: 1 compromisso'],
   ['sexta é dia 25?', 'Sexta, 25 de dezembro: 1 compromisso'], ['o que vem depois da reunião?', 'Segunda, 28 de dezembro: 1 compromisso'], ['o que eu preciso fazer amanhã?', 'Amanhã: 1 compromisso'],
-  ['posso ir ao cinema sábado às 20h?', 'Sim: sábado, 26 de dezembro, às 20:00, está livre.'], ['dá pra viajar sexta?', 'Sexta, 25 de dezembro: seus horários livres'], ['que dia eu tô mais tranquilo?', 'Seus horários livres'],
+  ['posso ir ao cinema sábado às 20h?', 'Sim: sábado, 26 de dezembro, às 20:00, está livre.'], ['dá pra viajar sexta?', 'Sexta, 25 de dezembro: 2 espaços livres, o maior de 6 h 30.'], ['que dia eu tô mais tranquilo?', 'Sábado, 26 de dezembro, e domingo, 27 de dezembro: nada marcado.'],
+  ['a gente ficou de almoçar com quem na sexta?', 'Almoço com a família: sexta, 25 de dezembro, às 12:30.'], // v38: "almoçar" acha o almoço; até a v37 a resposta era "não sei"
   ['o arroz acabou?', 'Sim: arroz está na lista Feira.'],
 ];
-const SEM_RESPOSTA = ['a gente ficou de almoçar com quem na sexta?', 'dá pra eu ir na oficina e no dentista no mesmo dia?', 'será que chove no dia do show?', 'o que eu preciso levar no dentista?', 'por que você não me avisou do ensaio?',
+const SEM_RESPOSTA = ['dá pra eu ir na oficina e no dentista no mesmo dia?', 'será que chove no dia do show?', 'o que eu preciso levar no dentista?', 'por que você não me avisou do ensaio?',
   'isso que eu falei ficou salvo?', 'você tá me ouvindo?', 'vai chover amanhã?', 'quanto custa o dentista?', 'o Paulo gosta de café?', 'eu posso faltar no ensaio?', 'vale a pena marcar o dentista cedo?', 'eu marquei duas vezes o dentista?',
   'consegue me passar o horário do dentista?', 'você marca o quê?', 'você passou o show pra que horas?'];
 test('com o “?”, é pergunta: responde o que sabe, diz que não sabe o resto, e nunca marca', () => {
@@ -236,7 +239,7 @@ test('quanto tempo: soma o que está na agenda, com as contas da Rotina', () => 
     'eu tenho quantas horas de musculação semana que vem': ['Semana que vem: 1 h 30 de musculação.', '1 compromisso.'], 'quantas horas de musculação eu fiz esse mês': ['Este mês: 5 h 30 de musculação.', '5 compromissos: 2 h marcadas como feitas e 1 h sem resposta.'],
     'quantas horas de torra eu tenho hoje': ['Hoje: 3 h de torra.', '2 compromissos.'], // das 14 às 17: o que coincide não conta duas vezes
     'quanto do meu tempo vai pra torrefação essa semana': ['Esta semana: 3 h em Torrefação.', '2 compromissos. Sem hora, 1 fica fora da soma.'],
-    'quantas horas eu treinei essa semana': ['Esta semana: nada com “treino” no nome.', 'A categoria Saúde tem 4 h. 4 compromissos: 1 h marcada como feita e 1 h sem resposta.'],
+    'quantas horas eu treinei essa semana': ['Esta semana: 3 h.', 'Contei Musculação. 3 compromissos: 1 h marcada como feita e 1 h sem resposta.'], // v38: musculação é treino, e o dentista (também Saúde) não entra mais na conta
     'quanto tempo a gente passou ensaiando essa semana': ['Esta semana: 1 h.', '1 compromisso.'], 'soma as horas de torra da semana': ['Esta semana: 3 h de torra.', '2 compromissos.'], 'quantas horas de xadrez essa semana': ['Esta semana: não achei “xadrez”.', ''],
     'quanto tempo eu tenho ocupado hoje': ['Hoje: 4 h com compromisso.', '9 h livres até as 22:00.'], 'quantas horas livres eu tenho amanhã?': ['Amanhã: 12 h 20 livres.', 'Entre 07:00 e 22:00.'], 'quanto tempo livre me sobra hoje': ['Hoje: 9 h livres.', 'De agora até as 22:00.'],
   };
@@ -268,5 +271,5 @@ test('o que espera um horário, e o que só parece pergunta de tempo', () => {
   for (const f of ['planejar a semana', 'me ajuda a organizar a semana', 'quero organizar meu dia', 'o que está esperando horário?', 'o que ainda tá sem horário', 'quais tarefas estão sem hora', 'abre o planejar', 'arruma um horário pras coisas atrasadas']) assert.equal(pede(f).tipo, 'planejar', f);
   const marca = { 'planejar a semana sexta às 18h': 'Planejar semana', 'planejar a festa de Lia sábado às 10': 'Planejar festa de Lia', 'organizar a despensa sábado': 'Organizar despensa', 'sair pra jantar amanhã às 20h': 'Sair para jantar', 'somar as horas extras da equipe sexta': 'Somar horas extras da equipe', 'treino de 2 horas amanhã às 6': 'Treino de 2 horas' };
   for (const [f, titulo] of Object.entries(marca)) assert.deepEqual([pede(f).tipo, pede(f).titulo], ['compromisso', titulo], f);
-  assert.deepEqual(['quantas horas faltam pro show?', 'quanto tempo dura a reunião com o Paulo?', 'faz quanto tempo que eu fui no dentista?', 'quantos ensaios eu tenho esse mês?', 'quando tenho horário livre essa semana?', 'quantas horas são?'].map((f) => pede(f).tipo), ['achar', 'achar', 'achar', 'agenda', 'agenda', 'horas']);
+  assert.deepEqual(['quantas horas faltam pro show?', 'quanto tempo dura a reunião com o Paulo?', 'faz quanto tempo que eu fui no dentista?', 'quantos ensaios eu tenho esse mês?', 'quando tenho horário livre essa semana?', 'quantas horas são?'].map((f) => pede(f).tipo), ['achar', 'achar', 'achar', 'quantos', 'agenda', 'horas']); // v38: "quantos ensaios" tem conta própria
 });

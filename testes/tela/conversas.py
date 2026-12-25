@@ -231,6 +231,23 @@ def _(c):
 @cena('V5 estou livre, no meio da confirmação: mostra os horários', tarefas=LUZ)
 def _(c):
     c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('estou livre na sexta?'); c.anda(500); na_tela(c, '08:00 às 20:00'); quer(c.js("() => [...document.querySelectorAll('#fala .fa-livres button')].every((b) => b.disabled)"), 'o horário livre abriria outro formulário'); c.falar('pode marcar'); acabou(c)
+DIA = [feita('ac', 'Academia', '2026-12-24', '07:00', fim='08:00', cat='saude'), feita('re', 'Reunião com fornecedor', '2026-12-24', '15:00', fim='16:00'), feita('en', 'Ensaio do trio', '2026-12-24', '19:30', fim='20:30'), feita('co', 'Consulta com a dentista', '2026-12-28', '14:00', fim='15:00', cat='saude', ida=40)]
+def segue(c, t): c.anda(4500); quer(not c.tel()['ouvindo'], 'ficou ouvindo depois da resposta'); c.tocar('#fa-mic'); c.falar(t) # cada pergunta nova começa com um toque: o microfone não abre sozinho depois de uma resposta
+@cena('X1 a conversa continua: o dia, depois das quinze, coloca, pode marcar', tarefas=DIA)
+def _(c):
+    c.abrir(); c.falar('o que eu tenho amanhã'); c.anda(500); na_tela(c, 'Amanhã: 3 compromissos'); segue(c, 'e depois das quinze'); c.anda(500); na_tela(c, 'Amanhã, depois das 15:00: 2 compromissos')
+    segue(c, 'então coloca uma hora de estudo de sanfona às quatro'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Estudo de sanfona'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Estudo de sanfona', data='2026-12-24', hora='16:00')
+@cena('X2 a conversa continua: muda ela, e só depois do sim', tarefas=DIA)
+def _(c):
+    onde = "() => (({ data, hora }) => data + ' ' + hora)(estado.tarefas.find((t) => t.id === 'co'))"
+    c.abrir(); c.falar('quando é minha próxima consulta'); c.anda(500); na_tela(c, 'Consulta com a dentista'); segue(c, 'e que horas eu tenho que sair'); c.anda(500); na_tela(c, 'Sair às 13:20')
+    segue(c, 'muda ela pras quatro'); c.anda(500); na_tela(c, 'Passar Consulta com a dentista'); quer(c.js(onde) == '2026-12-28 14:00', 'mudou sem o sim'); c.falar('pode passar'); c.anda(5000); quer(c.js(onde) == '2026-12-28 16:00', 'não mudou: ' + c.js(onde)); acabou(c, 0)
+@cena('X3 a conversa continua: cabe um treino, então marca às cinco', tarefas=DIA)
+def _(c):
+    c.abrir(); c.falar('dá pra encaixar uma hora de treino amanhã'); c.anda(500); na_tela(c, 'Cabe: amanhã'); segue(c, 'então marca às cinco'); c.anda(500); quer(not c.salvos(), 'marcou sem o sim'); na_tela(c, 'Treino'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Treino', data='2026-12-24', hora='17:00', fim='18:00')
+@cena('X4 a conversa continua só três minutos', tarefas=DIA)
+def _(c):
+    c.abrir(); c.falar('o que eu tenho amanhã'); c.anda(4 * 60000); c.tocar('#fa-mic'); c.falar('marca dentista às duas da tarde'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Dentista', data='2026-12-23', hora='14:00')
 @cena('V3 não sabe responder: diz isso, e marca só com o toque')
 def _(c):
     c.abrir(); c.falar('quem ganhou o jogo de ontem'); c.anda(5000); na_tela(c, 'Isso eu não sei responder. Não marquei nada.'); quer(not c.tel()['ouvindo'] and not c.salvos(), 'marcou, ou ficou ouvindo'); c.tocar('#fala .fa-acoes .chip', 'Marcar assim mesmo'); c.anda(2500); na_tela(c, 'Para qual dia?'); quer(not c.salvos(), 'marcou sem perguntar')

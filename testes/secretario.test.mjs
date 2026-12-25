@@ -258,7 +258,8 @@ test('respostaAgenda e recadoDeAgora: o que aparece e o que é dito', () => {
   const s = plano(N.respostaAgenda(TAREFAS, pede('minha semana'), AGORA));
   assert.deepEqual([s.titulo, s.dias.map((d) => d.rotulo)], ['Próximos 7 dias: 4 compromissos', ['Amanhã', 'Segunda, 21 de dezembro', 'Quarta, 23 de dezembro', 'Quinta, 24 de dezembro']]);
   const l = plano(N.respostaAgenda(TAREFAS, pede('estou livre segunda?'), AGORA));
-  assert.deepEqual([l.titulo, l.dias[0].livres, l.fala], ['Segunda, 21 de dezembro: seus horários livres', [['08:00', '10:00'], ['11:00', '20:00']], 'Segunda, 21 de dezembro: livre das 08:00 às 10:00 e das 11:00 às 20:00']);
+  const sim = 'Sim: segunda, 21 de dezembro tem 2 espaços livres, das 08:00 às 10:00 e das 11:00 às 20:00.'; // v38: perguntou "estou livre?", a resposta começa por sim ou não
+  assert.deepEqual([l.titulo, l.dias[0].livres, l.fala], [sim, [['08:00', '10:00'], ['11:00', '20:00']], sim]);
   assert.equal(N.recadoDeAgora(TAREFAS, AGORA), 'Nada mais para hoje. Amanhã: 1 compromisso, a partir das 19:00.');
   assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00')], AGORA), 'Hoje ainda tem Baile, às 21:00. Amanhã está livre.');
   assert.equal(N.recadoDeAgora([tar('x', 'Baile', HOJE, '21:00'), tar('y', 'Ligar', HOJE), tar('w', 'Cedo', HOJE, '08:00')], AGORA), 'Hoje ainda tem 2; o próximo é Baile, às 21:00. Cedo, das 08:00, ficou em aberto. Amanhã está livre.'); // v26: a frase é lida em voz alta; "é 21:00 Baile" era de telegrama
