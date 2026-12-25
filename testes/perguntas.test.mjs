@@ -25,7 +25,7 @@ const LISTAS = [
 const CTX = { tarefas: TAREFAS, listas: LISTAS, agora: AGORA, cats: [] };
 const pede = (f, o) => puro(N.entenderPedido(f, Object.assign({}, CTX, o)));
 const responde = (f, o) => { const p = pede(f, o); return puro(N.respostaDaPergunta(p, Object.assign({}, CTX, o))); };
-const SO_LE = /^(?:agenda|achar|feriados|temNaLista|estado|horas|naoSei|proximo|atrasados|verLista)$/;
+const SO_LE = /^(?:agenda|achar|feriados|temNaLista|estado|horas|naoSei|proximo|atrasados|verLista|tempo|saida|planejar)$/;
 
 // [a pergunta, o título da resposta, a linha de baixo (se importa), a fala (se diz mais do que o título)]
 const RESPOSTAS = [
@@ -154,7 +154,7 @@ test('de uma série, todos os do período são contados; "não rolou" não é fe
 
 test('no meio de uma conversa, a pergunta nova é respondida, e a resposta ao que está na mesa continua valendo', () => {
   const op = Object.assign({ etapa: 'confirmacao', rascunho: { titulo: 'Corte de cabelo', data: '2026-12-26', hora: '09:00' } }, CTX), le = (f) => puro(N.lerResposta(f, op));
-  for (const [f, tipo] of [['quanto falta pro show?', 'achar'], ['tem feriado semana que vem?', 'feriados'], ['que horas eu termino hoje?', 'agenda'], ['tem leite na lista?', 'temNaLista'], ['já paguei a conta de luz?', 'estado'], ['faz quanto tempo que eu fui no dentista', 'achar']]) {
+  for (const [f, tipo] of [['quantas horas livres eu tenho amanhã?', 'tempo'], ['a que horas eu tenho que sair pro show?', 'saida'], ['quanto falta pro show?', 'achar'], ['tem feriado semana que vem?', 'feriados'], ['que horas eu termino hoje?', 'agenda'], ['tem leite na lista?', 'temNaLista'], ['já paguei a conta de luz?', 'estado'], ['faz quanto tempo que eu fui no dentista', 'achar']]) {
     const r = le(f);
     assert.deepEqual([r.tipo, r.pedido && r.pedido.tipo], ['pergunta', tipo], f);
   }
@@ -218,4 +218,55 @@ test('as listas: todas, uma pelo nome, e a que não existe', () => {
   for (const f of ['cadê a lista da feira?', 'onde tá a lista da feira?', 'a lista da feira tá pronta?']) { const p = pede(f); assert.deepEqual([p.tipo, p.id], ['verLista', 'fe'], f); }
   for (const f of ['cadê a lista do mercado?', 'a lista do mercado tá pronta?']) { const p = pede(f); assert.deepEqual([p.tipo, p.nome, p.onde], ['naoAchei', 'mercado', 'nas suas listas'], f); }
   assert.deepEqual([pede('minhas listas', { listas: LISTAS.slice(0, 1) }).id, pede('teve alguma coisa que eu deixei passar?').tipo], ['fe', 'atrasados']);
+});
+
+// ---- v36: o tempo, a saída e o que espera um horário. As frases foram escritas antes do código; na segunda leva, 27 das 36 foram entendidas de primeira.
+const CATS = [['pessoal', 'Pessoal'], ['torra', 'Torrefação'], ['forro', 'Forró'], ['saude', 'Saúde']].map(([id, nome]) => ({ id, nome, cor: '#5bb8bd' }));
+const SEMANA = [ // a semana do calendário: de domingo, 20, a sábado, 26 de dezembro. Hoje é quarta, 23, às 10:00
+  tar('m1', 'Musculação', '2026-12-21', '06:30', { fim: '07:30', cat: 'saude', feito: true }), tar('m2', 'Musculação', '2026-12-23', '06:30', { fim: '07:30', cat: 'saude' }), tar('m3', 'Musculação', '2026-12-25', '06:30', { fim: '07:30', cat: 'saude' }),
+  tar('m4', 'Musculação', '2026-12-22', '06:30', { fim: '07:30', cat: 'saude', estado: 'naoRolou' }), tar('m5', 'Musculação', '2026-12-28', '06:30', { fim: '08:00', cat: 'saude' }), tar('m0', 'Musculação', '2026-12-02', '06:30', { fim: '07:30', cat: 'saude', feito: true }),
+  tar('t1', 'Torra do Catuaí', '2026-12-23', '14:00', { fim: '16:00', cat: 'torra' }), tar('t2', 'Torra do Bourbon', '2026-12-23', '15:00', { fim: '17:00', cat: 'torra' }), tar('t3', 'Pedir sacaria', '2026-12-24', null, { cat: 'torra' }), tar('t4', 'Visita do técnico do torrador', '2026-12-24', '09:00', { fim: '10:00', cat: 'pessoal' }),
+  tar('d1', 'Dentista', '2026-12-24', '15:00', { fim: '16:00', cat: 'saude', onde: 'Rua do Futuro, 120', ida: 40 }), tar('v1', 'Voo para o Sul', '2026-12-26', '00:30', { ida: 90 }), tar('e1', 'Ensaio com o trio', '2026-12-26', '19:00', { cat: 'forro', onde: 'Casa Verde' }),
+];
+const conta = (f, o) => { const c = Object.assign({ tarefas: SEMANA, cats: CATS }, o), r = responde(f, c); return [r.titulo, r.nota]; };
+
+test('quanto tempo: soma o que está na agenda, com as contas da Rotina', () => {
+  const casos = {
+    'quantas horas de musculação eu tenho essa semana?': ['Esta semana: 3 h de musculação.', '3 compromissos: 1 h marcada como feita e 1 h sem resposta.'], // o que não rolou fica de fora
+    'eu tenho quantas horas de musculação semana que vem': ['Semana que vem: 1 h 30 de musculação.', '1 compromisso.'], 'quantas horas de musculação eu fiz esse mês': ['Este mês: 5 h 30 de musculação.', '5 compromissos: 2 h marcadas como feitas e 1 h sem resposta.'],
+    'quantas horas de torra eu tenho hoje': ['Hoje: 3 h de torra.', '2 compromissos.'], // das 14 às 17: o que coincide não conta duas vezes
+    'quanto do meu tempo vai pra torrefação essa semana': ['Esta semana: 3 h em Torrefação.', '2 compromissos. Sem hora, 1 fica fora da soma.'],
+    'quantas horas eu treinei essa semana': ['Esta semana: nada com “treino” no nome.', 'A categoria Saúde tem 4 h. 4 compromissos: 1 h marcada como feita e 1 h sem resposta.'],
+    'quanto tempo a gente passou ensaiando essa semana': ['Esta semana: 1 h.', '1 compromisso.'], 'soma as horas de torra da semana': ['Esta semana: 3 h de torra.', '2 compromissos.'], 'quantas horas de xadrez essa semana': ['Esta semana: não achei “xadrez”.', ''],
+    'quanto tempo eu tenho ocupado hoje': ['Hoje: 4 h com compromisso.', '9 h livres até as 22:00.'], 'quantas horas livres eu tenho amanhã?': ['Amanhã: 12 h 20 livres.', 'Entre 07:00 e 22:00.'], 'quanto tempo livre me sobra hoje': ['Hoje: 9 h livres.', 'De agora até as 22:00.'],
+  };
+  for (const [f, quer] of Object.entries(casos)) assert.deepEqual(conta(f), quer, f);
+});
+
+test('quanto tempo: a semana é a do calendário, e os números são os da Rotina e do resumo do dia', () => {
+  const r = N.rotinaDaSemana(SEMANA, '2026-12-20', { cats: CATS, hoje: '2026-12-23', agora: '10:00' }), saude = r.cats.find((c) => c.id === 'saude');
+  assert.equal(conta('quantas horas de saúde eu tenho essa semana')[0], 'Esta semana: ' + N.textoDuracao(saude.min) + ' em Saúde.');
+  assert.equal(conta('quantas horas livres eu tenho essa semana')[0], 'Esta semana: ' + N.textoDuracao(r.livre) + ' livres.');
+  assert.deepEqual([conta('quantas horas de musculação essa semana', { comeco: 'dom' })[0], conta('quantas horas de musculação semana que vem', { comeco: 'seg' })[0]], ['Esta semana: 3 h de musculação.', 'Semana que vem: 1 h 30 de musculação.']);
+  const botoes = (f) => responde(f, { tarefas: SEMANA, cats: CATS }).acoes.map((a) => [a.tipo, a.data, a.cat || null]);
+  assert.deepEqual([botoes('quantas horas de saúde semana que vem'), botoes('quantas horas de torra eu tenho hoje')], [[['rotina', '2026-12-27', 'saude']], []]);
+});
+
+test('a hora de sair: lê a que há, e sem o tempo até lá diz que não sabe', () => {
+  const casos = {
+    'a que horas eu tenho que sair pro dentista?': ['Sair às 14:20 para Dentista.', 'Amanhã, das 15:00 às 16:00, a 40 min daqui.'], 'preciso sair que horas amanhã': ['Sair às 14:20 para Dentista.', 'Amanhã, das 15:00 às 16:00, a 40 min daqui.'],
+    'que horas eu saio pro voo': ['Sair às 23:00 da véspera para Voo para o Sul.', 'Sábado, 26 de dezembro, às 00:30, a 1 h 30 daqui.'],
+    'que horas a gente tem que sair pra chegar no ensaio': ['Não sei quanto tempo leva até lá.', 'Ensaio com o trio é sábado, 26 de dezembro, às 19:00. Com o tempo até lá, eu digo a hora de sair e aviso antes dela.'],
+    'que horas eu tenho que sair pro teatro': ['Não achei “teatro” com hora marcada.', ''], 'que horas eu tenho que sair domingo': ['Domingo, 27 de dezembro: nada mais com hora marcada.', ''],
+  };
+  for (const [f, quer] of Object.entries(casos)) assert.deepEqual(conta(f), quer, f);
+  assert.deepEqual(responde('que horas eu tenho que sair pro ensaio', { tarefas: SEMANA }).acoes.map((a) => [a.tipo, a.id]), [['ida', 'e1']]);
+  assert.deepEqual(pede('que horas eu saio hoje?').ponta, 'ultimo', 'sem dizer para onde, é o fim do dia');
+});
+
+test('o que espera um horário, e o que só parece pergunta de tempo', () => {
+  for (const f of ['planejar a semana', 'me ajuda a organizar a semana', 'quero organizar meu dia', 'o que está esperando horário?', 'o que ainda tá sem horário', 'quais tarefas estão sem hora', 'abre o planejar', 'arruma um horário pras coisas atrasadas']) assert.equal(pede(f).tipo, 'planejar', f);
+  const marca = { 'planejar a semana sexta às 18h': 'Planejar semana', 'planejar a festa de Lia sábado às 10': 'Planejar festa de Lia', 'organizar a despensa sábado': 'Organizar despensa', 'sair pra jantar amanhã às 20h': 'Sair para jantar', 'somar as horas extras da equipe sexta': 'Somar horas extras da equipe', 'treino de 2 horas amanhã às 6': 'Treino de 2 horas' };
+  for (const [f, titulo] of Object.entries(marca)) assert.deepEqual([pede(f).tipo, pede(f).titulo], ['compromisso', titulo], f);
+  assert.deepEqual(['quantas horas faltam pro show?', 'quanto tempo dura a reunião com o Paulo?', 'faz quanto tempo que eu fui no dentista?', 'quantos ensaios eu tenho esse mês?', 'quando tenho horário livre essa semana?', 'quantas horas são?'].map((f) => pede(f).tipo), ['achar', 'achar', 'achar', 'agenda', 'agenda', 'horas']);
 });
