@@ -170,6 +170,174 @@ O que se fez com as mesmas tarefas, na mesma semana inventada:
 | Ver uma viagem no Mês | o mesmo nome em cada dia | uma faixa, com o nome uma vez por semana |
 | Perguntar "quantas horas de treino esta semana?" | "Isso eu não sei responder" | a resposta, e a Rotina a um toque |
 
+### O que a v38 passou a cobrar
+
+As dimensões pedidas pela pessoa para esta rodada. "v37" é a nota da mesma pergunta, feita agora à versão de antes; onde ela é menor do que a da tabela de cima, é porque esta rodada achou um defeito que já
+estava lá. O que depende de uma mão, de um ouvido ou de um celular de verdade continua parando no 8.
+
+| Dimensão | | v37 | v38 | Por quê |
+|---|---|---|---|---|
+| Entender um jeito novo de perguntar | M | 5 | 7 | Em frases de outras pessoas, 47 de 108 respondidas viraram 64. Um terço ainda vira rascunho: longe de resolvido |
+| Conversa que continua | M | 3 | 8 | Cada pergunta começava do zero. O assunto agora vale por três minutos |
+| Marcar com o caminho, a folga e o aviso, por voz | M | 3 | 7,5 | Nenhuma de 10 frases saía certa; na primeira medida, 7. Tudo à vista antes do sim |
+| Lembretes e avisos | M | 7 | 8 | Quatro falhas na cadeia, que já estavam lá, corrigidas. Só um celular com a tela bloqueada passa daqui |
+| Planejamento pessoal | M | 7,5 | 8,5 | Propunha qualquer hora livre a qualquer coisa. Agora sabe de dia útil, de respiro, de prazo e do que a pessoa prefere, e diz por quê |
+| Tela de hoje | M | 7,5 | 8,5 | O dia inteiro na primeira tela, onde antes cabiam 7 ou 8 dos 9 |
+| Qualidade dos temas | M | 8 | 8,5 | No Scandalli e no Imperium o que está acontecendo mal subia do fundo. O teste agora lê os pixels |
+| Ergonomia | M | 7 | 8 | Dois toques seguidos no × de uma dica marcavam um compromisso como feito |
+| Computador | M | 8 | 8,5 | O que vem a seguir em qualquer janela em que cabe; o botão de marcar todos ficava fora da tela |
+| Celular | M | 8 | 8 | Sem defeito conhecido novo; o que falta é a mão da pessoa |
+| Entre os aparelhos | M | 8 | 8 | A preferência viaja com a categoria e passa por um aparelho na versão de antes |
+| Desempenho | M | 8 | 8 | 67 KB a mais para baixar uma vez; a primeira frase sai na hora |
+| Confiabilidade | M | 8 | 8,5 | O toque que caía no botão errado mudava a agenda sem a pessoa saber |
+| Qualidade percebida | J | 8 | 8 | De quem olhou as imagens. Quem decide é a pessoa |
+
+O que se fez com as mesmas frases e a mesma semana inventada:
+
+| Tarefa | v37 | v38 |
+|---|---|---|
+| "O que eu tenho amanhã?" e, depois, "e depois das quinze?" | a segunda virava um compromisso chamado "Depois das quinze" | continua no dia de amanhã, depois das 15:00 |
+| "Amanhã ainda cabe alguma coisa?" | um compromisso com esse nome | "Sim: amanhã tem 3 espaços livres", e quais |
+| "Dentista amanhã às três, leva quarenta minutos, quero chegar dez antes e me avisa quinze antes de sair" | o caminho e a folga sobravam na anotação; o aviso contava da hora do dentista | saída 14:10, aviso 13:55, tudo dito antes do sim |
+| "Muda o dentista" | um compromisso chamado "Muda o dentista" | pergunta para quando |
+| "Tenho algum conflito de horário?" | a lista da semana | diz qual, e em que dia |
+| Ver inteiros, sem rolar, os 9 compromissos de hoje, às 10:20 (390 × 844) | 7 | 9 |
+| Saber quanto do dia ainda está livre | contar de cabeça | na faixa de hoje |
+| O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
+| Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
+
+## v38, 25/12/2026: nona rodada, conversar com a agenda e confiar no aviso
+
+**De onde partiu.** Um pedido da pessoa: conversar com a agenda, planejar em segundos, ver com clareza e confiar que o aviso chega. As duas dimensões mais fracas eram as que ela já tinha apontado: um aviso de teste
+que não apareceu no celular, e um secretário que só entendia a frase do jeito que alguém a tinha previsto. A rodada começou por elas. O que agradava ficou: nenhum tema novo, nenhuma cor de paleta trocada.
+
+### Problemas e mudanças
+
+| Medido na v37 | O que mudou | Por quê |
+|---|---|---|
+| Umas 40 expressões presas à forma da frase: "quanto tempo livre tenho amanhã?" tinha resposta, e "amanhã ainda cabe alguma coisa?" virava um compromisso | A frase é desmontada (quando, quanto, perto de quê, com quem) e o resto se compara com 26 ideias e 21 famílias de palavras. Cada palavra tem de ser explicada; sobrando alguma, ele diz que não sabe | Jeitos diferentes de dizer viram a mesma pergunta, sem cadastrar cada um |
+| Cada pergunta começava do zero | O assunto da resposta vale por três minutos, só na memória da página | "E depois das quinze?" é como se fala |
+| O caminho, a folga e o aviso ditos numa frase sobravam no nome ou na anotação | Os quatro tempos saem da frase antes do resto e aparecem antes do sim. Campo novo, `folga`, dentro do total de `ida` | Um aparelho na versão de antes calcula a mesma hora de sair |
+| Uma inscrição recusada pelo Google só voltava quando alguém abria o app; uma mudança feita sem rede só saía com ele aberto; um aviso com mais de 30 minutos de atraso se perdia; e nada dizia qual tinha aparecido | A inscrição se refaz e a mudança sai com o app fechado; o aviso atrasado vale até 4 horas e diz que atrasou; há um histórico no aparelho, e o teste só termina quando a pessoa diz se viu | `AVISOS.md`: aceito não é chegou, e chegou não é visto |
+| O Planejar propunha qualquer hora livre | Conta em dia útil e hora de comércio; respiro entre dois; o prazo dito no nome; o descanso depois de uma noite longa; as horas e os dias que a pessoa escolher para cada categoria | Uma hora livre não é uma hora boa |
+| Não se sabia por que aquela hora | O motivo curto no botão; por extenso, só em "Por quê?" | Quem confia toca; quem duvida confere |
+| Os atrasados tomavam 200 px antes de hoje, e na tela de 390 × 844 cabiam 7 dos 9 compromissos do dia | Uma faixa da altura das outras, que diz quais são e abre no lugar | O dia de hoje é o que se veio ver |
+| O que está acontecendo subia 1,07:1 do fundo no Scandalli e no Imperium | Uma superfície só dele, `--presente`, dois degraus acima nos escuros | "O presente se ergue" era regra, e em dois temas não se via |
+| Dois toques seguidos no × de uma dica: o segundo marcava como feito o compromisso que tinha subido para debaixo do dedo | Por 400 ms, aquele ponto só aceita o mesmo controle | Mudava a agenda sem a pessoa saber |
+| No computador, o que vem a seguir só aparecia acima de 1560 px, e "Marcar os N em destaque" ficava fora da tela com seis à espera | Na barra, em toda janela em que cabe; o botão, preso no pé da coluna | |
+
+### Escolhas, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| Regras escritas à mão, com as palavras explicadas | Um modelo de linguagem | Ele mandaria o texto da agenda para fora do aparelho e poderia custar. É uma decisão da pessoa, e o caminho está em `ASSISTENTE_DE_VOZ.md` |
+| "Isso eu não sei responder" | Um palpite | Uma resposta errada sobre a própria agenda custa mais do que nenhuma |
+| Uma pergunta sem o "?" conta como pergunta | Esperar o sinal | O microfone não entrega o "?" |
+| Medir com frases de outras pessoas, uma vez, e guardar a primeira leitura | Medir com as frases do pedido | Acertar as que já se viu não diz nada sobre as próximas |
+| Preferir pesa; "nunca fora disso" limita | Só regras firmes | Uma semana cheia ainda precisa de um lugar para a conta |
+| O costume observado aparece como sugestão, com um botão | Aprender sozinho | Um dia fora do comum viraria regra sem ninguém pedir |
+| O aviso que já não serve chega mudo | Tocar tarde | Som é para o que ainda dá tempo |
+| A preferência mora na categoria | Um registro novo | Já viajava trancada para o outro aparelho, e a versão de antes não a perde |
+| A faixa dos atrasados abre no lugar | Uma folha | Nada sai de onde está, e o dia continua à vista |
+
+### De onde vieram as ideias
+
+Uma leitura curta, em 25/12/2026, só de páginas oficiais, com uma pergunta por aplicativo: o que ele faz que tira um passo daqui?
+
+| Onde | O que faz | Aqui |
+|---|---|---|
+| Motion | Avisa quando a tarefa não cabe antes do prazo | **Sim**: a proposta que passa do prazo diz isso no próprio botão. Veio desta leitura |
+| Reclaim | Horas próprias para cada tipo de coisa, e respiro entre compromissos | **Sim**, na categoria. O que ele faz sozinho, aqui se propõe |
+| Morgen | O plano do dia é uma prévia, que só vale aprovada | **Já era assim** desde a v36 |
+| Sunsama, Akiflow | Um fecho do dia: o que ficou, e para quando vai | **Sim**, a partir das 18:00, uma linha no fim de hoje; sem horário fixo nem meta |
+| Structured, TickTick | O que ficou para trás, um por um: remarcar, concluir ou apagar | **Já havia**, no Planejar, com todos numa tela só; apagar fica um toque adiante, na ficha |
+| Todoist | Falar e corrigir no meio: "na verdade, eu quis dizer…" | **Já havia**: "não, é às quatro" muda o rascunho |
+| Fantastical, Calendário da Apple | "Hora de sair" pelo mapa, com a localização e o endereço escolhido numa lista | **Sem mapa**: a pessoa diz quanto demora. Nada pede a localização |
+| Google Agenda | Perguntar em linguagem livre a um modelo | **Não por ora**: ele entende mais, e lê a agenda fora do aparelho |
+| Notion Calendar | O próximo compromisso sempre à vista | **Sim**, na barra do alto |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas com perguntas diferentes. Não é uma revisão independente. Cada achado foi reproduzido antes de corrigido.
+
+- **O segundo toque caía no botão errado** desde antes da v37: conferido nas duas versões, com a mesma agenda (59 feitos viravam 60).
+- **"Saindo uma e vinte, eu chego atrasado?" respondia "Sim: em cima da hora".** O sim agora responde ao que se perguntou.
+- **"Se eu sair às duas, dá tempo?" virava um compromisso.** Só "chego" era lido como desfecho. Uma hora de sair e um desfecho já perguntam, com qualquer verbo.
+- **"O que eu tenho entre as três e meia e as cinco" virava um compromisso chamado "Entre".** O "e" das duas pontas era lido como "é".
+- **A proposta que caía depois do prazo dizia só "na mesma hora".** O prazo estava escrito em "Por quê?", que ninguém é obrigado a abrir.
+- **A primeira frase custava 2 segundos num aparelho lento.** As regras de leitura agora esquentam enquanto a folha abre: 0,03 s.
+- **Uma expressão de leitura podia travar com uma frase comprida.** Há um teste de tempo para ela.
+- **"Marcar os N em destaque" valia para o que se via, e não para o que já tinha mudado no outro aparelho.** Agora confere de novo, e o que caiu ganha outra proposta.
+
+Contestado e mantido, com motivo:
+
+- *Um terço das perguntas de fora ainda vira rascunho.* Nada é gravado sem o sim, e o rascunho mostra o que foi entendido. Passar daqui com regras custa cada vez mais e rende cada vez menos.
+- *Valhalla e Carbon continuam parecidos.* São as cores enviadas.
+
+### Tentado e largado
+
+- **Dizer "Sim" ou "Não" em toda pergunta com hora.** "O que eu tenho amanhã às três?" não é de sim ou não.
+- **Medir o ganho pelas frases do próprio pedido.** Passaram todas, e as três amostras de fora mostraram o tamanho real.
+
+### Expectativas de teste mudadas, e por quê
+
+- `aseguir.test.mjs`: os testes de `textoVerAtrasados` e `cartoesQueCabem` saíram com as duas funções. Mediam quantos cartões de atrasados cabiam antes de hoje; a faixa não tem o que medir. A intenção (o dia de
+  hoje não sai da primeira tela) é cobrada agora na tela, em `celular.py hoje`.
+- `avisos-diag.test.mjs`: o texto da etapa em que se fecha o app agora pede para bloquear a tela, que é o caso de verdade.
+- `avisos.test.mjs`: o corpo que vai ao servidor leva um número a mais, o atraso que este aparelho sabe mostrar. Continua sem nada da agenda.
+- `lista-dia.test.mjs`: a superfície do presente é um token próprio.
+- `perguntas.test.mjs`: sete tipos novos entre os que só leem; nenhum saiu. Onde a resposta era uma lista e a pergunta era de sim ou não ("tá livre?", "tá cheia?"), agora ela começa pelo sim ou pelo não.
+  "Quantas horas eu treinei?" conta a musculação e deixa de contar o dentista, que só dividia a categoria.
+- `plano.test.mjs`: uma conta vai para o próximo dia útil, e não mais para o sábado; o motivo de uma hora de comércio é "horário comercial", e não "dia livre"; e a proposta leva junto os motivos por extenso.
+- `quadro.test.mjs`, `secretario.test.mjs`: os quadros de horas das preferências, e uma frase que passou a perguntar.
+- `sw.test.mjs`: o número da versão, e as cenas novas do aviso atrasado, da inscrição refeita e da mudança feita sem rede.
+
+### Evidências
+
+- **Testes:** 1.147 do app e 122 do servidor, todos passando (na v37, 1.079 e 121).
+- **Em navegador, no código desta versão:** computador, 777 conferências; aparência e temas, 178 (as de contraste, antes das últimas correções, que só tocaram a leitura de frases); celular, 112; Planejar, 84; dois aparelhos, 50; avisos, 31; Rotina, 54; papel, 276; voltar atrás, 69; a régua em 420 minutos;
+  e as 75 conversas por voz. Nenhum erro.
+- **Perguntas de outras pessoas**, de uma coleção pública (MASSIVE, português de Portugal), em três partes escolhidas antes e lidas uma vez só, cada uma com o código daquele momento. A terceira, com o código quase final:
+
+| 108 perguntas | v37 | v38 |
+|---|---|---|
+| Viraram rascunho | 56 | 40 |
+| Tiveram resposta | 47 | 64 |
+| "Não sei" | 5 | 4 |
+
+  Das 64 respostas, lidas uma a uma: 55 certas, 4 em parte e 5 erradas. De 38 pedidos de tirar da agenda, 36 viravam rascunho; agora, 9.
+- **Perguntas escritas aqui antes de olhar o código:** 36 de 49 com o "?" e 33 de 49 como o microfone entrega (na v37, 20 e 18). Foram escritas por quem fez as regras: valem menos do que as de fora.
+- **Dois aparelhos, um deles ainda na v37:** as preferências do Planejar e a folga não se perdem quando o de antes edita a mesma coisa.
+- **Avisos, no servidor de verdade, só lendo:** um lembrete de compromisso tem o recibo do aparelho, que é a prova de que apareceu; outro envio, aceito pelo Google, não tem.
+- **O tempo**, com 5.000 compromissos e o computador ocupado com outro trabalho, em milésimos de segundo, o do meio: Agenda 82 → 110 no celular e 74 → 92 no computador; Semana 35 → 35 e 80 → 83; Mês 27 → 38 e
+  38 → 41.
+
+### Limites aceitos
+
+- O secretário não é inteligência artificial: são regras. O que elas não explicam vira rascunho ou "não sei".
+- Mudar o lugar, a duração ou a anotação de um compromisso que já existe continua fora da voz.
+- O navegador é quem decide quando acordar o app fechado para refazer a inscrição (em geral, uma vez por dia, e só com o app instalado e usado). O iPhone não oferece isso.
+- Um aviso que o celular segurou por economia de bateria não se resolve daqui: a tela diz onde mexer.
+- O prazo só é lido quando está escrito com dia ("até dia 20", "até sexta").
+- A primeira abertura desta versão baixa 660 KB, 11 % a mais do que a v37. Depois, o app abre da cópia guardada.
+
+### O que não dá para conferir aqui
+
+Um lembrete contado da hora de sair chegando num celular com a tela bloqueada; as perguntas novas ditas em voz alta, com o ouvido do aparelho dela; e um leitor de tela falando. `AVISOS.md` e `ASSISTENTE_DE_VOZ.md`
+têm os passos, de três e de cinco minutos.
+
+### Pendências
+
+- O retorno da pessoa sobre o secretário por voz e sobre os dois roteiros acima.
+- O teste com três pessoas que nunca viram o app.
+
+### Para uma próxima rodada
+
+- Se um terço de rascunhos incomodar no uso, a decisão é de fundo: um modelo de linguagem, no aparelho ou fora dele, com o que isso custa e expõe.
+- O Planejar aprender com o que é trocado: a proposta que a pessoa muda toda vez não devia ser a primeira.
+- "Marcar às 13:05", nas sugestões da folha, podia arredondar para o quarto de hora.
+- Para voltar à v37: a marca `v37-antes-da-nona-rodada` no repositório.
+
 ## v36, 24/12/2026: oitava rodada, o tempo que cabe
 
 **De onde partiu.** Um pedido da pessoa: o maior avanço real, sem novidade por novidade. A v35 mostrava o tempo muito bem e ajudava pouco a decidir o que fazer com ele. Quem abria o app com seis coisas

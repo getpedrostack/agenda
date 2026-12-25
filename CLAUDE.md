@@ -54,15 +54,17 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py`.
 - `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
 - `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
 - `python testes/tela/regua.py`: a hora de agora na régua da Semana, em 420 minutos do dia.
-- `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode.
+- `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode. `aparencia.py cores` abre o app em cada tema e compara os
+  pixels pintados com a tabela do `THEMES.md`: um nome de tema certo com a cor errada não passa.
 - `python testes/tela/rotina.py`: a Rotina, no celular, no computador e com a letra grande.
 - `python testes/tela/planejar.py`: o Planejar, a hora de sair, a viagem no Mês e as perguntas sobre o tempo. Mexeu em quem espera, nas horas propostas, no tempo até lá ou numa folha em que se toca linha
-  após linha, rode.
-- `python testes/tela/celular.py`: os gestos, os vários dias e a tela em sete tamanhos de celular. Mexeu em algo que o celular mostra, rode `tamanhos`.
+  após linha, rode. `planejar.py preferencias`: as horas, os dias e o respiro de cada categoria.
+- `python testes/tela/celular.py`: os gestos, os vários dias e a tela em sete tamanhos de celular. Mexeu em algo que o celular mostra, rode `tamanhos`; em hoje ou nos
+  atrasados, `hoje` (inclui os dois toques seguidos).
 - `python testes/tela/aparelhos.py`: dois aparelhos ligados (o tema, os conflitos, uma versão de antes), com o servidor de verdade rodando nesta máquina (`servidor_local.mjs`), nunca o publicado.
-  **Antes de publicar qualquer mudança em dados ou preferências, rode.**
+  **Antes de publicar qualquer mudança em dados ou preferências, rode.** `aparelhos.py versao <marca>` põe uma versão de antes do outro lado (as cenas de tema esperam uma anterior à v35).
 - `python testes/tela/computador.py`: a tela do computador (geometria, casca, mouse, teclado, filtros, colunas, vários dias). Mexeu na barra, nas colunas, na grade de horas, num gesto ou num
-  atalho, rode; uma parte só: `computador.py mouse`, `computador.py geometria:1/6`.
+  atalho, rode; uma parte só: `computador.py mouse`, `computador.py hoje`, `computador.py geometria:1/6`.
 - Para medir se o app entende um jeito novo de falar ou de escrever, escreva as frases **antes** de olhar o código e meça uma vez só: depois de
   corrigido o que falhou, elas viram teste, e não medida.
 - Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.

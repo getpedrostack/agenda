@@ -23,6 +23,9 @@ sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vist
 
 Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma largura (`testes/tela/computador.py` mede).
 
+**O que vem a seguir** mora na barra, encostado nas visualizações, em toda janela em que cabe (até a v37, só acima de 1560 px): "Agora, até 11:00", "Em 40 min, Dentista", "Sair em 25 min". Quando falta
+lugar, quem cede primeiro é o ano do período, depois a linha dele; o texto encolhe com "…" e nunca empurra um botão. Um clique leva ao compromisso.
+
 | Janela | A esquerda | A do dia | A barra |
 |---|---|---|---|
 | 1500 ou mais | presa, aberta | presa, aberta | tudo escrito; o campo de escrever a partir de 1480 |
@@ -46,12 +49,13 @@ dias ou ir e voltar de visualização não rolam a grade; ela só anda quando o 
 filtros e a hora do alto da grade. A Semana começa hoje (a escolha de sempre), ou no domingo ou na segunda, em "Exibição"; sem o fim de semana, ela é a semana de
 trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados sem nome não respondem a nenhuma pergunta que o Mês e o mês pequeno já não respondam.
 
+- **Dia**: com a coluna da direita fechada, a faixa do nome diz o que ela diria: quanto está marcado, quanto está livre e os atrasados, que abrem a coluna neles (v38).
 - **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso, em
   letra forte quando o dia está cheio: dois terços ou mais do período de costume (`diaCheio`).
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
   Uma viagem é uma faixa que atravessa os dias, com o nome uma vez por semana; clicar ou arrastar vale para o dia embaixo do mouse, e só para ele.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele.
-- **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque.
+- **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque. Os números dos dias e as horas ficam no mesmo eixo (v38).
 - **Listas**: todas abertas, em colunas, cada uma na coluna mais curta (`repartirListas`), para riscar sem entrar em nenhuma. Riscar não muda lista nenhuma de coluna.
 
 ## A grade de horas
@@ -143,7 +147,8 @@ lugares diferentes). "Encontrar horário" procura 30 minutos, 1, 2 ou 3 horas, o
 dois que coincidem conta uma vez, e o caminho até um lugar ocupa o dia como o próprio compromisso. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
 
 **Planejar** (v36) toma o lugar do dia nessa mesma coluna, pelo botão do pé dela ("Planejar os 6 que esperam"), pela tecla P ou pelos comandos. Fica aberto enquanto se mexe na agenda ao lado: o que é arrastado, marcado ou
-apagado ali muda a lista na hora. As regras de quem entra e de que horas são propostas estão no núcleo (`esperandoHorario`, `planoDoTempo`), com teste.
+apagado ali muda a lista na hora. O botão que abre está sempre à vista e **uma vez só**: no pé da coluna do dia; com ela fechada, na da esquerda; com as duas fechadas, na faixa de hoje (v38). "Marcar os N em destaque" fica preso
+no pé da coluna: com seis à espera, ele ficava fora da tela. As horas, os dias e o respiro de cada categoria estão na engrenagem ao lado do nome. As regras de quem entra e de que horas são propostas estão no núcleo (`esperandoHorario`, `planoDoTempo`), com teste.
 
 ## Um computador vazio
 
@@ -175,6 +180,8 @@ Lidas em dezembro de 2026, nas páginas oficiais. Nenhuma identidade foi copiada
 | Menu que muda conforme o que se clica | Linear, Akiflow | muitas ações, pouco espaço | **Sim**, com o vermelho no fim |
 | Quanto tempo o dia já tem | Sunsama | o dia lotado se descobre tarde | **Sim**, um número pequeno por dia e por categoria |
 | Remarcar sozinho | Motion, Reclaim | encaixar tudo | **Não**: nada muda sem a pessoa |
+| Horas e respiro por tipo de coisa | Reclaim | o app propõe a hora errada para a coisa certa | **Sim** (v38), dentro da própria categoria; "preferir" pesa, "nunca fora disso" limita |
+| Dizer que não cabe antes do prazo | Motion | o atraso se descobre depois | **Sim** (v38), no próprio botão da proposta |
 | Pontos, fotos de contato, clima, reuniões por vídeo | vários | | **Não**: não é esta agenda |
 
 Sistemas de desenho: a base de 4 px (Fluent 2), a coluna que se esconde e o painel que segue o que foi escolhido (Apple), a densidade em passos de 4 px que não vale para avisos (Material 3).

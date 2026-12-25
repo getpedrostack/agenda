@@ -1,7 +1,8 @@
 # O assistente de voz
 
 Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 entraram as perguntas, as repetições e os
-vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Ler antes de mexer em qualquer coisa que envolva fala,
+vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
+memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -21,6 +22,21 @@ Reproduzido na versão 28 antes de corrigir, com o telefone de mentira de `teste
 | Risco de marcar em dobro | Nada ligava o "sim" ao rascunho que ele confirmava: dois "sim" (voz e toque) eram dois pedidos de gravar |
 | "Às 3h" virava 3 da madrugada | A hora sem período não era tratada como dúvida |
 | Uma pausa cortava a fala | Queixa de 20/12: hoje o pedido espera a pausa inteira escolhida em Ajustes, sempre |
+
+## O que ele é, e o que não é
+
+**Não há inteligência artificial aqui.** A voz vira texto no serviço do navegador; do texto em diante, tudo são regras escritas à mão, no aparelho. Ele não aprende
+sozinho, não deduz e não conversa sobre o que não está na agenda. O que mudou na v38 foi o tipo de regra:
+
+| | Até a v37 | Desde a v38 |
+|---|---|---|
+| Como reconhece uma pergunta | Umas 40 expressões, cada uma presa ao jeito de dizer: a ordem das palavras contava | A frase é desmontada em partes (que dia, a que horas, quanto dura, perto de quê, de quem se fala) e em 26 **ideias** (livre, cheio, caber, próximo, conflito, sair…). A intenção sai do que se juntou, em qualquer ordem |
+| Uma frase nova que falha | Pedia mais uma expressão | Pede uma palavra numa ideia, e vale para todas as perguntas que usam essa ideia |
+| Outra palavra para a mesma coisa | Não achava | "Sanfona" acha a aula de acordeão, "torrei" acha a torra (`FAMILIAS`, `raizDita`). São 20 e poucas famílias, escritas à mão |
+| Palavra que ele não conhece | Ia parar no título de um compromisso | Trava a resposta: toda palavra tem de estar explicada. Sobrou uma, ele diz que não sabe |
+| A frase seguinte | Começava do zero | Lembra do que se falava por três minutos |
+
+As regras antigas continuam valendo onde já acertavam: quando as duas leituras servem, a pergunta pelo sentido só ganha se explicou a frase inteira.
 
 ## O caminho de uma fala
 
@@ -43,6 +59,10 @@ direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com
 | O pedido | `entenderPedido` | Separa ação, objeto, pessoa, lugar, motivo e explicação; monta um rascunho (ou vários) |
 | Os dias e as horas | `datasPorExtenso`, `correnteDeDias`, `variosQuandos` | Um leitor só, para o que se fala e para o que se escreve na folha (`lerEscrita`, `lerCompromisso`): a mesma frase vale o mesmo nos dois |
 | A repetição | `lerRepete` | Também um só para os dois. A que o app não sabe fazer ("de 8 em 8 horas") volta em `naoRepete`: ele diz "Não sei repetir…", e ela fica na observação |
+| O sentido | `sentidoDaPergunta`, `partesDaPergunta`, `IDEIAS`, `FAMILIAS`, `acharPeloSentido` | O que se pergunta, seja qual for a ordem das palavras. Devolve também se é certeza (`forte`) ou palpite |
+| A memória | `contextoDe`, no núcleo; `contextoDaFala`, na tela | O dia, os compromissos e o assunto da última resposta, por três minutos (`VALE_O_ASSUNTO_MS`) |
+| Os tempos | `temposDitos`, `comTempos`, `tempoDoMarcado`, `avisoDoMarcado` | O caminho, a folga, a duração e o aviso, ditos junto do pedido ou depois, de um compromisso que já existe |
+| O que sai da agenda | `pedidoDeTirar`, `alvosDitos`, `noticiaDita` | "Cancelar a próxima consulta", "tira o ensaio de quinta", "cancelaram a reunião": acha qual é e pergunta |
 | A pergunta | `perguntaDita`, `pedidoDePergunta`, `respostaDaPergunta` | Decide se é pergunta **antes** de procurar um compromisso nela. A resposta sai pronta do núcleo (título, linhas, nota e fala), e a tela só desenha |
 | A categoria | `assuntoDe` | Pelo assunto da frase, não por uma palavra solta: "tomar café com alguém" é Pessoal, "entregar café" é Torrefação |
 | A resposta | `lerResposta`, `lerRespostaDeVarios` | Lê a frase inteira: um "pode marcar, mas às quatro" é uma correção |
@@ -97,6 +117,15 @@ vira repetição.
 | `feriados`, `temNaLista`, `horas` | "tem feriado em janeiro?", "tem café na lista da feira?", "que horas são?" |
 | `tempo` | "quantas horas de treino esta semana?", "quanto tempo livre eu tenho amanhã?" Soma por nome ou por categoria, com o botão "Ver na Rotina" |
 | `saida` | "a que horas eu tenho que sair?", "que horas saio pro dentista?" Sem o tempo até lá, diz que não sabe, com "Dizer o tempo até lá" |
+| `proximo` | "qual é meu próximo compromisso?", "pra onde eu vou depois daqui?" |
+| `carga` | "amanhã tá tranquilo?", "tô enrolado hoje?" |
+| `compara` | "qual o dia mais livre da semana?", "em que dia eu tô mais folgado?", "qual é o dia mais pesado até domingo?" |
+| `cabe` | "tenho duas horas disponíveis antes do jantar?", "dá para encaixar um treino antes da aula?" Segue as horas e os dias da categoria. Se cabe, oferece marcar; marcar ainda pede o sim |
+| `entre` | "quanto tempo tenho livre entre os compromissos?" |
+| `conflitos` | "tenho algum conflito de horário?", "alguma coisa minha tá encavalada?" |
+| `quantos` | "quantas vezes tenho academia esta semana?" |
+| `atrasados` | "o que ficou para trás?", "tô devendo alguma coisa?" |
+| `seSair` | "se eu sair às duas, chego a tempo?", "saindo às duas dá tempo?", "saindo às duas eu me atraso?": uma hora de sair e um desfecho já perguntam, com qualquer verbo. O "Sim" responde ao que se perguntou: em "chego atrasado?", sim é atraso. Só com o tempo até lá guardado; sem ele, diz que não sabe |
 | `planejar` | "me ajuda a organizar a semana", "o que está sem horário?" Diz quantos esperam, e o botão abre o Planejar. Quem marca é a pessoa, lá |
 | `naoSei` | "quanto custa a oficina?", "será que vai chover?", "a sala está livre?" |
 
@@ -108,17 +137,55 @@ vira repetição.
 - "Posso marcar", "dá para marcar", "tem como marcar" + **algo**, "alguma coisa": pergunta pelos horários livres. Com um nome ("posso marcar uma reunião sexta
   às 15h?"), é um pedido, e ele confere a hora antes de marcar.
 - O título traz só a resposta; a linha embaixo, de qual compromisso; a nota, só o que for novo. A voz diz tudo.
+- **A hora e o nome não se perdem.** "Tenho alguma coisa amanhã às três?" responde por essa hora; "tenho encontro com a Bia?", sem Bia na agenda, diz que não achou. Mostrar o dia inteiro
+  no lugar é resposta errada, e pior que não entender.
+- "Meus compromissos", "próximas reuniões", "mostrar o que eu tenho sexta": pedir para ver é uma consulta, com ou sem verbo.
+- Depois de uma resposta o microfone não reabre sozinho: a pergunta seguinte é um toque.
+
+### A conversa que continua
+
+| Primeiro | Depois | Ele entende |
+|---|---|---|
+| "o que tenho amanhã?" | "e depois das quinze?" | amanhã, depois das 15:00 |
+| "quando é a reunião com o Cláudio?" | "que horas eu tenho que sair?" | sair para essa reunião |
+| "quando é a reunião com o Cláudio?" | "desmarca isso" | "Desmarcar Reunião com Cláudio?" |
+| "cabe um treino sexta?" | "marca nesse horário" | o treino, na hora que ele mostrou, a confirmar |
+
+O assunto vale três minutos e some quando a pessoa começa outro: uma frase completa ("dentista terça às dez") não herda nada. Resposta que não achou nada não apaga o assunto. Fechar a folha
+não apaga; fechar o app, sim: nada disso é gravado.
+
+## O caminho, a folga, a duração e o aviso
+
+"Dentista quinta às três, levo quarenta minutos até lá, quero chegar dez antes e me avisa quinze minutos antes de sair", numa frase só:
+
+| Dito | Vira | Não vira |
+|---|---|---|
+| "são quarenta minutos até lá", "levo meia hora", "uma hora de estrada", "tenho que sair às três" | o tempo até lá (`ida`) | duração, aviso, título |
+| "quero chegar dez minutos antes", "com quinze de antecedência" | a folga (`folga`, dentro de `ida`) | aviso |
+| "dura cinquenta minutos", "uma hora de ensaio" | o fim | o tempo até lá |
+| "me avisa quinze minutos antes" (de sair, se há caminho) | o aviso | a folga |
+
+- Antes do sim, ele mostra e diz as quatro contas: começa, leva, sai, avisa.
+- **Ele nunca calcula a distância**: não há mapa, e o tempo é sempre o que a pessoa disse.
+- Do que já está na agenda: "levo vinte minutos até o dentista", "me avisa do ensaio uma hora antes". Acha qual é, mostra e pergunta. Aviso cuja hora já passou é dito.
+- Um pedido completo com outro na mesa é **outro** compromisso, e não uma correção.
 
 ## Mudar e desmarcar
 
 | O que se diz | O que acontece |
 |---|---|
+| "muda o dentista", sem dizer para quando | "Para quando?" Até a v37, virava um compromisso chamado "Muda o dentista" |
+| "cancelar a próxima consulta", "tira o ensaio da agenda", "não vou mais na reunião de amanhã", "limpa as reuniões da semana" | "Desmarcar…?" Mais de um, ele lista. Nada sai sem o sim |
+| "cancelaram a reunião com o fornecedor", "o show caiu" | Uma notícia também pergunta: "Desmarcar…?" |
+| "cancelar a assinatura", "limpar a casa sábado" | São tarefas: marca |
+| "me lembra todo dia de tomar o remédio" | A repetição vale também dita antes |
+| "bloqueia uma hora amanhã a partir das dez" | "Reservado", das 10 às 11, a confirmar |
 | "muda a reunião pras 11", "joga o café pras cinco", "atrasa o ensaio meia hora" | Muda o que está na agenda, depois do sim |
 | "o dentista não é mais quinta, é sexta", "a reunião vai ser às 16h", "a Ana pediu pra passar o café pras 17" | Contar também muda, se ele está na agenda e não houver dúvida de qual é |
 | "das 10 pras 11" | Mudando, de uma hora para a outra, e o das 10 é que muda; marcando, começo e fim |
 | "muda o balé pras 11", sem balé na agenda | Marca o balé, na hora nova |
 | "apaga o balé", "adia o balé", sem balé na agenda | "Não achei", com "Marcar assim mesmo". Com o dia ou a hora ("apaga a luz do quintal às 22"), é uma tarefa |
-| "cancela tudo de amanhã" | Diz que de uma vez não sabe e mostra o dia. Passar tudo de um dia para outro ele sabe |
+| "cancela tudo de amanhã", "apagar tudo da agenda" | Diz que de uma vez não sabe e mostra o que há. Passar tudo de um dia para outro ele sabe |
 
 "As" antes de um número pode ser hora ou quantidade: "pegar **as duas caixas**" são duas caixas; "dentista **às duas**" é hora (`saoQuantas`).
 
@@ -207,7 +274,37 @@ medidas apontaram foi corrigido depois, e as frases viraram testes.
 **Perguntas sobre o tempo, na v36.** 25 frases na v35, nenhuma respondida. Com as três perguntas novas prontas, mais 36 escritas sem olhar o código e medidas uma vez só: 27 certas. O que falhou foi
 corrigido depois, e as frases viraram testes.
 
-**As conversas no navegador**: 65 roteiros, todos certos, entre eles os cenários A a H do pedido.
+**A pergunta pelo sentido, na v38.** Três medidas, todas feitas uma vez só e anotadas antes de corrigir qualquer coisa. Depois delas, as frases só servem para nada voltar atrás.
+
+*1. Amostra escrita para isto.* 49 perguntas, 16 pedidos e 17 falas de conversa, escritas antes das regras, guardadas e lidas só no fim. A mesma pessoa escreveu a amostra e as regras: é uma medida
+otimista.
+
+| | v37 | v38 |
+|---|---|---|
+| Perguntas com a resposta certa, escritas com "?" | 20 de 49 | 36 de 49 |
+| As mesmas, como o microfone entrega (sem "?" nem maiúscula) | 18 de 49 | 33 de 49 |
+| Perguntas que viravam um rascunho, sem "?" | 20 | 11 |
+| Pedidos com o tempo até lá | 0 de 10 | 7 de 10 |
+| Falas de conversa, com o assunto da anterior | sem memória | 15 de 17 |
+
+Os dois últimos foram conferidos um a um. A régua automática dava 5 e 13, porque o gabarito trazia artigos que o app tira do título por regra, e ela não sabia ler duas das respostas.
+
+*2. Amostra de fora.* As frases de agenda do [MASSIVE](https://huggingface.co/datasets/mteb/amazon_massive_intent) (Amazon, CC BY 4.0), ditas a um assistente por pessoas que nunca viram o app. **Em português de
+Portugal**, com nomes e coisas que não estão na agenda do teste: serve para comparar as versões, e não para prever o acerto no dia a dia. Três partes, cada uma aberta uma vez. Conta só o que a frase virou.
+
+| Parte | O que se media | v37 | v38 |
+|---|---|---|---|
+| 1ª (test) | 126 perguntas: viraram rascunho | 65 | 58 |
+| | 58 pedidos de apagar: viraram rascunho | 55 | 54 |
+| 2ª (validation), depois de corrigir pela 1ª | 102 perguntas: viraram rascunho | 45 | 38 |
+| | 47 pedidos de apagar: viraram rascunho | 43 | 15 |
+| 3ª (train, linhas 5100 a 5399), depois de corrigir pela 2ª | 108 perguntas: viraram rascunho | 56 | 40 |
+| | 38 pedidos de apagar: viraram rascunho | 36 | 9 |
+
+Lidas uma a uma, das 64 perguntas respondidas na 3ª parte, 55 estavam certas, 4 pela metade e 5 erradas. **Um terço das perguntas de fora ainda vira rascunho**: nada é gravado, porque o rascunho pede o sim, mas a
+pergunta fica sem resposta.
+
+**As conversas no navegador**: 75 roteiros, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
@@ -216,7 +313,12 @@ corrigido depois, e as frases viraram testes.
 - Mudar um compromisso que já existe ("passa o dentista para sexta, na sala 306") muda o dia e a hora; o resto da frase não é guardado.
 - No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
 - A agenda de outra pessoa: ele diz que não sabe.
-- O tempo até um lugar não é entendido na fala de marcar: em "dentista às 14, 40 minutos até lá", os 40 minutos sobram no título. Por enquanto, ele se diz no formulário.
+- O tempo até um lugar é sempre o que a pessoa disse: não há mapa nem trânsito.
+- Do que já está na agenda, ele muda por voz o dia, a hora, o tempo até lá e o aviso. O lugar, a duração e a observação, não.
+- Uma tarefa presa a outro compromisso ("me lembra de ligar pro contador uma hora antes da reunião") sai com o título errado.
+- "Me avisa se chover", "não posso, tenho reunião às três": não há o que fazer com isso, e ele às vezes entende um pedido. Nada é gravado sem o sim.
+- Apagar tudo de uma vez não se faz por voz, de propósito.
+- Uma pergunta com uma palavra que ele não conhece recebe "Isso eu não sei responder", mesmo quando parece óbvia.
 - O reconhecimento é do navegador. Nome próprio e nome de café podem chegar escritos errado, e o app só conserta o que está nas regras.
 - No iPhone o reconhecimento depende da versão do sistema; não foi testado.
 - O bipe de abertura é do Android. Uma página não consegue tirar.
@@ -247,6 +349,7 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | Uma correção muda só o que foi dito | `voz.test.mjs` |
 | A pausa no meio do pedido não corta nem separa | cenas A2 e Y |
 | Só diz "Marcado" depois de conferir o que ficou guardado | cena W |
+| "Se eu sair às…, dá tempo?" nunca vira um compromisso chamado "Dá tempo" | `sentido.test.mjs` |
 | Silêncio, queda da rede e troca de app nunca marcam nada | cenas F, G1 a G8 |
 | Nada é inventado: hora, dia, repetição | `voz.test.mjs` |
 | Uma pergunta nunca marca nem muda nada; um pedido com "?" continua pedido | `perguntas.test.mjs`; cenas V1 a V5 |
@@ -254,6 +357,12 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | A repetição que o app não sabe fazer é dita, nunca calada | `repete-frase.test.mjs`, `repete-mais.test.mjs` |
 | Um dia só provável é perguntado, nunca vira hoje | `datas-escritas.test.mjs` |
 | "Desfaz" volta uma mudança só, e o que veio depois fica | `voltar-atras.test.mjs`; `testes/tela/voltar.py` |
+| A mesma pergunta tem a mesma leitura, dita de jeitos diferentes, com ou sem o "?" | `sentido.test.mjs`, `consultas.test.mjs` |
+| A pergunta com uma hora responde por ela; com um nome que não existe, diz que não achou | `pedidos.test.mjs` |
+| Assunto novo não herda o velho, e a conversa esfria em três minutos | `sentido.test.mjs`; cenas X1 a X8 |
+| O caminho, a folga, a duração e o aviso nunca se trocam, nem entram no título | `tempos.test.mjs`, `consultas.test.mjs` |
+| Tirar da agenda, dito de qualquer jeito, pergunta antes; o que não existe não vira "Apaga o balé" | `pedidos.test.mjs`, `contado.test.mjs`; cenas X9 e X10 |
+| Uma frase comprida não prende a tela | `contado.test.mjs` |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -261,6 +370,7 @@ Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A jus
 
 ```
 node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a conversa
+node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test.mjs testes/contado.test.mjs testes/pedidos.test.mjs   a pergunta pelo sentido, a memória, os tempos, tirar e mostrar
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
 python testes/tela/conversas.py                            as conversas num navegador, com microfone e voz de mentira
 python testes/tela/conversas.py 1/8                        só a primeira de 8 partes, para um computador ocupado
@@ -285,6 +395,11 @@ conferir a versão em Ajustes.
 8. Com um dentista marcado: "já passou o dentista?". **Certo:** ele responde e não marca nada. Depois: "muda o dentista pras quatro"; na pergunta, "sim".
    **Certo:** muda a hora, e continua um dentista só.
 
+9. "O que eu tenho amanhã?"; ouvida a resposta, tocar no microfone: "e depois das três?". **Certo:** responde de amanhã, depois das 15:00, sem marcar nada.
+10. "Dentista quinta às três, levo quarenta minutos até lá e me avisa quinze minutos antes de sair". **Certo:** antes de marcar, ele diz a hora de sair (14:20) e a do aviso (14:05).
+11. "Cancela o dentista de quinta". **Certo:** pergunta "Desmarcar…?", e só tira depois do "sim".
+
 Se algo sair diferente, o que ajuda: o que foi dito, o que apareceu na tela e em que passo.
 
-**23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6, o 7 e o 8 (que é da v32) ainda não.
+**23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6, o 7, o 8 (que é da v32) e os
+9 a 11 (da v38) ainda não.

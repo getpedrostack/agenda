@@ -55,7 +55,7 @@ Madrepérola ou Níquel #a8abb2 · Gelo ou Espuma #eaf2f4 · Aço ou Grafite #93
 
 ## O que mudou nas cores enviadas, e por quê
 
-Das 72 cores enviadas, 39 entraram exatamente como vieram, quase todas de fundo, de texto e do que se toca. As outras foram ajustadas em OKLCH, onde se muda a
+Das 72 cores enviadas, 40 entraram exatamente como vieram, quase todas de fundo, de texto e do que se toca. As outras foram ajustadas em OKLCH, onde se muda a
 luminosidade sem mudar a família: uma cor que funciona num mostruário grande nem sempre se lê num texto de 13 px. Os casos que decidiram:
 
 | Tema | Veio | Ficou | Medida |
@@ -118,8 +118,9 @@ Dois pontos fracos apareceram nos escuros: **o presente mal subia do fundo** nas
 
 Por isso nenhuma escolha depende só do fundo: a proposta do Planejar ganhou um fio, e o que já foi marcado continua com o traço forte.
 
-Os dois mais próximos são Valhalla e Carbon: fundo, barras e botões quase iguais. O que os separa é o presente, brasa num e laranja no outro, e a temperatura. Ficaram assim porque
-são as cores enviadas para cada um; afastá-los seria trocar o gelo ou o aço por outra coisa.
+Quanto dois temas se parecem, medido pela maior diferença entre os papéis de um e de outro (OKLab × 100; a partir de 2 já se nota lado a lado): os pares mais próximos são Nordic Light e Papel (6,8), Original
+Coffee e Deep Ocean (9,1), Scandalli e Valhalla (9,3) e Carbon e Valhalla (9,6). Este último é o que mais se confunde, porque a diferença está quase toda num papel só: fundo, barras e botões são quase iguais
+(a segunda maior diferença é de 2,2), e quem os separa é o presente, brasa num e laranja no outro. Ficaram assim porque são as cores enviadas para cada um; afastá-los seria trocar o gelo ou o aço por outra coisa.
 
 ### As categorias
 
