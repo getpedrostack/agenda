@@ -9,6 +9,8 @@ tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos e da cópia
 os componentes que já existem. `testes/design.test.mjs` falha com valor solto, ícone fora da família ou token sem documentação; a
 saída é usar o token certo (ou criar e documentar um), nunca afrouxar o teste.
 
+Mexeu em cor, ou vai criar um tema: **leia `THEMES.md`**. São doze, e todos dão valor aos mesmos tokens. Trocar de tema nunca muda um compromisso, uma medida ou o lugar de nada.
+
 O computador tem decisões próprias: **leia `DESKTOP_DESIGN.md`** antes de mexer no que só ele tem (a barra, as duas colunas, a grade de horas, gestos, atalhos, filtros). O celular não
 muda por causa delas.
 
@@ -42,12 +44,17 @@ o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfo
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
-- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os quatro
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os oito
   abaixo). Demora: `conversas.py 1/8` roda uma parte de oito.
 - `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
 - `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
 - `python testes/tela/regua.py`: a hora de agora na régua da Semana, em 420 minutos do dia.
-- `python testes/tela/computador.py`: a tela do computador (geometria, casca, mouse, teclado, filtros). Mexeu na barra, nas colunas, na grade de horas, num gesto ou num
+- `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode.
+- `python testes/tela/rotina.py`: a Rotina, no celular, no computador e com a letra grande.
+- `python testes/tela/celular.py`: os gestos, os vários dias e a tela em sete tamanhos de celular. Mexeu em algo que o celular mostra, rode `tamanhos`.
+- `python testes/tela/aparelhos.py`: dois aparelhos ligados (o tema, os conflitos, uma versão de antes), com o servidor de verdade rodando nesta máquina (`servidor_local.mjs`), nunca o publicado.
+  **Antes de publicar qualquer mudança em dados ou preferências, rode.**
+- `python testes/tela/computador.py`: a tela do computador (geometria, casca, mouse, teclado, filtros, colunas, vários dias). Mexeu na barra, nas colunas, na grade de horas, num gesto ou num
   atalho, rode; uma parte só: `computador.py mouse`, `computador.py geometria:1/6`.
 - Para medir se o app entende um jeito novo de falar ou de escrever, escreva as frases **antes** de olhar o código e meça uma vez só: depois de
   corrigido o que falhou, elas viram teste, e não medida.

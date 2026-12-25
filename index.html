@@ -24717,7 +24717,7 @@ function desenharRotina() {
     }
     partes.push(elSecaoDaRotina('Tempo livre', el('p', 'ro-nota', 'Cerca de ' + (r.livre < 60 ? tempo(r.livre) : Math.round(r.livre / 60) + ' h') + (longe ? '' : ' daqui até ' + nomeDoDia(r.ate)) + ', entre ' + mesa.de + ' e ' + mesa.ate + '. É uma estimativa: só o que tem hora ocupa o dia.'), caixa));
   }
-  if (r.n) partes.push(elSecaoDaRotina('Como se conta', el('p', 'ro-nota', 'Planejado é o que está na agenda com hora. Feito é só o que você marcou como feito: ter passado não conta. O que coincide entra uma vez só no total.')));
+  if (r.n) partes.push(elSecaoDaRotina('Como se conta', el('p', 'ro-nota', 'Planejado é o que está na agenda com hora; sem término dito, vale 1 h. Feito é só o que você marcou como feito: ter passado não conta. O que coincide entra uma vez só no total.')));
   $roCorpo.replaceChildren(...partes);
   if (foco) { const x = $roCorpo.querySelector('[data-f="' + CSS.escape(foco) + '"],[data-passo="' + CSS.escape(foco) + '"]'); (x || document.getElementById('rotina-titulo')).focus({ preventScroll: true }); }
 }

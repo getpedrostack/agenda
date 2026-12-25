@@ -17,9 +17,9 @@ sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vist
 | Parte | Medida | O que tem |
 |---|---|---|
 | Barra do alto | 56 px (`--topo`) | Coluna da esquerda, Hoje, anterior, próximo, o período, o filtro ativo; à direita, as visualizações, o campo de falar ou escrever, Criar, pesquisar, Exibição, Ajustes e a coluna do dia |
-| Coluna da esquerda | 248 px (`--lado`) | O mês pequeno, as categorias com o tempo que cada uma leva no período, as combinações guardadas e, na primeira vez, uma dica do que o mouse faz na grade, que fechada não volta. O aviso com "Desfazer" aparece no pé dela |
+| Coluna da esquerda | 248 px (`--lado`), de 216 a 400 | O mês pequeno, as categorias com o tempo que cada uma leva no período, o caminho para a "Rotina da semana", as combinações guardadas e, na primeira vez, uma dica do que o mouse faz na grade, que fechada não volta. O aviso com "Desfazer" aparece no pé dela |
 | Agenda | todo o resto | A visualização escolhida, de uma borda à outra |
-| Coluna do dia | 328 px (`--resumo`) | O resumo do dia; por cima dele, a ficha do compromisso escolhido ou "Encontrar horário" |
+| Coluna do dia | 328 px (`--resumo`), de 280 a 520 | O resumo do dia; por cima dele, a ficha do compromisso escolhido ou "Encontrar horário" |
 
 Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma largura (`testes/tela/computador.py` mede).
 
@@ -32,6 +32,10 @@ Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma l
 
 A coluna aberta ou fechada pela pessoa fica como ela deixou; a que abre por cima é de passagem e não muda a preferência. Fechada a coluna do dia, a
 ficha é um cartão ao lado do compromisso; numa linha da largura toda, embaixo ou em cima dela, sem cobrir o nome (`lugarDoCartao`).
+
+**A largura das colunas é da pessoa** (v35). A borda entre a coluna e a agenda se arrasta (`.divisa`); com o foco nela, as setas andam 16 px, Home e End vão ao mínimo e ao
+máximo, e dois cliques (ou Enter) voltam à de fábrica. Quem não arrasta tem "Largura das colunas" na Aparência. A agenda nunca fica com menos de 480 px (`AGENDA_MIN`): numa janela menor
+a coluna encolhe só ali, e a largura escolhida continua guardada (`larguraDaColuna`, no núcleo). A borda só aparece na coluna que está presa ao lado da agenda.
 
 **O que a pessoa está vendo não sai do lugar.** Marcar, mudar, apagar, desfazer, esconder uma categoria, abrir uma coluna, passar o foco do teclado pela barra dos
 dias ou ir e voltar de visualização não rolam a grade; ela só anda quando o que mudou ficaria fora da vista.
@@ -62,6 +66,8 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 - O que atravessa a meia-noite continua no dia seguinte, no alto dele, com o mesmo clique e o mesmo menu.
 - Sem término dito, o compromisso termina em degradê, na altura de uma hora: a hora é suposição do app, e não um fim. Só passa dela se o nome precisar.
 - "Sem hora" fica na faixa acima das horas. Não há compromisso "de dia inteiro" que feche 24 horas.
+- **O que ocupa vários dias é uma faixa só** (v35), na mesma linha em todas as colunas, com o nome uma vez e "dia 2 de 4" no nome falado (`faixasDeVarios`). Na agenda continua sendo o que era, um
+  compromisso por dia, repetido e com fim, de 2 a 31 dias: nenhum campo novo, e uma versão de antes lê sem perder nada. O dia mudado à parte sai da faixa, e os outros ficam.
 
 ## Um compromisso, do menor ao maior
 
@@ -74,14 +80,15 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 | Mouse parado | a dica: nome inteiro, horário e duração, categoria e lugar |
 | Escolhido | a ficha: tudo, com as ações |
 
-O círculo de marcar como feito aparece com o mouse ou o foco, e fica à vista no que já passou, no que está acontecendo e no feito: 30 círculos vazios pesavam mais do que os nomes.
+O círculo de marcar como feito aparece com o mouse ou o foco, e fica à vista no que já passou, no que está acontecendo e no feito: 30 círculos vazios pesavam mais do que os nomes. **Ele nunca cobre
+o nome** (v35): o nome quebra antes dele e, num bloco em que os dois não cabem (`.sem-circulo`), é o círculo que espera pelo mouse. F, o menu e a ficha continuam marcando.
 
 ## As cores das categorias
 
 Pessoal é índigo; Torrefação, cobre; Forró, ameixa; Saúde, verde-água. As quatro se distinguem entre si e do cobre de "agora", do âmbar de "precisa de você" e do vermelho de "apagar".
 A cor escolhida pela pessoa continua a dela: só muda quem ainda estava com a cor de fábrica de antes (`coresDeFabrica`), e muda também no celular.
 
-Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada tema, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O feito, o que não rolou e os
+Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada um dos doze temas, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O feito, o que não rolou e os
 dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não distingue as cores tem o nome da categoria na dica, na ficha, na Agenda e na coluna do dia.
 
 ## Mexer na agenda
@@ -107,8 +114,8 @@ celular; corrigida a letra, fica como a pessoa quis.
 
 ## Teclado
 
-T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
-Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um compromisso, uma frase para marcar ou um pedido ("cancela a consulta de amanhã"). O pedido vai ao secretário, **por escrito e com o
+T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, R a Rotina, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
+Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um tema ("tema sertão"), um compromisso, uma frase para marcar ou um pedido ("cancela a consulta de amanhã"). O pedido vai ao secretário, **por escrito e com o
 microfone desligado**, e vale a mesma conversa da voz: ele mostra o que entendeu e espera o sim. Quem decide que é pedido é `entenderPedido`, o mesmo de sempre; aqui não há outra leitura.
 
 As letras não valem num campo de texto, com uma folha aberta ou com Ctrl, Alt ou a tecla do Windows; desligam-se todas num botão, em "?". A letra dos comandos se troca ali, e as que são do navegador ou do
@@ -132,10 +139,15 @@ A coluna do dia diz o que acontece agora e quanto falta (uma vez só, no alto de
 lugares diferentes). "Encontrar horário" procura 30 minutos, 1, 2 ou 3 horas, ou outra duração, dia a dia, com ou sem fim de semana, e o que não tem hora é avisado em vez de fechar o dia. O tempo de
 dois que coincidem conta uma vez. O app mostra; quem muda é a pessoa: nada é remarcado sozinho.
 
+## Um computador vazio
+
+Quem já tinha a agenda no celular e abria no computador encontrava uma grade em branco, com o caminho escondido nos Ajustes. Desde a v35, um computador sem nenhum compromisso e sem outro aparelho ligado
+abre com um aviso, "Sua agenda está vazia aqui.", e o botão "Trazer a agenda do celular", que leva direto ao campo do código. Com o primeiro compromisso ou com os aparelhos ligados, o aviso não vem mais.
+
 ## O que fica guardado neste aparelho
 
 `agenda.mesa` (`MESA_PADRAO` e `lerMesa`, no núcleo): quantos dias, por onde a semana começa, as duas colunas, densidade, altura da hora, de quanto em quanto se arrasta, período de costume, fim de semana, categorias
-escondidas, combinações, atalhos e a letra dos comandos. É da tela de um aparelho e não vai para os outros. Um valor que não vale volta ao de costume sozinho, sem levar os vizinhos.
+escondidas, combinações, atalhos, a letra dos comandos e a largura das duas colunas. É da tela de um aparelho e não vai para os outros. Um valor que não vale volta ao de costume sozinho, sem levar os vizinhos.
 
 ## De onde vieram as ideias
 
@@ -163,11 +175,11 @@ Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Ca
 ## O que ficou de fora, e por quê
 
 - **Escolher vários ao mesmo tempo**: as mudanças em grupo desta agenda já têm botão ("Trazer os 2 para hoje", "Este e os próximos"). Pede regra nova de desfazer, e nenhum uso pediu.
-- **Compromisso de vários dias**: seria um campo novo, que o celular numa versão de antes não entenderia. Uma viagem continua sendo a ida e a volta, ou uma repetição diária.
+- **Um campo "até o dia"**: um celular numa versão de antes não o entenderia. Uma viagem é uma repetição diária com fim, e desde a v35 aparece como uma faixa só. No Mês ela ainda é um nome por dia.
 - **Cinco minutos na grade**: a linha de 15 minutos só ajudaria com a hora em 96 px ou mais; a prévia do arrasto já diz o minuto.
 - **Fechar as janelas de comandos e de atalhos com o Voltar do navegador**: Esc e um clique fora fecham.
 
 ## Como conferir
 
-`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado` e `filtros`; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, nos dois temas,
+`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado`, `filtros`, `colunas` e `varios`; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, num tema claro e num escuro,
 nas seis visualizações, com a semana de costume e com a lotada; uma janela de 900 px; e 1366 com 200 % de zoom.

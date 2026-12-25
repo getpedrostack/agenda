@@ -106,6 +106,150 @@ O que se fez com as mesmas tarefas:
 | Achar um compromisso e vê-lo na agenda | 1 clique, escrever, 1 clique | /, escrever, Enter; e a busca volta como estava |
 | Fazer tudo isso sem o mouse | não dava | dá |
 
+### O que a v35 passou a cobrar
+
+As dimensões pedidas pela pessoa para esta rodada, nas duas telas. "v34" é a nota da mesma pergunta, feita agora à versão de antes: onde ela difere do que uma tabela de cima dizia, é
+porque esta rodada achou um defeito que estava lá. Vale a regra de sempre: o que depende de uma mão, de um ouvido, da luz do dia ou de um celular de verdade para no 8.
+
+| Dimensão | | v34 | v35 | Por quê |
+|---|---|---|---|---|
+| Identidade visual | J | 8 | 8,5 | Doze climas, e os papéis são os mesmos em todos: muda a cor, e nunca o que ela diz |
+| Personalidade estética | J | 7 | 8 | As cores são da pessoa. Falta ela viver com um tema por uns dias |
+| Sofisticação | J | 8 | 8,5 | A barra e as colunas ganharam um plano só delas; a cor forte ficou em pouca área |
+| Harmonia cromática | M | 9 | 9 | O mesmo mínimo, agora em 24 combinações em vez de 2 |
+| Qualidade dos temas | M | 5 | 8 | Só havia claro e escuro. Doze, medidos na tela pronta; falta o sol na rua |
+| Geometria | M | 8,5 | 9 | O círculo de concluir cobria o nome do bloco em 1280 × 720: a v33 não viu |
+| Alinhamento | M | 8,5 | 9 | Em 320 px as setas da Semana saíam da tela |
+| Tipografia | M | 8,5 | 8,5 | Medida contra cinco outras, e mantida. O tamanho do texto agora se escolhe |
+| Hierarquia | J | 8,5 | 8,5 | Sem mudança |
+| Organização | J | 8 | 8,5 | A aparência numa tela só; os números da semana numa folha à parte, longe da agenda |
+| Usabilidade | J | 8 | 8 | Experimentar antes de gravar é novo; o resto é o mesmo |
+| Ergonomia | M | 7,5 | 8 | O alvo do "Agora, até…" tinha 28 px, e não 44; o dedo de lado troca de semana |
+| Produtividade | M | 8 | 8 | Uma viagem se lê numa faixa, e não em quatro linhas |
+| Computador | M | 8,5 | 8,5 | Colunas na largura que se quiser; de 768 a 3440 px sem sobra de lado |
+| Celular | M | 7,5 | 8 | Os dois defeitos de alvo e de 320 px; sete tamanhos conferidos por teste |
+| Entre os aparelhos | M | 7,5 | 8 | O tema viaja se a pessoa quiser; e as cenas de dois aparelhos moram enfim no repositório |
+| Inteligência temporal | M | 7,5 | 8 | Vários dias, para onde vai o tempo, e o que coincide contado certo |
+| Secretário por voz | M | 8 | 8 | Auditado e não mexido: espera o retorno de quem usa |
+| Acessibilidade | M | 8 | 8 | Contraste em todos os temas, nomes falados nas telas novas. Falta ouvir um leitor de tela |
+| Desempenho | M | 8 | 8 | A mesma velocidade; 24 KB a mais para baixar |
+| Confiabilidade | M | 8 | 8,5 | O defeito que a v33 levou ao ar tem agora um teste que o pega antes |
+| Qualidade percebida | J | 7,5 | 8 | De quem olhou as imagens. Quem decide é a pessoa |
+
+## v35, 24/12/2026: sétima rodada, os temas e a identidade
+
+**De onde partiu.** Um pedido da pessoa: um app com identidade própria, nas duas telas, com dez temas a partir de cores que ela enviou; e, junto, o tempo da rotina à vista e menos passos. A v34 era sólida
+e tinha uma cara só. A dimensão mais fraca era a dos temas, e foi por ela que a rodada começou. Os originais continuam, com os mesmos valores: quem não escolher nada não vê diferença.
+
+### Problemas e mudanças
+
+| Medido na v34 | O que mudou | Por quê |
+|---|---|---|
+| Dois temas, claro e escuro, e nenhuma escolha além disso | Doze temas, cada um com uma segunda cor para o que se toca; tamanho do texto; "Menos movimento" | `THEMES.md` tem as paletas e o que mudou em cada cor enviada |
+| Trocar de tema era às cegas, e o de antes se perdia | Tocar num tema o veste na agenda de verdade, sem gravar; "Aplicar", "Cancelar", "Desfazer" e "Voltar ao tema anterior" | Uma miniatura não diz como a semana da pessoa fica |
+| O tema era de um aparelho só | "O mesmo tema nos aparelhos", desligado de fábrica, dentro da cópia trancada que já existia | Um celular na rua e um monitor de noite pedem temas diferentes |
+| Para onde ia o tempo era um número por categoria, só na coluna do computador | A Rotina: planejado, feito, sem resposta e livre, por categoria, por dia e semana a semana | O app conta, e não julga: ter passado da hora não é ter feito |
+| Uma viagem de quatro dias eram quatro compromissos iguais | Uma faixa só na grade; "dia 2 de 4" nas outras telas | Sem campo novo: é a repetição diária com fim que já existia, e a versão de antes a lê |
+| As duas colunas do computador tinham uma largura só | A borda se arrasta, anda com as setas e volta com dois cliques; três larguras prontas | A agenda nunca fica com menos de 480 px |
+| No celular, a Semana só trocava pelas setas do alto | O dedo de lado troca, como já trocava o Mês | Um gesto só para as duas |
+| "Agora, até 11:00" tinha 28 px de alvo; em 320 px, as setas da Semana saíam da tela | 44 px; margem de 16 até 344 px | O desenho já dizia 44, e o teste olhava a regra, e não o tamanho na tela |
+| Abrir no computador com a agenda no celular dava numa grade em branco | "Trazer a agenda do celular", no aviso do pé da tela | O caminho existia, escondido nos Ajustes |
+
+### A letra: medida, e mantida
+
+Cinco famílias foram postas ao lado da IBM Plex Sans, com o mesmo texto da agenda. Para 100 px de letra, peso 600:
+
+| | Plex | Inter | Geist | Manrope | Source Sans 3 |
+|---|---|---|---|---|---|
+| Largura média de uma letra | 49,7 | 52,2 | 51,4 | 50,8 | 45,7 |
+| Altura das minúsculas | 52 | 55 | 54 | 54 | 49 |
+| Arquivo | 44 KB | 47 KB | 28 KB | 23 KB | 28 KB |
+
+Todas têm algarismos da mesma largura. Descontada a altura das minúsculas, que é o que o olho lê, todas ocupam quase o mesmo (2,5 % entre a menor e a maior): trocar não faria caber mais nome. A Plex é a que
+melhor separa I, l e 1, já está guardada para funcionar sem internet e é parte da cara do app. A Segoe UI Variable só existe no Windows 11.
+
+### Escolhas, e por quê
+
+| Escolha | No lugar de | Por quê |
+|---|---|---|
+| Os papéis são fixos, e o tema só lhes dá cor | Um tema poder mudar canto, sombra ou letra | Quem troca de tema não reaprende a tela, e um teste só vale para todos |
+| O que se toca é a cor calma da paleta; o presente, a viva | A cor mais viva em todo botão | Botão se vê o tempo todo; vermelho em todos eles vira alerta |
+| Duas cores para o que se toca, prontas | Um seletor de cor livre | Qualquer cor quebraria o contraste; as duas já vêm medidas |
+| A Rotina é uma folha à parte | Gráficos na agenda | A tela de todo dia continua sem números que ninguém pediu |
+| "Sem resposta" | "Atrasado" ou "não feito" | A hora passou e a pessoa não disse: é só isso que o app sabe |
+| Sem término dito, o que coincide não é afirmado | Contar a hora suposta | 1 h é suposição do app, e não um choque |
+| A dica da Semana no celular passou a falar do dedo de lado | Uma dica nova | Quem já fechou a de antes não vê a nova: o gesto está dito na entrega |
+
+### O que a revisão interna achou, antes de publicar
+
+Feita por quem implementou, em passadas com perguntas diferentes. Não é uma revisão independente. Cada achado foi reproduzido antes de corrigido.
+
+- **O círculo de concluir em cima do nome do bloco**, em 1280 × 720 e com 200 % de zoom, desde a v33. Nenhum teste via: agora a geometria falha com "o círculo em cima do nome", e falha na v34.
+- **"Com dois ao mesmo tempo" dizia menos do que era:** só contava o que coincidia entre categorias diferentes. Na semana de referência, 1 h em vez de 2.
+- **Rolando a Rotina, uma tira de 4 a 8 px do que passava aparecia por cima da barra da semana.**
+- **A atenção do Nordic Light se confundia com a madeira do presente**, medida na tela e não na tabela de cores.
+- **A Rotina contava 1 h para o que não tem término e não dizia.** "Como se conta" passou a dizer.
+
+Contestado e mantido, com motivo:
+
+- *Doze temas é muito.* São os dez pedidos e os dois de sempre. A tela os separa em escuros e claros, e o `THEMES.md` pede um motivo para o décimo terceiro.
+- *O relógio de 12 horas.* 24 h é como se diz a hora no Brasil, e a grade depende disso.
+
+### Expectativas de teste mudadas, e por quê
+
+- `tema.test.mjs`: os mesmos mínimos de contraste e as mesmas exigências, agora para doze temas em vez de dois, e com um fundo a mais (`--painel`). O papel de cada matiz ("a ação é um petróleo") vale para os dois
+  originais; nos outros, o que se cobra é a distância entre os papéis.
+- `aseguir.test.mjs`: cobrava uma regra de estilo que não dava os 44 px que prometia. Agora cobra os 44 da própria linha.
+- `design.test.mjs`: uma folha a mais, e as medidas que o script escreve na Rotina e nas faixas. `mesa.test.mjs`: as duas larguras na lista de preferências.
+- `busca.test.mjs` e `papel.test.mjs`: o texto da regra que procuram no código, que mudou de forma; o comportamento é o mesmo.
+- `rotina.test.mjs`: de 60 para 90 minutos, no caso do segundo achado de cima.
+- `sw.test.mjs`: o número da versão.
+
+### Evidências
+
+- **Testes:** 1.032 do app e 121 do servidor, todos passando (na v34, 1.000 e 121). Dos novos, 32 são das regras da aparência, da Rotina, dos vários dias e das colunas.
+- **Em navegador, no código desta versão:** aparência 114, Rotina 54, celular 88, dois aparelhos 41, computador 421, papel 276, voltar atrás 69, a régua em 420 minutos e as 65 conversas por voz. Nenhum erro.
+- **As cenas de dois aparelhos de antes**, 24, com um servidor só do teste nesta máquina: todas certas, com 60 fotos no meio.
+- **Contraste na tela pronta**, contra o que está de fato atrás de cada texto, nos doze temas e com as duas cores: no celular, a Agenda, o Mês, a ficha, o formulário, o secretário, a Aparência e a Rotina; no
+  computador, a Semana, o Dia com a coluna, o menu, os comandos e a Rotina. As Listas e os Ajustes foram olhados em alguns temas, e usam as mesmas cores.
+- **No papel**, cada elemento sai com as mesmas cores e medidas em cinco temas, nas três telas do calendário.
+- **A tela original não mudou:** 9 telas do celular comparadas ponto a ponto com a v34, no Petróleo e no Papel. Sete iguais; a Semana (a dica) e os Ajustes (a Aparência) mudaram de propósito.
+- **O tempo**, com 1.000 compromissos, as duas versões alternadas no mesmo navegador, em milésimos de segundo, o melhor e o do meio:
+
+| | Agenda | Semana | Mês | Semana seguinte |
+|---|---|---|---|---|
+| Computador, v34 | 25 / 28 | 25 / 30 | 13 / 15 | 10 / 13 |
+| Computador, v35 | 25 / 33 | 25 / 32 | 12 / 14 | 11 / 14 |
+| Celular, v34 | 17 / 21 | 6 / 9 | 5 / 9 | 3 / 5 |
+| Celular, v35 | 15 / 20 | 6 / 10 | 6 / 9 | 3 / 5 |
+
+- **Trocar de tema** com 1.000 compromissos: 19 no computador e 8 no celular, no meio de 20 trocas. Nada é redesenhado: a rolagem, o dia escolhido, o que se escreve e o secretário ouvindo continuam onde estavam.
+
+### Limites aceitos
+
+- O ícone e a tela de abertura do app instalado vêm do arquivo de instalação: ficam no petróleo original em qualquer tema.
+- No Mês, uma viagem ainda é um nome por dia, com "dia 2 de 4".
+- A primeira abertura desta versão baixa 570 KB, 4 % a mais do que a v34. Depois, o app abre da cópia guardada.
+- O tamanho do texto é de cada aparelho, e nunca viaja.
+- O tempo livre da Rotina é uma estimativa: só o que tem hora ocupa o dia.
+
+### O que não dá para conferir aqui
+
+Os temas na tela de um celular de verdade, na rua e à noite (uma tela AMOLED mostra os pretos de outro jeito); o dedo de lado numa mão só; um leitor de tela falando; e o tema viajando entre os aparelhos da
+pessoa, que aqui foi conferido com dois navegadores e um servidor de mentira.
+
+### Pendências
+
+- O retorno da pessoa sobre o secretário por voz: até ele, nada muda ali.
+- O teste com três pessoas que nunca viram o app.
+
+### Para uma próxima rodada
+
+- O secretário responder "quantas horas de treino nesta semana?": a conta já existe em `rotinaDaSemana`; falta a pergunta.
+- A viagem como faixa também no Mês.
+- No título ditado, "para a" antes de lugar virar "à", junto com o que o retorno do secretário trouxer.
+- Para voltar à v34: a marca `v34-antes-dos-temas` no repositório.
+
 ## v33, 24/12/2026: sexta rodada, o computador
 
 **De onde partiu.** Um pedido da pessoa: uma versão de computador com decisões próprias, com o calendário no centro, as quatro áreas dela à vista e o mouse e o
