@@ -230,6 +230,8 @@ Contestado e mantido, com motivo:
   as 65 conversas por voz. Nenhum erro. O que cobre a folha do Planejar foi rodado de novo depois da última correção.
 - **Dois aparelhos, um deles ainda na v35:** o tempo até lá chega, não se perde quando o de antes edita o compromisso, e, num conflito, o lugar e o tempo dele andam juntos.
 - **Perguntas:** 36 frases novas, escritas antes de olhar o código e medidas uma vez só: 27 certas. As outras 9 foram corrigidas depois, e as 36 viraram testes.
+- **No ar, em 24/12/2026:** dois navegadores com a v35 instalada antes de publicar, um como celular e um como computador, passaram sozinhos para a v36 em 5,1 e 3 segundos, com os mesmos dados e na mesma aba, e
+  abriram sem internet. No site publicado, planejar e desfazer, dizer o tempo até um lugar, perguntar a hora de sair e ver a viagem no Mês: 11 conferências em cada tela, nenhuma falha.
 - **Contraste na tela pronta**, nos doze temas e com as duas cores: também o Planejar, o Mês com uma viagem, a Agenda e a Semana com a hora de sair.
 - **O tempo**, com 5.000 compromissos, em milésimos de segundo, o do meio:
 
@@ -262,6 +264,13 @@ Um aviso contado da hora de sair chegando num celular de verdade; o Planejar na 
 - No título ditado, "para a" antes de lugar virar "à".
 - O Planejar aprender com o que é recusado: a proposta que a pessoa troca toda vez não devia ser a primeira.
 - Para voltar à v35: a marca `v35-antes-do-tempo-que-cabe` no repositório.
+
+### v37, no mesmo dia: feriado não é dia de planejar
+
+Com a v36 já no ar, na véspera de Natal, a primeira imagem do site publicado mostrou o Planejar propondo "pagar a conta" para as 8h do dia 25. O app conhece os feriados, mas a conta das propostas só olhava o dia da
+semana. Agora um feriado, ou um ponto facultativo, fica por último, como um dia em que a pessoa nunca marca nada: só é proposto a quem já está nele, ou quando não há outro lugar na semana. A festa que não é folga
+(Santo Antônio) não conta. Nenhum teste via, porque a semana de referência não tinha feriado: agora há um teste, e as propostas foram lidas uma a uma em nove momentos, entre eles a véspera, o Natal e o Ano-Novo.
+Passam os 1.079 testes do app.
 
 ## v35, 24/12/2026: sétima rodada, os temas e a identidade
 

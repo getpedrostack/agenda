@@ -11270,7 +11270,7 @@ Ela aparece aqui sozinha.</p></div>
     // folha: "Trocar a lâmpada" virava trabalho por causa de "Trocar a peça do torrador". Sem certeza, a de quem não tem pista nenhuma.
     const semCat = itens.filter((x) => x.tipo === 'item'), recentes = semCat.length && cats.length ? tarefas.filter((t) => ehObj(t) && t.data >= somaDias(hoje, -JANELA_HORAS)) : [];
     if (cats.length) for (const x of semCat) { const a = assuntoDe(x.titulo, '', { cats, tarefas: recentes }); x.cat = a.certeza === 'alta' ? a.cat : assuntoDe('', '', { cats }).cat; }
-    const semana = Array.from({ length: dias }, (_, i) => somaDias(hoje, i)), noDia = new Map(semana.map((d, i) => [d, { longe: i, dia: deIso(d).getDay() }])), cedoDemais = minutosDe(agora) + FOLGA_CURTA;
+    const semana = Array.from({ length: dias }, (_, i) => somaDias(hoje, i)), noDia = new Map(semana.map((d, i) => { const f = feriadoDe(d); return [d, { longe: i, dia: deIso(d).getDay(), folga: !!f && f.tipo !== 'festa' }]; })), cedoDemais = minutosDe(agora) + FOLGA_CURTA;
     const ocupados = new Map(), ocupado = (d) => { if (!ocupados.has(d)) ocupados.set(d, ocupadosEm(tarefas, d)); return ocupados.get(d); };
     const cargas = new Map(), reservar = (x, p) => { // também nos dias vizinhos: ele pode atravessar a meia-noite, ou pedir a saída na véspera
       for (const n of [-1, 0, 1]) { const d = somaDias(p.data, n), a = minutosDe(p.hora) - 1440 * n; cargas.delete(d); ocupado(d).push({ t: { onde: x.onde }, de: a, ate: a + x.min, sai: a - (x.ida || 0) }); }
@@ -11285,13 +11285,13 @@ Ela aparece aqui sozinha.</p></div>
     }
     // Quanto uma hora de um dia serve para ele, e por quê. O costume dele pesa mais que o da categoria, que pesa mais que o vão; perto pesa mais que longe.
     const avaliar = (x, d, h) => {
-      const hora = relogio(h), { nome, cat, faixa: [cedo, tarde], dias: usa } = sabe.get(x), { dia, longe } = noDia.get(d), vezes = (nome && nome.horas.get(hora)) || 0, daCat = (cat && cat.horas.get(hora)) || 0;
+      const hora = relogio(h), { nome, cat, faixa: [cedo, tarde], dias: usa } = sabe.get(x), { dia, longe, folga } = noDia.get(d), vezes = (nome && nome.horas.get(hora)) || 0, daCat = (cat && cat.horas.get(hora)) || 0;
       let nota = -5 * longe, porque = '';
       if (vezes) { nota += vezes > 1 ? 34 : 22; porque = vezes > 1 ? 'a hora de sempre' : 'como da última vez'; }
       if (x.hora === hora) { nota += 4; porque = porque || 'na mesma hora'; }
       if (daCat > 2) { nota += Math.min(14, 4 + 2 * daCat); const c = cats.find((k) => k.id === x.cat); if (!porque && c) porque = 'hora de costume'; }
-      if (nome && nome.n > 1 && (nome.dias.get(dia) || 0) * 10 >= nome.n * 6) nota += nome.n > 2 ? 22 : 12; // sempre na segunda
-      if (usa && !usa.get(dia)) nota -= 25; // um dia em que ela nunca marca nada disso
+      if (!folga && nome && nome.n > 1 && (nome.dias.get(dia) || 0) * 10 >= nome.n * 6) nota += nome.n > 2 ? 22 : 12; // sempre na segunda
+      if (folga || (usa && !usa.get(dia))) nota -= 25; // um feriado, ou um dia em que ela nunca marca nada disso
       if (!vezes && x.hora !== hora) {
         const fora = Math.max(cedo - h, h - tarde, 0);
         nota -= fora > 60 ? 20 : fora ? 6 : 0; // fora das horas em que isso costuma começar
@@ -22317,7 +22317,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v36';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v37';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

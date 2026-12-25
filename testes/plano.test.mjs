@@ -89,6 +89,22 @@ test('plano: o caminho conta: a saída não pode já ter passado nem cair em cim
 
 // Agendas sorteadas: qualquer que seja a semana, uma proposta nunca cai no passado, em cima de algo ou em cima de outra proposta.
 const AGENDAS = Number(process.env.AGENDAS) || 60; // AGENDAS=300 para uma volta mais longa
+test('plano: um feriado só é proposto a quem já está nele ou não tem outro dia; a festa que não é folga não conta', () => {
+  const opc = (hoje, agora = '10:20') => ({ cats: CATS, hoje, agora }), dias = (r) => plano(r.itens.flatMap((x) => x.propostas.map((p) => p.data)));
+  const luz = tar('Pagar conta de luz', '2026-12-23', null, null, { feito: false });
+  const r = N.planoDoTempo([luz], afazer('Trocar a lâmpada', 'Ligar para a operadora'), opc('2026-12-24', '21:30'));
+  assert.equal(dias(r).length, 6);
+  assert.ok(!dias(r).includes('2026-12-25'), 'no Natal, não: ' + dias(r));
+  assert.equal(dias(r)[0], '2026-12-26', 'o dia seguinte serve');
+  const sempreNaSexta = [1, 2, 3].map((k) => tar('Lavar a cafeteira', N.somaDias('2026-12-25', -7 * k), '09:00', null, { feito: true }));
+  assert.ok(!dias(N.planoDoTempo([...sempreNaSexta, tar('Lavar a cafeteira', '2026-12-23', null, null, { feito: false })], [], opc('2026-12-24'))).includes('2026-12-25'), 'nem o que é sempre na sexta');
+  assert.equal(N.planoDoTempo([tar('Assar o peru', '2026-12-25')], [], opc('2026-12-24')).itens[0].propostas[0].data, '2026-12-25', 'a pessoa já o tinha posto lá');
+  const cheia = [24, 26, 27, 28, 29, 30].map((d) => tar('Feira ' + d, '2026-12-' + d, '07:00', '22:00'));
+  assert.equal(N.planoDoTempo([...cheia, luz], [], opc('2026-12-24')).itens[0].propostas[0].data, '2026-12-25', 'só sobrou ele');
+  assert.equal(N.feriadoDe('2028-06-13').tipo, 'festa');
+  assert.equal(dias(N.planoDoTempo([tar('Pagar conta de luz', '2028-06-11', null, null, { feito: false })], [], opc('2028-06-12', '21:30')))[0], '2028-06-13', 'Santo Antônio não é folga');
+});
+
 test('plano: em agendas sorteadas, toda proposta cabe, e marcar todas de uma vez não cria conflito', () => {
   let x = 20261224, quantas = 0, vazias = 0;
   const r = () => (x = (x * 48271) % 2147483647) / 2147483647, de = (l) => l[Math.floor(r() * l.length)], hh = (m) => N.relogio(((m % 1440) + 1440) % 1440);
