@@ -4,13 +4,14 @@
 #   caminho     a hora de sair: no formulário, na agenda, na grade (no caminho livre ou no próprio bloco) e nas horas oferecidas
 #   mes         a viagem como faixa no Mês, com o mouse e atrás dos números do celular
 #   secretario  quanto tempo, horas livres, hora de sair, e abrir o Planejar; perguntar não muda nada
+#   preferencias  as horas, os dias e o respiro de uma categoria, os motivos, e a conferência antes de gravar (v38)
 # Uma parte só: planejar.py celular
 import json, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'caminho', 'mes', 'secretario']
+partes = sys.argv[1:] or ['celular', 'computador', 'caminho', 'mes', 'secretario', 'preferencias']
 certas = erradas = 0
 
 
@@ -154,6 +155,46 @@ with sync_playwright() as p:
         r = pede('me ajuda a planejar a semana'); ver('diz quantos esperam', '5 esperam um horário.' in r, r)
         ver('perguntar não mudou nada', pg.evaluate(DADOS) == era)
         botao('Planejar'); ver('e o botão abre o Planejar', pg.evaluate(ABERTA, 'planejar') and pg.evaluate(DADOS) == era); fim(pg, 'secretário')
+
+    if 'preferencias' in partes:
+        PROPOSTAS = '(cat) => plano.linhas.filter((x) => !cat || x.cat === cat).flatMap((x) => x.propostas.map((h) => [x.titulo, h.data, h.hora, h.porque]))'
+        PREFERE = '(id) => JSON.stringify(Nucleo.planoDaCat(estado.cats.find((c) => c.id === id)))'
+        pg = abrir(412, 915); era = pg.evaluate(DADOS); clica(pg, pg.locator('.dia-acoes button', has_text='Planejar'))
+        topo = '() => { const r = (q) => document.querySelector(q).getBoundingClientRect(), a = r("#planejar-topo h2"), b = r("#planejar-topo [data-f=preferencias]"), c = r("#planejar-topo [data-fecha]"); return Math.abs(a.top + a.height / 2 - b.top - b.height / 2) < 2 && Math.abs(b.top - c.top) < 1 && b.right <= c.left + 1 && c.right <= innerWidth; }'
+        ver('o título, as preferências e o fechar na mesma linha', pg.evaluate(topo), pg.evaluate('() => [...document.querySelectorAll("#planejar-topo > *")].map((x) => { const r = x.getBoundingClientRect(); return [x.tagName, Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)]; })'))
+        topos = '() => [...document.querySelectorAll(".pl-item")].map((x) => Math.round(x.getBoundingClientRect().top))'; antes = pg.evaluate(topos)
+        clica(pg, pg.locator('#planejar [data-f="porque"]')); textos = pg.locator('.pl-motivos').all_inner_texts()
+        ver('os motivos abrem por extenso, um bloco por linha', len(textos) == 5 and all('ivre' in t for t in textos), textos)
+        ver('o que vale para as duas propostas se diz uma vez', all(t.count('Pelo nome') < 2 for t in textos), textos)
+        clica(pg, pg.locator('#planejar [data-f="porque"]')); ver('e recolhem sem deixar rastro', pg.evaluate(topos) == antes and pg.evaluate(DADOS) == era)
+        # as preferências: do Planejar aos Ajustes, à categoria e de volta
+        clica(pg, pg.locator('#planejar [data-f="preferencias"]'), 700); ver('abrem nos Ajustes, na parte do Planejar', pg.evaluate(ABERTA, 'ajustes') and pg.evaluate('() => { const r = document.getElementById("aj-sec-plano").getBoundingClientRect(); return r.top > 0 && r.top < innerHeight / 2; }'))
+        clica(pg, pg.locator('#aj-sec-cats .aj-cat', has_text='Torrefação')); ver('a categoria já vem com elas abertas', pg.locator('#cat-plano').is_visible() and 'Sem preferência' in pg.locator('#cat-plano-bt').inner_text())
+        ver('sem hora nem dia, não se fala em obrigar', not pg.locator('#cat-plano .chip', has_text='Nunca').is_visible())
+        clica(pg, pg.locator('#cat-pl-de')); clica(pg, pg.locator('#quadro button', has_text='17').first); clica(pg, pg.locator('#quadro button', has_text='00').first); clica(pg, pg.locator('#cat-pl-de'))
+        ver('a hora escolhida aparece no botão e no resumo', pg.locator('#cat-pl-de').inner_text() == 'Das 17:00' and 'De preferência das 17:00 às 22:00' in pg.locator('#cat-plano-bt').inner_text(), pg.locator('#cat-plano-bt').inner_text())
+        ver('nada se guarda antes de salvar', pg.evaluate(PREFERE, 'torrefacao') == 'null')
+        clica(pg, pg.locator('#cat-plano .chip', has_text='Nunca')); clica(pg, pg.locator('#aj-cat-salvar'), 700)
+        ver('salva, a categoria diz o que vale', 'Só das 17:00 às 22:00' in pg.locator('#aj-sec-cats .aj-cat', has_text='Torrefação').inner_text(), pg.locator('#aj-sec-cats').inner_text())
+        clica(pg, pg.locator('#aj-fechar'), 900); r = pg.evaluate(PROPOSTAS, 'torrefacao')
+        ver('fechados os Ajustes, o plano volta, e nada da torrefação fica fora delas', pg.evaluate(ABERTA, 'planejar') and len(r) >= 2 and all('17:00' <= x[2] <= '21:00' for x in r), r)
+        ver('e o motivo é a escolha da pessoa', any(x[3] == 'hora que você prefere' for x in r), r); ver('os compromissos não mudaram', pg.evaluate(DADOS) == era)
+        pg.evaluate('() => { while (painel) fecharPainel(); }'); passa(pg, 700); pg.keyboard.press('Control+z'); passa(pg); ver('Ctrl+Z devolve a categoria como era', pg.evaluate(PREFERE, 'torrefacao') == 'null', pg.evaluate(PREFERE, 'torrefacao'))
+        # outro aparelho ocupa um dos horários com o plano aberto: só ele muda, e nada se marca por cima
+        clica(pg, pg.locator('.dia-acoes button', has_text='Planejar')); alvo = pg.evaluate(PROPOSTAS, '')[0]
+        pg.evaluate('([, data, hora]) => { estado.tarefas.push({ id: "z9", titulo: "Marcado no outro aparelho", data, hora, fim: Nucleo.fimDepoisDe(hora, 60), cat: "saude", feito: false, criadoEm: 1700000000000, nota: "", fotos: [] }); }', alvo)
+        memoria = '() => JSON.stringify([estado.tarefas.map((t) => [t.id, t.data, t.hora || null, t.fim || null, t.feito]).sort(), dadosListas.listas.map((l) => l.itens.map((i) => i.texto))])'
+        com = pg.evaluate(memoria); clica(pg, pg.locator('#planejar-acoes button')); novas = [x for x in pg.evaluate(PROPOSTAS, '') if x[0] == alvo[0]]
+        ver('marca os outros quatro e diz que um mudou', pg.locator('#toast').inner_text().startswith('4 marcados · 1 mudou de horário') and pg.evaluate(TOTAL) == '1 espera um horário', [pg.locator('#toast').inner_text(), pg.evaluate(TOTAL)])
+        ver('o que mudou ganha outra proposta, e nada ficou na mesma hora', novas and novas[0][1:3] != alvo[1:3] and pg.evaluate('() => { const v = estado.tarefas.filter((t) => t.hora && !t.feito && t.data >= hojeIso()).map((t) => t.data + t.hora); return new Set(v).size === v.length; }'), [alvo, novas])
+        clica(pg, pg.locator('#toast button', has_text='Desfazer')); ver('um Desfazer só devolve os quatro e deixa o do outro aparelho', pg.evaluate(memoria) == com, [com, pg.evaluate(memoria)])
+        um = pg.evaluate(PROPOSTAS, '')[0]; pg.evaluate('([t]) => { estado.tarefas = estado.tarefas.map((x) => (x.titulo === t ? { ...x, feito: true } : x)); }', um); clica(pg, linha(pg, um[0]).locator('.pl-hora').first)
+        ver('o que o outro aparelho já resolveu não se marca, e o app diz', 'já foi resolvido' in pg.locator('#toast').inner_text(), pg.locator('#toast').inner_text()); fim(pg, 'preferências, celular')
+        pg = abrir(1440, 900, 'semana'); era = pg.evaluate(DADOS); pg.keyboard.press('p'); passa(pg)
+        clica(pg, pg.locator('.resumo [data-f="preferencias"]'), 700); clica(pg, pg.locator('#aj-sec-cats .aj-cat', has_text='Torrefação')); clica(pg, pg.locator('#cat-plano .rep-dias button').nth(6)); clica(pg, pg.locator('#cat-plano .chip', has_text='30')); clica(pg, pg.locator('#aj-cat-salvar'), 700)
+        pg.keyboard.press('Escape'); passa(pg, 700); r = pg.evaluate(PROPOSTAS, 'torrefacao')
+        ver('no computador, o plano ao lado já acompanha: sábado', pg.locator('.resumo .pl-item').count() == 5 and any(x[1] == '2026-12-26' for x in r), r)
+        ver('só a categoria mudou', pg.evaluate(DADOS) == era and json.loads(pg.evaluate(PREFERE, 'torrefacao')) == {'dias': [6], 'margem': 30}, pg.evaluate(PREFERE, 'torrefacao')); fim(pg, 'preferências, computador')
     b.close()
 
 print(f'{certas} certas, {erradas} erradas')

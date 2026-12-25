@@ -728,3 +728,17 @@ test('mil e tantas mudanças ao acaso nos dois: terminam iguais, e nada some sem
     for (const ap of [a, b]) assert.deepEqual(ap.notas, {}, ap.nome);
   }
 });
+
+test('categorias: o que se prefere ao planejar viaja com elas, e quem muda a cor ou o nome no outro aparelho não o apaga (v38)', () => {
+  const c = (extra) => Object.assign({ id: 's', nome: 'Saúde', cor: '#5bb8bd' }, extra), p1 = { de: '18:00', ate: '21:00' }, p2 = { dias: [1, 3], margem: 15 };
+  const junta = (b, a, n, r) => plano(N.juntarRegistro('cats', b && { v: 1, d: [b], em: T0 }, [a], n, { d: [r], em: T0 + HORA }, T0 + DIA).d);
+  assert.deepEqual(plano(N.registroLido('cats', [c({ plano: p1 })])), [c({ plano: p1 })]);
+  // lá, uma versão de antes, que não sabe o que é `plano`, trocou o nome: ela copia a categoria inteira
+  assert.deepEqual(junta(c({ plano: p1 }), c({ plano: p1 }), undefined, c({ nome: 'Corpo', plano: p1 })), [c({ nome: 'Corpo', plano: p1 })]);
+  // aqui as preferências, lá a cor: ficam as duas coisas
+  assert.deepEqual(junta(c(), c({ plano: p1 }), { em: T0 + MIN }, c({ cor: '#ba744d' })), [c({ cor: '#ba744d', plano: p1 })]);
+  // as duas mudaram as preferências: a mais nova vale inteira, sem misturar metade de cada uma
+  assert.deepEqual(junta(c({ plano: p1 }), c({ plano: { de: '06:00', ate: '08:00' } }), { em: T0 + MIN }, c({ plano: p2 })), [c({ plano: p2 })]);
+  // tiradas lá, saem aqui
+  assert.deepEqual(junta(c({ plano: p1 }), c({ plano: p1 }), undefined, c()), [c()]);
+});

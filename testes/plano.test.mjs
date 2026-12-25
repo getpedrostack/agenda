@@ -49,14 +49,18 @@ test('plano: o que já tem dia fica nele; sem lugar nele, vai para o seguinte', 
   const r = N.planoDoTempo([tar('Contas', dia(2))], [], OPC).itens[0];
   assert.deepEqual(plano(r.propostas.map((p) => p.data)), [dia(2), dia(2)]);
   assert.ok(Math.abs(min(r.propostas[0].hora) - min(r.propostas[1].hora)) >= 120, 'a segunda é outra parte do dia');
-  const cheio = N.planoDoTempo([tar('Contas', dia(2)), tar('Feira', dia(2), '06:00', '23:00')], [], OPC).itens[0];
-  assert.deepEqual(plano(cheio.propostas.map((p) => p.data)), [dia(3), dia(4)]);
+  const cheio = (titulo) => N.planoDoTempo([tar(titulo, dia(2)), tar('Feira', dia(2), '06:00', '23:00')], [], OPC).itens[0];
+  assert.deepEqual(plano(cheio('Arrumar a estante').propostas.map((p) => p.data)), [dia(3), dia(4)]);
+  // v38: a sexta está cheia, e o dia seguinte é sábado. Uma conta passa para os dois primeiros dias úteis: o nome dela diz que dia serve (era [dia(3), dia(4)])
+  assert.deepEqual(plano(cheio('Contas').propostas.map((p) => p.data)), [dia(5), dia(6)]);
 });
 
 test('plano: aprende com o nome, sem os números: a hora, a duração e o dia de sempre', () => {
   const lotes = [21, 22, 23].map((k, i) => tar('Torra do Catuaí, lote ' + k, dia(-7 * (i + 1)), '09:30', '10:45', { cat: 'torrefacao' }));
   const r = N.planoDoTempo([...lotes, tar('Torra do Catuaí, lote 24', dia(1), null, null, { cat: 'torrefacao' })], [], OPC).itens[0];
-  assert.deepEqual(plano(r.propostas[0]), { data: dia(1), hora: '09:30', fim: '10:45', porque: 'a hora de sempre' });
+  const { motivos, ...primeira } = plano(r.propostas[0]); // v38: os motivos por extenso vêm junto, para quem quiser vê-los
+  assert.deepEqual(primeira, { data: dia(1), hora: '09:30', fim: '10:45', porque: 'a hora de sempre' });
+  assert.deepEqual(motivos, ['Das últimas 3 vezes, todas foram às 09:30.', 'O dia está livre.']);
   // três segundas seguidas: a hora de sempre, ainda hoje; ou na segunda, que é o dia dele
   const entregas = [1, 2, 3].map((k) => tar('Entregar no Mercado', dia(-2 - 7 * k), '15:00', '16:00', { cat: 'torrefacao' }));
   const e = N.planoDoTempo([...entregas, tar('Entregar no Mercado', dia(-2), '15:00', '16:00', { cat: 'torrefacao', feito: false })], [], OPC).itens[0];
@@ -67,7 +71,10 @@ test('plano: aprende com o nome, sem os números: a hora, a duração e o dia de
 
 test('plano: o que ficou em aberto não ensina hora; o término só vem quando se sabe a duração', () => {
   const r = N.planoDoTempo([tar('Orçamento', dia(-6), '10:00', null, { feito: false })], [], OPC).itens[0];
-  assert.deepEqual(plano(r.propostas[0]), { data: HOJE, hora: '11:00', fim: null, porque: 'dia livre' }, 'hoje ainda, e não a mesma hora daqui a uma semana');
+  // v38: um orçamento é coisa de horário comercial, e a proposta diz isso no lugar de "dia livre"; o palpite aparece como palpite nos motivos
+  const { motivos, ...primeira } = plano(r.propostas[0]);
+  assert.deepEqual(primeira, { data: HOJE, hora: '11:00', fim: null, porque: 'horário comercial' }, 'hoje ainda, e não a mesma hora daqui a uma semana');
+  assert.ok(motivos.includes('Pelo nome, parece coisa de dia útil, em horário comercial.'));
   assert.equal(r.dura, null);
   assert.equal(N.planoDoTempo([tar('Orçamento', dia(-6), '10:00', '10:30', { feito: false })], [], OPC).itens[0].propostas[0].fim, '11:30');
 });
@@ -95,7 +102,12 @@ test('plano: um feriado só é proposto a quem já está nele ou não tem outro 
   const r = N.planoDoTempo([luz], afazer('Trocar a lâmpada', 'Ligar para a operadora'), opc('2026-12-24', '21:30'));
   assert.equal(dias(r).length, 6);
   assert.ok(!dias(r).includes('2026-12-25'), 'no Natal, não: ' + dias(r));
-  assert.equal(dias(r)[0], '2026-12-26', 'o dia seguinte serve');
+  // v38: o Natal cai numa sexta. A conta de luz e a operadora esperam a segunda, o primeiro dia útil; a lâmpada não precisa (antes, tudo ia para o sábado)
+  const de = (t) => plano(r.itens.find((x) => x.titulo === t).propostas.map((p) => p.data));
+  assert.equal(de('Pagar conta de luz')[0], '2026-12-28', 'o próximo dia útil');
+  assert.equal(r.itens[0].propostas[0].porque, 'próximo dia útil');
+  assert.equal(de('Ligar para a operadora')[0], '2026-12-28');
+  assert.equal(de('Trocar a lâmpada')[0], '2026-12-26', 'o dia seguinte serve');
   const sempreNaSexta = [1, 2, 3].map((k) => tar('Lavar a cafeteira', N.somaDias('2026-12-25', -7 * k), '09:00', null, { feito: true }));
   assert.ok(!dias(N.planoDoTempo([...sempreNaSexta, tar('Lavar a cafeteira', '2026-12-23', null, null, { feito: false })], [], opc('2026-12-24'))).includes('2026-12-25'), 'nem o que é sempre na sexta');
   assert.equal(N.planoDoTempo([tar('Assar o peru', '2026-12-25')], [], opc('2026-12-24')).itens[0].propostas[0].data, '2026-12-25', 'a pessoa já o tinha posto lá');
@@ -191,4 +203,145 @@ test('plano: o que atravessa a meia-noite guarda também a madrugada do dia segu
   const [baile, vigilia] = N.planoDoTempo(ts, [], OPC).itens;
   assert.deepEqual(plano([baile.propostas[0].data, baile.propostas[0].hora, baile.propostas[0].fim]), [dia(2), '22:00', '03:00']);
   assert.ok(vigilia.propostas.length && vigilia.propostas.every((p) => p.data !== dia(3) || min(p.hora) >= 180), JSON.stringify(vigilia.propostas));
+});
+
+// ---- v38: a categoria, o dia, o respiro e o porquê ----
+const comPlano = (mapa) => CATS.map((c) => (mapa[c.id] ? Object.assign({}, c, { plano: mapa[c.id] }) : c));
+
+test('plano: que dia serve, pelo nome: conta é dia útil, compra é até sábado, baile e viagem são qualquer dia', () => {
+  const tipos = { util: ['Pagar conta de luz', 'Cartório', 'Renovar a CNH', 'Ligar para o contador', 'Orçamento da caldeira', 'Reunião com o fornecedor', 'Consulta com o dentista', 'Exame de sangue'],
+    loja: ['Comprar filtro', 'Mercado', 'Cortar o cabelo no barbeiro', 'Peça do moedor'], livre: ['Baile na casa de Lia', 'Viagem para Garanhuns', 'Treino de perna', 'Estudar sanfona', 'Almoço com a família', 'Aniversário de Bento'],
+    '': ['Trocar a lâmpada', 'Sacaria', 'Torra do Catuaí'] };
+  for (const [tipo, nomes] of Object.entries(tipos)) for (const nome of nomes) assert.equal(N.tipoDeDia(nome), tipo, nome);
+});
+
+test('plano: o Natal não serve para pagar uma conta, e serve para um baile, um treino e uma viagem', () => {
+  const opc = { cats: CATS, hoje: '2026-12-25', agora: '08:00' }, primeiro = (t) => N.planoDoTempo([], afazer(t), opc).itens[0].propostas[0];
+  assert.equal(primeiro('Pagar a conta de luz').data, '2026-12-28');
+  assert.equal(primeiro('Pagar a conta de luz').porque, 'próximo dia útil');
+  for (const t of ['Ensaiar para o baile', 'Treino de perna', 'Arrumar as malas da viagem']) assert.equal(primeiro(t).data, '2026-12-25', t);
+  const h = primeiro('Pagar a conta de luz').hora;
+  assert.ok(h >= '08:00' && h <= '17:00', h);
+  // o costume da pessoa vale mais do que o palpite pelo nome: quem sempre faz isso no domingo continua no domingo
+  const noDomingo = [1, 2, 3].map((k) => tar('Contas da casa', N.somaDias('2026-12-27', -7 * k), '20:00', '20:30'));
+  const p = N.planoDoTempo([...noDomingo, tar('Contas da casa', '2026-12-20', null, null, { feito: false })], [], { cats: CATS, hoje: '2026-12-26', agora: '09:00' }).itens[0].propostas[0];
+  assert.deepEqual([p.data, p.hora], ['2026-12-27', '20:00']);
+});
+
+test('plano: um vão só vale pelo que sobra dele: a hora de sair, o respiro e o lugar do vizinho contam', () => {
+  // o exemplo do pedido: das 14 às 15, e às 16 com 40 minutos de caminho; sobram 20 minutos
+  const cheio = [tar('Manhã toda', HOJE, '07:00', '14:00'), tar('Reunião', HOJE, '14:00', '15:00'), tar('Entrega', HOJE, '16:00', '21:30', { onde: 'Cooperativa', ida: 40 })];
+  const p = N.planoDoTempo([...cheio, tar('Separar amostras', HOJE)], [], OPC).itens[0].propostas;
+  assert.ok(p.length && p.every((x) => x.data !== HOJE), 'uma hora não cabe em vinte minutos: ' + JSON.stringify(plano(p)));
+  // a aula às 19 em outro lugar: o treino não termina na hora dela, nem na hora de sair para ela
+  for (const extra of [{ onde: 'Escola de música' }, { onde: 'Escola de música', ida: 40 }]) {
+    const tarde = [tar('Expediente', HOJE, '07:00', '16:00'), tar('Aula de acordeão', HOJE, '19:00', '20:00', extra)];
+    for (const x of N.planoDoTempo([...tarde, tar('Treino', HOJE, null, null, { cat: 'saude' })], [], OPC).itens[0].propostas.filter((y) => y.data === HOJE && y.hora < '19:00'))
+      assert.ok(min('19:00') - (extra.ida || 0) - (min(x.hora) + 60) >= 15, x.hora);
+  }
+});
+
+test('plano: o respiro de uma categoria vale antes e depois, e contra o de quem está ao lado', () => {
+  const dia1 = [tar('Entrega', dia(1), '09:00', '10:00', { cat: 'torrefacao' }), tar('Reunião', dia(1), '14:00', '15:00', { cat: 'pessoal' })];
+  for (const [cats, folga] of [[comPlano({ saude: { margem: 30 } }), 30], [comPlano({ torrefacao: { margem: 60 }, pessoal: { margem: 60 } }), 60]]) {
+    const ps = N.planoDoTempo([...dia1, tar('Treino', dia(1), null, null, { cat: 'saude' })], [], { ...OPC, cats }).itens[0].propostas.filter((p) => p.data === dia(1));
+    assert.ok(ps.length);
+    for (const p of ps) for (const o of dia1) assert.ok(min(p.hora) - min(o.fim) >= folga || min(o.hora) - (min(p.hora) + 60) >= folga, folga + ': ' + p.hora);
+  }
+});
+
+test('plano: preferir é um peso, e obrigar é um limite', () => {
+  const treino = tar('Treino', dia(1), null, null, { cat: 'saude' }), noite = tar('Aula', dia(1), '18:00', '21:30', { cat: 'forro' });
+  const com = (p, ...mais) => N.planoDoTempo([treino, ...mais], [], { ...OPC, cats: comPlano({ saude: p }) }).itens[0].propostas;
+  const p = { de: '18:00', ate: '21:00' };
+  assert.deepEqual([com(p)[0].data, com(p)[0].hora, com(p)[0].porque], [dia(1), '18:00', 'hora que você prefere']);
+  assert.ok(com(p)[0].motivos.includes('Nas horas que você escolheu para Saúde.'));
+  // a noite do dia dele está tomada: preferindo, fica no dia, em outra hora, e diz; obrigando, vai para a noite de outro dia
+  const fora = com(p, noite)[0];
+  assert.equal(fora.data, dia(1));
+  assert.ok(fora.motivos.includes('Fora das horas que você prefere para Saúde: nelas não coube.'), JSON.stringify(plano(fora)));
+  for (const x of com({ ...p, firme: true }, noite)) assert.ok(x.data !== dia(1) && x.hora >= '18:00' && min(x.hora) + 60 <= min('21:00'), x.data + ' ' + x.hora);
+  // os dias: terça e quinta
+  for (const x of N.planoDoTempo([], afazer('Treino de perna'), { ...OPC, cats: comPlano({ saude: { dias: [2, 4], firme: true } }) }).itens[0].propostas) if (N.assuntoDe('Treino de perna', '', { cats: CATS, tarefas: [] }).cat === 'saude') assert.ok([2, 4].includes(N.deIso(x.data).getDay()), x.data);
+  assert.deepEqual(plano(com({ de: '05:00', ate: '05:30', firme: true })), [], 'onde não cabe, não se inventa');
+});
+
+test('plano: o que a pessoa escolheu para uma categoria é lido com cuidado, dito por extenso e guardado sem perder nada', () => {
+  assert.equal(N.planoDaCat({}), null);
+  assert.equal(N.planoDaCat({ plano: { de: '18:00', ate: '09:00' } }), null, 'ao contrário não vale');
+  assert.deepEqual(plano(N.planoDaCat({ plano: { de: '08:00', ate: '17:00', dias: [5, 1, 9, 1, 'x'], margem: 15, firme: true, novidade: 3 } })), { de: '08:00', ate: '17:00', dias: [1, 5], margem: 15, firme: true });
+  assert.deepEqual(plano(N.planoDaCat({ plano: { margem: 10, firme: true } })), { margem: 10 }, 'sem hora nem dia, não há o que obrigar');
+  assert.equal(N.textoDoPlanoDaCat({ plano: { de: '08:00', ate: '17:00', dias: [1, 2, 3, 4, 5] } }), 'De preferência das 08:00 às 17:00, seg a sex');
+  assert.equal(N.textoDoPlanoDaCat({ plano: { dias: [6, 0], margem: 15, firme: true } }), 'Só sáb e dom · 15 min de respiro');
+  assert.equal(N.nomesDosDias([1, 3, 5]), 'seg, qua e sex');
+  assert.equal(N.nomesDosDias([5, 6, 0]), 'sex a dom');
+  const cats = comPlano({ saude: { de: '18:00', ate: '21:00' } });
+  const nome = N.salvarCat(cats, { id: 'saude', nome: 'Corpo', cor: '#5bb8bd' });
+  assert.deepEqual(plano(nome.cat.plano), { de: '18:00', ate: '21:00' }, 'mudar o nome não apaga o que foi escolhido');
+  assert.deepEqual(plano(N.salvarCat(cats, { id: 'saude', nome: 'Corpo', cor: '#5bb8bd', plano: { dias: [1] } }).cat.plano), { dias: [1] });
+  assert.equal('plano' in N.salvarCat(cats, { id: 'saude', nome: 'Corpo', cor: '#5bb8bd', plano: null }).cat, false);
+});
+
+test('plano: o prazo e a pressa ditos no nome', () => {
+  assert.equal(N.prazoDito('Entregar o orçamento até dia 20', HOJE), '2026-12-20');
+  assert.equal(N.prazoDito('Boleto vence 18/12', HOJE), '2026-12-18');
+  assert.equal(N.prazoDito('Boleto vence dia 5', HOJE), '2027-01-05');
+  assert.equal(N.prazoDito('Enviar amostras até sexta', HOJE, HOJE), '2026-12-18');
+  assert.equal(N.prazoDito('Enviar amostras até sexta', HOJE), null, 'sem saber de que semana se falava, não se adivinha');
+  for (const t of ['Ficar até 20 pessoas', 'Esperar até 10h', 'Torra do Catuaí, lote 20', 'Ir até a feira']) assert.equal(N.prazoDito(t, HOJE, HOJE), null, t);
+  const cheia = [0, 1, 2].map((k) => tar('Feira', dia(k), '07:00', '21:30'));
+  const r = N.planoDoTempo(cheia, afazer('Separar amostras até dia 21', 'Trocar a lâmpada (urgente)'), OPC).itens;
+  for (const p of r[0].propostas) assert.ok(p.data <= '2026-12-21', p.data);
+  assert.ok(r[0].propostas[0].motivos.some((m) => m.startsWith('Dentro do prazo')));
+  assert.equal(r[1].propostas[0].data, dia(3), 'a pressa escolhe primeiro');
+});
+
+test('plano: depois de uma noite que entrou pela madrugada, a manhã espera', () => {
+  const baile = tar('Baile', HOJE, '21:00', '02:00', { cat: 'forro' });
+  const p = N.planoDoTempo([baile, tar('Arrumar a estante', dia(1))], [], OPC).itens[0].propostas[0];
+  assert.deepEqual([p.data, p.hora >= '10:00'], [dia(1), true], p.hora);
+});
+
+test('plano: antes de gravar, as escolhas todas são conferidas de novo, com a agenda de agora e umas com as outras', () => {
+  const ts = [tar('Sacaria', dia(1)), tar('Contas', dia(1))], it = N.planoDoTempo(ts, afazer('Trocar a lâmpada'), OPC).itens, escolhas = it.map((x) => ({ x, p: x.propostas[0] })), onde = { hoje: HOJE, agora: '10:21', cats: CATS };
+  assert.deepEqual([N.conferirPlano(ts, escolhas, onde).boas.length, N.conferirPlano(ts, escolhas, onde).caidas.length], [3, 0]);
+  // o outro aparelho ocupou a hora da primeira
+  const { data, hora } = escolhas[0].p, chegou = tar('Marcado no outro aparelho', data, hora, N.fimDepoisDe(hora, 60));
+  const c = N.conferirPlano(ts.concat(chegou), escolhas, onde);
+  assert.deepEqual(quem({ itens: c.caidas.map((e) => e.x) }), [escolhas[0].x.titulo]);
+  const outra = N.planoDoTempo(ts.concat(chegou), afazer('Trocar a lâmpada'), OPC).itens[0].propostas[0];
+  assert.notEqual(outra.data + outra.hora, data + hora, 'e a proposta nova é outra');
+  // resolvido, apagado ou já com hora no outro aparelho; e a hora que passou com a folha aberta
+  for (const y of [{ feito: true }, { apagadoEm: 1 }, { hora: '09:00' }]) assert.equal(N.conferirPlano([Object.assign({}, ts[0], y), ts[1]], escolhas, onde).caidas[0].x.id, ts[0].id, JSON.stringify(y));
+  assert.equal(N.conferirPlano(ts, escolhas, { ...onde, hoje: dia(1), agora: '23:00' }).boas.every((e) => e.p.data > dia(1)), true);
+  // duas escolhas para a mesma hora: só a primeira fica
+  assert.equal(N.conferirPlano(ts, [escolhas[0], { x: escolhas[1].x, p: escolhas[0].p }], onde).caidas.length, 1);
+});
+
+test('plano: o costume de uma categoria é mostrado, com a conta; pouca coisa não faz costume', () => {
+  const dela = (n, de = '18:00', ate = '19:30') => Array.from({ length: n }, (_, k) => tar('Treino', dia(-7 * Math.floor(k / 2) - (k % 2 ? 2 : 1)), de, ate, { cat: 'saude' }));
+  assert.equal(N.habitoDaCat(dela(5), 'saude', HOJE), null);
+  const h = N.habitoDaCat(dela(12), 'saude', HOJE);
+  assert.deepEqual(plano(h), { n: 12, de: '18:00', ate: '19:30', dias: [1, 2] });
+  assert.equal(N.textoDoHabito(h), 'Na agenda, costuma ser das 18:00 às 19:30, seg e ter (12 vezes em 4 meses).');
+  assert.equal(N.habitoDaCat(dela(12).map((t) => Object.assign(t, { feito: false })), 'saude', HOJE), null, 'o que ficou em aberto no passado não conta como feito');
+});
+
+test('plano: por que esta hora, em poucas palavras', () => {
+  const vao = (extra) => N.planoDoTempo([tar('Manhã', dia(1), '07:00', '13:00'), tar('Entrega', dia(1), '15:30', '21:30', extra), tar('Separar amostras', dia(1), null, null)], [], OPC).itens[0].propostas[0];
+  assert.equal(vao({}).porque, 'intervalo de 2 h 30');
+  assert.equal(vao({ onde: 'Cooperativa', ida: 40 }).porque, 'antes de sair às 14:50');
+  assert.ok(vao({ onde: 'Cooperativa', ida: 40 }).motivos.includes('Livre das 13:00 às 14:50, a hora de sair para Entrega.'), JSON.stringify(plano(vao({ onde: 'Cooperativa', ida: 40 }))));
+});
+
+test('plano: o secretário procura nas mesmas horas que o Planejar', () => {
+  const agora = new Date(2026, 11, 16, 10, 20), ts = [tar('Treino', dia(-2), '18:00', '19:00', { cat: 'saude' }), tar('Reunião', dia(1), '10:00', '11:00')];
+  const diz = (f, p) => { const ctx = { tarefas: ts, listas: [], cats: p ? comPlano({ saude: p }) : CATS, agora, periodo: ['07:00', '22:00'] }, r = N.respostaDaPergunta(N.entenderPedido(f, ctx), ctx); return [r.titulo, r.nota.trim(), r.acoes[0] && r.acoes[0].hora, r.acoes[0] && r.acoes[0].data]; };
+  assert.deepEqual(diz('dá para encaixar um treino amanhã?').slice(0, 1), ['Cabe: amanhã, das 08:00 às 10:00 ou das 11:00 às 20:00.']);
+  assert.deepEqual(diz('dá para encaixar um treino amanhã?', { de: '18:00', ate: '21:00' }), ['Cabe: amanhã, das 18:00 às 21:00.', 'Contei 1 h, a duração de costume. Saúde: de preferência das 18:00 às 21:00.', '18:00', dia(1)]);
+  // só seg e qua: não amanhã, e o outro dia que ele oferece é um dos dois
+  const [titulo, nota, hora, quando] = diz('dá para encaixar um treino amanhã?', { dias: [1, 3], firme: true });
+  assert.match(titulo, /^Não cabe/);
+  assert.match(nota, /Saúde: só seg e qua\. Cabe segunda/);
+  assert.deepEqual([hora, quando], ['08:00', '2026-12-21']);
 });
