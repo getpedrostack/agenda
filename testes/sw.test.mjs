@@ -268,12 +268,18 @@ test('tratarPush: o mesmo push de novo não mostra nada novo e reapresenta em si
   assert.equal(reg.abertas.size, 2);
 });
 
-test('tratarPush: nada a mostrar e nada aberto: fica o aviso genérico do Chrome (nenhuma notificação nossa)', async () => {
+// 25/12: antes, um push sem nada a mostrar deixava o Chrome pôr o aviso dele ("atualizado em segundo plano"), que parecia defeito. Agora o
+// app mostra o seu em silêncio e o fecha na hora. O critério ficou mais apertado: uma notificação só, muda, que não fica na bandeja.
+test('tratarPush: nada a mostrar e nada aberto: "Agenda em dia", em silêncio, e sai sozinha', async () => {
   const reg = registroFalso();
+  const mostrar = reg.showNotification;
+  reg.showNotification = async (t, o) => { await mostrar(t, o); reg.abertas.get(o.tag).close = () => reg.abertas.delete(o.tag); };
   const r = plano(await S.tratarPush({ banco: bancoFalso({ esp: espelho([aviso('longe', AGORA + DIA)]) }), registro: reg, agora: AGORA }));
   assert.deepEqual(r, { mostrou: [], podou: [], generico: true });
-  assert.equal(reg.chamadas.length, 0);
+  assert.deepEqual(reg.chamadas.map((c) => [c.titulo, c.opcoes.tag, c.opcoes.silent]), [['Agenda em dia', 'agenda-em-dia', true]]);
+  assert.equal(reg.abertas.size, 0, 'nada fica na bandeja');
 });
+
 
 test('tratarPush: sem espelho, ou com o banco falhando, não rejeita', async () => {
   for (const banco of [bancoFalso(), bancoFalso({ falhar: { espelho: true, mostrados: true } }), bancoFalso({ esp: espelho([aviso('a', AGORA)]), falhar: { marcar: true } })]) {
@@ -389,7 +395,7 @@ test('o ouvinte de notificationclick fecha a notificação e entrega o tratament
 });
 
 // ---------- pushsubscriptionchange ----------
-test('deB64url, assinaturaDe e corpoPut: os mesmos do núcleo; o corpo só leva dispositivo, chave, convite, assinatura e horários', () => {
+test('deB64url, assinaturaDe e corpoPut: os mesmos do núcleo; o corpo só leva dispositivo, chave, convite, assinatura, horários e o atraso aceito', () => {
   for (const s of [CHAVE_PUB, '', 'AQID', 'AQIDBA', 'AQIDBA==', '_-_-', 'a', 'ab+c', 'abc=d', null, 5]) {
     const a = S.deB64url(s), b = N.deB64url(s);
     assert.deepEqual(a === null ? null : Array.from(a), b === null ? null : Array.from(b), String(s));
@@ -402,10 +408,10 @@ test('deB64url, assinaturaDe e corpoPut: os mesmos do núcleo; o corpo só leva 
   const meu = plano(S.corpoPut(Object.assign({}, CFG, { titulo: 'Dentista', espelho: 'x' }), assinatura, horarios));
   const nucleo = plano(N.corpoPut({ dispositivo: DEV, chave: CH, convite: CONVITE, assinatura, horarios }));
   assert.deepEqual(meu, nucleo);
-  assert.deepEqual(Object.keys(meu), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios']);
+  assert.deepEqual(Object.keys(meu), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios', 'atraso']);
   assert.ok(!JSON.stringify(meu).includes('Dentista'));
-  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: 'curto' }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
-  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: null }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: 'curto' }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
+  assert.deepEqual(Object.keys(plano(S.corpoPut(Object.assign({}, CFG, { convite: null }), assinatura, []))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
 });
 
 test('horariosDoEspelho: a regra de Nucleo.horariosParaEnviar (sem o teste, só o futuro até 35 dias, sem repetidos, em ordem)', () => {
@@ -451,8 +457,8 @@ test('tratarTrocaDeAssinatura: inscreve de novo com a chave guardada e faz o PUT
   assert.deepEqual(p1.init.headers, { 'content-type': 'application/json' });
   assert.equal(p1.init.credentials, 'omit');
   assert.equal(p1.init.referrerPolicy, 'no-referrer');
-  assert.deepEqual(Object.keys(p1.corpo), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios']);
-  assert.deepEqual(p1.corpo, { dispositivo: DEV, chave: CH, convite: CONVITE, assinatura: { endpoint: 'https://fcm.googleapis.com/fcm/send/t9-nova-1', keys: { p256dh: P256, auth: AUTH } }, horarios: [AGORA + 30 * MIN, AGORA + DIA] });
+  assert.deepEqual(Object.keys(p1.corpo), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios', 'atraso']);
+  assert.deepEqual(p1.corpo, { dispositivo: DEV, chave: CH, convite: CONVITE, assinatura: { endpoint: 'https://fcm.googleapis.com/fcm/send/t9-nova-1', keys: { p256dh: P256, auth: AUTH } }, horarios: [AGORA + 30 * MIN, AGORA + DIA], atraso: 240 });
   assert.ok(!JSON.stringify(p1.corpo).includes('Dentista') && !JSON.stringify(p1.corpo).includes('Teste'), 'nada da agenda no corpo');
   assert.deepEqual(p2.corpo.horarios, [AGORA + 30 * MIN, AGORA + 3 * DIA], 'o segundo PUT lê o espelho de novo, com o relógio de então');
   assert.deepEqual(p2.corpo.assinatura, p1.corpo.assinatura);
@@ -465,7 +471,7 @@ test('tratarTrocaDeAssinatura: usa a newSubscription do evento quando ela é nov
   const r = plano(await S.tratarTrocaDeAssinatura({ banco: bancoFalso({ cfg: Object.assign({}, CFG, { convite: null }), esp: espelho([]) }), pushManager: pm, pedir, evento: { oldSubscription: assinaturaFalsa('https://fcm.googleapis.com/fcm/send/velha'), newSubscription: nova }, relogio: () => AGORA, dormir: async () => {} }));
   assert.equal(pm.inscricoes.length, 0, 'não inscreve de novo');
   assert.equal(r.endpoint, nova.endpoint);
-  assert.deepEqual(Object.keys(pedir.pedidos[0].corpo), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+  assert.deepEqual(Object.keys(pedir.pedidos[0].corpo), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
   assert.deepEqual(pedir.pedidos[0].corpo.horarios, []);
   // a "nova" igual à velha: inscreve de novo
   const igual = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/mesma');
@@ -829,4 +835,85 @@ test('horariosDoEspelho: o teste agendado ("com o app fechado") vai, como em Nuc
   const itens = [N.itemTeste(AGORA), N.itemTesteFechado(q), aviso('a', AGORA + 30 * MIN)];
   assert.deepEqual(plano(S.horariosDoEspelho(espelho(itens), AGORA)), [q, AGORA + 30 * MIN]);
   assert.deepEqual(plano(S.horariosDoEspelho(espelho(itens), AGORA)), plano(N.horariosParaEnviar(itens, AGORA)));
+});
+
+// ---------- 25/12/2026: o aviso que chega tarde, o histórico e o que anda com o app fechado ----------
+test('o aviso que chega tarde: o que ainda serve aparece com som; até quando, conforme o tipo', async () => {
+  const H = 60 * MIN, inicio = AGORA + 40 * MIN;
+  assert.equal(S.valeAte(aviso('a', AGORA - 2 * H, { inicio })), inicio, 'o aviso serve até o compromisso começar');
+  assert.equal(S.valeAte(aviso('a', AGORA)), AGORA + 45 * MIN, 'sem o começo, 45 min');
+  assert.equal(S.valeAte(resumo('2026-12-08', AGORA)), AGORA + 4 * H, 'o resumo, 4 h');
+  assert.equal(S.valeAte(N.itemTeste(AGORA)), AGORA + 45 * MIN);
+  const banco = bancoFalso({ esp: espelho([aviso('dentista', AGORA - 2 * H, { titulo: 'Dentista', inicio }), resumo('2026-12-08', AGORA - 3 * H), aviso('passou', AGORA - 2 * H, { inicio: AGORA - H })]) });
+  const reg = registroFalso(), r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA }));
+  assert.deepEqual(r.mostrou, ['resumo@' + (AGORA - 3 * H), 'dentista@' + (AGORA - 2 * H)]);
+  assert.equal(reg.chamadas[1].opcoes.body, '15:00 · Saúde · em 40 min', 'o relativo é o de agora');
+  assert.equal(reg.chamadas[1].opcoes.silent, false);
+  assert.deepEqual(r.itens.map((i) => i.titulo), ['Hoje: 2 compromissos', 'Dentista'], 'o histórico sabe o que apareceu');
+});
+
+test('o aviso que já não serve diz, em silêncio, que chegou atrasado: um só, o mais recente, e nenhum volta depois', async () => {
+  const H = 60 * MIN, banco = bancoFalso({ esp: espelho([aviso('cedo', AGORA - 3 * H, { inicio: AGORA - 2.5 * H }), aviso('tarde', AGORA - 2 * H, { titulo: 'Dentista', inicio: MS(2026, 12, 8, 13, 0) }), aviso('antigo', AGORA - 5 * H, { inicio: AGORA - 5 * H })]) });
+  const reg = registroFalso(), r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA }));
+  assert.deepEqual(reg.chamadas.map((c) => [c.titulo, c.opcoes.body, c.opcoes.silent, c.opcoes.tag]), [['Dentista', 'Era às 13:00. Este aviso chegou atrasado.', true, 'aviso-tarde']]);
+  assert.deepEqual(r.mostrou, [], 'não conta como avisado na hora');
+  assert.deepEqual(r.atrasados.map((i) => i.chave), ['cedo@' + (AGORA - 3 * H), 'tarde@' + (AGORA - 2 * H)], 'o de 5 h atrás passou do atraso aceito');
+  const de_novo = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA + MIN }));
+  assert.equal(de_novo.atrasados, undefined);
+});
+
+test('local (o app aberto pede): mostra o compromisso que o push não trouxe, uma vez; sem nada, não faz nada; o resumo e o teste não', async () => {
+  const banco = bancoFalso({ esp: espelho([aviso('a', AGORA - MIN), resumo('2026-12-08', AGORA - MIN), N.itemTeste(AGORA - MIN)]) }), reg = registroFalso();
+  const r = plano(await S.tratarPush({ banco, registro: reg, agora: AGORA, local: true }));
+  assert.deepEqual(reg.chamadas.map((c) => c.opcoes.tag), ['aviso-a'], 'o teste nunca passa por recebido sem um push');
+  assert.deepEqual(r.mostrou, ['a@' + (AGORA - MIN)]);
+  assert.deepEqual(plano(await S.tratarPush({ banco, registro: reg, agora: AGORA, local: true })), { mostrou: [], podou: [] });
+  assert.equal(reg.chamadas.length, 1);
+});
+
+test('o histórico: o que cada push fez, sem crescer para sempre (7 dias, 60 anotações)', () => {
+  const c = plano(S.chegadaDe({ mostrou: ['a@1'], itens: [{ chave: 'a@1', quando: 1, tipo: 'aviso', titulo: 'A' }] }, AGORA));
+  assert.deepEqual(c, { em: AGORA, itens: [{ chave: 'a@1', quando: 1, tipo: 'aviso', titulo: 'A' }], atrasados: [], nada: false, local: false });
+  assert.deepEqual(plano(S.chegadaDe({ mostrou: [], generico: true }, AGORA)), { em: AGORA, itens: [], atrasados: [], nada: true, local: false });
+  assert.equal(S.chegadaDe({ mostrou: [], itens: [] }, AGORA, true).local, true);
+  const velha = { em: AGORA - 8 * DIA, itens: [] }, muitas = Array.from({ length: 70 }, (_, i) => ({ em: AGORA - i, itens: [] }));
+  assert.equal(S.juntarChegada([velha], c, AGORA).length, 1);
+  assert.equal(S.juntarChegada(muitas, c, AGORA).length, 60);
+  assert.equal(S.juntarChegada('estragado', c, AGORA).length, 1);
+});
+
+test('reporHorarios: com o app fechado, manda os horários do espelho; a inscrição que morreu é refeita, só com a permissão dada', async () => {
+  const reposto = [], banco = (x) => Object.assign(bancoFalso(x), { gravarReposto: async (r) => { reposto.push(plano(r)); } });
+  const esp = espelho([aviso('a', AGORA + 60 * MIN), aviso('passou', AGORA - MIN)]);
+  const viva = assinaturaFalsa('https://fcm.googleapis.com/fcm/send/viva'), pm = pushManagerFalso({ atual: viva }), pedir = pedirFalso([200]);
+  assert.deepEqual(plano(await S.reporHorarios({ banco: banco({ cfg: CFG, esp }), pushManager: pm, permissao: 'granted', pedir, relogio: () => AGORA })), { feito: true, nova: false, status: 200 });
+  assert.deepEqual(pedir.pedidos.map((p) => [p.init.method, p.corpo.assinatura.endpoint, p.corpo.horarios, p.corpo.atraso]), [['PUT', viva.endpoint, [AGORA + 60 * MIN], 240]]);
+  assert.deepEqual(reposto, [{ em: AGORA, feito: true, nova: false, status: 200 }]);
+  // sem inscrição: refaz com a permissão; sem ela, não insiste
+  const morta = pushManagerFalso(), p2 = pedirFalso([200]);
+  assert.equal(plano(await S.reporHorarios({ banco: banco({ cfg: CFG, esp }), pushManager: morta, permissao: 'granted', pedir: p2, relogio: () => AGORA })).nova, true);
+  assert.equal(morta.inscricoes.length, 1);
+  const p3 = pedirFalso([200]);
+  assert.deepEqual(plano(await S.reporHorarios({ banco: banco({ cfg: CFG, esp }), pushManager: pushManagerFalso(), permissao: 'denied', pedir: p3, relogio: () => AGORA })), { feito: false, motivo: 'assinatura' });
+  assert.equal(p3.pedidos.length, 0);
+});
+
+test('reporHorarios: desligados, ou sem conseguir ler o espelho, nada vai (uma lista vazia apagaria os horários do servidor); sem rede, status 0', async () => {
+  const viva = () => pushManagerFalso({ atual: assinaturaFalsa('https://fcm.googleapis.com/fcm/send/v') });
+  for (const x of [{ cfg: null }, { cfg: Object.assign({}, CFG, { ativo: false }) }, { cfg: CFG, esp: null }, { cfg: CFG, falhar: { espelho: true } }]) {
+    const pedir = pedirFalso([200]);
+    assert.equal((await S.reporHorarios({ banco: bancoFalso(x), pushManager: viva(), permissao: 'granted', pedir, relogio: () => AGORA })).feito, false);
+    assert.equal(pedir.pedidos.length, 0, JSON.stringify(x));
+  }
+  assert.deepEqual(plano(await S.reporHorarios({ banco: bancoFalso({ cfg: CFG, esp: espelho([]) }), pushManager: viva(), permissao: 'granted', pedir: pedirFalso([0]), relogio: () => AGORA })), { feito: false, nova: false, status: 0 });
+});
+
+test('os ouvintes de sync e periodicsync só atendem o nosso nome; message { pedido: "mostrar" } fica no waitUntil', async () => {
+  const sw = carregarSW(), esperas = [], ev = (x) => Object.assign({ waitUntil: (p) => esperas.push(p) }, x);
+  sw.ouvintes.sync[0](ev({ tag: 'outro-app' }));
+  sw.ouvintes.periodicsync[0](ev({ tag: 'outro-app' }));
+  assert.equal(esperas.length, 0);
+  sw.ouvintes.message[0](ev({ data: { pedido: 'mostrar' }, ports: [] }));
+  assert.equal(esperas.length, 1);
+  assert.deepEqual(plano(await esperas[0]).mostrou, []);
 });

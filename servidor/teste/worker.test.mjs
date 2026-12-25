@@ -615,6 +615,27 @@ describe('TTL do push', () => {
 // ---------------------------------------------------------------- PUT /v1/dispositivo
 
 describe('PUT /v1/dispositivo', () => {
+  test('atraso (2.6.0): o aparelho diz até quanto sabe esperar; o TTL do push vai até lá, e o app de antes fica como estava', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv(), aparelho = novoAparelho(), assinatura = novaAssinatura(), base = { ...aparelho, assinatura, convite: CONVITE, horarios: [AGORA + HORA] };
+    for (const ruim of [42, 721, 60.5, '240', null, -1]) {
+      const r = await put(env, { ...base, atraso: ruim });
+      assert.equal(r.status, 400, String(ruim));
+      assert.match(r.json.detalhe, /atraso/);
+    }
+    assert.equal((await put(env, { ...base, atraso: 240 })).status, 200);
+    assert.equal(env.AVISOS.registro(aparelho.dispositivo).atraso, 240);
+    assert.equal((await put(env, { ...base, horarios: [AGORA + 2 * HORA] })).status, 200);
+    assert.equal(env.AVISOS.registro(aparelho.dispositivo).atraso, 240, 'sem o campo, fica como estava');
+    for (const [horarios, ttl] of [[[AGORA], 240 * 60], [[AGORA - 20 * MIN], 220 * 60], [[AGORA - 34 * MIN], 206 * 60]]) {
+      const e = novoEnv(), quem = await semear(e, { horarios, enviadoAte: AGORA - HORA });
+      e.AVISOS.dados.set(`d:${quem.dispositivo}`, JSON.stringify({ ...e.AVISOS.registro(quem.dispositivo), atraso: 240 }));
+      const pushes = capturarPushes(t);
+      await rodarCron(e, AGORA);
+      assert.deepEqual(pushes.map((p) => p.cabecalhos.get('ttl')), [String(ttl)]);
+    }
+  });
+
   test('registro novo exige convite e assinatura; grava só o hash da chave, o endpoint e os horários, com expiração de 45 dias', async (t) => {
     fixarRelogio(t, AGORA);
     const env = novoEnv();
@@ -1403,7 +1424,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.5.1',
+      versao: '2.6.0',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -2022,11 +2043,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.5.1 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.6.0 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.5.1', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.6.0', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });

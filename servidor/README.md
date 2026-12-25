@@ -24,7 +24,7 @@ Para os avisos, o servidor recebe só o endereço de push do aparelho (`endpoint
 
 No KV `AVISOS` ficam:
 
-- `d:<dispositivo>`: `{ chaveHash, endpoint, horarios, criadoEm, atualizadoEm }` e, no aparelho que divide a agenda, `cofre`: o SHA-256 do nome do cofre. Só o `PUT` grava, e, se o aparelho passa mais de 7 dias sem abrir o app, o `/v1/cofre/avisos` renova.
+- `d:<dispositivo>`: `{ chaveHash, endpoint, horarios, criadoEm, atualizadoEm }`, o `atraso` que ele aceita (desde a 2.6.0) e, no aparelho que divide a agenda, `cofre`: o SHA-256 do nome do cofre. Só o `PUT` grava, e, se o aparelho passa mais de 7 dias sem abrir o app, o `/v1/cofre/avisos` renova.
 - `o:<dispositivo>`: `{ em, horarios }`, os horários que outro aparelho da mesma agenda mandou para este depois do último `PUT` dele. Valem até o próximo `PUT`.
 - `e:<dispositivo>`: até onde o aparelho já foi avisado (um número). Só o cron grava.
 - `s:<dispositivo>`: a última tentativa de push a este aparelho, `{ em, status, origem }`: a hora do servidor em que o push saiu, o status que o serviço de push respondeu (0 quando não respondeu) e quem mandou (`teste` ou `cron`). O cron e o `/v1/teste` gravam depois de cada push, menos no 404/410, quando o aparelho é apagado. Uma falha do cron que se repete a cada minuto (o mesmo status) só regrava `s:` a cada 10 min.
@@ -165,7 +165,7 @@ As três etapas do teste de entrega no app saem daqui: o pedido chegou ao servid
 
 1. A base é `max(e:, criadoEm, memória do isolado)`. Horário anterior à inscrição nunca dispara.
 2. `e:` só é lido se houver horário em `(C − 35 min, C + 30 s]` acima de `criadoEm` e da memória. Sem isso, o aparelho custa só a leitura de `d:`.
-3. Devidos são os horários `h` com `base < h ≤ C + 30 s`. Vários devidos saem num push só, com `TTL = clamp(min(devidos) + 43 min − C, 60 s, 1800 s)`, `Urgency: high`, `Topic: agenda` e o JWT VAPID (`exp` = C + 12 h).
+3. Devidos são os horários `h` com `base < h ≤ C + 30 s`. Vários devidos saem num push só, com `TTL = clamp(min(devidos) + 43 min − C, 60 s, 1800 s)` ou, para o aparelho que mandou `atraso` no PUT (inteiro de 43 a 720 minutos, opcional; ausente, fica como estava), `clamp(min(devidos) + atraso − C, 60 s, atraso)`, `Urgency: high`, `Topic: agenda` e o JWT VAPID (`exp` = C + 12 h).
 4. Push aceito (200 a 202): `e:` vai até o maior horário em `(base, C + 90 s]`. O service worker mostra o que vence até a chegada + 2 min, então o que vence até C + 90 s não pede outro push.
 5. 404/410: apaga `d:` e `e:`. O aparelho sai do índice na execução seguinte.
 6. Outros 4xx (menos 429): desiste na hora e avança `e:` até o maior devido.
@@ -242,7 +242,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`. A 2.4.0 cria a classe `Cofre` (a migração `v1` do `wrangler.toml`); a 2.5.0 não tem migração.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.5.1","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.6.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 

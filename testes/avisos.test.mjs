@@ -562,13 +562,14 @@ test('textoTesteAviso: 200 a 202 "Aceito pelo serviço de push", 0 "Sem resposta
 });
 
 // ---------- o corpo do PUT: privacidade ----------
-test('corpoPut: só dispositivo, chave, convite (se houver), assinatura e horários; nunca título, anotação, categoria ou lugar', () => {
+// 25/12: o corpo leva também até quantos minutos de atraso este aparelho sabe mostrar um aviso (um número, nada da agenda).
+test('corpoPut: só dispositivo, chave, convite (se houver), assinatura, horários e o atraso aceito; nunca título, anotação, categoria ou lugar', () => {
   const dev = 'a'.repeat(32), ch = 'b'.repeat(64), cv = 'Convite_de-teste_0123456789';
   const tarefas = [tar('seg', { titulo: 'Consulta secreta', hora: '15:00', nota: 'anotação íntima', onde: 'Clínica Sigilo', cat: 'saude' })];
   const itens = N.planejarAvisos(tarefas, AGORA_MS, { antecedencia: 30, resumo: { ativo: true, hora: '07:30' }, cats: N.CATS_PADRAO });
   const assinatura = N.assinaturaDoPush({ endpoint: 'https://fcm.googleapis.com/fcm/send/abc', expirationTime: null, keys: { p256dh: 'BPx', auth: 'au' }, extra: 1 });
   const corpo = N.corpoPut({ dispositivo: dev, chave: ch, convite: cv, assinatura, horarios: N.horariosParaEnviar(itens, AGORA_MS), titulo: 'Consulta secreta' });
-  assert.deepEqual(plano(Object.keys(corpo)), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios']);
+  assert.deepEqual(plano(Object.keys(corpo)), ['dispositivo', 'chave', 'convite', 'assinatura', 'horarios', 'atraso']);
   assert.deepEqual(plano(Object.keys(corpo.assinatura)), ['endpoint', 'keys']);
   assert.deepEqual(plano(Object.keys(corpo.assinatura.keys)), ['p256dh', 'auth']);
   assert.deepEqual(plano(corpo.horarios), [MS(2026, 12, 8, 14, 30)]);
@@ -576,8 +577,8 @@ test('corpoPut: só dispositivo, chave, convite (se houver), assinatura e horár
   for (const segredo of ['Consulta', 'secreta', 'anotação', 'íntima', 'Clínica', 'Sigilo', 'Saúde', 'saude', 'seg', '15:00', 'Hoje']) assert.ok(!json.includes(segredo), segredo);
   assert.ok(corpo.horarios.every((h) => Number.isSafeInteger(h)));
   // sem convite (ou inválido): a chave não vai
-  assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: null, assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
-  assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: 'curto', assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios']);
+  assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: null, assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
+  assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: 'curto', assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
 });
 
 test('assinaturaDoPush: { endpoint, keys: { p256dh, auth } } de PushSubscription.toJSON(); faltando algo, null', () => {

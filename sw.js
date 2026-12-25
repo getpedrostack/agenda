@@ -172,6 +172,10 @@ self.addEventListener('fetch', e => {
 //    sem janela, abre "./?abrir=<id>" ou "./?dia=<iso>" (o app limpa a URL antes de tudo).
 //  - pushsubscriptionchange: inscreve de novo com a chave pública guardada e faz o PUT (dispositivo, chave, convite, a
 //    nova assinatura e os horários do espelho); 2 min depois, o PUT de novo (a corrida rara do servidor, como no app).
+//  - 25/12/2026 (AVISOS.md): o aviso que chega tarde e ainda vale aparece (até começar o compromisso; o resumo, por 4 h); o que já
+//    não vale diz, em silêncio, que chegou atrasado; o push sem nada a mostrar não vira mais o "atualizado em segundo plano".
+//    sync e periodicsync: com o app fechado, os horários que ficaram sem internet vão, e a inscrição que morreu é refeita.
+//    message { pedido: 'mostrar' }: a rede de segurança do app aberto, para o push que não veio.
 const AvisosSW = (() => {
   const MIN_MS = 60000;
   const DIA_MS = 86400000;
@@ -180,6 +184,9 @@ const AvisosSW = (() => {
   // aviso que pertence ao seguinte, e o seguinte chegava sem nada novo (o Chrome punha "atualizado em segundo plano").
   const DEPOIS_MS = 90 * 1000;
   const GUARDA_MS = 2 * DIA_MS;     // `mostrados` lembra os últimos 2 dias
+  const ATRASO_MIN = 240;           // até 4 h de atraso o servidor ainda entrega (`atraso`, no PUT), e daqui sai algo que preste
+  const GUARDA_HISTORICO_MS = 7 * DIA_MS;
+  const LIMITE_HISTORICO = 60;
   const HORIZONTE_MS = 35 * DIA_MS; // os horários do PUT: estritamente no futuro e até agora + 35 dias
   const LIMITE_HORARIOS = 500;
   const SEGUNDO_PUT_MS = 2 * MIN_MS;
@@ -204,19 +211,30 @@ const AvisosSW = (() => {
     if (i.tipo === 'resumo') return typeof i.data === 'string' && RE_ISO.test(i.data);
     return true;
   }
-  // Os itens a mostrar agora: os do espelho com quando em [agora − 45 min, agora + 90 s] cuja chave não está em
-  // `mostrados` (os registros { chave, quando, em }), sem chave repetida, em ordem de quando (e de chave).
-  function aMostrar(espelho, mostrados, agora) {
+  // Até quando o item ainda serve: 45 min depois da hora dele; o aviso, até o compromisso começar (ou a hora de sair); o resumo, 4 h.
+  function valeAte(i) {
+    const fim = i.quando + ANTES_MS;
+    return i.tipo === 'aviso' && Number.isFinite(i.inicio) ? Math.max(fim, i.inicio) : i.tipo === 'resumo' ? i.quando + ATRASO_MIN * MIN_MS : fim;
+  }
+  function porMostrar(espelho, mostrados, serve) {
     if (!ehObj(espelho) || !Array.isArray(espelho.itens)) return [];
     const vistas = new Set((mostrados || []).filter(ehObj).map((m) => m.chave));
     const out = [];
     for (const i of espelho.itens) {
-      if (!itemValido(i) || vistas.has(i.chave)) continue;
-      if (i.quando < agora - ANTES_MS || i.quando > agora + DEPOIS_MS) continue;
+      if (!itemValido(i) || vistas.has(i.chave) || !serve(i)) continue;
       vistas.add(i.chave);
       out.push(i);
     }
     return out.sort(porQuando);
+  }
+  // Os itens a mostrar agora: os do espelho que já venceram (ou vencem em 90 s) e ainda servem, cuja chave não está em `mostrados`
+  // (os registros { chave, quando, em }), sem chave repetida, em ordem de quando (e de chave).
+  function aMostrar(espelho, mostrados, agora) {
+    return porMostrar(espelho, mostrados, (i) => i.quando <= agora + DEPOIS_MS && valeAte(i) >= agora);
+  }
+  // Os avisos que ninguém viu e já não servem: o celular ficou sem rede além da hora. Só os que cabem no atraso aceito.
+  function perdidos(espelho, mostrados, agora) {
+    return porMostrar(espelho, mostrados, (i) => i.tipo === 'aviso' && valeAte(i) < agora && i.quando >= agora - ATRASO_MIN * MIN_MS);
   }
   function tagDe(i) { return i.tipo === 'aviso' ? 'aviso-' + i.id : i.tipo === 'resumo' ? 'resumo-' + i.data : 'teste'; }
   // O resumo da noite leva também o dia que termina (`noite`): o toque abre o "Fechar o dia".
@@ -261,6 +279,17 @@ const AvisosSW = (() => {
       opcoes: { body: corpoNaHora(i, agora), tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr' },
     };
   }
+  // O que chegou tarde demais: diz a hora que era, em silêncio.
+  function notificacaoAtrasada(i) {
+    const h = new Date(Number.isFinite(i.inicio) ? i.inicio : i.quando);
+    return {
+      titulo: i.titulo || 'Agenda',
+      opcoes: { body: 'Era às ' + p2(h.getHours()) + ':' + p2(h.getMinutes()) + '. Este aviso chegou atrasado.', tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, silent: true, renotify: false, lang: 'pt-BR', dir: 'ltr' },
+    };
+  }
+  // O push que não tinha mais o que avisar (feito, apagado ou já mostrado): o Chrome exige uma notificação, e poria a dele
+  // ("atualizado em segundo plano"). Esta passa em silêncio e sai sozinha.
+  const EM_DIA = { titulo: 'Agenda em dia', opcoes: { body: 'Nada para avisar agora.', tag: 'agenda-em-dia', icon: ICONE, badge: BADGE, silent: true, lang: 'pt-BR', dir: 'ltr' } };
   // As chaves de `mostrados` a tirar: as de mais de 2 dias (pelo quando e pela hora em que apareceu) e os registros
   // estragados. registros: [{ chave (a da loja), valor }].
   function paraPodar(registros, agora) {
@@ -286,31 +315,43 @@ const AvisosSW = (() => {
     return { titulo: n.title || 'Agenda', opcoes: o };
   }
   // O push chegou: lê o espelho e `mostrados`, mostra o que é devido agora, marca o que mostrou e poda os velhos.
-  // amb: { banco: { lerEspelho, lerMostrados, marcar }, registro: { showNotification, getNotifications }, agora }.
-  // Nunca rejeita (o Chrome trataria como falha). Devolve o que fez, para os testes.
+  // amb: { banco: { lerEspelho, lerMostrados, marcar }, registro: { showNotification, getNotifications }, agora, local }. local: não
+  // foi um push, foi o app aberto que pediu: só os compromissos, e sem nada a mostrar não faz nada.
+  // Nunca rejeita (o Chrome trataria como falha). Devolve o que fez, para os testes e para o histórico (itens).
+  const resumido = (i) => ({ chave: i.chave, quando: i.quando, tipo: i.tipo, titulo: i.titulo });
   async function tratarPush(amb) {
-    const { banco, registro, agora } = amb;
+    const { banco, registro, agora, local } = amb;
     const [espelho, registros] = await Promise.all([
       banco.lerEspelho().catch((e) => { console.warn('Agenda: não consegui ler o espelho dos avisos', e); return null; }),
       banco.lerMostrados().catch((e) => { console.warn('Agenda: não consegui ler os avisos mostrados', e); return []; }),
     ]);
-    const lista = Array.isArray(registros) ? registros : [];
+    const lista = Array.isArray(registros) ? registros : [], vistos = lista.map((r) => r && r.valor);
     const mostrou = [];
-    for (const i of aMostrar(espelho, lista.map((r) => r && r.valor), agora)) {
+    for (const i of aMostrar(espelho, vistos, agora)) {
+      if (local && i.tipo !== 'aviso') continue;
       const n = notificacaoDe(i, agora);
       try {
         await registro.showNotification(n.titulo, n.opcoes);
         mostrou.push(i);
       } catch (e) { console.warn('Agenda: não consegui mostrar o aviso', e); }
     }
-    const novos = mostrou.map((i) => ({ chave: i.chave, quando: i.quando, em: agora }));
+    const tarde = mostrou.length || local ? [] : perdidos(espelho, vistos, agora);
+    const novos = mostrou.concat(tarde).map((i) => ({ chave: i.chave, quando: i.quando, em: agora }));
     const velhas = paraPodar(lista, agora);
     if (novos.length || velhas.length) {
       try { await banco.marcar(novos, velhas); } catch (e) { console.warn('Agenda: não consegui marcar os avisos mostrados', e); }
     }
     if (mostrou.length) {
       const teste = mostrou.find((i) => i.tipo === 'teste');
-      return { mostrou: mostrou.map((i) => i.chave), podou: velhas, tipos: [...new Set(mostrou.map((i) => i.tipo))], teste: teste ? teste.chave : null };
+      return { mostrou: mostrou.map((i) => i.chave), podou: velhas, tipos: [...new Set(mostrou.map((i) => i.tipo))], teste: teste ? teste.chave : null, itens: mostrou.map(resumido) };
+    }
+    if (local) return { mostrou: [], podou: velhas };
+    if (tarde.length) {
+      const n = notificacaoAtrasada(tarde[tarde.length - 1]);
+      try {
+        await registro.showNotification(n.titulo, n.opcoes);
+        return { mostrou: [], podou: velhas, atrasados: tarde.map(resumido) };
+      } catch (e) { console.warn('Agenda: não consegui mostrar o aviso atrasado', e); }
     }
     let abertas = [];
     try { abertas = await registro.getNotifications(); } catch (e) { abertas = []; }
@@ -322,7 +363,22 @@ const AvisosSW = (() => {
         return { mostrou: [], podou: velhas, reapresentou: n.tag };
       } catch (e) { console.warn('Agenda: não consegui reapresentar o aviso', e); }
     }
+    try {
+      await registro.showNotification(EM_DIA.titulo, EM_DIA.opcoes);
+      for (const a of await registro.getNotifications({ tag: EM_DIA.opcoes.tag })) if (a && a.tag === EM_DIA.opcoes.tag && typeof a.close === 'function') a.close();
+    } catch (e) { /* sem permissão: não há o que mostrar */ }
     return { mostrou: [], podou: velhas, generico: true };
+  }
+
+  // ---- o histórico deste aparelho (25/12/2026) ----
+  // O que cada push fez aqui, para o app dizer qual aviso apareceu e qual ficou sem confirmação. Fica só no aparelho (tem título).
+  function chegadaDe(res, agora, local) {
+    const r = ehObj(res) ? res : {};
+    const limpos = (l) => (Array.isArray(l) ? l.filter(ehObj).slice(0, 20) : []);
+    return { em: Math.round(agora), itens: limpos(r.itens), atrasados: limpos(r.atrasados), nada: r.generico === true || !!r.reapresentou, local: !!local };
+  }
+  function juntarChegada(lista, nova, agora) {
+    return (Array.isArray(lista) ? lista : []).filter((c) => ehObj(c) && Number.isFinite(c.em) && c.em > agora - GUARDA_HISTORICO_MS).concat(nova).slice(-LIMITE_HISTORICO);
   }
 
   // ---- o recibo do push ----
@@ -492,6 +548,7 @@ const AvisosSW = (() => {
     if (typeof cfg.convite === 'string' && RE_CONVITE.test(cfg.convite)) c.convite = cfg.convite;
     c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
     c.horarios = horarios.slice();
+    c.atraso = ATRASO_MIN;
     return c;
   }
   // A assinatura nova: a que o navegador já fez (newSubscription, se não é a velha); senão, a atual, se não é a velha
@@ -552,8 +609,41 @@ const AvisosSW = (() => {
     return { feito: true, endpoint: assinatura.endpoint, status };
   }
 
+  // ---- com o app fechado: sync e periodicsync (25/12/2026) ----
+  // A internet voltou, ou o navegador deu a vez: confere se o aparelho continua inscrito (se não, inscreve de novo) e manda os horários do
+  // espelho que vale (o mais novo entre o daqui e o que o outro aparelho deixou: mandar o velho apagaria o que foi marcado lá).
+  // amb: { banco: { lerCfg, lerEspelho, gravarReposto }, pushManager, permissao, pedir, relogio }. { feito, nova, status }.
+  async function reporHorarios(amb) {
+    const { banco, pushManager, permissao, pedir, relogio } = amb;
+    let cfg = null;
+    try { cfg = await banco.lerCfg(); } catch (e) { cfg = null; }
+    if (!cfgUtil(cfg)) return { feito: false, motivo: 'desligados' };
+    let sub = null, nova = false;
+    try {
+      sub = await pushManager.getSubscription();
+      if (!sub && permissao === 'granted') { sub = await pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: deB64url(cfg.chavePublica) }); nova = true; }
+    } catch (e) { console.warn('Agenda: não consegui conferir a assinatura dos avisos', e); }
+    const assinatura = assinaturaDe(sub && typeof sub.toJSON === 'function' ? sub.toJSON() : null);
+    if (!assinatura) return { feito: false, motivo: 'assinatura' };
+    let espelho = null;
+    try { espelho = await banco.lerEspelho(); } catch (e) { espelho = null; }
+    if (!ehObj(espelho)) return { feito: false, motivo: 'espelho' }; // sem saber os horários, mandar uma lista vazia apagaria os que estão lá
+    let status = 0;
+    try {
+      const r = await pedir(cfg.servidor.replace(/\/+$/, '') + '/v1/dispositivo', {
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpoPut(cfg, assinatura, horariosDoEspelho(espelho, relogio()))),
+        cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
+      });
+      status = r.status;
+    } catch (e) { status = 0; }
+    const res = { feito: status >= 200 && status < 300, nova, status };
+    try { if (typeof banco.gravarReposto === 'function') await banco.gravarReposto(Object.assign({ em: relogio() }, res)); } catch (e) { /* é só o diagnóstico */ }
+    return res;
+  }
+
   return Object.freeze({
-    ANTES_MS, DEPOIS_MS, GUARDA_MS, SEGUNDO_PUT_MS, ICONE, BADGE,
+    ANTES_MS, DEPOIS_MS, GUARDA_MS, SEGUNDO_PUT_MS, ATRASO_MIN, ICONE, BADGE, EM_DIA,
+    valeAte, perdidos, notificacaoAtrasada, chegadaDe, juntarChegada, reporHorarios,
     itemValido, aMostrar, tagDe, dadosDe, relativo, corpoNaHora, notificacaoDe, paraPodar, maisRecente, reapresentacao, tratarPush, espelhoDaVez,
     reciboDe, confirmarRecebimento,
     alvoDoClique, urlDoAlvo, janelaDoApp, tratarClique,
@@ -609,18 +699,35 @@ const BancoSW = (() => {
     }),
     // o último recibo, na loja cfg com a chave 'recebido' (o app lê cfg/'atual'; a versão do banco não muda)
     gravarRecibo: (recibo) => transacao(['cfg'], 'readwrite', (tx) => { tx.objectStore('cfg').put(recibo, 'recebido'); }),
+    // o histórico (cfg/'historico') e a última renovação com o app fechado (cfg/'reposto')
+    anotarChegada: (nova, agora) => transacao(['cfg'], 'readwrite', (tx) => {
+      const s = tx.objectStore('cfg'), q = s.get('historico');
+      q.onsuccess = () => { s.put(AvisosSW.juntarChegada(q.result, nova, agora), 'historico'); };
+    }),
+    gravarReposto: (r) => transacao(['cfg'], 'readwrite', (tx) => { tx.objectStore('cfg').put(r, 'reposto'); }),
   });
 })();
+// O banco com o espelho da vez: o daqui ou, com a agenda dividida, o que o outro aparelho deixou no servidor, se for mais novo.
+const bancoDaVez = () => Object.assign({}, BancoSW, {
+  lerEspelho: () => AvisosSW.espelhoDaVez({ banco: BancoSW, pedir: (url, init) => fetch(url, init), subtle: self.crypto && self.crypto.subtle }),
+});
 
 // Os pushes um de cada vez: dois que chegam juntos (um repetido) não leem `mostrados` antes de o outro marcar. O recibo
 // vai depois de mostrar e fora da fila (o seguinte não espera a rede); o waitUntil cobre os dois e devolve o que
 // tratarPush fez.
 let filaPush = Promise.resolve();
-self.addEventListener('push', e => {
-  const lerEspelho = () => AvisosSW.espelhoDaVez({ banco: BancoSW, pedir: (url, init) => fetch(url, init), subtle: self.crypto && self.crypto.subtle });
-  const vez = filaPush.then(() => AvisosSW.tratarPush({ banco: Object.assign({}, BancoSW, { lerEspelho }), registro: self.registration, agora: Date.now() }));
+function mostrarOsDevidos(local) {
+  const vez = filaPush.then(async () => {
+    const res = await AvisosSW.tratarPush({ banco: bancoDaVez(), registro: self.registration, agora: Date.now(), local });
+    const chegada = AvisosSW.chegadaDe(res, Date.now(), local);
+    if (!local || chegada.itens.length) { try { await BancoSW.anotarChegada(chegada, Date.now()); } catch (e) { /* o histórico nunca derruba o aviso */ } }
+    return res;
+  });
   filaPush = vez.catch(() => {});
-  e.waitUntil(vez.then(async (res) => {
+  return vez;
+}
+self.addEventListener('push', e => {
+  e.waitUntil(mostrarOsDevidos(false).then(async (res) => {
     try {
       await AvisosSW.confirmarRecebimento({
         recibo: AvisosSW.reciboDe(res, Date.now()), banco: BancoSW, clients: self.clients, escopo: self.registration.scope,
@@ -635,6 +742,7 @@ self.addEventListener('push', e => {
 // do MessageChannel (ou de volta a quem perguntou).
 self.addEventListener('message', e => {
   const d = e && e.data;
+  if (d && typeof d === 'object' && d.pedido === 'mostrar') { if (typeof e.waitUntil === 'function') e.waitUntil(mostrarOsDevidos(true)); return; }
   if (!d || typeof d !== 'object' || d.pergunta !== 'versao') return;
   const resposta = { versao: CACHE };
   try {
@@ -650,7 +758,20 @@ self.addEventListener('notificationclick', e => {
 
 self.addEventListener('pushsubscriptionchange', e => {
   e.waitUntil(AvisosSW.tratarTrocaDeAssinatura({
-    banco: BancoSW, pushManager: self.registration.pushManager, pedir: (url, init) => fetch(url, init), evento: e,
+    banco: bancoDaVez(), pushManager: self.registration.pushManager, pedir: (url, init) => fetch(url, init), evento: e,
     relogio: () => Date.now(), dormir: (ms) => new Promise(r => setTimeout(r, ms)),
   }));
 });
+
+// O app fechou antes de mandar os horários (sem internet): o navegador chama quando ela volta, e de novo se falhar. E, no app
+// instalado, chama de tempos em tempos: a inscrição que morreu volta sem ninguém abrir a agenda.
+const TAREFA_AVISOS = 'agenda-avisos';
+const reporAgora = () => AvisosSW.reporHorarios({
+  banco: bancoDaVez(), pushManager: self.registration.pushManager, permissao: typeof Notification === 'undefined' ? 'default' : Notification.permission,
+  pedir: (url, init) => fetch(url, init), relogio: () => Date.now(),
+});
+self.addEventListener('sync', e => {
+  if (e.tag !== TAREFA_AVISOS) return;
+  e.waitUntil(reporAgora().then((r) => { if (r.status === 0) throw new Error('sem resposta: o navegador tenta de novo'); return r; }));
+});
+self.addEventListener('periodicsync', e => { if (e.tag === TAREFA_AVISOS) e.waitUntil(reporAgora()); });

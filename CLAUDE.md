@@ -23,6 +23,11 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
 (`passoDaConversa`), nunca a tela por conta própria. Uma frase nova que falhou entra em `testes/voz/` junto com a correção.
 
+## Avisos
+
+**Leia `AVISOS.md` antes de mexer** em `planejarAvisos`, no `sw.js`, no teste ou no servidor. Aceito pelo Google não é chegou, e chegou não é visto: cada palavra
+na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py`.
+
 ## Regras que não mudam
 
 - Os dados são da pessoa e ficam no aparelho: nenhuma mudança pode perder compromissos, listas, fotos ou preferências. Só saem dele

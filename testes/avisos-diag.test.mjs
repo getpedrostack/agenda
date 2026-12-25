@@ -116,7 +116,7 @@ test('etapasTeste (fechado): agendado, o servidor manda na hora, o recibo prova 
   t.pedido = { ok: true, em: AGORA };
   assert.deepEqual(estados(t), ['ok', 'esperando', 'pendente']);
   assert.deepEqual(textos(t).slice(0, 2), ['Agendado para 21:04:10', 'Sai por volta das 21:04']);
-  assert.equal(N.resumoTeste(N.etapasTeste(t), 'fechado'), 'Pode fechar o app agora. O aviso chega em cerca de 1 minuto.');
+  assert.equal(N.resumoTeste(N.etapasTeste(t), 'fechado'), 'Bloqueie a tela agora. O aviso chega em 1 a 2 minutos; depois, volte aqui.');
   // o recibo chegou antes do estado do servidor: a 2ª etapa fica certa pelo recibo
   const comRecibo = Object.assign({}, t, { recebido: { em: q - 8000, mostrou: 1 } });
   assert.deepEqual(estados(comRecibo), ['ok', 'ok', 'ok']);

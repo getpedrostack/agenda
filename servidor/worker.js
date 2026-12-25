@@ -29,7 +29,7 @@ import { Cofre } from './cofre.js';
 
 export { Cofre };
 
-const VERSAO = '2.5.1';
+const VERSAO = '2.6.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -84,6 +84,10 @@ const JANELA_E = 35 * MINUTO; // só lê e: se houver horário em (C − 35 min,
 const FORA_DO_SW = 40 * MINUTO; // devidos todos antes de C − 40 min: não manda push
 const DESISTENCIA = 30 * MINUTO; // 429, 5xx ou rede: desiste dos devidos com mais de 30 min
 const MARGEM_TTL = 43 * MINUTO; // TTL = clamp(min(devidos) + 43 min − C, 60 s, 1800 s)
+// 2.6.0: o aparelho que sabe mostrar um aviso atrasado diz até quanto (atraso, em minutos, no PUT). O TTL dele é
+// clamp(min(devidos) + atraso − C, 60 s, atraso): o celular que ficou sem rede ainda recebe o que continua valendo.
+const MIN_ATRASO = 43; // minutos
+const MAX_ATRASO = 12 * 60;
 const TTL_MINIMO = 60; // segundos
 const TTL_MAXIMO = 1800; // segundos
 const VALIDADE_JWT = 12 * 60 * 60; // segundos: exp = C + 12 h
@@ -287,6 +291,8 @@ async function registrar(request, env) {
     atualizadoEm: agora,
   };
   if (cofre) registro.cofre = cofre;
+  const atraso = dados.atraso === undefined ? anterior?.atraso : validarAtraso(dados.atraso); // o app de antes não diz: fica como estava
+  if (atraso) registro.atraso = atraso;
 
   // O aparelho tem de estar no índice com o criadoEm deste registro. Quem sumiu de lá
   // (corrida entre gravações) volta aqui; quem foi apagado e se registrou de novo ganha o
@@ -720,6 +726,14 @@ function validarHorarios(horarios, agora) {
   return ordenados.filter((h, i) => i === 0 || h !== ordenados[i - 1]);
 }
 
+// Até quantos minutos de atraso o aparelho ainda sabe mostrar um aviso (opcional no PUT).
+function validarAtraso(atraso) {
+  if (typeof atraso !== 'number' || !Number.isSafeInteger(atraso) || atraso < MIN_ATRASO || atraso > MAX_ATRASO) {
+    throw invalido(`atraso: precisa ser um inteiro de ${MIN_ATRASO} a ${MAX_ATRASO} minutos`);
+  }
+  return atraso;
+}
+
 // O recibo do /v1/recebido: só tipos e contagens, nunca título. Qualquer campo fora do formato
 // recusa o pedido inteiro, antes de ler o KV. Volta com os tipos sem repetidos, e com teste null e
 // generico false quando faltam.
@@ -947,6 +961,7 @@ function mudou(anterior, novo) {
   return (
     anterior.endpoint !== novo.endpoint ||
     anterior.cofre !== novo.cofre ||
+    anterior.atraso !== novo.atraso ||
     anterior.horarios.length !== novo.horarios.length ||
     anterior.horarios.some((h, i) => h !== novo.horarios[i])
   );
@@ -1146,7 +1161,7 @@ async function processarAparelho(kv, dispositivo, registro, agora, autorizacao) 
   const { endpoint } = registro;
   const cabecalho = await autorizacao(endpoint);
   const em = Date.now(); // a hora do push, para o s:
-  const status = await enviarPush(endpoint, cabecalho, calcularTtl(maisAntigo, agora));
+  const status = await enviarPush(endpoint, cabecalho, calcularTtl(maisAntigo, agora, registro.atraso));
   await anotarRecusaPush(kv, 'cron', status, endpoint);
   if (status >= 200 && status <= 202) {
     // Cobertura: o push acorda o service worker, que mostra tudo o que vence até a chegada
@@ -1179,10 +1194,11 @@ async function avancar(kv, dispositivo, enviadoAte) {
 }
 
 // TTL do push em segundos: até o devido mais antigo sair da janela de 45 min do service
-// worker, com 2 min de folga, entre 60 s e 1.800 s.
-function calcularTtl(maisAntigo, agora) {
-  const segundos = Math.floor((maisAntigo + MARGEM_TTL - agora) / SEGUNDO);
-  return Math.min(TTL_MAXIMO, Math.max(TTL_MINIMO, segundos));
+// worker, com 2 min de folga, entre 60 s e 1.800 s; com `atraso` (minutos), até esse atraso.
+function calcularTtl(maisAntigo, agora, atraso) {
+  const comAtraso = Number.isSafeInteger(atraso) && atraso >= MIN_ATRASO;
+  const segundos = Math.floor((maisAntigo + (comAtraso ? atraso * MINUTO : MARGEM_TTL) - agora) / SEGUNDO);
+  return Math.min(comAtraso ? atraso * 60 : TTL_MAXIMO, Math.max(TTL_MINIMO, segundos));
 }
 
 function contarErro(resumo, erro) {

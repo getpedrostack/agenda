@@ -1042,6 +1042,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .ok .et-marca,.ok .dg-marca{color:var(--acao)}
 .falha .et-marca,.falha .dg-marca,.alerta .dg-marca{color:var(--atencao)}
 .et.pendente{color:var(--texto-3)}
+.et.pergunta{color:var(--texto);font:var(--t-hora)}
+.et-resposta{list-style:none;padding:var(--e1) 0 var(--e2)}
+.et-resposta .aj-botoes{grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))} /* a resposta inteira numa linha: um embaixo do outro no celular */
+.aj-av-passos{margin:var(--e2) 0 var(--e3)}
 .aj-diag .dg{padding:var(--e2) 0}
 .dg-txt{flex:1;min-width:0}
 .dg-tit{display:block;font-weight:600}
@@ -7141,8 +7145,11 @@ Ela aparece aqui sozinha.</p></div>
       typeof j.keys.p256dh !== 'string' || !j.keys.p256dh || typeof j.keys.auth !== 'string' || !j.keys.auth) return null;
     return { endpoint: j.endpoint, keys: { p256dh: j.keys.p256dh, auth: j.keys.auth } };
   }
-  // O corpo do PUT /v1/dispositivo, montado campo a campo: dispositivo, chave, o convite (se houver), a assinatura e os
-  // horários. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato). cofre: com a agenda também em
+  // Até quantos minutos depois da hora o servidor ainda tenta entregar: o service worker sabe dizer o que chegou tarde (o mesmo número
+  // no sw.js). O celular que ficou sem rede recebe, ao voltar, o aviso que continua valendo.
+  const ATRASO_ACEITO_MIN = 240;
+  // O corpo do PUT /v1/dispositivo, montado campo a campo: dispositivo, chave, o convite (se houver), a assinatura, os
+  // horários e o atraso aceito. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato). cofre: com a agenda também em
   // outro aparelho, { cofre, acesso } (o outro passa a poder acertar os avisos deste); null: deixou de estar; sem ele, fica como está.
   function corpoPut({ dispositivo, chave, convite, assinatura, horarios, cofre }) {
     const c = { dispositivo, chave };
@@ -7150,6 +7157,7 @@ Ela aparece aqui sozinha.</p></div>
     if (cofre !== undefined) c.cofre = cofre && { cofre: cofre.cofre, acesso: cofre.acesso };
     c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
     c.horarios = (horarios || []).filter((h) => Number.isSafeInteger(h));
+    c.atraso = ATRASO_ACEITO_MIN;
     return c;
   }
   // O item do "Testar aviso", gravado no espelho com quando = agora (o service worker o mostra quando o push chegar).
@@ -7218,19 +7226,102 @@ Ela aparece aqui sozinha.</p></div>
     if (e2.estado !== 'ok') Object.assign(e3, { estado: 'pendente', texto: 'Chega neste aparelho' });
     else if (rec && rec.mostrou > 0) Object.assign(e3, { estado: 'ok', texto: 'Chegou neste aparelho · ' + hhmmssDe(rec.em) });
     else if (rec) Object.assign(e3, { estado: 'falha', texto: 'Chegou, mas não havia o que mostrar · ' + hhmmssDe(rec.em) });
-    else if (expirou) Object.assign(e3, { estado: 'falha', texto: 'Este aparelho não confirmou a chegada' });
+    else if (expirou || t.viu === false) Object.assign(e3, { estado: 'falha', texto: 'Este aparelho não confirmou a chegada' }); // quem disse que não viu encerra a espera
     else Object.assign(e3, { estado: 'esperando', texto: 'Esperando chegar…' });
     return [e1, e2, e3];
   }
   // A frase do resultado (a região viva): enquanto anda, o que fazer agora; no fim, que funcionou ou onde parou.
-  function resumoTeste(etapas, tipo) {
+  function resumoTeste(etapas, tipo, so = 'android') {
     const lista = Array.isArray(etapas) ? etapas : [];
     if (lista.length && lista.every((e) => e.estado === 'ok')) return tipo === 'fechado' ? 'Funcionou com o app fechado: o aviso chegou e apareceu.' : 'Funcionou: o aviso chegou e apareceu neste aparelho.';
     const i = lista.findIndex((e) => e.estado === 'falha');
     if (i === 2) return 'O aviso saiu, mas este aparelho não confirmou a chegada. Veja o diagnóstico abaixo.';
     if (i >= 0) return 'O teste parou na etapa ' + (i + 1) + '. Veja o diagnóstico abaixo.';
-    if (tipo === 'fechado' && lista[0] && lista[0].estado === 'ok') return 'Pode fechar o app agora. O aviso chega em cerca de 1 minuto.';
+    if (tipo === 'fechado' && lista[0] && lista[0].estado === 'ok') return (so === 'outro' ? 'Feche a Agenda agora, com o navegador aberto.' : 'Bloqueie a tela agora.') + ' O aviso chega em 1 a 2 minutos; depois, volte aqui.';
     return 'Testando…';
+  }
+
+  // ---- 25/12/2026: o que a pessoa viu, e o que foi feito de cada aviso (AVISOS.md) ----
+  // O recibo do service worker prova que o app mandou mostrar. Que o aviso apareceu, só a pessoa prova: é a 4ª etapa do teste.
+  // t.viu: true, false ou ausente (ainda não disse); t.viuEm: quando disse.
+  const ESPERA_VER_MS = 30000; // o agendado sai no minuto do servidor: antes disso, é cedo para perguntar
+  function etapaVista(t, agoraMs) {
+    const e = { id: 'visto' }, x = ehObj(t) ? t : {};
+    if (x.viu === true) return Object.assign(e, { estado: 'ok', texto: 'Você viu o aviso · ' + hhmmssDe(x.viuEm) });
+    if (x.viu === false) return Object.assign(e, { estado: 'falha', texto: 'Você não viu o aviso' });
+    const saiu = !!x.pedido && x.pedido.ok && (!!x.recebido || !!x.expirou || (x.tipo === 'fechado' && agoraMs >= x.quando + ESPERA_VER_MS));
+    return saiu ? Object.assign(e, { estado: 'esperando', texto: 'O aviso apareceu para você?', pergunta: true }) : Object.assign(e, { estado: 'pendente', texto: 'Você confirma que viu' });
+  }
+  const PASSOS_NAO_CHEGOU = Object.freeze({
+    android: ['Confira a internet do celular.', 'Configurações › Bateria › Limites de uso em segundo plano: tire o Chrome e a Agenda dos aplicativos em suspensão e em suspensão profunda.', 'Desligue a economia de energia e a de dados, e teste de novo.'],
+    ios: ['Confira a internet do iPhone.', 'Abra a Agenda pelo ícone da tela de início: fora dela, os avisos não chegam.'],
+    outro: ['O navegador precisa estar aberto, mesmo sem a Agenda à vista.', 'Confira a internet do computador.'],
+  });
+  const PASSOS_ESCONDIDO = Object.freeze({
+    android: ['Veja se o Não perturbe está ligado.', 'Toque e segure o ícone da Agenda › Informações do app › Notificações: permitidas, e com som.', 'Configurações › Notificações › Notificações da tela de bloqueio: ligadas.'],
+    ios: ['Ajustes › Notificações › Agenda: permitidas, na tela bloqueada e com som.', 'Veja se o Foco (Não Perturbe) está ligado.'],
+    outro: ['Configurações do Windows › Sistema › Notificações: o navegador precisa estar ligado.', 'Veja se o Não incomodar (assistente de foco) está ligado.'],
+  });
+  // O que a resposta da pessoa quer dizer, junto do que as máquinas disseram: { estado, frase, passos }, ou null antes dela.
+  function leituraDoTeste(t, so) {
+    if (!ehObj(t) || typeof t.viu !== 'boolean') return null;
+    const [e1, e2] = etapasTeste(t), fechado = t.tipo === 'fechado', de = (p) => p[so] || p.outro;
+    if (t.viu) return { estado: 'ok', frase: fechado ? 'Chegou com a tela bloqueada, e você viu.' : 'Chegou com o app aberto, e você viu. Falta testar com a tela bloqueada.', passos: [] };
+    if (e1.estado === 'falha' || e2.estado === 'falha') return { estado: 'falha', frase: (e1.estado === 'falha' ? e1 : e2).texto.replace(/\.$/, '') + '.', passos: [] };
+    if (t.recebido && t.recebido.mostrou > 0) return { estado: 'falha', frase: 'O aparelho recebeu e mandou mostrar às ' + hhmmDe(t.recebido.em) + ', mas o aviso ficou escondido.', passos: de(PASSOS_ESCONDIDO) };
+    return { estado: 'falha', frase: 'O aviso saiu e não chegou a este aparelho.', passos: de(PASSOS_NAO_CHEGOU) };
+  }
+  // Os avisos que venceram com o espelho em vigor: do momento em que ele foi feito até agora. O teste tem o histórico dele.
+  const GUARDA_HISTORICO_MS = 7 * DIA_MS, LIMITE_PREVISTOS = 60;
+  const resumoDoItem = (i) => ({ chave: i.chave, quando: i.quando, tipo: i.tipo, titulo: i.titulo });
+  function vencidosDoEspelho(espelho, agoraMs) {
+    if (!ehObj(espelho) || !Array.isArray(espelho.itens) || !Number.isFinite(espelho.geradoEm)) return [];
+    return espelho.itens.filter((i) => ehObj(i) && i.tipo !== 'teste' && Number.isFinite(i.quando) && i.quando > espelho.geradoEm && i.quando <= agoraMs).map(resumoDoItem);
+  }
+  function juntarPrevistos(lista, novos, agoraMs) {
+    const por = new Map();
+    for (const i of (Array.isArray(lista) ? lista : []).concat(novos || [])) if (ehObj(i) && typeof i.chave === 'string' && i.quando > agoraMs - GUARDA_HISTORICO_MS) por.set(i.chave, i);
+    return [...por.values()].sort(porQuando).slice(-LIMITE_PREVISTOS);
+  }
+  // O que foi feito de cada aviso que já venceu, do mais novo para o mais velho. previstos: os que o espelho tinha na hora; chegadas: o que o
+  // service worker anotou a cada push (cfg/'historico': { em, itens, atrasados, nada, local }). estado: 'apareceu', 'local' (o app aberto
+  // mostrou, sem o push), 'atrasado' (chegou quando já não servia), 'chegou' (o push veio, e já não havia o que mostrar) ou
+  // 'semConfirmacao' (nada prova que chegou). Os recém-vencidos esperam 3 min antes de contar como sem confirmação.
+  const CARENCIA_HISTORICO_MS = 3 * MIN_MS;
+  function historicoAvisos({ previstos, chegadas, agoraMs, dias = 2 }) {
+    const desde = agoraMs - dias * DIA_MS, por = new Map(), lista = (Array.isArray(chegadas) ? chegadas : []).filter((c) => ehObj(c) && Number.isFinite(c.em));
+    const por1 = (i, estado, em) => { if (ehObj(i) && typeof i.chave === 'string' && i.tipo !== 'teste' && i.quando > desde) por.set(i.chave, Object.assign(resumoDoItem(i), { estado, em })); };
+    for (const p of Array.isArray(previstos) ? previstos : []) {
+      if (!ehObj(p) || p.quando > agoraMs - CARENCIA_HISTORICO_MS) continue;
+      const veio = lista.find((c) => !c.local && c.em >= p.quando - 90000 && c.em <= p.quando + 10 * MIN_MS);
+      por1(p, veio ? 'chegou' : 'semConfirmacao', veio ? veio.em : null);
+    }
+    for (const c of lista) {
+      for (const i of c.atrasados || []) por1(i, 'atrasado', c.em);
+      for (const i of c.itens || []) por1(i, c.local ? 'local' : 'apareceu', c.em);
+    }
+    return [...por.values()].sort((a, b) => porQuando(b, a));
+  }
+  function textoDoHistorico(h) {
+    const min = Number.isFinite(h.em) ? Math.round((h.em - h.quando) / MIN_MS) : 0, as = Number.isFinite(h.em) ? 'às ' + hhmmDe(h.em) : '';
+    if (h.estado === 'apareceu') return min >= 2 ? 'apareceu ' + as + ', ' + duracaoAviso(min) + ' depois' : 'apareceu na hora';
+    if (h.estado === 'local') return 'apareceu pelo app aberto';
+    if (h.estado === 'atrasado') return 'chegou tarde, ' + as;
+    if (h.estado === 'chegou') return 'chegou, e já não havia o que mostrar';
+    return 'sem confirmação de que chegou';
+  }
+  const nomeDoAviso = (h) => (h.tipo !== 'resumo' ? h.titulo : String(h.chave).startsWith('vespera@') ? 'Resumo da noite' : 'Resumo do dia');
+  // A linha debaixo do "Próximo aviso": a última prova que há, sem prometer nada. visto: a última resposta do teste ({ em, viu, tipo }).
+  // alerta: os dois últimos avisos ficaram sem confirmação (no computador não conta: ele pode estar desligado).
+  function situacaoAvisos({ historico, recibo, visto, so, agoraMs }) {
+    const lista = Array.isArray(historico) ? historico : [], ruins = lista.findIndex((h) => h.estado !== 'semConfirmacao'), seguidos = ruins < 0 ? lista.length : ruins;
+    const dia = (ms) => diaRelativo(isoDia(new Date(ms)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(ms);
+    if (seguidos >= 2 && so !== 'outro') return { texto: 'Os últimos ' + seguidos + ' avisos ficaram sem confirmação de que chegaram', alerta: true };
+    if (seguidos === 1 && so !== 'outro') return { texto: 'O aviso de ' + dia(lista[0].quando) + ' ficou sem confirmação de que chegou', alerta: false };
+    const ult = lista.find((h) => h.estado === 'apareceu' || h.estado === 'local'), emRecibo = ehObj(recibo) && recibo.mostrou > 0 && Number.isFinite(recibo.emAparelho) ? recibo.emAparelho : null;
+    const em = Math.max(ult ? ult.em : -Infinity, emRecibo === null ? -Infinity : emRecibo);
+    if (!Number.isFinite(em)) return { texto: '', alerta: false };
+    return { texto: 'Último aviso que apareceu aqui: ' + dia(em) + (ehObj(visto) && visto.viu === true ? ' · confirmado por você ' + diaRelativo(isoDia(new Date(visto.em)), isoDia(new Date(agoraMs))) : ''), alerta: false };
   }
   // "Chrome 131 · Android 14 · SM-A325M" a partir do user agent; extra: { versaoSo, modelo } (o Chrome reduz o user
   // agent a "Android 10; K", e a versão de verdade vem de navigator.userAgentData). so: 'android' | 'ios' | 'outro'.
@@ -7325,13 +7416,24 @@ Ela aparece aqui sozinha.</p></div>
       } else if (ultimo) add('recebido', 'Último recebimento confirmado', ultimo.mostrou > 0 ? 'ok' : 'alerta', quandoComSegundos(ultimo.em, agoraMs) + (ultimo.mostrou > 0 ? '' : ' · chegou sem nada para mostrar'));
       else add('recebido', 'Último recebimento confirmado', 'info', 'Nenhum ainda');
     }
+    // 10. o que a pessoa disse no último teste; e se o navegador confere a inscrição com o app fechado
+    if (x.ativo && x.visto !== undefined) {
+      const v = ehObj(x.visto) && Number.isFinite(x.visto.em) ? x.visto : null, como = v && v.tipo === 'fechado' ? 'com a tela bloqueada' : 'com o app aberto';
+      if (!v) add('visto', 'Confirmado por você', 'info', 'Ainda não: faça o teste com a tela bloqueada');
+      else if (v.viu) add('visto', 'Confirmado por você', 'ok', quandoComSegundos(v.em, agoraMs) + ' · ' + como);
+      else add('visto', 'Confirmado por você', 'falha', quandoComSegundos(v.em, agoraMs) + ' · você não viu o teste ' + como, (x.so && (v.recebido ? PASSOS_ESCONDIDO : PASSOS_NAO_CHEGOU)[x.so] || [DICA_BATERIA]).join(' '));
+    }
+    if (x.ativo && ehObj(x.fundo)) {
+      const r = ehObj(x.fundo.reposto) ? x.fundo.reposto : null;
+      add('fundo', 'Conferência com o app fechado', x.fundo.ligada ? 'ok' : 'info', (x.fundo.ligada ? 'Ligada' : 'Só com o app aberto, neste navegador') + (r && Number.isFinite(r.em) ? ' · última ' + quandoComSegundos(r.em, agoraMs) + (r.nova && r.feito ? ' (a inscrição foi refeita)' : r.feito ? '' : ' (não deu certo)') : ''));
+    }
     return out;
   }
   const MARCA_ETAPA = Object.freeze({ ok: '✓', falha: '✗', alerta: '!', info: '·', esperando: '…', pendente: '○' });
   const FALA_ETAPA = Object.freeze({ ok: 'Certo', falha: 'Falhou', alerta: 'Atenção', info: 'Informação', esperando: 'Esperando', pendente: 'A seguir' });
   // O relatório para copiar (e colar numa conversa): data e hora, cada verificação e, se houve, o último teste. Nunca o
-  // convite, a chave, o endpoint ou um título.
-  function relatorioAvisos(checagens, teste, agoraMs) {
+  // convite, a chave, o endpoint ou um título. historico: o de historicoAvisos, só com a hora, o tipo e o que houve.
+  function relatorioAvisos(checagens, teste, agoraMs, historico) {
     const d = new Date(agoraMs);
     const linhas = ['Agenda · diagnóstico dos avisos · ' + p2(d.getDate()) + '/' + p2(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + hhmmssDe(agoraMs)];
     for (const c of checagens || []) {
@@ -7340,7 +7442,11 @@ Ela aparece aqui sozinha.</p></div>
     }
     if (ehObj(teste)) {
       linhas.push('Teste ' + (teste.tipo === 'fechado' ? 'com o app fechado' : 'agora') + ':');
-      for (const e of etapasTeste(teste)) linhas.push('  ' + MARCA_ETAPA[e.estado] + ' ' + e.texto);
+      for (const e of etapasTeste(teste).concat(typeof teste.viu === 'boolean' ? etapaVista(teste, agoraMs) : [])) linhas.push('  ' + MARCA_ETAPA[e.estado] + ' ' + e.texto);
+    }
+    if (Array.isArray(historico) && historico.length) {
+      linhas.push('Últimos avisos:');
+      for (const h of historico.slice(0, 12)) linhas.push('  ' + diaRelativo(isoDia(new Date(h.quando)), isoDia(new Date(agoraMs))) + ' ' + hhmmDe(h.quando) + ' · ' + (h.tipo === 'resumo' ? nomeDoAviso(h) : 'Aviso') + ': ' + textoDoHistorico(h));
     }
     return linhas.join('\n');
   }
@@ -12107,8 +12213,9 @@ Ela aparece aqui sozinha.</p></div>
   }
   // avisos e sinc: { okEm, erro } da última vez, ou null (desligados); copia: { tarefas, copiaEm, adiadoAte }, ou null (outro aparelho já
   // tem a mesma agenda); aqui: "celular". → { tipo, texto, detalhe }, ou null.
-  function oQuePede({ avisos = null, sinc = null, copia = null, aqui, agoraMs }) {
+  function oQuePede({ avisos = null, chegada = null, sinc = null, copia = null, aqui, agoraMs }) {
     if (falhaQuePede(avisos, agoraMs)) return { tipo: 'avisos', texto: 'Os avisos não estão chegando neste ' + aqui, detalhe: 'O motivo e o que fazer estão logo abaixo, em Avisos.' };
+    if (chegada && chegada.alerta) return { tipo: 'chegada', texto: chegada.texto, detalhe: 'O teste com a tela bloqueada, em Avisos, mostra onde parou.' };
     if (falhaQuePede(sinc, agoraMs)) {
       const desde = Number.isFinite(sinc.okEm) && faltaUmDia(sinc, agoraMs) ? ' desde ' + diaRelativo(isoDia(new Date(sinc.okEm)), isoDia(new Date(agoraMs))) : '';
       return { tipo: 'sinc', texto: 'A agenda deste ' + aqui + ' não chega ao outro aparelho' + desde, detalhe: 'Aqui, ela continua inteira.' };
@@ -12175,7 +12282,8 @@ Ela aparece aqui sozinha.</p></div>
     contaLista, repartirListas, textoDoAndamento, sugerirItens, sugerirNomes, SUGESTOES_DE_NOME, SUGESTOES_DE_TITULO, tipoDeSugestao, sugestoesTiradas, naoSugerir, voltarASugerir, tirarProntos, ordenarItens, vinculoDe, listaDoCompromisso, listaPeloNome, textoListaNoAviso, textoParaEnviar, juntarListas, textoConflito,
     HORAS_VESPERA, VESPERA_PADRAO,
     entenderPedido, lerResposta, lerRespostaDeVarios, qualDeles, outroTurno, lerMelhorResposta, aplicarMudancas, oQueFalta, proximaPergunta, pedidoDito, diaDito, semEco, conversaInicial, passoDaConversa, normalizarFala, lerRepeticao, lerCompromisso, formularioDaFrase, formularioDiz, acharPeloNome, parecidoCom, textoOuvido, horariosLivres, horasPerto, horaNaGrade, lugarDoCartao, trocaDeVersao, horasParaOferecer, respostaAgenda, respostaDaPergunta, recadoDeAgora, rotuloDoDiaDito,
-    itemTesteFechado, donoDoPush, quemAceitou, quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
+    itemTesteFechado, donoDoPush, quemAceitou, ATRASO_ACEITO_MIN, etapaVista, leituraDoTeste, vencidosDoEspelho, juntarPrevistos, historicoAvisos, textoDoHistorico, nomeDoAviso, situacaoAvisos,
+    quandoComSegundos, aceitoPeloPush, textoRecusaPush, etapasTeste, resumoTeste,
     resumoNavegador, checagensAvisos, MARCA_ETAPA, FALA_ETAPA, relatorioAvisos };
 })();
 </script>
@@ -21806,7 +21914,7 @@ const adiarCopia = () => gravarArmazenado(CHAVE_COPIA_ADIADA, String(Date.now() 
 function verOQuePede() {
   const antes = pede;
   pede = Nucleo.oQuePede({
-    avisos: avisosLigados() && !avisosOcupado ? lerSincAvisos() : null, sinc: ligacao ? estadoSinc : null, aqui: meuNome().toLowerCase(), agoraMs: Date.now(),
+    avisos: avisosLigados() && !avisosOcupado ? lerSincAvisos() : null, chegada: avisosLigados() && situacaoDosAvisos ? situacaoDosAvisos.situacao : null, sinc: ligacao ? estadoSinc : null, aqui: meuNome().toLowerCase(), agoraMs: Date.now(),
     copia: ligacao ? null : { tarefas: estado.tarefas, copiaEm: copiaEm(), adiadoAte: Number(lerArmazenado(CHAVE_COPIA_ADIADA)) || 0 },
   });
   $btAjustes.classList.toggle('pede', !!pede);
@@ -21828,6 +21936,8 @@ function elOQuePede() {
   if (pede.tipo === 'copia') {
     botao('btn-sec', 'Agora não', () => { adiarCopia(); verOQuePede(); });
     botao('btn', 'Fazer backup', () => { const b = document.getElementById('aj-enviar'); b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); b.click(); }); // o resultado sai lá
+  } else if (pede.tipo === 'chegada') {
+    botao('btn', 'Fazer o teste', () => { const b = document.getElementById('aj-av-fechado'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } });
   } else {
     const avisos = pede.tipo === 'avisos';
     botao('btn', 'Tentar de novo', () => {
@@ -22322,7 +22432,11 @@ const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos aviso
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
 const CHAVE_TESTE_FECHADO = 'agenda.avisos.teste';
-const ANTECEDENCIA_TESTE_MS = 60000;      // o teste com o app fechado: daqui a 1 min
+const ANTECEDENCIA_TESTE_MS = 90000;      // o teste com a tela bloqueada: dá tempo de bloquear; o servidor manda no minuto dele (de 1 a 2 min)
+const CHAVE_PREVISTOS = 'agenda.avisos.previstos'; // os avisos que já venceram aqui, para o histórico
+const CHAVE_VISTO = 'agenda.avisos.visto';         // o que a pessoa disse no último teste: { em, viu, tipo, recebido }
+const TAREFA_AVISOS = 'agenda-avisos';             // o mesmo nome no sw.js (sync e periodicsync)
+const FOLGA_DO_PUSH_MS = 25000;                    // o push que não veio até aqui: o app aberto mostra o aviso
 const VALIDADE_TESTE_MS = 10 * 60 * 1000; // e o recibo dele é esperado até 10 min depois da hora
 function comPrazo(promessa, ms, codigo) {
   let t = 0;
@@ -22394,6 +22508,9 @@ const BancoAvisos = (() => {
     limparEspelho: () => operar('espelho', 'readwrite', (s) => s.delete('atual')),
     // o último recibo que o service worker guardou ao mostrar um aviso (cfg/'recebido')
     lerRecibo: () => operar('cfg', 'readonly', (s) => s.get('recebido')),
+    // o que cada push fez aqui (cfg/'historico') e a última conferência com o app fechado (cfg/'reposto'): quem grava é o service worker
+    lerHistorico: () => operar('cfg', 'readonly', (s) => s.get('historico')),
+    lerReposto: () => operar('cfg', 'readonly', (s) => s.get('reposto')),
     // a agenda dividida: o combinado com o servidor, e o que o service worker precisa para ler os avisos vindos do outro aparelho
     lerBase: () => operar('cfg', 'readonly', (s) => s.get('base')),
     gravarBase: (b) => operar('cfg', 'readwrite', (s) => (b ? s.put(b, 'base') : s.delete('base'))),
@@ -22583,9 +22700,64 @@ function gravarEspelhoAgora() {
   if (!avisosLigados() || avisosOcupado) return;
   espelhoSujo = false;
   const agora = Date.now();
-  BancoAvisos.gravarEspelhoJa(Nucleo.espelhoDe(planejarAgora(agora).espelho, agora))
+  BancoAvisos.gravarEspelhoJa(porEmVigor(Nucleo.espelhoDe(planejarAgora(agora).espelho, agora)))
     .catch((e) => console.warn('Agenda: não consegui gravar o espelho dos avisos', e));
 }
+// ---- o histórico e a rede de segurança (25/12/2026, AVISOS.md) ----
+// Antes de um espelho novo tomar o lugar, os avisos que venceram com o de antes vão para a lista dos previstos: é com eles que o
+// histórico confere o que o service worker mostrou. localStorage, para valer também na saída do app.
+let espelhoEmVigor = null, timerDoPush = 0;
+const lerPrevistos = () => { const l = lerJsonArmazenado(CHAVE_PREVISTOS); return Array.isArray(l) ? l : []; };
+const lerVisto = () => { const v = lerJsonArmazenado(CHAVE_VISTO); return v && typeof v === 'object' && Number.isFinite(v.em) && typeof v.viu === 'boolean' ? v : null; };
+function anotarVencidos() {
+  const agora = Date.now(), novos = Nucleo.vencidosDoEspelho(espelhoEmVigor, agora);
+  if (novos.length) gravarArmazenado(CHAVE_PREVISTOS, JSON.stringify(Nucleo.juntarPrevistos(lerPrevistos(), novos, agora)));
+}
+function porEmVigor(novo) {
+  anotarVencidos();
+  espelhoEmVigor = novo;
+  esperarOPush();
+  return novo;
+}
+// Com o app aberto, 25 s depois da hora de cada aviso ele pede ao service worker que mostre o que ainda não apareceu: um push perdido
+// não cala o aviso de quem está com a agenda na tela. O que já apareceu não se repete (a loja `mostrados`).
+function esperarOPush() {
+  clearTimeout(timerDoPush);
+  const agora = Date.now(), prox = espelhoEmVigor && avisosLigados() ? espelhoEmVigor.itens.find((i) => i.tipo === 'aviso' && i.quando > agora) : null;
+  if (prox) timerDoPush = setTimeout(() => { pedirQueMostre(); esperarOPush(); }, Math.min(prox.quando - agora + FOLGA_DO_PUSH_MS, 6 * 3600000));
+}
+function pedirQueMostre() {
+  if (!avisosLigados() || permissaoAvisos() !== 'granted') return;
+  registroDoSW().then((reg) => { if (reg && reg.active) reg.active.postMessage({ pedido: 'mostrar' }); }).catch(() => {});
+}
+// Sem internet na hora de mandar os horários: o navegador chama o service worker quando ela voltar, mesmo com o app fechado (onde existe).
+let regAvisos = null; // o registro, à mão para a saída do app
+function mandarQuandoVoltar() {
+  const pede = (reg) => { regAvisos = reg; return reg && reg.sync && typeof reg.sync.register === 'function' ? reg.sync.register(TAREFA_AVISOS) : null; };
+  try { (regAvisos ? Promise.resolve(pede(regAvisos)) : registroDoSW().then(pede)).catch(() => {}); } catch (e) { /* sem isso, vai na próxima abertura */ }
+}
+// E, com o app instalado, de tempos em tempos ele confere a inscrição: a que morreu volta sem ninguém abrir a agenda.
+async function conferenciaNoFundo(ligar) {
+  try {
+    const reg = await registroDoSW();
+    if (!reg || !reg.periodicSync) return false;
+    const tem = (await reg.periodicSync.getTags()).includes(TAREFA_AVISOS);
+    if (ligar === undefined || ligar === tem) return tem;
+    if (ligar) await reg.periodicSync.register(TAREFA_AVISOS, { minInterval: 12 * 3600000 }); else await reg.periodicSync.unregister(TAREFA_AVISOS);
+    return ligar;
+  } catch (e) { return false; }
+}
+// O histórico deste aparelho e a situação dele: { lista, situacao }. Com a agenda dividida, um aviso sem confirmação cujo compromisso
+// mudou no outro aparelho fica de fora: ele pode ter deixado de valer lá antes da hora.
+async function lerHistoricoDosAvisos() {
+  anotarVencidos();
+  let chegadas = [], recibo = null;
+  try { chegadas = await BancoAvisos.lerHistorico(); recibo = await BancoAvisos.lerRecibo(); } catch (e) { /* fica com o que há */ }
+  const agora = Date.now(), valem = new Set(ligacao ? Nucleo.planejarAvisos(estado.tarefas, agora - 3 * 86400000, cfgDoPlano()).map((i) => i.chave) : []);
+  const lista = Nucleo.historicoAvisos({ previstos: lerPrevistos(), chegadas, agoraMs: agora }).filter((h) => !ligacao || h.estado !== 'semConfirmacao' || valem.has(h.chave));
+  return { lista, situacao: Nucleo.situacaoAvisos({ historico: lista, recibo, visto: lerVisto(), so: soDaqui(), agoraMs: agora }) };
+}
+const soDaqui = () => Nucleo.resumoNavegador(navigator.userAgent, { toques: navigator.maxTouchPoints }).so;
 function sincronizarAvisos(opcoes = {}) {
   if (opcoes.forcar) forcarProximoPut = true;
   if (sincAvisos) { sincDeNovo = true; return sincAvisos; }
@@ -22606,6 +22778,7 @@ async function sincronizarJa(opcoes = {}) {
 }
 function falhaAvisos(codigo, status) {
   gravarSincAvisos(Object.assign({}, lerSincAvisos(), { sincEm: Date.now(), erro: codigo, status: status || 0 }));
+  if (codigo === 'rede') mandarQuandoVoltar();
   atualizarEstadoAvisos();
 }
 async function sincronizarUmaVez() {
@@ -22616,7 +22789,7 @@ async function sincronizarUmaVez() {
   clearTimeout(timerEspelho);
   timerEspelho = 0;
   espelhoSujo = false;
-  try { await BancoAvisos.gravarEspelho(Nucleo.espelhoDe(plano.espelho, agora)); } catch (e) { console.warn('Agenda: não consegui gravar o espelho dos avisos', e); return falhaAvisos('banco'); }
+  try { await BancoAvisos.gravarEspelho(porEmVigor(Nucleo.espelhoDe(plano.espelho, agora))); } catch (e) { console.warn('Agenda: não consegui gravar o espelho dos avisos', e); return falhaAvisos('banco'); }
   if (!avisosLigados()) return;
   // 2. a assinatura (refeita se a chave do servidor trocou)
   const perm = permissaoAvisos();
@@ -22661,6 +22834,7 @@ async function putHorarios(assinatura, ja) {
     const ligado = r.dados.ligado === true;
     gravarSincAvisos({ enviados: horarios, endpoint: assinatura.endpoint, okEm: Date.now(), sincEm: Date.now(), erro: null, ligado });
     if (ligado !== !!s.ligado) sincLogo(0); // o outro aparelho fica sabendo
+    conferenciaNoFundo(true);
     if (novo) agendarSegundoPut();
     atualizarEstadoAvisos();
     return;
@@ -22710,6 +22884,7 @@ function avisosNaSaida() {
   if (!assinaturaVista || !cfgAv.dispositivo || !cfgAv.chave || permissaoAvisos() !== 'granted') return;
   clearTimeout(timerSincAvisos);
   timerSincAvisos = 0;
+  if (navigator.onLine === false) mandarQuandoVoltar();
   putHorarios(assinaturaVista, true).catch((e) => console.warn('Agenda: o PUT da saída falhou', e));
 }
 addEventListener('pagehide', avisosNaSaida);
@@ -22719,7 +22894,7 @@ addEventListener('pagehide', avisosNaSaida);
 function lembrarAssinatura() {
   if (!avisosLigados()) return;
   registroDoSW()
-    .then((reg) => (reg && reg.pushManager ? reg.pushManager.getSubscription() : null))
+    .then((reg) => { regAvisos = reg; return reg && reg.pushManager ? reg.pushManager.getSubscription() : null; })
     .then((sub) => {
       if (!avisosLigados() || refazerAssinatura) return;
       assinaturaVista = sub && assinaturaComEstaChave(sub) ? Nucleo.assinaturaDoPush(sub.toJSON()) : null;
@@ -22770,6 +22945,9 @@ async function desligarAvisos() {
   timerSincAvisos = timerSegundoPut = timerEspelho = 0;
   espelhoSujo = false;
   assinaturaVista = null;
+  espelhoEmVigor = null;
+  clearTimeout(timerDoPush);
+  conferenciaNoFundo(false);
   const { dispositivo, chave } = cfgAv;
   gravarCfgAvisos(Object.assign({}, cfgAv, { ativo: false }));
   desenharAvisoFolha();
@@ -22796,13 +22974,13 @@ async function desligarAvisos() {
   redesenharSecaoAvisos();
 }
 // ---- o teste de entrega (correção dos avisos, 18/12/2026) ----
-// Três etapas, cada uma provada por quem a viu: 1. o pedido chegou ao servidor (a resposta dele); 2. o serviço de push
+// Três etapas, e uma quarta desde 25/12 (a pessoa diz se viu), cada uma provada por quem a viu: 1. o pedido chegou ao servidor (a resposta dele); 2. o serviço de push
 // aceitou (o status que o servidor ouviu: 201 do Google, por exemplo); 3. este aparelho recebeu e mostrou (o recibo
 // que o service worker manda depois de mostrar: a mensagem { avisoRecebido } com o app aberto, e o servidor, que o
 // estado devolve se a mensagem se perder). Sem o recibo, o app nunca diz que chegou.
 //  - "Testar agora": o item de teste no espelho, o PUT (se precisa) e o POST /v1/teste. O servidor sem este aparelho
 //    (sem_registro): o app registra de novo (PUT forçado) e tenta mais uma vez. Espera o recibo até 30 s.
-//  - "Com o app fechado": o item agendado para daqui a 1 min, no espelho e no PUT (como um aviso); o servidor manda o
+//  - "Com a tela bloqueada": o item agendado para daqui a 1 min e meio, no espelho e no PUT (como um aviso); o servidor manda o
 //    push na hora dele, com o app fechado. Pendente no localStorage até o recibo ou 10 min depois da hora; ao voltar ao
 //    app, o resultado vem do estado (POST /v1/estado) e num aviso na tela.
 // As etapas e a frase do resultado mudam no lugar (a mesma região viva); sem elas na tela, a seção é redesenhada.
@@ -22818,7 +22996,13 @@ function falhaDaSinc() {
 }
 function lerTesteFechado() {
   const o = lerJsonArmazenado(CHAVE_TESTE_FECHADO);
-  return o && typeof o === 'object' && Number.isSafeInteger(o.quando) && o.chave === Nucleo.itemTesteFechado(o.quando).chave ? o : null;
+  return o && typeof o === 'object' && Number.isSafeInteger(o.quando) && o.chave === Nucleo.itemTesteFechado(o.quando).chave && Date.now() - o.quando < 6 * 3600000 ? o : null;
+}
+// O recibo do teste agendado fica guardado com ele até a pessoa dizer se viu: o app pode ser fechado antes da resposta.
+function guardarReciboDoTeste(t) {
+  if (!testeFechado || t.chave !== testeFechado.chave || !t.recebido) return;
+  testeFechado = Object.assign({}, testeFechado, { recebido: t.recebido });
+  gravarArmazenado(CHAVE_TESTE_FECHADO, JSON.stringify(testeFechado));
 }
 function itensTesteFechado(agoraMs) {
   return testeFechado && agoraMs - testeFechado.quando < VALIDADE_TESTE_MS ? [Nucleo.itemTesteFechado(testeFechado.quando)] : [];
@@ -22865,15 +23049,69 @@ function marcaEtapa(estado, classe) {
   m.append(icone(ICONE_ETAPA[estado] || 'alerta', 'p'));
   return m;
 }
+// As etapas só são redesenhadas quando mudam: a conferência de 10 em 10 s não pode trocar um botão debaixo do dedo.
 function preencherEtapas(ol) {
-  ol.replaceChildren();
   ol.hidden = !testeEntrega;
-  if (!testeEntrega) return;
-  for (const e of Nucleo.etapasTeste(testeEntrega)) {
-    const li = el('li', 'et ' + e.estado);
-    li.append(marcaEtapa(e.estado, 'et-marca'), el('span', 'so-leitor', Nucleo.FALA_ETAPA[e.estado] + ': '), el('span', 'et-txt', e.texto));
+  const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega).concat(Nucleo.etapaVista(testeEntrega, Date.now())) : [], vez = JSON.stringify(etapas);
+  if (ol.dataset.vez === vez) return;
+  ol.dataset.vez = vez;
+  ol.replaceChildren();
+  for (const e of etapas) {
+    const li = el('li', 'et ' + e.estado), txt = el('span', 'et-txt', e.texto);
+    li.append(marcaEtapa(e.estado, 'et-marca'), el('span', 'so-leitor', Nucleo.FALA_ETAPA[e.estado] + ': '), txt);
     ol.append(li);
+    if (!e.pergunta) continue;
+    li.classList.add('pergunta');
+    const botoes = el('div', 'aj-botoes');
+    for (const [viu, rotulo] of [[true, 'Recebi a notificação'], [false, 'Não recebi a notificação']]) {
+      const b = el('button', 'btn-sec', rotulo);
+      b.type = 'button';
+      b.id = viu ? 'aj-av-vi' : 'aj-av-nao-vi';
+      b.addEventListener('click', () => responderTeste(viu));
+      botoes.append(b);
+    }
+    ol.append(botoesDaEtapa(botoes));
   }
+}
+function botoesDaEtapa(botoes) { const li = el('li', 'et-resposta'); li.append(botoes); return li; }
+// A frase do resultado e, depois da resposta, o que fazer. { texto, alerta, passos }
+function resultadoDoTeste() {
+  const t = testeEntrega;
+  if (!t) return { texto: '', alerta: false, passos: [] };
+  const etapas = Nucleo.etapasTeste(t), so = soDaqui(), leitura = Nucleo.leituraDoTeste(t, so);
+  if (leitura) return { texto: leitura.frase, alerta: leitura.estado === 'falha', passos: leitura.passos };
+  if (Nucleo.etapaVista(t, Date.now()).pergunta) return { texto: '', alerta: false, passos: [] }; // a pergunta está à vista: "funcionou", só depois dela
+  return { texto: Nucleo.resumoTeste(etapas, t.tipo, so), alerta: etapas.some((e) => e.estado === 'falha'), passos: [] };
+}
+function preencherPassos(ol, passos) {
+  ol.replaceChildren(...passos.map((p) => el('li', '', p)));
+  ol.hidden = !passos.length;
+}
+// Só a pessoa sabe se o aviso apareceu para ela. A resposta fica guardada (o diagnóstico e a linha de estado a usam).
+function responderTeste(viu) {
+  const t = testeEntrega;
+  if (!t) return;
+  t.viu = viu;
+  t.viuEm = Date.now();
+  gravarArmazenado(CHAVE_VISTO, JSON.stringify({ em: t.viuEm, viu, tipo: t.tipo, recebido: !!(t.recebido && t.recebido.mostrou > 0) }));
+  if (t.tipo === 'fechado') encerrarTesteFechado();
+  // "não vi" sem saber se o aviso saiu: o servidor diz, uma vez, e a leitura do teste muda com a resposta
+  if (!viu && !t.envio) pedirEstado().then((r) => { if (r.ok && t === testeEntrega) { aplicarEstadoAoTeste(t, r.dados); mostrarResultadoTeste(); } }).catch(() => {});
+  mostrarResultadoTeste();
+  if (diagChecagens && !diagColetando) rodarDiagnostico();
+  atualizarUltimoRecebido();
+  const alvo = document.getElementById(viu ? 'aj-av-fechado' : 'aj-av-teste');
+  if (alvo && painel === $ajustes) alvo.focus({ preventScroll: true });
+}
+// De volta ao app depois do teste com a tela bloqueada: a pergunta vem até a pessoa, uma vez; nos Ajustes ela já está à vista.
+function perguntarSeViu(t) {
+  if (!t || t.perguntado || typeof t.viu === 'boolean' || !Nucleo.etapaVista(t, Date.now()).pergunta || document.visibilityState !== 'visible') return;
+  if (painel === $ajustes && document.getElementById('aj-av-etapas')) return;
+  t.perguntado = true;
+  toastSemDerrubar('O aviso de teste apareceu?', { ms: 30000, acoes: [
+    { rotulo: 'Recebi', acao: () => { responderTeste(true); toast('Anotado: chegou com a tela bloqueada.'); } },
+    { rotulo: 'Não recebi', acao: () => { responderTeste(false); abrirAjustes(); const s = document.getElementById('aj-av-teste'); if (s) s.scrollIntoView({ block: 'center' }); } },
+  ] });
 }
 function mostrarResultadoTeste() {
   const ol = document.getElementById('aj-av-etapas');
@@ -22881,11 +23119,13 @@ function mostrarResultadoTeste() {
   if (!ol || !res) { redesenharSecaoAvisos(); return; }
   preencherEtapas(ol);
   const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
-  const texto = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
+  const { texto, alerta, passos } = resultadoDoTeste();
   if (res.textContent !== texto) res.textContent = texto;
   res.hidden = !texto;
   const falhou = etapas.some((e) => e.estado === 'falha');
-  res.classList.toggle('alerta', falhou);
+  res.classList.toggle('alerta', alerta);
+  const lp = document.getElementById('aj-av-passos');
+  if (lp) preencherPassos(lp, passos);
   for (const id of ['aj-av-testar', 'aj-av-fechado']) {
     const bt = document.getElementById(id);
     if (!bt) continue;
@@ -22893,16 +23133,14 @@ function mostrarResultadoTeste() {
   }
   if (falhou && !diagAberto) abrirDiagnostico(); // onde parou: o diagnóstico abre sozinho
 }
-// O resultado final de um teste que a pessoa não está olhando (o agendado, ao voltar ao app): um aviso na tela.
+// O fim de um teste que a pessoa não está olhando (o agendado, ao voltar ao app): a pergunta; o que nem saiu, num aviso na tela.
 function avisarFimDoTeste(t) {
   if (!t || !t.avisar) return;
-  const etapas = Nucleo.etapasTeste(t);
-  const ok = etapas.every((e) => e.estado === 'ok');
-  if (!ok && !etapas.some((e) => e.estado === 'falha')) return;
+  const [e1, e2] = Nucleo.etapasTeste(t);
+  if (e1.estado !== 'falha' && e2.estado !== 'falha') { perguntarSeViu(t); return; }
   t.avisar = false;
   if (painel === $ajustes && document.getElementById('aj-av-etapas')) return; // já está na tela
-  toastSemDerrubar(ok ? 'Teste com o app fechado: o aviso chegou às ' + Nucleo.quandoComSegundos(t.recebido.em, Date.now()).split(' ').pop() + '.'
-    : 'Teste com o app fechado: não deu certo. Veja Ajustes › Avisos.', { ms: 8000 });
+  toastSemDerrubar('O teste dos avisos não deu certo. Veja Ajustes › Avisos.', { ms: 8000 });
 }
 async function testarAviso() {
   if (testando || !avisosLigados() || avisosOcupado) return;
@@ -23005,10 +23243,11 @@ function acompanharFechado(t, ja) {
       const r = await pedirEstado();
       if (t !== testeEntrega) return;
       if (r.ok) aplicarEstadoAoTeste(t, r.dados);
-      if (t.recebido) { encerrarTesteFechado(); mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
+      if (t.recebido) { guardarReciboDoTeste(t); mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
     }
-    if (Date.now() > t.quando + VALIDADE_TESTE_MS) { t.expirou = true; encerrarTesteFechado(); mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
+    if (Date.now() > t.quando + VALIDADE_TESTE_MS) { t.expirou = true; mostrarResultadoTeste(); avisarFimDoTeste(t); return; }
     mostrarResultadoTeste();
+    avisarFimDoTeste(t);
     timerTeste = setTimeout(passo, Date.now() < t.quando - 30000 ? t.quando - 30000 - Date.now() : 10000);
   };
   timerTeste = setTimeout(passo, ja ? 0 : Math.max(1000, t.quando - 30000 - Date.now()));
@@ -23019,9 +23258,9 @@ function retomarTesteFechado() {
   let t = testeEntrega;
   if (!t || t.chave !== testeFechado.chave) {
     t = testeEntrega = { tipo: 'fechado', chave: testeFechado.chave, quando: testeFechado.quando, servico: servicoVisto(),
-      pedido: { ok: true, em: Number.isFinite(testeFechado.criadoEm) ? testeFechado.criadoEm : testeFechado.quando }, envio: null, recebido: null, expirou: false, avisar: true };
+      pedido: { ok: true, em: Number.isFinite(testeFechado.criadoEm) ? testeFechado.criadoEm : testeFechado.quando }, envio: null, recebido: testeFechado.recebido || null, expirou: false, avisar: true };
   } else t.avisar = true;
-  if (t.recebido) { encerrarTesteFechado(); avisarFimDoTeste(t); return; }
+  if (t.recebido || t.expirou) { avisarFimDoTeste(t); return; }
   acompanharFechado(t, true);
 }
 // O recibo do service worker (mensagem { avisoRecebido }): a 3ª etapa do teste em andamento, se é dele.
@@ -23033,7 +23272,7 @@ function aoReciboDoAviso(recibo) {
     clearTimeout(timerTeste);
     timerTeste = 0;
     if (t.tipo === 'fechado') {
-      encerrarTesteFechado();
+      guardarReciboDoTeste(t);
       // o envio do agendado vem do estado (o recibo já prova que foi aceito)
       pedirEstado().then((r) => { if (r.ok && t === testeEntrega) { aplicarEstadoAoTeste(t, r.dados); mostrarResultadoTeste(); } }).catch(() => {});
     }
@@ -23104,6 +23343,11 @@ async function coletarDiagnostico() {
     }
   }
   try { d.reciboLocal = await BancoAvisos.lerRecibo(); } catch (e) { d.reciboLocal = null; }
+  if (d.ativo) {
+    d.visto = lerVisto();
+    d.fundo = { ligada: await conferenciaNoFundo(), reposto: await BancoAvisos.lerReposto().catch(() => null) };
+    situacaoDosAvisos = await lerHistoricoDosAvisos();
+  }
   return d;
 }
 function elDiagnostico() {
@@ -23130,6 +23374,8 @@ function elDiagnostico() {
 }
 function preencherDiagnostico(corpo) {
   corpo.replaceChildren();
+  const ultimos = situacaoDosAvisos ? situacaoDosAvisos.lista.slice(0, 6) : [];
+  if (ultimos.length) corpo.append(el('span', 'aj-sublbl', 'Últimos avisos'), elHistoricoDosAvisos(ultimos), el('span', 'aj-sublbl', 'A entrega, passo a passo'));
   if (!diagChecagens) { corpo.append(el('p', 'aj-bk', diagColetando ? 'Verificando…' : 'Abra para verificar cada passo da entrega.')); return; }
   const ul = el('ul', 'aj-diag');
   for (const c of diagChecagens) {
@@ -23182,7 +23428,7 @@ function abrirDiagnostico() {
   else if (det && !diagColetando) rodarDiagnostico();
 }
 async function copiarRelatorio() {
-  const texto = Nucleo.relatorioAvisos(diagChecagens || [], testeEntrega, Date.now());
+  const texto = Nucleo.relatorioAvisos(diagChecagens || [], testeEntrega, Date.now(), situacaoDosAvisos ? situacaoDosAvisos.lista : []);
   let ok = false;
   try {
     if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') { await navigator.clipboard.writeText(texto); ok = true; }
@@ -23199,18 +23445,34 @@ async function copiarRelatorio() {
   }
   toastSemDerrubar(ok ? 'Relatório copiado. Cole na conversa.' : 'Não deu para copiar. Tire um print desta tela.', { ms: 5000 });
 }
-// "Último aviso recebido neste aparelho: hoje 14:00:02": o recibo que o service worker guardou (cfg/'recebido').
+// A linha do último aviso e a lista do diagnóstico, do histórico deste aparelho. É daqui também que sai o "pede" dos Ajustes, quando os
+// últimos avisos ficaram sem confirmação.
+let situacaoDosAvisos = null; // { lista, situacao }
 function atualizarUltimoRecebido() {
-  const p = document.getElementById('aj-av-ultimo');
-  if (!p) return;
-  BancoAvisos.lerRecibo().then((r) => {
-    const q = document.getElementById('aj-av-ultimo');
-    if (!q) return;
-    const ok = r && typeof r === 'object' && Number.isFinite(r.emAparelho) && r.mostrou > 0;
-    const texto = ok ? 'Último aviso recebido neste aparelho: ' + Nucleo.quandoComSegundos(r.emAparelho, Date.now()) : '';
-    if (q.textContent !== texto) q.textContent = texto;
-    q.hidden = !texto;
+  if (!avisosLigados()) { situacaoDosAvisos = null; return Promise.resolve(); }
+  return lerHistoricoDosAvisos().then((r) => {
+    situacaoDosAvisos = r;
+    verOQuePede();
+    const p = document.getElementById('aj-av-ultimo');
+    if (!p) return;
+    if (p.textContent !== r.situacao.texto) p.textContent = r.situacao.texto;
+    p.hidden = !r.situacao.texto;
+    p.classList.toggle('alerta', r.situacao.alerta);
+    if (diagChecagens && !diagColetando) atualizarDiagnostico();
   }).catch(() => {});
+}
+const ESTADO_HISTORICO = { apareceu: 'ok', local: 'ok', atrasado: 'alerta', chegou: 'info', semConfirmacao: 'alerta' };
+function elHistoricoDosAvisos(lista) {
+  const ul = el('ul', 'aj-diag');
+  ul.id = 'aj-av-historico';
+  for (const h of lista) {
+    const estado = ESTADO_HISTORICO[h.estado], li = el('li', 'dg ' + estado), txt = el('div', 'dg-txt');
+    txt.append(el('span', 'so-leitor', Nucleo.FALA_ETAPA[estado] + ': '), el('b', 'dg-tit', Nucleo.nomeDoAviso(h)),
+      el('span', 'dg-val', Nucleo.quandoComSegundos(h.quando, Date.now()).slice(0, -3) + ' · ' + Nucleo.textoDoHistorico(h)));
+    li.append(marcaEtapa(estado, 'dg-marca'), txt);
+    ul.append(li);
+  }
+  return ul;
 }
 
 // ---- o convite ----
@@ -23394,30 +23656,34 @@ function elSecaoAvisos() {
 // O teste: os dois botões, as três etapas e a frase do resultado.
 function elTesteAvisos() {
   const caixa = el('div', 'aj-av-caixa-teste');
-  const lTeste = el('span', 'aj-sublbl', 'Testar');
+  const lTeste = el('span', 'aj-sublbl', 'Testar a chegada');
   lTeste.id = 'aj-lbl-teste';
   const botoes = el('div', 'aj-botoes aj-av-testes');
   botoes.setAttribute('role', 'group');
   botoes.setAttribute('aria-labelledby', lTeste.id);
-  const testar = el('button', 'btn-sec', 'Testar agora');
+  const testar = el('button', 'btn-sec', 'Com o app aberto');
   testar.type = 'button';
   testar.id = 'aj-av-testar';
+  testar.setAttribute('aria-label', 'Testar agora, com o app aberto');
   testar.addEventListener('click', testarAviso);
-  const fechado = el('button', 'btn-sec', 'Com o app fechado');
+  const bloqueada = soDaqui() !== 'outro', fechado = el('button', 'btn-sec', bloqueada ? 'Com a tela bloqueada' : 'Com a Agenda fechada');
   fechado.type = 'button';
   fechado.id = 'aj-av-fechado';
-  fechado.setAttribute('aria-label', 'Testar com o app fechado (o aviso chega em 1 minuto)');
+  fechado.setAttribute('aria-label', (bloqueada ? 'Testar com a tela bloqueada' : 'Testar com a Agenda fechada') + ' (o aviso chega em 1 a 2 minutos)');
   fechado.addEventListener('click', testarFechado);
   for (const b of [testar, fechado]) if (testando) b.setAttribute('aria-disabled', 'true'); // não disabled: o foco fica nele
-  botoes.append(testar, fechado);
-  const etapas = testeEntrega ? Nucleo.etapasTeste(testeEntrega) : [];
-  const textoRes = testeEntrega ? Nucleo.resumoTeste(etapas, testeEntrega.tipo) : '';
-  const res = el('p', 'aj-bk aj-av-teste' + (etapas.some((e) => e.estado === 'falha') ? ' alerta' : ''), textoRes);
+  botoes.append(fechado, testar);
+  const r = resultadoDoTeste();
+  const res = el('p', 'aj-bk aj-av-teste' + (r.alerta ? ' alerta' : ''), r.texto);
   res.id = 'aj-av-teste';
+  res.tabIndex = -1;
   res.setAttribute('role', 'status');
-  res.hidden = !textoRes;
+  res.hidden = !r.texto;
+  const passos = el('ol', 'aj-passos aj-av-passos');
+  passos.id = 'aj-av-passos';
+  preencherPassos(passos, r.passos);
   // ao ligar, o resultado vem primeiro: é ele que a pessoa quer ver
-  if (testeNoTopo) caixa.append(res, elEtapasTeste(), lTeste, botoes); else caixa.append(lTeste, botoes, elEtapasTeste(), res);
+  if (testeNoTopo) caixa.append(res, passos, elEtapasTeste(), lTeste, botoes); else caixa.append(lTeste, botoes, elEtapasTeste(), res, passos);
   return caixa;
 }
 function elConviteAvisos() {
@@ -23543,7 +23809,9 @@ function avisarConvite(r) {
 function iniciarAvisos() {
   if (CONVITE_NA_ENTRADA) avisarConvite(CONVITE_NA_ENTRADA);
   if (avisosLigados()) {
-    BancoAvisos.abrir().catch((e) => console.warn('Agenda: não consegui abrir o banco dos avisos', e));
+    // o espelho que valia até agora: os avisos que venceram com o app fechado entram no histórico antes de um novo tomar o lugar
+    BancoAvisos.lerEspelho().then((e) => { if (!espelhoEmVigor) espelhoEmVigor = e || null; return atualizarUltimoRecebido(); }).then(() => pedirQueMostre())
+      .catch((e) => console.warn('Agenda: não consegui abrir o banco dos avisos', e));
     lembrarAssinatura();
   }
   agendarSincronia();
@@ -23554,7 +23822,8 @@ addEventListener('hashchange', () => { conviteNaNavegacao(); }); // o navegador 
 function voltouAosAvisos() {
   if (!avisosLigados()) return;
   if (testeFechado) retomarTesteFechado(); // voltou do teste com o app fechado
-  if (painel === $ajustes) atualizarUltimoRecebido();
+  atualizarUltimoRecebido();
+  pedirQueMostre(); // o aviso que o celular não recebeu fora da tela, e que ainda serve
   lembrarAssinatura(); // o service worker pode ter trocado a assinatura com o app no fundo
   const agora = Date.now();
   if (Nucleo.sincronizarAoVoltar(lerSincAvisos(), Nucleo.horariosParaEnviar(planejarAgora(agora).futuros, agora), agora)) agendarSincronia();
