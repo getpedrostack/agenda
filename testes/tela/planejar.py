@@ -105,6 +105,11 @@ with sync_playwright() as p:
         tecla('p'); ver('P abre na coluna, com a agenda ao lado', pg.evaluate(TOTAL) == '5 esperam um horário' and pg.locator('.week').is_visible())
         tecla('Enter'); ver('Enter marca o primeiro', porque(pg, 'Enviar orçamento').startswith('Marcado para')); tecla('Control+z'); ver('Ctrl+Z volta', pg.evaluate(DADOS) == era)
         clica(pg, pg.locator('.resumo .rs-pe button')); passa(pg, 9000); tecla('Control+z'); ver('todos marcados, um Ctrl+Z só desfaz, na agenda e na lista, mesmo sem o aviso', pg.evaluate(DADOS) == era, pg.evaluate(TOTAL))
+        # v39: desmarcado na própria linha, o recado "Marcado para…" continuava no canto, dizendo o que já não era verdade
+        clica(pg, linha(pg, 'Enviar orçamento').locator('.pl-hora').first); dito = pg.inner_text('#toast'); clica(pg, linha(pg, 'Enviar orçamento').locator('.pl-hora[aria-pressed="true"]')); passa(pg, 400)
+        ver('desmarcado na linha, o recado sai junto', 'Marcado para' in dito and not pg.locator('#toast.visivel').count() and pg.evaluate(DADOS) == era, [dito, pg.inner_text('#toast')])
+        clica(pg, pg.locator('.resumo .rs-pe button')); clica(pg, linha(pg, 'Enviar orçamento').locator('.pl-hora[aria-pressed="true"]')); passa(pg, 400); restou = pg.locator('#toast.visivel button', has_text='Desfazer')
+        ver('de vários, desmarcar um deixa o recado que desfaz o resto', restou.count() == 1, pg.inner_text('#toast')); clica(pg, restou); passa(pg, 400); ver('e ele desfaz o resto', pg.evaluate(DADOS) == era, pg.evaluate(TOTAL))
         de = linha(pg, 'Enviar orçamento').locator('.abrir').bounding_box(); col = pg.locator('.week .col').nth(3).bounding_box()  # sábado, 26
         pg.mouse.move(de['x'] + 60, de['y'] + 12); pg.mouse.down(); pg.mouse.move(de['x'] - 100, de['y'] + 60, steps=5); passa(pg, 100); pg.mouse.move(col['x'] + col['width'] / 2, 520, steps=8); passa(pg, 150); pg.mouse.up(); passa(pg, 600)
         ver('arrastado da coluna para a grade, ganha o dia e a hora de onde caiu', porque(pg, 'Enviar orçamento').startswith('Marcado para sábado'), porque(pg, 'Enviar orçamento'))

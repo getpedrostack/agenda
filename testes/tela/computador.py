@@ -381,8 +381,14 @@ def hoje(b):
                     if lado or painel or vista == 'linha' or n == 1: ok(f'hoje: {qual}: o Planejar está à vista, uma vez só', m['planejar'] == 1, str(m))
                     if n == 1 and not painel: ok(f'hoje: {qual}: a faixa diz o marcado, o livre e os atrasados', 'com compromisso · ' in m['faixa'] and 'até 22:00' in m['faixa'] and 'Atrasados 2' in m['faixa'], str(m))
                     if larg >= 1100: ok(f'hoje: {qual}: o título não é cortado', not m['cortado'], str(m))
+        if larg >= 1280: # v39: a coluna só cala a barra quando mostra o dia de hoje
+            for oQue, faz in (('o Planejar', "() => abrirPlano()"), ('amanhã', "() => { abrirColuna('painel', true); verDia(Nucleo.somaDias(diaAtual, 1)); }")):
+                a.js("() => { abrirColuna('painel', false); abrirColuna('lado', false); verVista('semana', 7); }"); a.passa(); a.js(faz); a.passa(); m = a.js(MEDE)
+                ok(f'hoje: {larg}, com {oQue} na coluna, a barra continua dizendo o que vem', m['seguir'] == [True, False] and m['texto'].startswith('Em 10 min') and not (m['junta'] or m['fora'] or m['cortado']), str(m))
+                a.js("() => fecharPlano()")
+            a.js("() => { abrirColuna('painel', true); verDia(diaAtual); }"); a.passa(); ok(f'hoje: {larg}, com hoje na coluna, ela não repete', a.js(MEDE)['seguir'] == [False, False], str(a.js(MEDE)))
         if larg == 1440:
-            a.js("() => { abrirColuna('painel', false); verVista('semana', 1); }"); a.passa(); a.p.click('.colh-estado .dia-atr'); a.passa()
+            a.js("() => { abrirPlano(); abrirColuna('painel', false); verVista('semana', 1); }"); a.passa(); a.p.click('.colh-estado .dia-atr'); a.passa()  # mesmo que a coluna tenha fechado no Planejar
             ok('hoje: "Atrasados 2" abre a coluna do dia neles', a.js("() => { const g = document.getElementById('rs-atrasados'), r = g && g.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }"))
             a.js("() => { abrirColuna('painel', false); verVista('linha'); }"); a.passa()
             ok('hoje: na Agenda, o nome do dia e a hora de agora começam onde começam os títulos e as horas', a.js("() => { const x = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return Math.abs(x('.day.hoje .dlbl') - x('.task .tt')) <= 1 && Math.abs(x('.day.hoje .dnum') - x('.task .t')) <= 2; }"), str(a.js("() => ['.day.hoje .dlbl', '.task .tt', '.day.hoje .dnum', '.task .t'].map((s) => document.querySelector(s).getBoundingClientRect().left)")))

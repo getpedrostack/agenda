@@ -24,7 +24,8 @@ sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vist
 Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma largura (`testes/tela/computador.py` mede).
 
 **O que vem a seguir** mora na barra, encostado nas visualizações, em toda janela em que cabe (até a v37, só acima de 1560 px): "Agora, até 11:00", "Em 40 min, Dentista", "Sair em 25 min". Quando falta
-lugar, quem cede primeiro é o ano do período, depois a linha dele; o texto encolhe com "…" e nunca empurra um botão. Um clique leva ao compromisso.
+lugar, quem cede primeiro é o ano do período, depois a linha dele; o texto encolhe com "…" e nunca empurra um botão. Um clique leva ao compromisso. Só se cala
+quando a coluna da direita mostra o dia de hoje, que já diz o mesmo; com o Planejar, uma busca de horário ou outro dia nela, continua (`.hoje-ao-lado`, v39).
 
 | Janela | A esquerda | A do dia | A barra |
 |---|---|---|---|

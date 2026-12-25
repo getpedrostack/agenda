@@ -338,6 +338,22 @@ têm os passos, de três e de cinco minutos.
 - "Marcar às 13:05", nas sugestões da folha, podia arredondar para o quarto de hora.
 - Para voltar à v37: a marca `v37-antes-da-nona-rodada` no repositório.
 
+### v39, no mesmo dia: o que as imagens do site mostraram
+
+Com a v38 já no ar, as imagens do site publicado, lidas uma a uma, mostraram o que nenhum teste via:
+
+- **Um motivo falso.** A conta marcada para hoje, 25 de dezembro, aparecia com "dia livre" e, em "Por quê?", com "nele não coube", num dia inteiro livre. A regra só sabia dizer duas coisas, e faltava a terceira: o
+  dia não é útil. Agora o botão diz "é feriado" ou "não é dia útil", e "não coube" é só de um dia cheio.
+- **O Natal como dia de aula.** Quem tem aula, academia ou reunião toda sexta via a sexta de Natal oferecida como "a hora de sempre". O costume e a preferência falam do dia da semana, e não dizem que o feriado
+  sirva: agora ele fica para o fim também para a rotina, e só um baile, um ensaio, uma viagem ou a família passam por ele como por qualquer dia. "Por quê?" diz qual é o feriado.
+- **Três frases tortas em "Por quê?"**, achadas lendo as de seis dias, de uma quarta comum ao Ano-Novo: "Da última vez que você marcou isso às 14:00, foi a esta hora" (que nem sempre era a última vez); a "hora de
+  costume", que não dizia de quê; e a segunda opção de um item, que se dizia "livre depois" da primeira opção dele mesmo, quando as duas são uma ou outra.
+- **Um recado que já não era verdade.** No computador, desmarcado o horário na própria linha, "Marcado para hoje às 08:00" continuava no canto por 8 segundos. Sai junto. De vários marcados, fica o que desfaz o resto.
+- **A barra calada sem razão.** Com o Planejar na coluna, o que vem a seguir sumia da barra, com lugar de sobra: a regra contava com o dia ao lado, e quem estava ao lado era o Planejar.
+- **"Atrasados 2" que abria o Planejar**, quando a coluna tinha sido fechada com ele dentro. Quem achou foi o teste da barra.
+
+Cada um tem o seu teste. No fim: 1.151 de unidade e 122 do servidor, sem erro; na tela, o Planejar (87), o Desfazer (69), o dia no computador (368), as colunas (18) e uma parte da geometria (35).
+
 ## v36, 24/12/2026: oitava rodada, o tempo que cabe
 
 **De onde partiu.** Um pedido da pessoa: o maior avanço real, sem novidade por novidade. A v35 mostrava o tempo muito bem e ajudava pouco a decidir o que fazer com ele. Quem abria o app com seis coisas

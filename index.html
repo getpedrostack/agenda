@@ -1535,9 +1535,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .top-dias{flex:none;margin-left:var(--e1);font:var(--t-hora);font-weight:400;color:var(--texto-2);white-space:nowrap}
   .top-filtro{flex:none;align-items:center;gap:var(--e1);min-height:var(--e6);margin-left:var(--e2);padding:0 var(--e2);font:var(--t-legenda);color:var(--texto);background:var(--sup-2);border-radius:var(--r2);white-space:nowrap}
   .a-seguir{flex:0 1 auto;min-width:0;max-width:26rem;margin:0 var(--e4) 0 auto;padding:var(--e2) 0 var(--e2) var(--e6);font:var(--t-apoio)}
-  #app:not(.com-resumo) .top:not(.sem-seguir)>:is(.tabs,.top-visao){margin-left:0} /* encostado nas vistas, ele está no mesmo lugar em todas elas */
+  #app:not(.hoje-ao-lado) .top:not(.sem-seguir)>:is(.tabs,.top-visao){margin-left:0} /* encostado nas vistas, ele está no mesmo lugar em todas elas */
   .a-seguir.destaque .as-pre{font:inherit;font-weight:600}
-  #app.com-resumo .a-seguir{display:none} /* o dia ao lado já diz o que vem */
+  #app.hoje-ao-lado .a-seguir{display:none} /* o dia de hoje, na coluna, já diz o que vem; o Planejar e outro dia não dizem */
   .top.sem-seguir .a-seguir,.top.sem-ano .so-ano{display:none} /* ver encaixarNaBarra */
   .tabs{grid-area:auto;flex:none;gap:0;min-height:0;margin-left:auto;padding:0;background:none;border:0}
   .tabs button{flex:none;min-width:0;min-height:var(--alvo);padding:0 var(--e3);font:var(--t-apoio);font-weight:500;border-radius:var(--r2)}
@@ -3501,9 +3501,10 @@ Ela aparece aqui sozinha.</p></div>
     return out.de || out.dias ? out : null;
   }
   const textoDoHabito = (h) => (h ? 'Na agenda, costuma ser ' + [h.de ? 'das ' + h.de + ' às ' + h.ate : '', h.dias ? nomesDosDias(h.dias) : ''].filter(Boolean).join(', ') + ' (' + h.n + ' vezes em 4 meses).' : '');
-  function tipoDeDia(titulo) {
+  // temCostume: o que a pessoa já faz sempre (a aula, a academia) tem o dia dele, e no feriado é mais provável que não haja; uma festa ou um ensaio, não.
+  function tipoDeDia(titulo, temCostume = false) {
     const n = palavrasDe(titulo).join(' '), s = ' ' + dobrar(titulo).replace(/[^a-z0-9]+/g, ' ').trim() + ' ', tem = (re) => re.test(s) || re.test(n);
-    return tem(RE_LIVRE_MESMO) ? 'livre' : tem(RE_DIA_UTIL) ? 'util' : tem(RE_DE_LOJA) ? 'loja' : tem(RE_LIVRE) ? 'livre' : '';
+    return tem(RE_LIVRE_MESMO) ? 'livre' : tem(RE_DIA_UTIL) ? 'util' : tem(RE_DE_LOJA) ? 'loja' : tem(RE_LIVRE) && !temCostume && !/ aulas? /.test(s) ? 'livre' : '';
   }
   // Quantos compromissos cada categoria tem (Map id → n) na lista que vier (as vivas, a lixeira ou as duas); cada
   // ocorrência de série conta.
@@ -12367,6 +12368,7 @@ Ela aparece aqui sozinha.</p></div>
     const l = u.comecos.slice().sort((a, b) => a - b), em = (q) => l[Math.round((l.length - 1) * q)];
     return [em(0.15), em(0.85)];
   }
+  const ultimaHora = (nome) => nome.horas.keys().next().value; // costumesDe conta do mais novo ao mais antigo
   const maisComum = (m) => { let r = null, max = 0; for (const [k, n] of m) if (n > max) { r = k; max = n; } return r; }; // empate: o mais recente
   function esperandoHorario(tarefas, listas, { hoje, dias = 7 }) {
     const trazer = idsATrazer(tarefas, hoje), ate = somaDias(hoje, dias - 1), out = [];
@@ -12386,10 +12388,10 @@ Ela aparece aqui sozinha.</p></div>
     // folha: "Trocar a lâmpada" virava trabalho por causa de "Trocar a peça do torrador". Sem certeza, a de quem não tem pista nenhuma.
     const semCat = itens.filter((x) => x.tipo === 'item'), recentes = semCat.length && cats.length ? tarefas.filter((t) => ehObj(t) && t.data >= somaDias(hoje, -JANELA_HORAS)) : [];
     if (cats.length) for (const x of semCat) { const a = assuntoDe(x.titulo, '', { cats, tarefas: recentes }); x.cat = a.certeza === 'alta' ? a.cat : assuntoDe('', '', { cats }).cat; }
-    const semana = Array.from({ length: dias }, (_, i) => somaDias(hoje, i)), noDia = new Map(semana.map((d, i) => { const f = feriadoDe(d); return [d, { longe: i, dia: deIso(d).getDay(), folga: !!f && f.tipo !== 'festa' }]; })), cedoDemais = minutosDe(agora) + FOLGA_CURTA;
+    const semana = Array.from({ length: dias }, (_, i) => somaDias(hoje, i)), noDia = new Map(semana.map((d, i) => { const f = feriadoDe(d); return [d, { longe: i, dia: deIso(d).getDay(), folga: f && f.tipo !== 'festa' ? (f.tipo === 'facultativo' ? 'ponto facultativo' : 'feriado') + ': ' + f.nome : '' }]; })), cedoDemais = minutosDe(agora) + FOLGA_CURTA;
     const ocupados = new Map(), ocupado = (d) => { if (!ocupados.has(d)) ocupados.set(d, ocupadosEm(tarefas, d)); return ocupados.get(d); };
     const cargas = new Map(), reservar = (x, p) => { // também nos dias vizinhos: ele pode atravessar a meia-noite, ou pedir a saída na véspera
-      for (const n of [-1, 0, 1]) { const d = somaDias(p.data, n), a = minutosDe(p.hora) - 1440 * n; cargas.delete(d); ocupado(d).push({ t: { onde: x.onde, cat: x.cat, titulo: x.titulo, proposto: true }, de: a, ate: a + x.min, sai: a - (x.ida || 0) }); }
+      for (const n of [-1, 0, 1]) { const d = somaDias(p.data, n), a = minutosDe(p.hora) - 1440 * n; cargas.delete(d); ocupado(d).push({ t: { onde: x.onde, cat: x.cat, titulo: x.titulo, proposto: true, dono: x }, de: a, ate: a + x.min, sai: a - (x.ida || 0) }); }
     };
     const carga = (d) => { if (!cargas.has(d)) cargas.set(d, juntarTrechos(ocupado(d).map((o) => [Math.max(ini, o.de), Math.min(fim, o.ate)]).filter(([a, b]) => b > a)).reduce((n, [a, b]) => n + b - a, 0)); return cargas.get(d); };
     const prontas = [], sabe = new Map(); // sabe: o que o costume diz de cada um, o que a pessoa prefere na categoria dele e que dia serve para o que ele é
@@ -12399,7 +12401,7 @@ Ela aparece aqui sozinha.</p></div>
     for (let m = Math.ceil(ini / 30) * 30; m < fim; m += 30) prontas.push(m);
     for (const x of itens) {
       const nome = costume.nomes.get(familiaDoTitulo(x.titulo)), cat = costume.cats.get(x.cat), dura = duracaoDe(x) ?? (nome ? maisComum(nome.duras) : null);
-      sabe.set(x, { nome, cat, faixa: faixaDeComeco(cat, costume.geral), dias: cat && cat.n >= 8 ? cat.dias : costume.geral.n >= 8 ? costume.geral.dias : null, tipo: tipoDeDia(x.titulo), prefere: planoDaCat(cats.find((c) => c.id === x.cat)) || {}, respiro: margemEntre(cats, x.cat), prazo: prazoDito(x.titulo, hoje, x.criado), pressa: RE_PRESSA.test(dobrar(x.titulo)) });
+      sabe.set(x, { nome, cat, faixa: faixaDeComeco(cat, costume.geral), dias: cat && cat.n >= 8 ? cat.dias : costume.geral.n >= 8 ? costume.geral.dias : null, tipo: tipoDeDia(x.titulo, !!nome), prefere: planoDaCat(cats.find((c) => c.id === x.cat)) || {}, respiro: margemEntre(cats, x.cat), prazo: prazoDito(x.titulo, hoje, x.criado), pressa: RE_PRESSA.test(dobrar(x.titulo)) });
       Object.assign(x, { dura, min: dura ?? DURACAO_PADRAO, propostas: [] });
     }
     // Quanto uma hora de um dia serve para ele, e por quê. O costume dele pesa mais que o da categoria, que pesa mais que o vão; perto pesa mais que longe.
@@ -12407,16 +12409,17 @@ Ela aparece aqui sozinha.</p></div>
       const hora = relogio(h), { nome, cat, faixa: [cedo, tarde], dias: usa, tipo, prefere, prazo, pressa } = sabe.get(x), { dia, longe, folga } = noDia.get(d), vezes = (nome && nome.horas.get(hora)) || 0, daCat = (cat && cat.horas.get(hora)) || 0;
       const noDiaDele = x.tipo === 'semHora' && d === x.data; // o dia foi a pessoa que escolheu
       let nota = (pressa || (prazo && prazo < hoje) ? -12 : -5) * longe - (prazo && prazo >= hoje && d > prazo ? 60 : 0), porque = '';
-      if (vezes) { nota += vezes > 1 ? 34 : 22; porque = vezes > 1 ? 'a hora de sempre' : 'como da última vez'; }
+      if (vezes) { nota += vezes > 1 ? 34 : ultimaHora(nome) === hora ? 24 : 22; porque = vezes > 1 ? 'a hora de sempre' : ultimaHora(nome) === hora ? 'como da última vez' : 'como de outra vez'; }
       if (x.hora === hora) { nota += 4; porque = porque || 'na mesma hora'; }
       if (daCat > 2) { nota += Math.min(14, 4 + 2 * daCat); const c = cats.find((k) => k.id === x.cat); if (!porque && c) porque = 'hora de costume'; }
       if (!folga && nome && nome.n > 1 && (nome.dias.get(dia) || 0) * 10 >= nome.n * 6) nota += nome.n > 2 ? 22 : 12; // sempre na segunda
-      const sempreNele = nome && nome.dias.get(dia);
+      const sempreNele = !folga && nome && nome.dias.get(dia); // o costume e a preferência falam do dia da semana: não dizem que o feriado sirva
+      if (folga && tipo !== 'livre') nota -= 25;
       if (!noDiaDele && prefere.dias) nota -= prefere.dias.includes(dia) ? 0 : 45;
-      else if ((folga && tipo !== 'livre') || (usa && !usa.get(dia) && !(folga && tipo === 'livre'))) nota -= 25; // um feriado, ou um dia em que ela nunca marca nada disso
+      else if (!folga && usa && !usa.get(dia)) nota -= 25; // um dia em que ela nunca marca nada disso
       if (prefere.de) { const dentro = h >= minutosDe(prefere.de) && h + x.min <= minutosDe(prefere.ate); nota -= dentro ? 0 : 45; if (dentro && !porque) porque = 'hora que você prefere'; }
       // o palpite pelo nome só fala quando nem a pessoa nem o costume dela disseram
-      if (!noDiaDele && !sempreNele && !prefere.dias) nota -= tipo === 'util' && !util(d) ? 60 : tipo === 'loja' && !dia ? 20 : 0;
+      if (!noDiaDele && !sempreNele && (folga || !prefere.dias)) nota -= tipo === 'util' && !util(d) ? 60 : tipo === 'loja' && !dia ? 20 : 0;
       if (!vezes && !prefere.de && x.hora !== hora) {
         const foraDeHora = tipo === 'util' ? h < 480 || h + x.min > 1080 : tipo === 'loja' ? h < 480 || h + x.min > 1200 : false;
         if (foraDeHora) nota -= 45; else if (tipo === 'util' && !porque && util(d)) porque = longe && !semana.slice(0, longe).some(aindaAbre) ? 'próximo dia útil' : 'horário comercial';
@@ -12435,6 +12438,7 @@ Ela aparece aqui sozinha.</p></div>
         if (vao < FOLGA_CURTA) nota -= o.sai < o.de || (o.t.onde && !mesmoLugar(o.t, x)) ? 12 : vao < 10 ? 3 : 0;
       }
       if (diaCheio(carga(d) + x.min, { de, ate })) nota -= 40;
+      if (tipo === 'util' && !util(d) && (folga || (!vezes && !sempreNele && !prefere.dias))) porque = folga ? 'é ' + folga.split(':')[0] : 'não é dia útil'; // o dia foi a pessoa que escolheu: fica nele, e diz
       if (prazo && prazo >= hoje && d > prazo) porque = 'depois do prazo'; // nada coube até lá: é o que mais importa saber antes de marcar
       return { nota, porque };
     };
@@ -12444,10 +12448,12 @@ Ela aparece aqui sozinha.</p></div>
       if (prefere.firme && ((prefere.de && (h < minutosDe(prefere.de) || h + x.min > minutosDe(prefere.ate))) || (prefere.dias && !(x.tipo === 'semHora' && d === x.data) && !prefere.dias.includes(noDia.get(d).dia)))) return false;
       return cabeAs(ocupado(d), h, x.min, x, respiro);
     };
+    const aoRedor = (x, d) => ocupado(d).filter((o) => o.t.dono !== x); // as duas opções dele são uma ou outra: a primeira não é vizinha da segunda
     // Por que esta hora, em frases que se conferem na agenda: o costume, o vão, o caminho e o que a pessoa prefere. O que é palpite se diz palpite.
     const curto = (s) => (s.length > 36 ? s.slice(0, 35).trimEnd() + '…' : s), motivosDe = (x, d, h) => {
-      const hora = relogio(h), { nome, tipo, prefere, prazo } = sabe.get(x), c = cats.find((k) => k.id === x.cat), vezes = (nome && nome.horas.get(hora)) || 0, oc = ocupado(d), sai = saidaPara(oc, h, x), out = [];
-      if (vezes > 1) out.push('Das últimas ' + nome.n + ' vezes, ' + (vezes === nome.n ? 'todas' : vezes) + ' foram às ' + hora + '.'); else if (vezes) out.push('Da última vez que você marcou isso às ' + hora + ', foi a esta hora.');
+      const hora = relogio(h), { nome, cat, tipo, prefere, prazo } = sabe.get(x), c = cats.find((k) => k.id === x.cat), vezes = (nome && nome.horas.get(hora)) || 0, oc = aoRedor(x, d), sai = saidaPara(oc, h, x), out = [];
+      if (vezes > 1) out.push('Das últimas ' + nome.n + ' vezes, ' + (vezes === nome.n ? 'todas' : vezes) + ' foram às ' + hora + '.'); else if (vezes) out.push(ultimaHora(nome) === hora ? 'Da última vez que você marcou isso, foi às ' + hora + '.' : 'Uma das últimas ' + nome.n + ' vezes foi às ' + hora + '.');
+      else if (c && cat && (cat.horas.get(hora) || 0) > 2) out.push('Às ' + hora + ' você costuma marcar ' + numaLinha(c.nome) + '.');
       const antes = oc.filter((o) => o.ate <= sai && o.ate > 0).sort((a, b) => b.ate - a.ate)[0], depois = oc.filter((o) => o.sai >= h + x.min && o.sai < 1440).sort((a, b) => a.sai - b.sai)[0], nomeDe = (o) => curto(numaLinha(o.t.titulo || 'outro compromisso')) + (o.t.proposto ? ' (outra proposta)' : '');
       const ateQuando = depois && relogio(depois.sai) + (depois.sai < depois.de ? ', a hora de sair para ' + nomeDe(depois) : '');
       if (antes && depois) out.push('Livre das ' + relogio(antes.ate) + ' às ' + ateQuando + (depois.sai < depois.de ? '' : ', entre ' + nomeDe(antes) + ' e ' + nomeDe(depois)) + '.');
@@ -12455,9 +12461,13 @@ Ela aparece aqui sozinha.</p></div>
       else out.push(antes ? 'Livre desde as ' + relogio(antes.ate) + ', depois de ' + nomeDe(antes) + '.' : 'O dia está livre.');
       if (prazo) out.push(prazo < hoje ? 'O prazo já passou: ' + diaRelativo(prazo, hoje) + '.' : (d <= prazo ? 'Dentro do prazo, ' : 'Depois do prazo, ') + diaRelativo(prazo, hoje) + '.');
       if (x.ida) out.push(inicial(textoDaIda(x)) + ': ' + minuscula1(textoDaSaida({ hora, ida: x.ida, folga: x.folga })) + '.');
-      const nomeCat = c ? numaLinha(c.nome) : '', dentro = (!prefere.de || (h >= minutosDe(prefere.de) && h + x.min <= minutosDe(prefere.ate))) && (!prefere.dias || prefere.dias.includes(noDia.get(d).dia));
+      const { dia, folga } = noDia.get(d), nomeCat = c ? numaLinha(c.nome) : '', dentro = (!prefere.de || (h >= minutosDe(prefere.de) && h + x.min <= minutosDe(prefere.ate))) && (!prefere.dias || prefere.dias.includes(dia));
       if (prefere.de || prefere.dias) out.push(dentro ? 'Nas horas que você escolheu para ' + nomeCat + '.' : 'Fora das horas que você prefere para ' + nomeCat + ': nelas não coube.');
-      else if (tipo === 'util' && !vezes) out.push(util(d) && h >= 480 && h + x.min <= 1080 ? 'Pelo nome, parece coisa de dia útil, em horário comercial.' : 'Pelo nome, parece coisa de horário comercial, e nele não coube.');
+      else if (tipo === 'util' && !vezes && !folga) {
+        if (!util(d)) { if (!(nome && nome.dias.get(dia))) out.push('Pelo nome, parece coisa de dia útil, e este dia não é.'); }
+        else out.push(h >= 480 && h + x.min <= 1080 ? 'Pelo nome, parece coisa de dia útil, em horário comercial.' : 'Pelo nome, parece coisa de horário comercial, e ' + (d === hoje && cedoDemais + x.min > 1080 ? 'o de hoje já passou.' : 'nele não coube.'));
+      }
+      if (folga) out.push((tipo === 'util' ? 'Pelo nome, parece coisa de dia útil, e este dia é ' : 'Este dia é ') + folga + '.');
       return out;
     };
     const propor = (x, diasDele, evitar, piso = -Infinity) => { // piso: abaixo dele, melhor não propor
@@ -12469,7 +12479,7 @@ Ela aparece aqui sozinha.</p></div>
         if (!melhor || a.nota > melhor.nota) melhor = Object.assign(a, { d, h });
       }
       if (!melhor || melhor.nota < piso) return null;
-      const p = { data: melhor.d, hora: relogio(melhor.h), fim: x.dura === null ? null : fimDepoisDe(relogio(melhor.h), x.dura), porque: melhor.porque || textoDoVao(ocupado(melhor.d), melhor.h, x.min, ini, fim), motivos: motivosDe(x, melhor.d, melhor.h) };
+      const p = { data: melhor.d, hora: relogio(melhor.h), fim: x.dura === null ? null : fimDepoisDe(relogio(melhor.h), x.dura), porque: melhor.porque || textoDoVao(aoRedor(x, melhor.d), melhor.h, x.min, ini, fim), motivos: motivosDe(x, melhor.d, melhor.h) };
       reservar(x, p);
       return p;
     };
@@ -15778,7 +15788,7 @@ function elEstadoDoDia(iso) {
   if (hoje) { const tx = Nucleo.textoASeguir(Nucleo.aSeguir(estado.tarefas, iso, hhmm)), s = el('p', 'colh-seguir' + (tx.destaque ? ' destaque' : '')); s.append(...partesDoASeguir(tx)); cx.append(s); } // só aparece quando ele não coube na barra (no CSS)
   cx.append(el('p', '', fraseDoDia(iso, Nucleo.resumoDoDia(estado.tarefas, iso, { hoje: diaAtual, agora: hhmm, de: mesa.de, ate: mesa.ate }))));
   if (atr) {
-    const b = botaoMesa('dia-plano dia-atr', '', () => { abrirColuna('painel', true); const g = document.getElementById('rs-atrasados'); if (g) g.scrollIntoView({ block: 'center' }); }), nome = el('span', '', 'Atrasados ');
+    const b = botaoMesa('dia-plano dia-atr', '', () => { plano = achar = null; diaFoco = diaAtual; abrirColuna('painel', true); /* a coluna pode ter fechado no Planejar, ou em outro dia */ const g = document.getElementById('rs-atrasados'); if (g) g.scrollIntoView({ block: 'center' }); }), nome = el('span', '', 'Atrasados ');
     nome.append(el('em', '', String(atr)));
     b.append(icone('alerta', 'p'), nome);
     cx.append(b);
@@ -23908,7 +23918,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v38';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v39';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -27026,11 +27036,15 @@ function marcarDoPlano(pedidas) {
   // Na folha, a linha já diz onde ficou, e o mesmo toque desfaz: o aviso a faria crescer, e as outras linhas fugiriam do dedo. Ele vem quando ela fecha.
   if (painel !== $planejar || feitas.length > 1 || caidas.length) avisarDoPlano(feitas, caidas.length);
 }
-function desfazerDoPlano(feitas) { if (trocarPor(new Map(feitas.flatMap((f) => [...f.depois])), new Map(feitas.slice().reverse().flatMap((f) => [...f.antes]))) === false) toast(MSG_FALHA); }
+function desfazerDoPlano(feitas) {
+  if (trocarPor(new Map(feitas.flatMap((f) => [...f.depois])), new Map(feitas.slice().reverse().flatMap((f) => [...f.antes]))) === false) toast(MSG_FALHA);
+  else if (avisoDoPlano && toastAtual === avisoDoPlano.toast && !avisoDoPlano.feitas.some(ficouOnde)) fecharToast(); // desmarcado na própria linha: "Marcado para…" deixou de ser verdade
+}
 const ondeMarcou = (p, x) => { const sai = Nucleo.textoDaSaida({ hora: p.hora, ida: x.ida, folga: x.folga }); return 'Marcado para ' + minuscula(Nucleo.textoDaProposta(p, diaAtual)) + (sai ? ' · ' + minuscula(sai) : ''); };
-const avisarDoPlano = (feitas, caidas = 0) => toast((feitas.length > 1 ? feitas.length + ' marcados' : caidas ? '1 marcado' : ondeMarcou(feitas[0].p, feitas[0].x)) + (caidas ? ' · ' + (caidas > 1 ? caidas + ' mudaram' : '1 mudou') + ' de horário' : ''), { rotulo: 'Desfazer', ms: 8000, acao: () => desfazerDoPlano(feitas) });
+let avisoDoPlano = null; // o último aviso do plano, e o que ele diz ter marcado
+const avisarDoPlano = (feitas, caidas = 0) => { toast((feitas.length > 1 ? feitas.length + ' marcados' : caidas ? '1 marcado' : ondeMarcou(feitas[0].p, feitas[0].x)) + (caidas ? ' · ' + (caidas > 1 ? caidas + ' mudaram' : '1 mudou') + ' de horário' : ''), { rotulo: 'Desfazer', ms: 8000, acao: () => desfazerDoPlano(feitas) }); avisoDoPlano = { toast: toastAtual, feitas }; };
 // O que o plano marcou e continua onde ele pôs.
-const marcadosDoPlano = () => [...plano.feitas.values()].filter((f) => estado.tarefas.some((t) => t.id === f.id && t.data === f.p.data && t.hora === f.p.hora));
+const ficouOnde = (f) => estado.tarefas.some((t) => t.id === f.id && t.data === f.p.data && t.hora === f.p.hora), marcadosDoPlano = () => [...plano.feitas.values()].filter(ficouOnde);
 // A ficha ou a folha de um deles. No celular, o plano sai da frente e volta como estava quando ela fecha.
 function sairDoPlano(abrir) {
   const volta = painel === $planejar ? plano : null;
@@ -27364,10 +27378,13 @@ function elCombos(ids, ocultas) {
 const minDe = (hhmm) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3));
 const nomeDoDia = (iso) => { const [dow, resto] = Nucleo.tituloDaVista(iso, 1).titulo.split(', '), rel = Nucleo.diaRelativo(iso, diaAtual), perto = ['hoje', 'amanhã', 'ontem'].includes(rel); return [perto ? maiuscula(rel) : dow, (perto ? dow.toLowerCase() + ', ' : '') + resto.replace(' de ' + diaAtual.slice(0, 4), '')]; };
 function desenharResumo() {
-  if (!colunaAberta('painel')) { if ($resumo.childElementCount) $resumo.replaceChildren(); return; }
+  const aberta = colunaAberta('painel'), noPlano = !!plano && painel !== $planejar;
+  $app.classList.toggle('hoje-ao-lado', aberta && !noPlano && !achar && diaDoResumo() === diaAtual);
+  encaixarNaBarra();
+  if (!aberta) { if ($resumo.childElementCount) $resumo.replaceChildren(); return; }
   marcarDiaFoco();
   const botoes = () => [...$resumo.querySelectorAll('button,input')], i = $resumo.contains(document.activeElement) ? botoes().indexOf(document.activeElement) : -1, f = i < 0 ? null : document.activeElement.dataset.f, y = $resumo.scrollTop;
-  $resumo.replaceChildren(...(plano && painel !== $planejar ? elColunaDoPlano() : achar ? elAchar() : elODia(diaDoResumo())));
+  $resumo.replaceChildren(...(noPlano ? elColunaDoPlano() : achar ? elAchar() : elODia(diaDoResumo())));
   $resumo.scrollTop = y;
   if (i >= 0) { const b = (f && botoes().find((x) => x.dataset.f === f)) || botoes()[Math.min(i, botoes().length - 1)]; if (b) b.focus({ preventScroll: true }); }
 }
