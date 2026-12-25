@@ -272,6 +272,9 @@ semana. Agora um feriado, ou um ponto facultativo, fica por último, como um dia
 (Santo Antônio) não conta. Nenhum teste via, porque a semana de referência não tinha feriado: agora há um teste, e as propostas foram lidas uma a uma em nove momentos, entre eles a véspera, o Natal e o Ano-Novo.
 Passam os 1.079 testes do app.
 
+No ar, em 25/12/2026: os mesmos dois navegadores passaram sozinhos da v36 para a v37 em 3,8 e 3 segundos, com os mesmos dados. No site publicado, 12 conferências em cada tela, uma delas a de que nenhuma proposta
+cai em feriado. Nenhuma falha.
+
 ## v35, 24/12/2026: sétima rodada, os temas e a identidade
 
 **De onde partiu.** Um pedido da pessoa: um app com identidade própria, nas duas telas, com dez temas a partir de cores que ela enviou; e, junto, o tempo da rotina à vista e menos passos. A v34 era sólida
