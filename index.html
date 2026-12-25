@@ -10108,8 +10108,9 @@ Ela aparece aqui sozinha.</p></div>
       return nome ? { tipo: 'naoAchei', nome, onde: 'nas suas listas' } : { tipo: 'apagarLista', ids: listas.map((x) => x.id) };
     }
     if (/^(?:(?:vamos|quero|pode|vou) )?(?:fechar|fecha|feche|encerrar|encerra|encerre|terminar|finalizar) (?:o )?(?:meu )?dia$|^(?:o |meu )?resumo da noite$|^como (?:foi|ficou) (?:o )?(?:meu )?dia(?: hoje)?$|^o que (?:eu )?(?:ficou|ficaram|faltou|faltaram|sobrou|nao fiz|nao deu para fazer|deixei de fazer)(?: em aberto| faltando| por fazer| para tras)? (?:de |do |no )?(?:hoje|dia)$/.test(n)) return { tipo: 'fecharDia' };
-    // "o que eu tenho que fazer amanhã é ligar pro banco": conta, e não pergunta
+    // "o que eu tenho que fazer amanhã é ligar pro banco": conta, e não pergunta. O "e" de "entre as três e meia e as cinco" só junta as duas pontas
     m = perguntou ? null : /^(o que (?:(?:eu|a gente) )?(?:tenho|tem|temos|preciso|precisa|falta)(?: (?:que|de|pra|para))?(?: (?:fazer|resolver))?)( .*?)?( (?:e|eh) )((?:o|a|os|as|um|uma|meu|minha|[a-z]+(?:ar|er|ir)) .+)$/.exec(n);
+    if (m && (/ entre /.test(m[2] + ' ') || /^as? \d/.test(m[4]))) m = null;
     if (m) { const p = pedacos(t, m); t = (p[3] + ' ' + (p[1] || '')).replace(/\s+/g, ' ').trim(); n = dobrar(t); }
     const noticia = semPergunta || m || confirmado || mudancaContada(t) ? null : noticiaDita(comoFoiDito(texto), { perguntou, tarefas, cats, agora });
     if (noticia) return noticia;
@@ -18346,6 +18347,20 @@ function abrirFala(ouvir = false, escrever = false) {
   desenharConversa();
   abrirPainel($fala, {}, escrever ? $faQ : $falaTitulo); // falando, sem teclado: ele vem se a pessoa tocar no campo
   if (ouvir) passar({ tipo: 'tocar' });
+  aquecerFala();
+}
+// A primeira frase custa mais que as outras: é nela que o navegador monta as regras de leitura (medido num aparelho quatro vezes mais lento que este: 2 s, contra 0,1 s depois). Enquanto
+// a pessoa ainda pensa ou fala, o app lê umas frases dele, para nada, uma de cada vez e só com a tela parada; a dela sai na hora.
+let falaQuente = false;
+function aquecerFala() {
+  if (falaQuente) return;
+  falaQuente = true;
+  const op = { tarefas: [], listas: [], agora: new Date(), cats: [] }, le = (f) => () => Nucleo.entenderPedido(f, op);
+  const passos = [() => Nucleo.normalizarFala('dentista quinta às três da tarde', op.agora, {}), () => Nucleo.lerCompromisso('toda quinta dentista 15:00', hojeIso(), { escrita: false }), () => Nucleo.temposDitos('dentista, são quarenta minutos até lá'),
+    () => Nucleo.partesDaPergunta('o que tenho amanhã', { hoje: hojeIso(), agora: op.agora, agoraH: '10:00', foi: false }), le('quando é o dentista'), le('marca dentista quinta às três da tarde'), le('dentista sexta às dez, são quarenta minutos até lá')];
+  const folga = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 1000 }) : (f) => setTimeout(f, 50);
+  const passo = () => { const f = passos.shift(); if (!f) return; try { f(); } catch (e) { /* é só o aquecimento */ } folga(passo); };
+  setTimeout(() => folga(passo), 400); // depois que a folha subiu
 }
 function descartarFala() {
   clearTimeout(despedida);

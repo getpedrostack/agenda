@@ -48,7 +48,9 @@ test('uma pergunta com um nome que não está na agenda diz isso, e a que diz a 
     'tenho alguma coisa amanhã às três da tarde': 'Sim: amanhã, às 15:00, tem Reunião com Cláudio, das 15:00 às 16:00.', 'tenho alguma reunião amanhã às nove da noite': 'Não: amanhã, às 21:00, não tem nada marcado.',
     'o que eu tenho amanhã às três': 'Amanhã, às 15:00, tem Reunião com Cláudio, das 15:00 às 16:00.', 'alguma reunião na sexta': 'Sexta, 18 de dezembro: não achei “reunião”.', 'algum compromisso amanhã': 'Amanhã: 4 compromissos',
     'alguma coisa pra hoje à noite': 'Hoje à noite: 1 compromisso', 'quais são os meus próximos compromissos': 'Próximos 7 dias: 20 compromissos', 'próximos compromissos': 'Próximos 7 dias: 20 compromissos', 'que lembretes eu tenho programados': 'Próximos 7 dias: 20 compromissos',
-    'últimos compromissos': 'Últimos 7 dias: 6 compromissos, 3 feitos' };
+    'últimos compromissos': 'Últimos 7 dias: 6 compromissos, 3 feitos',
+    // o "e" que junta as duas pontas não é o "é" de "o que eu tenho amanhã é uma reunião"
+    'o que eu tenho amanhã entre duas e meia e quatro da tarde': 'Amanhã, das 14:30 às 16:00: 1 compromisso', 'o que eu tenho entre as três e meia e as cinco da tarde': 'Hoje, das 15:30 às 17:00: 1 compromisso' };
   for (const [f, titulo] of Object.entries(casos)) assert.equal((diz(f) || {}).titulo, titulo, f);
 });
 
