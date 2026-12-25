@@ -41,7 +41,7 @@ def semana():
         if s in (0, 4): t('Hyrox', n, '07:00', '08:00', 'saude')
         if s == 2: t('Aula de acordeão', n, '19:00', '20:00', 'forro')
     t('Comprar sacaria', 0, cat='torra')
-    t('Torra do lote 1', 0, '08:00', '09:15', 'torra'); t('Torra do lote 2', 0, '09:30', '10:45', 'torra'); t('Torra do lote 3', 0, '11:00', '12:15', 'torra')
+    t('Torra do Bourbon Amarelo, lote 1', 0, '08:00', '09:15', 'torra'); t('Torra do lote 2', 0, '09:30', '10:45', 'torra'); t('Torra do lote 3', 0, '11:00', '12:15', 'torra')
     t('Consulta', 0, '14:00', '14:45', 'saude', onde='Clínica'); t('Ligar para o banco', 0, '15:00', '15:15'); t('Entrega de café', 0, '15:30', '17:00', 'torra')
     t('Degustação com clientes', 1, '09:00', '11:00', 'torra'); t('Receber o café verde', 1, '10:00', '10:30', 'torra'); t('Visita do técnico', 1, '10:15', '12:00', 'torra')  # três se sobrepõem
     t('Tomar remédio', 1, '13:00', '13:05', 'saude'); t('Jantar', 1, '20:00')  # cinco minutos; sem término
@@ -117,6 +117,9 @@ MEDE = r"""(vista) => {
       for (const b of q('.bloco[data-id]', c)) { const t = ts[b.dataset.id], r = caixa(b), nm = b.querySelector('.ti'), ti = caixa(nm), hr = b.querySelector('.t');
         if (hr && getComputedStyle(hr).display === 'none') o.push('a hora fora do nome falado: ' + t.titulo);
         if (!b.matches('.curto') && hr && caixa(hr).width > 2 && nm.clientHeight > 0 && Math.round((nm.scrollHeight - nm.clientHeight) / 16) === 1) o.push('nome cortado, com a linha da hora à mão: ' + t.titulo); // o nome vale mais do que a hora
+        const ck = b.querySelector('.ck'), ce = getComputedStyle(ck), faixa = document.createRange(); faixa.selectNodeContents(nm);
+        if (ce.display !== 'none' && ce.visibility !== 'hidden' && +ce.opacity) { const k = caixa(ck.querySelector('i'));
+          if ([...faixa.getClientRects()].some((f) => Math.min(f.right, ti.right) > k.left + 1 && f.left < k.right && Math.min(f.bottom, ti.bottom, k.bottom) - Math.max(f.top, k.top) > 2)) o.push('o círculo em cima do nome: ' + t.titulo); }
         if (t.data === c.dataset.data) {
           if (Math.abs(r.top - horas.top - min(t.hora) / 60 * H) > 2.5) o.push('fora da hora: ' + t.titulo);
           if (t.fim) { const d = min(t.fim) - min(t.hora), alt = (d > 0 ? d : 1440 - min(t.hora)) / 60 * H; if (alt > 26 && Math.abs(r.height - alt) > 4) o.push('altura diferente do tempo: ' + t.titulo); }

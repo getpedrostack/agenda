@@ -95,6 +95,8 @@ with sync_playwright() as p:
         # uma mudança por baixo (o outro aparelho, a outra janela)
         pg.evaluate('() => { document.getElementById("rotina-corpo").scrollTop = 200; const t = estado.tarefas.find((x) => x.id === "entrega"); t.feito = true; render(); }'); passa(pg)
         ver('aberta, ela acompanha o que muda, no mesmo lugar', '5 h marcadas como feitas' in pg.evaluate(CORPO) and 'sem resposta' not in pg.evaluate(CORPO).split('Como se conta')[0] and pg.evaluate('() => document.getElementById("rotina-corpo").scrollTop') == 200, pg.evaluate(CORPO)[:200])
+        presa = pg.evaluate('() => { const c = document.getElementById("rotina-corpo"), r = c.getBoundingClientRect(); return [1, 5, 9].map((y) => !!document.elementFromPoint(r.left + r.width / 2, r.top + y).closest(".wkbar")); }')
+        ver('rolando, a barra da semana fica rente ao título: nada aparece por cima dela', presa == [True] * 3, presa)
         pg.evaluate('() => { const t = estado.tarefas.find((x) => x.id === "entrega"); t.feito = false; render(); }')
         ver('olhar não muda nada: a agenda está byte por byte como antes', pg.evaluate(DADOS) == antes)
         # um dia, um vão, e fechar
