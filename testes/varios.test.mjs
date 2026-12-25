@@ -78,3 +78,63 @@ test('sem nada de vários dias, a lista sai como entrou', () => {
   const dias = [[t('x', DIAS[0]), t('y', DIAS[0])], []], g = N.faixasDeVarios(dias);
   assert.deepEqual(plano(g.map((d) => [d.faixas, d.outros.map((x) => x.id)])), [[[], ['x', 'y']], [[], []]]);
 });
+
+// ---- v36: no Mês ----
+const naSemana = (...ts) => { const dias = Array.from({ length: 7 }, (_, i) => N.somaDias('2026-12-20', i)); return dias.map((d) => N.ordenarDia(ts.flat(2).filter((x) => x.data === d))); };
+const viagem = (sid, de, a, mais) => { const r = regra(de, ate(a)), out = []; for (let d = de; d <= a; d = N.somaDias(d, 1)) out.push(t(sid + d.slice(8), d, sid, r, mais)); return out; };
+
+test('no Mês, a viagem é uma faixa no alto da célula, na mesma linha todos os dias, e o nome corre pelos dias dela', () => {
+  const r = N.semanaDoMes(naSemana(viagem('serra', '2026-12-18', '2026-12-22'), viagem('feira', '2026-12-22', '2026-12-29'), t('Dentista', '2026-12-22', null, null, { hora: '08:00' })), 4);
+  assert.deepEqual(plano(r.map((d) => d.faixas.map((x) => (x ? [x.t.serie.id, x.dia, x.n || 0] : null)))), [
+    [['serra', 3, 3]], [['serra', 4, 0]], [['serra', 5, 0], ['feira', 1, 5]], [null, ['feira', 2, 0]], [null, ['feira', 3, 0]], [null, ['feira', 4, 0]], [null, ['feira', 5, 0]],
+  ], 'a que vem da semana passada recomeça com o nome; a de baixo não sobe quando a de cima acaba');
+  assert.deepEqual(plano(r[2].outros.map((x) => x.titulo)), ['Dentista']);
+  assert.deepEqual(plano(r.map((d) => d.sobram)), [0, 0, 0, 0, 0, 0, 0]);
+});
+
+test('no Mês, a faixa só fica apagada quando todos os dias dela se resolveram', () => {
+  const v = viagem('serra', '2026-12-20', '2026-12-22'), diz = () => N.semanaDoMes(naSemana(v), 4)[0].faixas[0].resolvida;
+  v[0].feito = v[1].feito = true;
+  assert.equal(diz(), false);
+  v[2].estado = 'naoRolou';
+  assert.equal(diz(), true);
+});
+
+test('no Mês, com falta de lugar: a faixa que não cabe num dia sai da semana, e o que falta fazer passa na frente', () => {
+  const cheia = [viagem('a', '2026-12-20', '2026-12-24'), viagem('b', '2026-12-20', '2026-12-24'), viagem('c', '2026-12-20', '2026-12-24')], avulsos = (n) => Array.from({ length: n }, (_, i) => t('x' + i, '2026-12-22', null, null, { hora: '1' + i + ':00', feito: i < 2 }));
+  const r = N.semanaDoMes(naSemana(cheia, avulsos(1)), 3);
+  assert.deepEqual(plano(r.map((d) => d.faixas.length)), [2, 2, 2, 2, 2, 0, 0], 'na terça só cabem duas e o "mais": a terceira sai de todos');
+  assert.deepEqual(plano(r.map((d) => d.sobram)), [1, 1, 2, 1, 1, 0, 0]);
+  const s = N.semanaDoMes(naSemana(viagem('a', '2026-12-20', '2026-12-24'), avulsos(4)), 4)[2];
+  assert.deepEqual(plano([s.outros.map((x) => x.titulo), s.sobram]), [['x2', 'x3'], 2]);
+  const cabeJusto = (ocultos) => N.semanaDoMes(naSemana(viagem('a', '2026-12-20', '2026-12-24'), avulsos(3)), 4, ocultos)[2].sobram;
+  assert.deepEqual([cabeJusto(), cabeJusto([0, 0, 1])], [0, 1], 'dizer que o filtro escondeu algo também ocupa uma linha');
+});
+
+test('no Mês, em semanas sorteadas: nada se perde, nada passa da célula, e cada faixa fica na linha dela', () => {
+  let x = 12, faixas = 0;
+  const r = () => (x = (x * 48271) % 2147483647) / 2147483647, ate7 = (n) => Math.floor(r() * n);
+  for (let k = 0; k < 400; k++) {
+    const linhas = 3 + ate7(4), ts = [];
+    for (let i = ate7(5); i > 0; i--) { const de = ate7(9) - 2; ts.push(...viagem('v' + i, N.somaDias('2026-12-20', de), N.somaDias('2026-12-20', de + 1 + ate7(8)), { feito: r() < 0.3 }).filter(() => r() < 0.93)); }
+    for (let i = ate7(16); i > 0; i--) ts.push(t('t' + i, N.somaDias('2026-12-20', ate7(7)), null, null, { hora: r() < 0.5 ? '09:00' : null, feito: r() < 0.5 }));
+    const semana = naSemana(ts), ocultos = semana.map(() => (r() < 0.2 ? 1 : 0)), dias = N.semanaDoMes(semana, linhas, ocultos), linhaDe = new Map();
+    let dias1 = 0, corre = 0;
+    dias.forEach((d, i) => {
+      const f = d.faixas.filter(Boolean);
+      assert.equal(f.length + d.outros.length + d.sobram, semana[i].length, 'nada se perde');
+      assert.ok(d.faixas.length + d.outros.length + (d.sobram || ocultos[i] ? 1 : 0) <= linhas, 'cabe na célula');
+      if (d.outros.some((y) => N.estadoDe(y) !== 'aberto')) assert.ok(!semana[i].some((y) => N.estadoDe(y) === 'aberto' && !N.diaDeVarios(y) && !d.outros.includes(y)), 'o que falta fazer passa na frente');
+      d.faixas.forEach((y, l) => {
+        if (!y) return;
+        dias1++;
+        if (y.antes) assert.equal(linhaDe.get(y.t.serie.id), l, 'a mesma linha, sem buraco'); else corre += y.n;
+        linhaDe.set(y.t.serie.id, l);
+      });
+      for (const sid of [...linhaDe.keys()]) if (!f.some((y) => y.t.serie.id === sid)) linhaDe.delete(sid);
+    });
+    assert.equal(corre, dias1, 'o nome cobre cada dia da faixa');
+    faixas += dias1;
+  }
+  assert.ok(faixas > 1500, faixas + ' dias de faixa');
+});

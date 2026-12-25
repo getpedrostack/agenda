@@ -31,15 +31,15 @@ test('plano: esperam os atrasados, os sem hora de hoje aos próximos dias e a li
 });
 
 test('plano: uma data não é uma tarefa, e o que dura vários dias ou se repete sem hora fica como a pessoa quis', () => {
-  const diaria = { freq: 'dia', cada: 1, inicio: dia(1), fim: { tipo: 'data', data: dia(3) } };
+  const diaria = { freq: 'dia', intervalo: 1, inicio: dia(1), fim: { tipo: 'data', data: dia(3) } };
   const ts = [tar('Aniversário de Lia', dia(2)), tar('Feriado', dia(2)), tar('Férias', dia(1)), tar('Vencimento do boleto', dia(1)), tar('Viagem para Garanhuns', dia(4)), tar('Dia de São João', dia(2)),
-    tar('Feira', dia(1), null, null, serie('v', diaria)), tar('Regar as plantas', dia(1), null, null, serie('w', { freq: 'semana', cada: 1, dias: [4], inicio: dia(1), fim: { tipo: 'nunca' } }))];
+    tar('Feira', dia(1), null, null, serie('v', diaria)), tar('Regar as plantas', dia(1), null, null, serie('w', { freq: 'semana', intervalo: 1, dias: [4], inicio: dia(1), fim: { tipo: 'nunca' } }))];
   assert.deepEqual(quem(N.planoDoTempo(ts, [], OPC)), []);
   assert.deepEqual(quem(N.planoDoTempo([tar('Feriar a máquina', dia(1)), tar('Comprar presente de aniversário', dia(1))], [], OPC)), ['Feriar a máquina', 'Comprar presente de aniversário'], 'só quando é o nome da data');
 });
 
 test('plano: de uma série, só o atrasado que "Trazer para hoje" traria', () => {
-  const regra = { freq: 'semana', cada: 1, dias: [1, 2, 3], inicio: dia(-9), fim: { tipo: 'nunca' } }, s = (k) => tar('Remédio', dia(k), '08:00', null, Object.assign({ feito: false }, serie('r', regra)));
+  const regra = { freq: 'semana', intervalo: 1, dias: [1, 2, 3], inicio: dia(-9), fim: { tipo: 'nunca' } }, s = (k) => tar('Remédio', dia(k), '08:00', null, Object.assign({ feito: false }, serie('r', regra)));
   assert.deepEqual(quem(N.planoDoTempo([s(-2), s(-1), s(0)], [], OPC)), [], 'com o de hoje na agenda, os que passaram não se empilham');
   const so = N.planoDoTempo([s(-8), s(-1)], [], OPC);
   assert.deepEqual(plano(so.itens.map((x) => x.data)), [dia(-1)]);
@@ -127,7 +127,7 @@ test('plano: em agendas sorteadas, toda proposta cabe, e marcar todas de uma vez
 });
 
 test('plano: marcar leva só o dia e a hora; a ocorrência fica solta; o item vira compromisso e sai da lista', () => {
-  const t = tar('Dentista', dia(-1), '08:00', '09:00', { feito: false, onde: 'Clínica', ida: 30, nota: 'levar o exame', fotos: ['f1'], aviso: 60 }), s = tar('Aula', dia(-1), '19:00', '20:00', Object.assign({ feito: false }, serie('a', { freq: 'semana', cada: 1, dias: [2], inicio: dia(-8), fim: { tipo: 'nunca' } })));
+  const t = tar('Dentista', dia(-1), '08:00', '09:00', { feito: false, onde: 'Clínica', ida: 30, nota: 'levar o exame', fotos: ['f1'], aviso: 60 }), s = tar('Aula', dia(-1), '19:00', '20:00', Object.assign({ feito: false }, serie('a', { freq: 'semana', intervalo: 1, dias: [2], inicio: dia(-8), fim: { tipo: 'nunca' } })));
   const listas = afazer('Trocar a lâmpada', 'Ligar para a operadora'), r = N.planoDoTempo([t, s], listas, OPC), de = (nome) => r.itens.find((x) => x.titulo === nome);
   const m = N.marcarNoPlano([t, s], listas, ['Dentista', 'Aula', 'Trocar a lâmpada'].map((nome) => ({ x: de(nome), p: { data: dia(1), hora: '11:00', fim: nome === 'Trocar a lâmpada' ? null : '12:00' } })), new Date(2026, 11, 16, 10, 20));
   assert.deepEqual(plano(m.tarefas[0]), plano(Object.assign({}, t, { data: dia(1), hora: '11:00', fim: '12:00' })));

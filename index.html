@@ -1322,9 +1322,23 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .escrito .cell .pts,.escrito .cell.atr::after{display:none}
 .escrito .cell.sel{background:var(--acao-suave);border-top-color:transparent;border-radius:var(--r2);box-shadow:inset 0 0 0 var(--traco) var(--acao)} /* como tudo o que está escolhido */
 .escrito .cell.sel .dn{box-shadow:none}
+.cell-faixa{align-self:stretch;display:flex;justify-content:center}
+.cell-faixa.vem{background:linear-gradient(var(--c-suave) 0 0) left/50% 100% no-repeat}
+.cell-faixa.vai{background:linear-gradient(var(--c-suave) 0 0) right/50% 100% no-repeat}
+.cell-faixa.vem.vai{background:var(--c-suave)}
+.cell:not(.hoje) .cell-faixa .dn{background:var(--c-suave)}
 .escrito .cm{display:grid;gap:var(--e0);margin-top:var(--e1);text-align:left}
 .cm>span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--linhas,1);line-clamp:var(--linhas,1);padding-left:var(--e2);font:var(--t-legenda);font-weight:400;color:var(--texto);overflow:hidden;overflow-wrap:anywhere;hyphens:auto;hyphenate-limit-chars:10 4 4;box-shadow:inset var(--barra) 0 0 var(--c,var(--contorno))}
 .cm>.corta{display:block;white-space:nowrap;text-overflow:ellipsis}
+/* o que dura vários dias: uma faixa de célula a célula (o recuo da célula, --e1, some nela), com o nome por cima dos dias dela */
+.cm>.vago,.cm>.faixa{display:block;height:1lh;overflow:visible;white-space:nowrap}
+.cm>.vago{box-shadow:none}
+.cm>.faixa{position:relative;border-radius:0 var(--r1) var(--r1) 0;background:var(--c-suave)}
+.cm>.faixa.vem{margin-left:calc(-1*(var(--e1) + var(--fio)))}
+.cm>.faixa.vai{margin-right:calc(-1*var(--e1));border-radius:0}
+.cm>.faixa.segue{box-shadow:none}
+.faixa>span{position:relative;z-index:1;display:block;width:calc(var(--n)*100% - var(--e4));overflow:hidden;text-overflow:ellipsis;pointer-events:none}
+.faixa>.feito{box-shadow:none}
 .cm-h{display:none} /* numa célula estreita, a hora deixava cinco letras do nome */
 .cm .feito{color:var(--texto-3);text-decoration:line-through;box-shadow:inset var(--barra) 0 0 var(--c-esm,var(--contorno))}
 .cm .atr{color:var(--atencao)}
@@ -11001,6 +11015,30 @@ Ela aparece aqui sozinha.</p></div>
       return { faixas: Array.from(faixas, (x) => x || null), outros };
     });
   }
+  // v36: no Mês, cada semana é uma linha da grade, e a faixa recomeça nela com o nome outra vez. Recebe os compromissos de cada dia da semana, quantas
+  // linhas de nome cabem numa célula e quantos o filtro esconde em cada dia. Devolve, por dia, as `faixas` (no alto, a mesma linha em todos os dias), os
+  // `outros` que cabem (faltando lugar, os que ainda estão por fazer) e quantos `sobram`. A faixa que não cabe num dos dias sai da semana inteira: aos
+  // pedaços, não diria nada. No primeiro dia à vista, `n` diz por quantos o nome pode correr, e `resolvida`, se já não há nenhum em aberto.
+  function semanaDoMes(semana, linhas, ocultos = []) {
+    const dias = faixasDeVarios(semana), fora = new Set();
+    const cabem = dias.map(({ faixas, outros }, i) => { const n = faixas.length + outros.length; return n > linhas || (ocultos[i] && n === linhas) ? linhas - 1 : linhas; });
+    dias.forEach(({ faixas }, i) => faixas.forEach((x, l) => { if (x && l >= cabem[i]) fora.add(x.t.serie.id); }));
+    const noAlto = dias.map(({ faixas }) => {
+      const l = faixas.map((x) => (x && !fora.has(x.t.serie.id) ? x : null));
+      while (l.length && !l[l.length - 1]) l.pop();
+      return l;
+    });
+    noAlto.forEach((faixas, i) => faixas.forEach((x, l) => {
+      if (!x || x.antes) return;
+      const dela = [];
+      for (let k = i; noAlto[k] && noAlto[k][l] && (k === i || noAlto[k][l].antes); k++) dela.push(noAlto[k][l].t);
+      Object.assign(x, { n: dela.length, resolvida: dela.every((t) => estadoDe(t) !== 'aberto') });
+    }));
+    return dias.map(({ faixas, outros }, i) => {
+      const aberto = (t) => estadoDe(t) === 'aberto', ficam = new Set(outros.filter(aberto).concat(outros.filter((t) => !aberto(t))).slice(0, cabem[i] - noAlto[i].length));
+      return { faixas: noAlto[i], outros: outros.filter((t) => ficam.has(t)), sobram: faixas.filter(Boolean).length - noAlto[i].filter(Boolean).length + outros.length - ficam.size };
+    });
+  }
 
   function minutosOcupados(tarefas, data) {
     return juntarTrechos(ocupadosEm(tarefas, data).map((o) => [Math.max(0, o.de), Math.min(1440, o.ate)])).reduce((n, [a, b]) => n + b - a, 0);
@@ -12021,7 +12059,7 @@ Ela aparece aqui sozinha.</p></div>
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
     ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
-    VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, aparenciaQueVai, comOsAparelhos, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, COLUNAS, larguraDaColuna, diaDeVarios, textoDeVarios, faixasDeVarios, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, rotinaDaSemana, textoDaRotina, tempoDito, flexaoDoTempo, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
+    VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, aparenciaQueVai, comOsAparelhos, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, COLUNAS, larguraDaColuna, diaDeVarios, textoDeVarios, faixasDeVarios, semanaDoMes, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, rotinaDaSemana, textoDaRotina, tempoDito, flexaoDoTempo, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
     TEMAS, COR_BARRA, normalizarTema, temaEfetivo,
@@ -14707,6 +14745,7 @@ function levantar() {
   try { if (navigator.vibrate) navigator.vibrate(15); } catch (err) { /* sem vibração */ }
   a.rect = a.el.getBoundingClientRect();
   const f = a.el.cloneNode(true);
+  if (f.matches('.faixa')) { f.className = ''; f.textContent = t.titulo; } // no Mês, só o primeiro dia da faixa tem o nome
   f.classList.add('fantasma');
   f.removeAttribute('data-id');
   f.setAttribute('aria-hidden', 'true');
@@ -15190,8 +15229,7 @@ function mostrarListaDoDia() {
 // A célula do dia no Mês. U18 (Onda 4): os pontos dizem o estado (elPontos) e o nome falado vem do núcleo ("Quarta, 16
 // de dezembro: 3 compromissos, 1 feito, 2 atrasados"), sem barra nova e sem esmaecer o número. P9: o número de um
 // feriado é sublinhado em pontilhado (o ponto facultativo e a data da festa, não), e o nome falado diz o feriado.
-function elCelula(c, hoje, linhas, porDia) {
-  const todas = porDia.get(c.data) || [], doDia = naMesa() ? Nucleo.visiveis(todas, mesa.ocultas, estado.cats) : todas;
+function elCelula(c, hoje, { doDia, todas, nomes }, porDia) {
   const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje, horaAgora())).length;
   const fer = Nucleo.feriadoDe(c.data);
   const cls = ['cell'];
@@ -15213,11 +15251,21 @@ function elCelula(c, hoje, linhas, porDia) {
   b.append(el('span', 'dn', mesEscrito() ? num.padStart(2, '\u2007') : num));
   if (naMesa() && fer) b.append(ladoDoNumero('cell-fer', fer.nome));
   if (naMesa() && c.data >= hoje) b.append(elCarga(todas, porDia.get(Nucleo.somaDias(c.data, -1)), c.data));
-  const p = Nucleo.pontosDia(doDia, c.data, estado.cats);
-  if (p.cores.length) b.append(elPontos(p));
-  if (linhas && (doDia.length || todas.length)) b.append(elEscritos(doDia, hoje, linhas, todas.length - doDia.length));
+  if (mesEscrito()) { if (todas.length) b.append(elEscritos(nomes, hoje, todas.length - doDia.length)); }
+  else {
+    const x = nomes.faixas[0] || null; // a viagem é a faixa atrás dos números, e não mais um ponto em cada dia (outra ao mesmo tempo continua nos pontos)
+    if (x) b.firstChild.replaceWith(elNumeroNaFaixa(b.firstChild.cloneNode(true), x));
+    const p = Nucleo.pontosDia(x ? doDia.filter((t) => t !== x.t) : doDia, c.data, estado.cats);
+    if (p.cores.length) b.append(elPontos(p));
+  }
   b.addEventListener('click', () => selecionarDia(c.data));
   return b;
+}
+function elNumeroNaFaixa(num, x) {
+  const f = el('span', 'cell-faixa' + (x.dia > 1 ? ' vem' : '') + (x.dia < x.de ? ' vai' : ''));
+  pintarCat(f, catDe(x.t));
+  f.append(num);
+  return f;
 }
 // Quanto o dia tem de ocupado, sem contar duas vezes o que coincide; conta também o que o filtro esconde. O texto falado é o do dia.
 const ladoDoNumero = (classe, texto) => { const x = el('b', classe, texto); x.setAttribute('aria-hidden', 'true'); return x; };
@@ -15226,20 +15274,27 @@ function elCarga(doDia, deOntem, iso) {
   if (min) x.title = (cheio ? 'Dia cheio: ' : '') + Nucleo.textoDuracao(min) + ' com compromisso';
   return x;
 }
-// Numa tela larga, os compromissos escritos na célula: os que cabem nas linhas dela, e quantos sobram. Se sobram, ficam à vista os
-// que ainda estão por fazer. (O nome falado da célula já conta todos.)
-function elEscritos(doDia, hoje, linhas, ocultos = 0) {
-  const g = el('span', 'cm'), lista = Nucleo.ordenarDia(doDia), cabem = lista.length > linhas || (ocultos && lista.length === linhas) ? linhas - 1 : linhas, sobram = Math.max(0, lista.length - cabem);
-  const ficam = new Set(lista.filter((t) => Nucleo.estadoDe(t) === 'aberto').concat(lista.filter((t) => Nucleo.estadoDe(t) !== 'aberto')).slice(0, cabem));
+// Numa tela larga, os compromissos escritos na célula: o que Nucleo.semanaDoMes diz que cabe nela, e quantos sobram. (O nome falado da célula já
+// conta todos.) O que dura vários dias é uma faixa por cima deles: o nome sai uma vez por semana, no primeiro dia à vista, e corre pelos outros.
+function elEscritos({ faixas, outros, sobram }, hoje, ocultos = 0) {
+  const g = el('span', 'cm');
   g.setAttribute('aria-hidden', 'true');
-  for (const t of lista.filter((x) => ficam.has(x))) {
-    const s = el('span', Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : '', );
+  const nome = (onde, t) => { if (t.hora) onde.append(el('span', 'cm-h', t.hora + ' ')); onde.append(t.titulo); return onde; }; // (a hora: nas telas médias, só o nome)
+  const linha = (t, classe) => {
+    const s = el('span', classe);
     if (naMesa()) { s.dataset.id = t.id; s.title = dicaDe(t); } // o mouse abre e leva (ver "o Mês com o mouse")
-    if (t.hora) s.append(el('span', 'cm-h', t.hora + ' ')); // (nas telas médias, só o nome)
-    s.append(t.titulo);
     pintarCat(s, catDe(t));
     g.append(s);
+    return s;
+  };
+  for (const x of faixas) {
+    if (!x) { g.append(el('span', 'vago')); continue; }
+    const s = linha(x.t, 'faixa' + (x.dia > 1 ? ' vem' : '') + (x.dia < x.de ? ' vai' : '') + (x.antes ? ' segue' : ''));
+    if (x.antes) continue;
+    s.style.setProperty('--n', x.n);
+    s.append(nome(el('span', x.resolvida ? 'feito' : ''), x.t));
   }
+  for (const t of outros) nome(linha(t, Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : ''), t);
   // (v33) o que o filtro esconde também é dito: o dia não está livre
   if (sobram || ocultos) g.append(el('b', '', [sobram ? 'mais ' + sobram : '', ocultos ? ocultos + (ocultos === 1 ? ' escondido' : ' escondidos') : ''].filter(Boolean).join(' · ')));
   return g;
@@ -15253,7 +15308,7 @@ function linhasDaCelula(semanas) {
 function nomesDoMes(grade, linhas) {
   const rem = parseFloat(getComputedStyle(document.documentElement).fontSize), dar = [];
   for (const g of grade.querySelectorAll('.cm')) {
-    const nomes = [...g.children].filter((x) => x.localName === 'span').map((x) => ({ x, tem: 1, quer: Math.min(3, Math.round(x.scrollHeight / rem)) }));
+    const nomes = [...g.children].filter((x) => x.localName === 'span' && !x.matches('.faixa,.vago')).map((x) => ({ x, tem: 1, quer: Math.min(3, Math.round(x.scrollHeight / rem)) }));
     let sobra = linhas - g.children.length;
     while (sobra > 0) {
       const n = nomes.filter((x) => x.quer > x.tem).sort((a, b) => a.tem - b.tem)[0];
@@ -15331,7 +15386,11 @@ function renderMes() {
     grade.append(w);
   });
   linhasDoMes = mesEscrito() ? linhasDaCelula(celulas.length / 7) : 0;
-  celulas.forEach((c) => grade.append(elCelula(c, diaAtual, linhasDoMes, porDia)));
+  for (let i = 0; i < celulas.length; i += 7) {
+    const semana = celulas.slice(i, i + 7), todas = semana.map((c) => porDia.get(c.data) || []), vistos = todas.map((ts) => Nucleo.ordenarDia(grande ? Nucleo.visiveis(ts, mesa.ocultas, estado.cats) : ts));
+    const nomes = linhasDoMes ? Nucleo.semanaDoMes(vistos, linhasDoMes, todas.map((ts, k) => ts.length - vistos[k].length)) : Nucleo.faixasDeVarios(vistos);
+    semana.forEach((c, k) => grade.append(elCelula(c, diaAtual, { doDia: vistos[k], todas: todas[k], nomes: nomes[k] }, porDia)));
+  }
   // as setas escolhem o dia (o que há nele aparece ao lado, ou embaixo), como no calendário das folhas
   grade.addEventListener('keydown', (e) => {
     const para = !comAtalho(e) && e.target.dataset.data && Nucleo.andarNoCalendario(e.target.dataset.data, e.key, { shift: e.shiftKey });
