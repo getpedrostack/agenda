@@ -1386,9 +1386,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .regua-horas .ag{z-index:1;top:max(calc(var(--h)*var(--hora-h)),calc(.5lh + var(--e0)));padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)} /* logo depois da primeira hora, não sobe por baixo do cabeçalho */
   .regua-horas .sob{visibility:hidden}
   .bloco{container-type:size;isolation:isolate;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
-  .caminho{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:calc(var(--dura)*var(--hora-h));padding:var(--e0) var(--e1) 0 var(--e2);font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;pointer-events:none}
+  .caminho{position:absolute;top:calc(var(--de)*var(--hora-h));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:calc(var(--dura)*var(--hora-h));padding:calc(var(--pula)*var(--hora-h) + var(--e0)) var(--e1) 0 var(--e2);font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;pointer-events:none}
   .caminho::before{content:"";position:absolute;inset:0 auto var(--e0) 0;border-left:var(--e1) dotted var(--c)}
-  @container (max-height:15px){.caminho span{display:none}}
+  .caminho.mudo span,.bloco:not(.diz-saida) .sai{display:none}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
   /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
   .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start;max-height:calc(var(--linhas)*1rem + var(--e0));overflow:clip} /* a marca de anotação só aparece se sobra uma linha inteira para ela */
@@ -1882,7 +1882,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   @media (hover:none){
     #app[data-densidade]{--alvo:var(--toque)}
     .lc-so,.rs-vao .i,.lc-topo .lc-nenhuma{opacity:1}
-    .lc-so{background:none}
+    .lc-so{position:static;flex:none;background:none} /* ao lado das horas, e não por cima delas */
+    .lc-cat:is(:hover,:focus-within) .lc-n{visibility:visible}
     .lc-topo button{min-height:var(--toque)}
     .resumo :is(.rs-vao,.ck){min-height:var(--toque)}
     .horas .colh .livre{display:none} /* tocar na hora vazia marca */
@@ -10865,6 +10866,17 @@ Ela aparece aqui sozinha.</p></div>
     });
     return { de, ate, dias: colunas };
   }
+  // v36: do caminho até b (da hora de sair ao começo), o maior trecho que fica à vista: { pula: quanto depois da saída ele começa, livre: quanto
+  // dura }, em horas. A faixa do caminho passa por trás dos outros compromissos: a hora de sair se lê nesse trecho e, sem ele, quem a diz é o
+  // próprio bloco. blocos: os do mesmo dia da grade.
+  function caminhoLivre(b, blocos) {
+    const lado = (o) => ('x' in o ? [o.x, o.x + o.l] : [o.faixa / o.faixas, (o.faixa + 1) / o.faixas]), [a, z] = lado(b), sai = Math.max(0, b.de - b.t.ida / 60);
+    let de = sai, maior = { pula: 0, livre: 0 };
+    const trecho = (ate) => { if (ate - de > maior.livre + 1e-6) maior = { pula: de - sai, livre: ate - de }; };
+    for (const o of blocos.filter((x) => x !== b && x.de < b.de).sort((x, y) => x.de - y.de)) { const [c, d] = lado(o); if (c < z - 1e-3 && d > a + 1e-3) { trecho(o.de); de = Math.max(de, o.de + o.dura); } }
+    trecho(b.de);
+    return maior;
+  }
   // v31: a hora em que cai um bloco levado na grade, de 15 em 15 minutos e sem sair dela. y: a borda de cima dele, em px, a partir do
   // alto das horas, que têm `altura` px ao todo e vão de `de` a `ate`.
   const PASSO_DA_GRADE = 15;
@@ -12131,7 +12143,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { planoDoTempo, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { planoDoTempo, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -14403,8 +14415,13 @@ function elBloco(b) {
   m.classList.toggle('atravessa', b.atravessa);
   m.classList.toggle('resto', !!b.resto); // o fim, depois da meia-noite, do que começou na véspera
   if (naMesa() && !b.resto) for (const borda of [...(b.semFim ? [] : ['inicio']), ...(b.atravessa ? [] : ['fim'])]) { const p = el('i', 'puxa ' + borda); p.dataset.borda = borda; m.append(p); }
-  if (naMesa() && b.t.onde) m.querySelector('.lin').append(el('span', 'loc', b.t.onde)); // o lugar, onde a altura do bloco dá
-  for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas', 'x', 'rx', 'l', 'rl', 'vista', 'real']) if (k in b) m.style.setProperty('--' + k, b[k]);
+  if (naMesa() && (b.t.onde || 'livre' in b)) { // o lugar, onde a altura do bloco dá; antes dele, a hora de sair que não coube no caminho
+    const loc = el('span', 'loc');
+    if ('livre' in b) loc.append(el('span', 'sai', Nucleo.textoDaSaida(b.t) + (b.t.onde ? ' · ' : '')));
+    loc.append(b.t.onde || '');
+    m.querySelector('.lin').append(loc);
+  }
+  for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas', 'x', 'rx', 'l', 'rl', 'vista', 'real', 'livre']) if (k in b) m.style.setProperty('--' + k, b[k]);
   return m;
 }
 // O caminho até ele, por cima do bloco: da hora de sair ao começo. Só para os olhos (a hora de sair está no nome falado da ficha e na dica).
@@ -14412,7 +14429,7 @@ function elCaminho(b) {
   const c = el('div', 'caminho'), ida = Math.min(b.t.ida / 60, b.de);
   c.setAttribute('aria-hidden', 'true');
   pintarCat(c, catDe(b.t));
-  for (const k of ['faixa', 'faixas', 'x', 'rx', 'l', 'rl']) if (k in b) c.style.setProperty('--' + k, b[k]);
+  for (const k of ['faixa', 'faixas', 'x', 'rx', 'l', 'rl', 'pula', 'livre']) if (k in b) c.style.setProperty('--' + k, b[k]);
   c.style.setProperty('--de', b.de - ida);
   c.style.setProperty('--dura', ida);
   c.append(el('span', '', Nucleo.textoDaSaida(b.t).replace(' da véspera', '')));
@@ -14442,7 +14459,7 @@ function elSemanaEmHoras(dias, inicio) {
     col.setAttribute('aria-label', Nucleo.falaDoDia(d.data, dias[i].tarefas, diaAtual, { hoje: d.data === diaAtual }));
     col.querySelectorAll('.col-livre').forEach((x) => x.remove()); // o vazio da grade já diz que está livre
     if (grande) { recolherSemHora(col, d.semHora.length); area.append(...elEscondidos(d.data)); }
-    for (const b of d.blocos) if (!b.resto && b.de > 0 && aindaSai(b.t)) area.append(elCaminho(b)); // atrás de todos: o caminho nunca cobre um compromisso
+    for (const b of d.blocos) if (!b.resto && b.de > 0 && aindaSai(b.t)) { Object.assign(b, Nucleo.caminhoLivre(b, d.blocos)); if (b.livre) area.append(elCaminho(b)); } // atrás de todos: o caminho nunca cobre um compromisso
     for (const b of d.blocos) area.append(elBloco(b));
     for (const lado of ['cima', 'baixo']) area.append(elAlem(lado));
     area.addEventListener('click', (e) => {
@@ -14522,6 +14539,8 @@ function alturasDaGrade(s) {
   // no computador, a hora tem a altura que a pessoa quiser: é a altura do bloco, e não a duração, que diz se o nome vai ao lado da hora
   if (naMesa()) s.querySelectorAll('.bloco').forEach((b) => { b.classList.toggle('curto', Number(b.style.getPropertyValue('--vista')) * hora < 2.5 * rem); b.classList.remove('cresce', 'so-nome', 'sem-circulo'); });
   s.querySelectorAll('.bloco').forEach((b) => b.style.setProperty('--linhas', linhasDoNome(b, naMesa() ? '--vista' : '--dura', hora, rem)));
+  // a hora de sair se lê no caminho se o trecho livre dele tem a altura de uma linha; senão, no próprio bloco
+  s.querySelectorAll('.caminho,.bloco').forEach((x) => { const v = x.style.getPropertyValue('--livre'); if (v !== '') x.classList.toggle(x.matches('.bloco') ? 'diz-saida' : 'mudo', Number(v) * hora < rem); });
 }
 // Sem término dito, o bloco cujo nome não coube cresce até 3 linhas, enquanto o dia estiver livre embaixo dele (`cabe`). No computador, o nome que
 // ainda não coube toma a linha da hora, se com ela fica inteiro ou se só tinha uma. Com a grade já na tela: lê todos e só depois escreve.

@@ -159,3 +159,20 @@ test('ida: o recado de agora diz a hora da saída do próximo, enquanto ela não
   assert.match(r(13, 30, [dentista()]), /^Hoje ainda tem Dentista, às 14:00\. Amanhã/);
   assert.doesNotMatch(r(10, 20, [tar('Banco', HOJE, '17:00')]), /saída/);
 });
+
+test('ida: na grade, o maior trecho do caminho que fica à vista', () => {
+  const noDia = (d, outros, op = { inteira: true }) => { const b = N.gradeDaSemana([{ data: HOJE, tarefas: [d, ...outros] }], null, op).dias[0].blocos, r = N.caminhoLivre(b.find((x) => x.t === d), b); return [Math.round(r.pula * 60), Math.round(r.livre * 60)]; };
+  const livre = (...outros) => noDia(dentista(), outros);
+  assert.deepEqual(livre(), [0, 40]);
+  assert.deepEqual(livre(tar('Almoço', HOJE, '12:00', '13:20')), [0, 40]);
+  assert.deepEqual(livre(tar('Almoço', HOJE, '12:00', '13:30')), [10, 30], 'o texto desce para onde o almoço acaba');
+  assert.deepEqual(livre(tar('Banco', HOJE, '13:30', '13:45')), [0, 10], 'o bloco de 15 min é desenhado com meia hora');
+  assert.deepEqual(livre(tar('Oficina', HOJE, '12:00', '14:00')), [0, 0]);
+  assert.deepEqual(livre(tar('Feira', HOJE, '08:00', '20:00')), [0, 0], 'dentro de outro: o caminho fica atrás dele');
+  assert.deepEqual(livre(tar('Reunião', HOJE, '14:00', '15:00')), [0, 40], 'o que começa junto não cobre o caminho');
+  assert.deepEqual(noDia(dentista({ ida: 120 }), [tar('Banco', HOJE, '12:30', '13:00')]), [60, 60], 'dos dois trechos, o maior');
+  // sem as 24 horas (o celular deitado e o tablet), o lugar de cada um é a faixa dele
+  assert.deepEqual(noDia(dentista(), [tar('Almoço', HOJE, '12:00', '13:30')], {}), [10, 30]);
+  // de madrugada, a saída da véspera não sobe além do alto da grade
+  assert.deepEqual(noDia(dentista({ hora: '00:20', fim: '01:00' }), []), [0, 20]);
+});
