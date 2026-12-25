@@ -472,6 +472,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .mt>.cl{flex:0 1 auto;min-width:0}
 .mt .onde{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .mt .atr{flex:none;color:var(--atencao)}
+.mt .sai{flex:none;color:var(--texto)}
 .mk,.li-selo{flex:none;display:inline-flex;align-items:center;gap:var(--e1);font:var(--t-meta);color:var(--texto-2)}
 .mt .mk,.mt .li-selo{margin-left:var(--e2)}
 .mk-i{display:inline-flex;align-items:center;gap:var(--e0)}
@@ -1339,6 +1340,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .regua-horas .ag{z-index:1;top:max(calc(var(--h)*var(--hora-h)),calc(.5lh + var(--e0)));padding:var(--e0) var(--e1) var(--e0) 0;font-weight:600;color:var(--agora);background:var(--fundo)} /* logo depois da primeira hora, não sobe por baixo do cabeçalho */
   .regua-horas .sob{visibility:hidden}
   .bloco{container-type:size;isolation:isolate;position:absolute;top:calc(var(--de)*var(--hora-h) + var(--fio));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--e6),calc(var(--dura)*var(--hora-h) - var(--e0)));border-radius:var(--r2);background:var(--bloco);overflow:clip}
+  .caminho{container-type:size;position:absolute;top:calc(var(--de)*var(--hora-h));left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:calc(var(--dura)*var(--hora-h));padding:var(--e0) var(--e1) 0 var(--e2);font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;pointer-events:none}
+  .caminho::before{content:"";position:absolute;inset:0 auto var(--e0) 0;border-left:var(--e1) dotted var(--c)}
+  @container (max-height:15px){.caminho span{display:none}}
   .bloco .abrir{height:100%;grid-template-rows:1rem minmax(0,1fr);align-content:start;padding:var(--e1) var(--e1) var(--e1) var(--e2)}
   /* o nome acompanha a rolagem enquanto houver bloco à vista: um compromisso longo nunca vira uma caixa sem nome (--preso: folgarGrade) */
   .bloco .lin{position:sticky;top:calc(var(--preso,0px) + var(--e1));align-self:start;max-height:calc(var(--linhas)*1rem + var(--e0));overflow:clip} /* a marca de anotação só aparece se sobra uma linha inteira para ela */
@@ -1563,7 +1567,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-sub{display:block;width:100%;font:var(--t-legenda);font-weight:400;color:var(--texto-3);overflow-wrap:anywhere}
   .rs-vao{display:grid;grid-template-columns:44px var(--e3) minmax(0,1fr) auto;align-items:center;width:calc(100% + 2*var(--e2));min-height:var(--e8);margin:0 calc(-1*var(--e2));padding:0 var(--e2);font:var(--t-meta);color:var(--texto-3);text-align:left;border-radius:var(--r2)}
   .rs-vao::before{content:"";grid-area:1/2;justify-self:center;height:var(--e5);margin-right:calc(var(--e3) - var(--barra));border-left:var(--traco) dashed var(--contorno)}
+  .rs-sai::before{border-left:var(--e1) dotted var(--c)}
   .rs-vao>span{grid-column:3}
+  .rs-sai>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .rs-vao .i{color:var(--acao);opacity:0}
   .rs-vao:is(:hover,:focus-visible) .i{opacity:1}
   .rs-vao.oculto-f{cursor:default}
@@ -1615,6 +1621,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* quem coincide: lado a lado, ou por cima e recuado (Nucleo.disporBlocos). O fundo nunca é menor do que uma linha que se lê; a barra da
      esquerda tem sempre a altura do tempo de verdade: num compromisso de 5 minutos, ela é um ponto */
   .bloco{left:calc(var(--x)*100% + var(--rx)*var(--e3) + var(--fio));width:calc(var(--l)*100% - var(--rl)*var(--e3) - var(--e1));height:max(var(--e6),calc(var(--real)*var(--hora-h) - var(--e0)));background:var(--c-suave);box-shadow:0 0 0 var(--fio) var(--fundo)}
+  .caminho{left:calc(var(--x)*100% + var(--rx)*var(--e3) + var(--fio));width:calc(var(--l)*100% - var(--rl)*var(--e3) - var(--e1))}
   .bloco .abrir::before{align-self:start;height:min(100%,max(var(--e1),calc(var(--real)*var(--hora-h) - var(--e2) - var(--e0))))}
   .bloco.curto .abrir::before{margin-top:var(--e0);height:min(calc(100% - var(--e1)),max(var(--e1),calc(var(--real)*var(--hora-h) - var(--e1))))}
   @container (max-width:55px){.bloco:not(.curto) .ti{display:-webkit-box;white-space:normal;-webkit-line-clamp:calc(var(--linhas) + 1);line-clamp:calc(var(--linhas) + 1);hyphenate-limit-chars:5 2 2}.bloco:not(.curto) .lin{max-height:calc((var(--linhas) + 1)*1rem + var(--e0))}} /* estreito e alto: o nome desce, em vez de acabar na terceira letra */
@@ -1927,6 +1934,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 <symbol id="i-nota" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h9"/></symbol>
 <symbol id="i-camera" viewBox="0 0 24 24"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/></symbol>
 <symbol id="i-calendario" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M12 13v6M9 16h6"/></symbol>
+<symbol id="i-sair" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></symbol>
 <symbol id="i-mover" viewBox="0 0 24 24"><path d="M8 2v4M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18M8 16h7M12.5 13.5 15 16l-2.5 2.5"/></symbol>
 <symbol id="i-ordenar" viewBox="0 0 24 24"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></symbol>
 <symbol id="i-lapis" viewBox="0 0 24 24"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497zM15 5l4 4"/></symbol>
@@ -2070,6 +2078,12 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
             <button type="button" class="chip larga" id="f-outro-fim-bt" aria-expanded="false" aria-label="Até… escolher a hora em que termina">Até…</button>
           </div>
         </div>
+        <div class="f-dura" id="f-ida" hidden>
+          <div class="lbl" id="lbl-ida">Tempo até lá<span class="lbl-valor" id="f-ida-sair"></span></div>
+          <div class="chips grade" id="f-idas" role="group" aria-labelledby="lbl-ida">
+            <button type="button" class="chip larga" id="f-outra-ida-bt" aria-expanded="false" aria-label="Sair às… escolher a hora de sair">Sair às…</button>
+          </div>
+        </div>
         <p class="f-conflito" id="f-conflito" role="status" hidden></p>
         <div class="chips f-livres" id="f-livres" role="group" aria-label="Horários livres perto desse" hidden></div>
       </div>
@@ -2122,7 +2136,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
       </div>
       <!-- T8: "Avisar" só com os avisos ligados neste aparelho e com hora; fechada, a escolha; tocada, os chips -->
       <div class="rep" id="f-aviso" hidden>
-        <button type="button" class="rep-linha" id="f-aviso-bt" aria-expanded="false" aria-controls="f-aviso-corpo"><span class="rep-txt"><span>Avisar</span> <span id="f-aviso-curto"></span></span><i class="rep-seta" aria-hidden="true"></i></button>
+        <button type="button" class="rep-linha" id="f-aviso-bt" aria-expanded="false" aria-controls="f-aviso-corpo"><span class="rep-txt"><span id="f-aviso-nome">Avisar</span> <span id="f-aviso-curto"></span></span><i class="rep-seta" aria-hidden="true"></i></button>
         <div class="rep-corpo" id="f-aviso-corpo" hidden><div class="chips grade-2" id="f-aviso-chips" role="group" aria-label="Avisar"></div></div>
       </div>
       <div class="rep rep-nota">
@@ -2163,6 +2177,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   <div class="folha-campos" id="ficha-corpo">
     <p class="fi-situacao" id="fi-situacao" hidden></p>
     <p class="fato"><svg class="i i-m" aria-hidden="true"><use href="#i-relogio"/></svg><span class="fi-quando" id="fi-quando"></span></p>
+    <p class="fato" id="fi-sair" hidden><svg class="i i-m" aria-hidden="true"><use href="#i-sair"/></svg><span></span></p>
     <p class="fato" id="fi-repete" hidden><svg class="i i-m" aria-hidden="true"><use href="#i-repete"/></svg><span></span></p>
     <p class="fato" id="fi-aviso" hidden><svg class="i i-m" aria-hidden="true"><use href="#i-sino"/></svg><span></span></p>
     <p class="fato fi-cat" id="fi-cat"><i aria-hidden="true"></i><span></span></p>
@@ -2607,6 +2622,7 @@ Ela aparece aqui sozinha.</p></div>
     if (onde) c.onde = onde;
     if (avisoValido(t.aviso)) c.aviso = t.aviso;
     if (terminoValido(c.hora, t.fim)) c.fim = t.fim;
+    if (idaValida(t.ida)) c.ida = t.ida;
     return c;
   }
 
@@ -2898,10 +2914,30 @@ Ela aparece aqui sozinha.</p></div>
   const avisoOk = (a) => a === undefined || avisoValido(a);
   // O aviso como a folha e as mudanças o tratam: o valor válido, ou null (sem o campo, o padrão).
   function normalizarAviso(a) { return avisoValido(a) ? a : null; }
+  // v36: `ida`, quantos minutos leva até o lugar (inteiro de 1 a LIMITE_IDA). Quem diz é a pessoa: o app não consulta mapa nenhum. Com hora, dela sai
+  // a hora de sair: o caminho ocupa o dia (ocupadosEm), e é dela que o aviso se adianta (planejarAvisos). É campo da série e anda com o "onde".
+  const LIMITE_IDA = 720;
+  const idaValida = (i) => Number.isInteger(i) && i >= 1 && i <= LIMITE_IDA;
+  const idaOk = (i) => i === undefined || idaValida(i);
+  const normalizarIda = (i) => (idaValida(i) ? i : null);
+  function saidaDe(t) {
+    const m = ehObj(t) && idaValida(t.ida) ? minutosDe(t.hora) : null;
+    return m === null ? null : { hora: relogio((m - t.ida + 1440) % 1440), vespera: m < t.ida };
+  }
+  function textoDaSaida(t) { const s = saidaDe(t); return s ? 'Sair às ' + s.hora + (s.vespera ? ' da véspera' : '') : ''; }
+  // Quantos minutos antes da hora é a hora de sair escolhida (a que vem depois dela é da véspera); null se passa de LIMITE_IDA.
+  function idaDaSaida(hora, sai) { const a = minutosDe(hora), b = minutosDe(sai); return a === null || b === null ? null : normalizarIda((a - b + 1440) % 1440); }
+  const mesmoLugar = (a, b) => { const k = chaveTitulo(normalizarOnde(a.onde)); return k !== '' && k === chaveTitulo(normalizarOnde(b.onde)); };
+  // O tempo até um lugar, como da última vez que a pessoa o disse; null se nunca disse.
+  function idaDoLugar(tarefas, onde) {
+    let u = null;
+    for (const t of tarefas || []) if (ehObj(t) && idaValida(t.ida) && !naLixeira(t) && (!u || t.data > u.data || (t.data === u.data && (t.criadoEm || 0) > (u.criadoEm || 0))) && mesmoLugar(t, { onde })) u = t;
+    return u ? u.ida : null;
+  }
   const tarefaValida = (t) => ehObj(t) && typeof t.id === 'string' && t.id !== '' &&
     typeof t.titulo === 'string' && typeof t.data === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.data) &&
     notaOk(t.nota) && fotosOk(t.fotos) && (t.serie === undefined || serieValida(t.serie)) && estadoOk(t.estado) && apagadoOk(t.apagadoEm) &&
-    ondeOk(t.onde) && avisoOk(t.aviso) && fimOk(t);
+    ondeOk(t.onde) && avisoOk(t.aviso) && fimOk(t) && idaOk(t.ida);
   // Série malformada não derruba a agenda: o compromisso fica, só sem o campo `serie` (vira um compromisso avulso).
   function semSerieInvalida(t) {
     if (!ehObj(t) || t.serie === undefined || serieValida(t.serie)) return t;
@@ -2959,6 +2995,7 @@ Ela aparece aqui sozinha.</p></div>
   }
   // v19: `fim` ao ler: um término que não vale (sem hora, ou igual a ela) sai só ele.
   function semFimInvalido(t) { return !ehObj(t) || !('fim' in t) || fimOk(t) ? t : semCampo(t, 'fim'); }
+  function semIdaInvalida(t) { return !ehObj(t) || !('ida' in t) || idaOk(t.ida) ? t : semCampo(t, 'ida'); }
   // Correção final da Onda 3: a marca `serie.campos` (ver acertarSeries) e a `serie.regraOriginal` (a regra de antes
   // do "Apagar · Este e os próximos", nas cópias da lixeira: ver grupoParaLixeira) ao ler (carregar, validarBackup).
   // Um valor inválido sai só ele, e a série fica (como o onde, o aviso e o estado). A regraOriginal só vale na lixeira:
@@ -3334,7 +3371,7 @@ Ela aparece aqui sozinha.</p></div>
   }
 
   // Um campo opcional estragado sai só ele, e o compromisso fica.
-  const limparTarefa = (t) => semExtrasDaSerieInvalidos(semFimInvalido(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t)))))));
+  const limparTarefa = (t) => semExtrasDaSerieInvalidos(semIdaInvalida(semFimInvalido(semAvisoInvalido(semOndeInvalido(semApagadoInvalido(semEstadoInvalido(semSerieInvalida(t))))))));
   function carregar(texto) {
     if (texto === null || texto === undefined) return { estado: estadoInicial(), corrompido: false };
     let obj;
@@ -3370,7 +3407,7 @@ Ela aparece aqui sozinha.</p></div>
 
   // C9: `onde` entra só se houver um lugar (normalizarOnde); sem ele, o compromisso fica sem o campo.
   // T8: `aviso` entra só se for um valor válido (minutos ou false); null ou ausente é o padrão (sem o campo).
-  function novaTarefa({ titulo, data, hora, fim, cat, nota, fotos, onde, aviso, novoId = null }, agora) {
+  function novaTarefa({ titulo, data, hora, fim, cat, nota, fotos, onde, ida, aviso, novoId = null }, agora) {
     const t = typeof titulo === 'string' ? titulo.trim() : '';
     if (!t) throw new Error('titulo');
     const lugar = normalizarOnde(onde);
@@ -3383,6 +3420,7 @@ Ela aparece aqui sozinha.</p></div>
       cat,
       nota: normalizarNota(nota),
       ...(lugar ? { onde: lugar } : {}),
+      ...(idaValida(ida) ? { ida } : {}),
       ...(avisoValido(aviso) ? { aviso } : {}),
       fotos: Array.isArray(fotos) ? fotos.slice() : [],
       feito: false,
@@ -3777,6 +3815,7 @@ Ela aparece aqui sozinha.</p></div>
       cat: modelo.cat,
       nota: '',
       ...(typeof modelo.onde === 'string' && modelo.onde ? { onde: modelo.onde } : {}),
+      ...(idaValida(modelo.ida) ? { ida: modelo.ida } : {}),
       ...(avisoValido(modelo.aviso) ? { aviso: modelo.aviso } : {}),
       fotos: [],
       feito: false,
@@ -3866,7 +3905,7 @@ Ela aparece aqui sozinha.</p></div>
   // acertadas são cópias, na mesma posição); sem nada a acertar, a mesma lista.
   // Barato (roda a cada completar e a cada aviso de outra janela): sem nenhuma ocorrência viva e não solta sem a marca,
   // volta na hora; senão agrupa pelo id da série, sem validar de novo (o carregar já tirou as séries inválidas).
-  const CAMPOS_NOVOS_DA_SERIE = ['onde', 'aviso', 'fim']; // os campos da série que o app antigo não conhece
+  const CAMPOS_NOVOS_DA_SERIE = ['onde', 'aviso', 'fim', 'ida']; // os campos da série que o app antigo não conhece
   const daSerieViva = (t) => ehObj(t) && ehObj(t.serie) && typeof t.serie.id === 'string' && Number.isInteger(t.serie.indice) &&
     t.serie.solta !== true && !naLixeira(t);
   function acertarSeries(tarefas) {
@@ -3969,6 +4008,7 @@ Ela aparece aqui sozinha.</p></div>
     if ('cat' in m) o.cat = m.cat;
     if ('onde' in m) o.onde = normalizarOnde(m.onde) || null; // null: sem lugar (o campo sai)
     if ('aviso' in m) o.aviso = normalizarAviso(m.aviso);     // null: o aviso padrão (o campo sai)
+    if ('ida' in m) o.ida = normalizarIda(m.ida);             // null: sem o tempo até lá (o campo sai)
     if ('nota' in m) o.nota = normalizarNota(m.nota);
     if ('fotos' in m) o.fotos = Array.isArray(m.fotos) ? m.fotos.slice() : [];
     if ('feito' in m) o.feito = !!m.feito;
@@ -3984,11 +4024,12 @@ Ela aparece aqui sozinha.</p></div>
   // C9: `onde` vazio (null ou '') tira o campo: um compromisso sem lugar não guarda `onde`.
   // T8: `aviso` null (o padrão) também tira o campo; 0 ("na hora") e false ("não avisar") ficam.
   function porCampo(y, k, v) {
-    if (((k === 'onde' || k === 'fim') && !v) || (k === 'aviso' && (v === null || v === undefined))) delete y[k]; else y[k] = v;
+    if (((k === 'onde' || k === 'fim' || k === 'ida') && !v) || (k === 'aviso' && (v === null || v === undefined))) delete y[k]; else y[k] = v;
   }
   function aplicarCampos(y, m) {
     const eraNaoRolou = estadoDe(y) === 'naoRolou';
     const mudouData = 'data' in m && m.data !== y.data, antes = { hora: y.hora, fim: y.fim };
+    if ('onde' in m && !('ida' in m) && 'ida' in y && !mesmoLugar(y, m)) delete y.ida; // v36: outro lugar, outro caminho
     for (const k of Object.keys(m)) if (k !== 'estado') porCampo(y, k, m[k]);
     levarFim(y, antes, m);
     if ('estado' in m) aplicarEstado(y, m.estado);
@@ -3997,7 +4038,7 @@ Ela aparece aqui sozinha.</p></div>
     return y;
   }
   // T8: o aviso também é da série: a série o aplica às ocorrências, e "Este e os próximos" o leva junto.
-  const CAMPOS_DA_SERIE = ['titulo', 'hora', 'fim', 'cat', 'onde', 'aviso'];
+  const CAMPOS_DA_SERIE = ['titulo', 'hora', 'fim', 'cat', 'onde', 'aviso', 'ida'];
   const igual = (a, b) => (a === undefined ? null : a) === (b === undefined ? null : b);
   // A marca `serie.campos` (ver acertarSeries) em `y`, uma cópia (muda y e devolve y).
   function comMarcaCampos(y) {
@@ -4306,7 +4347,7 @@ Ela aparece aqui sozinha.</p></div>
     const x = tarefas[pos];
     const y = aplicarCampos(copia(x), normalizarMudancas(mudancas || {}));
     delete y.serie;
-    const campos = { titulo: y.titulo, data: y.data, hora: y.hora, fim: y.fim, cat: y.cat, onde: y.onde, aviso: y.aviso, nota: y.nota, fotos: y.fotos };
+    const campos = { titulo: y.titulo, data: y.data, hora: y.hora, fim: y.fim, cat: y.cat, onde: y.onde, ida: y.ida, aviso: y.aviso, nota: y.nota, fotos: y.fotos };
     const lista = criarSerie(campos, regra, hojeIso, agora, { noDia: !avulsoVaiProPadrao(y, hojeIso) });
     if (lista[0].data !== y.data) aplicarCampos(y, { data: lista[0].data }); // só o em aberto muda de dia: não há estado a perder
     y.serie = lista[0].serie;
@@ -4657,6 +4698,7 @@ Ela aparece aqui sozinha.</p></div>
     if (normalizarFim(aoAbrir.hora, aoAbrir.fim) !== normalizarFim(agora.hora, agora.fim)) m.fim = normalizarFim(agora.hora, agora.fim);
     if (aoAbrir.cat !== agora.cat) m.cat = agora.cat;
     if (normalizarAviso(aoAbrir.aviso) !== normalizarAviso(agora.aviso)) m.aviso = normalizarAviso(agora.aviso); // T8 (null: o padrão)
+    if (normalizarIda(aoAbrir.ida) !== normalizarIda(agora.ida) || ('onde' in m && idaValida(agora.ida))) m.ida = normalizarIda(agora.ida); // (com o lugar novo, vai o tempo que a folha mostra)
     if (!!aoAbrir.feito !== !!agora.feito) m.feito = !!agora.feito;
     if ((est(aoAbrir) === 'naoRolou' || est(agora) === 'naoRolou') && (est(aoAbrir) !== est(agora) || 'data' in m)) m.estado = est(agora);
     const fa = fotos(aoAbrir), fb = fotos(agora);
@@ -4785,8 +4827,9 @@ Ela aparece aqui sozinha.</p></div>
     return base + ' ' + MESES[d.getMonth()] + (d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' ' + d.getFullYear() : '');
   }
   // Aviso do compromisso novo: "Salvo para amanhã · 10:00", "Salvo para qui 24 · 14:00 às 16:30", "Salvo para sáb 22".
-  function textoSalvo(iso, hora, hojeIso, fim = null) {
-    return 'Salvo para ' + diaRelativo(iso, hojeIso) + (hora ? ' · ' + hora + (terminoValido(hora, fim) ? ' às ' + fim : '') : '');
+  function textoSalvo(iso, hora, hojeIso, fim = null, ida = null) {
+    const sai = textoDaSaida({ hora, ida });
+    return 'Salvo para ' + diaRelativo(iso, hojeIso) + (hora ? ' · ' + hora + (terminoValido(hora, fim) ? ' às ' + fim : '') : '') + (sai ? ' · ' + sai[0].toLowerCase() + sai.slice(1) : '');
   }
   // Onde fica o traço AGORA na lista do dia (em ordenarDia): depois dos sem hora e dos que têm hora antes de agora. T10
   // (Onda 4): o compromisso da hora de agora fica logo abaixo do AGORA, como o próximo ("agora"), e passa para cima dele
@@ -4825,6 +4868,8 @@ Ela aparece aqui sozinha.</p></div>
 
   // ---- U13, U14 e P3 (Onda 4): o que vem a seguir, a faixa de hoje e o bloco Atrasados na abertura ----
   // U13: o que vem a seguir, para o rótulo do topo. Candidatos: fora da lixeira, em aberto, de hoje e com hora ≥ a de
+  // v36: com o tempo até o lugar, o que vem primeiro é a hora de sair: 'sair', a menos de 1 h dela (`min` diz quantos minutos) e até 5 minutos depois
+  // (min 0 ou menos: é agora); mais longe, 'proximo' leva `sai`, a hora de sair.
   // agora (`horaHHMM`, o minuto cheio: às 15:00, o das 15:00 ainda conta). As ocorrências das séries entram como qualquer
   // compromisso, porque estão gravadas. O primeiro, pela hora e depois pela ordem da Linha (compararNoDia), decide o tipo
   // pelo que falta: 0 minuto, 'agora'; de 1 a 59, 'em' (`min` diz quantos); 60 ou mais, 'proximo'. Sem candidato hoje,
@@ -4836,19 +4881,20 @@ Ela aparece aqui sozinha.</p></div>
     const agora = minutosDe(horaHHMM) ?? 0;
     const amanha = somaDias(hojeIso, 1);
     const antes = (a, t) => (a === null || compararNoDia(t, a) < 0 ? t : a);
+    const vem = (t) => { const m = minutosDe(t.hora), sai = m - (normalizarIda(t.ida) || 0); return sai > agora - 5 ? sai : m; }; // o minuto em que ele chama: o de sair, ou o começo
     const agoraH = relogio(agora);
     let hoje = null, comHora = null, semHora = null, emCurso = null; // emCurso: o que está acontecendo (dos que estão, o que começou por último)
     for (const t of tarefas || []) {
       if (!ehObj(t) || naLixeira(t) || estadoDe(t) !== 'aberto') continue;
       const m = minutosDe(t.hora);
       if (acontecendo(t, hojeIso, agoraH)) { if (!emCurso || t.data + t.hora > emCurso.data + emCurso.hora) emCurso = t; continue; }
-      if (t.data === hojeIso) { if (m !== null && m > agora) hoje = antes(hoje, t); }
+      if (t.data === hojeIso) { if (m !== null && m > agora && (!hoje || vem(t) < vem(hoje) || (vem(t) === vem(hoje) && compararNoDia(t, hoje) < 0))) hoje = t; }
       else if (t.data === amanha) { if (m !== null) comHora = antes(comHora, t); else semHora = antes(semHora, t); }
     }
     const item = (tipo, t, min) => ({ tipo, id: t.id, data: t.data, hora: minutosDe(t.hora) === null ? null : t.hora, titulo: String(t.titulo), min });
-    const min = hoje ? minutosDe(hoje.hora) - agora : null;
+    const min = hoje ? vem(hoje) - agora : null, sair = !!hoje && vem(hoje) < minutosDe(hoje.hora);
     if (emCurso && !(hoje && min < 60)) return Object.assign(item('agora', emCurso, 0), { fim: normalizarFim(emCurso.hora, emCurso.fim) });
-    if (hoje) return item(min < 60 ? 'em' : 'proximo', hoje, min);
+    if (hoje) return min < 60 ? item(sair ? 'sair' : 'em', hoje, min) : Object.assign(item('proximo', hoje, minutosDe(hoje.hora) - agora), sair ? { sai: saidaDe(hoje).hora } : {});
     const t = comHora || semHora;
     return t ? item('amanha', t, null) : { tipo: 'amanhaLivre', id: null, data: amanha, hora: null, titulo: null, min: null };
   }
@@ -4866,8 +4912,9 @@ Ela aparece aqui sozinha.</p></div>
     const texto = (prefixo, curto, destaque, extra = '') => ({ prefixo, curto, titulo, destaque, falado: prefixo + ': ' + titulo + extra });
     switch (a && a.tipo) {
       case 'agora': return texto('Agora' + (a.fim ? ', até ' + a.fim : ''), 'Agora', true);
+      case 'sair': return texto(a.min > 0 ? 'Sair em ' + a.min + ' min' : 'Sair agora', a.min > 0 ? 'Sair em ' + a.min + ' min' : 'Sair agora', true, ', hoje às ' + a.hora);
       case 'em': return texto('Em ' + a.min + ' min', 'Em ' + a.min + ' min', true, ', hoje às ' + a.hora);
-      case 'proximo': return texto('Próximo, ' + a.hora, a.hora, false);
+      case 'proximo': return texto('Próximo, ' + a.hora, a.hora, false, a.sai ? ', sair às ' + a.sai : '');
       case 'amanha': return a.hora ? texto('Amanhã, ' + a.hora, 'Amanhã, ' + a.hora, false) : texto('Amanhã', 'Amanhã', false, ', sem horário');
       default: return { prefixo: 'Amanhã está livre', curto: 'Amanhã está livre', titulo: '', destaque: false, falado: 'Amanhã está livre' };
     }
@@ -6827,12 +6874,12 @@ Ela aparece aqui sozinha.</p></div>
     return [{ valor: null, rotulo: rotuloPadraoAviso(padrao) }, { valor: false, rotulo: 'Não avisar' }]
       .concat(mins.map((m) => ({ valor: m, rotulo: rotuloAntecedencia(m) })));
   }
-  // A linha da ficha: "Aviso: 30 min antes", "Aviso: na hora", "Aviso: 1 dia antes" ou "Sem aviso".
-  function textoAvisoFicha(aviso, padrao) {
+  // A linha da ficha: "Aviso: 30 min antes", "Aviso: na hora", "Aviso: 1 dia antes" ou "Sem aviso". ida (v36): "30 min antes de sair e na hora de sair".
+  function textoAvisoFicha(aviso, padrao, ida = null) {
     const a = normalizarAviso(aviso);
     if (a === false) return 'Sem aviso';
     const m = a === null ? padrao : a;
-    return 'Aviso: ' + (m === 0 ? 'na hora' : duracaoAviso(m) + ' antes');
+    return 'Aviso: ' + (m === 0 ? 'na hora' : duracaoAviso(m) + ' antes') + (!idaValida(ida) ? '' : m === 0 ? ' de sair' : ' de sair e na hora de sair');
   }
 
   const minutosDe = (hhmm) => { const m = typeof hhmm === 'string' ? RE_HHMM.exec(hhmm) : null; return m ? Number(m[1]) * 60 + Number(m[2]) : null; };
@@ -6869,7 +6916,8 @@ Ela aparece aqui sozinha.</p></div>
   //  - O início é a data + hora locais; a antecedência é `t.aviso` (minutos) ou, sem ele, `cfg.antecedencia` (30).
   //  - quando = início − antecedência; entra só se agora < quando ≤ agora + 35 dias.
   //  - { chave: id@quando, tipo: 'aviso', quando, id, titulo, corpo: "15:00 · Torrefação · Clube · em 30 min", data,
-  //    inicio }. T9: `inicio` (o começo, epoch ms) deixa o service worker dizer o relativo (o último trecho do corpo) de
+  //    inicio }. v36: com o tempo de ida (`t.ida`), quem conta é a hora de sair: a antecedência é dela, outro aviso vem nela, o corpo a diz
+  //    ("sair às 13:20 · em 30 min") e `inicio` é ela. T9: `inicio` (o começo, epoch ms) deixa o service worker dizer o relativo (o último trecho do corpo) de
   //    novo para a hora em que o push chega, se ele chega atrasado; o espelho fica só no aparelho.
   // cfg.resumo = { ativo, hora }: em cada dia do horizonte com algum compromisso em aberto (com ou sem hora, também os
   // sem aviso), às `hora`, se depois de agora: { chave: resumo@quando, tipo: 'resumo', quando, titulo: "Hoje: N
@@ -6886,7 +6934,7 @@ Ela aparece aqui sozinha.</p></div>
     const fim = agoraMs + HORIZONTE_AVISOS_DIAS * DIA_MS;
     const hoje = isoDia(new Date(agoraMs));
     const ultimo = isoDia(new Date(fim));
-    const ate = isoDia(new Date(fim + LIMITE_AVISO * MIN_MS)); // o dia mais distante que ainda pode avisar dentro do horizonte
+    const ate = isoDia(new Date(fim + (LIMITE_AVISO + LIMITE_IDA) * MIN_MS)); // o dia mais distante que ainda pode avisar dentro do horizonte
     const nomes = new Map((Array.isArray(c.cats) ? c.cats : []).filter((x) => ehObj(x) && typeof x.id === 'string').map((x) => [x.id, x.nome]));
     const itens = [];
     const doDia = new Map(); // dia → compromissos em aberto (para o resumo)
@@ -6897,11 +6945,13 @@ Ela aparece aqui sozinha.</p></div>
       if (t.aviso === false) continue;
       const inicio = instanteLocal(t.data, t.hora);
       if (inicio === null) continue;
-      const quando = inicio - (avisoValido(t.aviso) ? t.aviso : padrao) * MIN_MS;
-      if (!(quando > agoraMs && quando <= fim)) continue;
-      const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
-      const corpo = [t.hora && duracaoDe(t) !== null ? t.hora + '–' + t.fim : t.hora, nome, normalizarOnde(t.onde), textoListaNoAviso(listaDoCompromisso(c.listas, t)), relativoAviso(inicio, quando)].filter(Boolean).join(' · ');
-      itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data, inicio });
+      const ida = normalizarIda(t.ida), sai = inicio - (ida || 0) * MIN_MS, antes = sai - (avisoValido(t.aviso) ? t.aviso : padrao) * MIN_MS;
+      for (const quando of new Set(ida ? [antes, sai] : [antes])) {
+        if (!(quando > agoraMs && quando <= fim)) continue;
+        const nome = typeof nomes.get(t.cat) === 'string' ? nomes.get(t.cat) : '';
+        const corpo = [t.hora && duracaoDe(t) !== null ? t.hora + '–' + t.fim : t.hora, nome, normalizarOnde(t.onde), textoListaNoAviso(listaDoCompromisso(c.listas, t)), ida ? 'sair às ' + hhmmDe(sai) : '', relativoAviso(sai, quando)].filter(Boolean).join(' · ');
+        itens.push({ chave: t.id + '@' + quando, tipo: 'aviso', quando, id: t.id, titulo: t.titulo, corpo, data: t.data, inicio: sai });
+      }
     }
     const corpoDoDia = (lista) => {
       const corpo = lista.slice().sort(ordemResumo).map((t) => (t.hora ? t.hora + ' ' : '') + numaLinha(t.titulo)).join(' · ');
@@ -7632,24 +7682,43 @@ Ela aparece aqui sozinha.</p></div>
   }
   // ---- secretário: o conflito de horário ----
   // Os compromissos em aberto do mesmo dia a menos de 1 h do que está na folha (fora ele mesmo), e a frase. '' sem nenhum.
-  // v19: o que ocupa o dia `data`, em minutos contados da meia-noite dele: [{ t, de, ate }], pela ordem. Entram o de ontem que
-  // atravessa a meia-noite e o de amanhã cedo (para quem atravessa a deste dia).
+  // v19: o que ocupa o dia `data`, em minutos contados da meia-noite dele: [{ t, de, ate, sai }], pela ordem. Entram o de ontem que
+  // atravessa a meia-noite e o de amanhã cedo (para quem atravessa a deste dia). sai (v36): a hora de sair para ele, ou o começo; quem ainda está no
+  // mesmo lugar, no compromisso de antes, não sai de novo.
   function ocupadosEm(tarefas, data, id = null) {
     const vizinhos = { [somaDias(data, -1)]: -1440, [data]: 0, [somaDias(data, 1)]: 1440 };
-    return (tarefas || []).filter((t) => ehObj(t) && t.id !== id && t.data in vizinhos && minutosDe(t.hora) !== null && estadoDe(t) === 'aberto' && !naLixeira(t))
-      .map((t) => { const de = vizinhos[t.data] + minutosDe(t.hora); return { t, de, ate: de + duracaoUsada(t) }; }).sort((a, b) => a.de - b.de);
+    const dele = (tarefas || []).filter((t) => ehObj(t) && t.id !== id && t.data in vizinhos && minutosDe(t.hora) !== null && estadoDe(t) === 'aberto' && !naLixeira(t))
+      .map((t) => { const de = vizinhos[t.data] + minutosDe(t.hora); return { t, de, ate: de + duracaoUsada(t), sai: de }; }).sort((a, b) => a.de - b.de);
+    for (const o of dele) o.sai = saidaPara(dele.filter((x) => x !== o), o.de, o.t);
+    return dele;
   }
-  function textoConflito(tarefas, { id = null, data, hora, fim = null }) {
+  // A hora de sair (em minutos) para o que começa em `de`, no lugar e com a ida de `t`, entre os `ocupados`.
+  function saidaPara(ocupados, de, t) {
+    return idaValida(t.ida) && !ocupados.some((o) => o.de < de && o.ate > de - t.ida && mesmoLugar(o.t, t)) ? de - t.ida : de;
+  }
+  // Cabe às `h`, por `min` minutos? Conta o caminho dos dois: o dele (alvo: { onde, ida }) e o de quem vem depois, se é em outro lugar.
+  function cabeAs(ocupados, h, min, alvo = {}) {
+    const sai = saidaPara(ocupados, h, alvo);
+    return ocupados.every((o) => sai >= o.ate || h + min <= (mesmoLugar(o.t, alvo) ? o.de : o.sai));
+  }
+  function textoConflito(tarefas, { id = null, data, hora, fim = null, onde = '', ida = null }) {
     const m = hora ? minutosDe(hora) : null;
     if (m === null || !data) return '';
-    const ate = m + duracaoUsada({ hora, fim });
-    const perto = ocupadosEm(tarefas, data, id).filter((o) => o.de < ate && o.ate > m).sort((a, b) => Math.abs(a.de - m) - Math.abs(b.de - m));
-    if (!perto.length) return '';
+    const ate = m + duracaoUsada({ hora, fim }), ocupados = ocupadosEm(tarefas, data, id);
+    const perto = ocupados.filter((o) => o.de < ate && o.ate > m).sort((a, b) => Math.abs(a.de - m) - Math.abs(b.de - m));
+    if (!perto.length) return textoDoCaminho(ocupados, m, ate, { hora, onde, ida });
     const p = perto[0].t, nome = numaLinha(p.titulo), mais = perto.length > 1 ? ' (e mais ' + (perto.length - 1) + ')' : '';
     if (perto[0].de === m) return 'Nesse horário você já tem: ' + nome + mais;
     if (perto[0].de < m && duracaoDe(p) !== null) return 'Nesse horário você já tem: ' + nome + ', até ' + p.fim + mais;
     if (perto[0].de > m && duracaoDe({ hora, fim }) !== null) return 'Nesse horário você já tem: ' + p.hora + ' ' + nome + mais;
     return 'Perto disso você já tem: ' + p.hora + ' ' + nome + mais;
+  }
+  // Os horários não coincidem, mas o caminho sim (v36): o dele, com alguém ainda no meio, ou o de quem vem depois.
+  function textoDoCaminho(ocupados, m, ate, t) {
+    const sai = saidaPara(ocupados, m, t), antes = ocupados.filter((o) => o.de < m && o.ate > sai).pop(), h = (x) => hhmm(((x % 1440) + 1440) % 1440);
+    if (antes) return 'Para chegar às ' + t.hora + ' é preciso sair às ' + h(sai) + (sai < 0 ? ' da véspera' : '') + ', e ' + (duracaoDe(antes.t) !== null ? numaLinha(antes.t.titulo) + ' vai até ' + antes.t.fim : 'às ' + antes.t.hora + ' você tem ' + numaLinha(antes.t.titulo));
+    const depois = ocupados.find((o) => o.de > m && o.sai < ate && !mesmoLugar(o.t, t));
+    return depois ? 'Às ' + h(depois.sai) + ' é hora de sair para ' + numaLinha(depois.t.titulo) : '';
   }
 
   // ---- O secretário: entender um pedido falado ou escrito (19/12/2026, "que ele seja o meu secretário de agenda") ----
@@ -10563,8 +10632,8 @@ Ela aparece aqui sozinha.</p></div>
   function horariosLivres(tarefas, data, { id = null, desde = null, de = '08:00', ate = '20:00', min = 60 } = {}) {
     const out = [], fim = minutosDe(ate);
     let i = Math.max(minutosDe(de), desde ? Math.ceil(minutosDe(desde) / 30) * 30 : 0);
-    for (const o of ocupadosEm(tarefas, data, id).concat({ de: fim, ate: fim })) {
-      const f = Math.min(o.de, fim);
+    for (const o of ocupadosEm(tarefas, data, id).concat({ sai: fim, ate: fim }).sort((a, b) => a.sai - b.sai)) { // o caminho não é tempo livre
+      const f = Math.min(o.sai, fim);
       if (f - i >= min) out.push([hhmm(i), hhmm(f)]);
       i = Math.max(i, o.ate);
       if (i >= fim) break;
@@ -10573,11 +10642,11 @@ Ela aparece aqui sozinha.</p></div>
   }
   // As horas livres mais perto da que dá conflito, no mesmo dia: até duas, de meia em meia hora, entre 06:00 e 22:00, onde o
   // compromisso inteiro caiba (fim: o término dele, se houver).
-  function horasPerto(tarefas, { id = null, data, hora, fim = null, desde = null }) {
+  function horasPerto(tarefas, { id = null, data, hora, fim = null, onde = '', ida = null, desde = null }) {
     const m = minutosDe(hora);
     if (m === null || !data) return [];
     const ocupados = ocupadosEm(tarefas, data, id), dura = duracaoUsada({ hora, fim }), out = [];
-    for (let h = 360; h <= 1320; h += 30) if ((desde === null || h > minutosDe(desde)) && ocupados.every((o) => h >= o.ate || h + dura <= o.de)) out.push(h);
+    for (let h = 360; h <= 1320; h += 30) if ((desde === null || h - (normalizarIda(ida) || 0) > minutosDe(desde)) && cabeAs(ocupados, h, dura, { onde, ida })) out.push(h);
     // uma depois e uma antes (faltando um lado, duas do outro), a mais perto primeiro
     const depois = out.filter((h) => h > m), antes = out.filter((h) => h < m).reverse();
     const duas = depois.length && antes.length ? [depois[0], antes[0]] : depois.concat(antes).slice(0, 2);
@@ -10587,10 +10656,11 @@ Ela aparece aqui sozinha.</p></div>
   // ---- as horas em que cabe (v36) ----
   // O que a folha oferece para um dia: as horas de costume, da mais usada para a menos, em que o compromisso inteiro cabe (livres e, hoje, ainda
   // por vir) e, no que faltar, as horas cheias que melhor se espalham pelo dia. Na semana de referência, 21 das 35 horas que a folha oferecia já
-  // tinham passado ou esbarravam em algo. Um dia sem lugar oferece menos, e nunca uma hora ruim. dura: em minutos (sem dizer, 1 h).
-  function horasQueCabem(tarefas, { id = null, data, dura = null, hoje, agora = null, n = 5 }) {
+  // tinham passado ou esbarravam em algo. Um dia sem lugar oferece menos, e nunca uma hora ruim. dura: em minutos (sem dizer, 1 h); onde e ida: o
+  // lugar dele e o tempo até lá, que também precisam caber.
+  function horasQueCabem(tarefas, { id = null, data, dura = null, onde = '', ida = null, hoje, agora = null, n = 5 }) {
     const ocupados = ocupadosEm(tarefas, data, id), min = dura || DURACAO_PADRAO, desde = data === hoje && agora ? minutosDe(agora) : -1;
-    const cabe = (h) => h > desde && ocupados.every((o) => h >= o.ate || h + min <= o.de), out = [...new Set(horasPorUso(tarefas, hoje).concat(HORAS_PADRAO))].map(minutosDe).filter(cabe).slice(0, n);
+    const cabe = (h) => h - (normalizarIda(ida) || 0) > desde && cabeAs(ocupados, h, min, { onde, ida }), out = [...new Set(horasPorUso(tarefas, hoje).concat(HORAS_PADRAO))].map(minutosDe).filter(cabe).slice(0, n);
     for (const meia of [0, 30]) {
       const cheias = [];
       for (let h = 480 + meia; h <= 1320; h += 60) if (cabe(h) && !out.includes(h)) cheias.push(h);
@@ -10604,9 +10674,10 @@ Ela aparece aqui sozinha.</p></div>
   // não muda sozinha por causa dele.
   function horaNoDestino(tarefas, t, data, { hoje, agora }) {
     if (!t.hora) return { hora: null, mudou: false, conflito: '' };
-    if (data !== hoje || t.hora > agora) return { hora: t.hora, mudou: false, conflito: textoConflito(tarefas, { id: t.id, data, hora: t.hora, fim: t.fim }) };
+    const ida = normalizarIda(t.ida) || 0, ja = minutosDe(agora);
+    if (data !== hoje || minutosDe(t.hora) - ida > ja) return { hora: t.hora, mudou: false, conflito: textoConflito(tarefas, Object.assign({}, t, { data })) };
     const ocupados = ocupadosEm(tarefas, data, t.id), min = duracaoUsada(t);
-    for (let h = (Math.floor(minutosDe(agora) / 30) + 1) * 30; h <= 1320; h += 30) if (ocupados.every((o) => h >= o.ate || h + min <= o.de)) return { hora: hhmm(h), mudou: true, conflito: '' };
+    for (let h = (Math.floor((ja + ida) / 30) + 1) * 30; h <= 1320; h += 30) if (cabeAs(ocupados, h, min, t)) return { hora: hhmm(h), mudou: true, conflito: '' };
     return { hora: null, mudou: true, conflito: '' };
   }
 
@@ -10832,7 +10903,8 @@ Ela aparece aqui sozinha.</p></div>
   //  agora: os que estão acontecendo; proximo: o primeiro que ainda vem (hoje) ou o primeiro do dia (nos dias que vêm); ocupado: minutos,
   //  sem contar duas vezes o que coincide; livres: os vãos de `min` ou mais no período de costume, de agora em diante;
   //  conflitos: os pares que coincidem de verdade (sem término dito, só na mesma hora: a hora a mais é suposição do app);
-  //  seguidos: os pares em que um acaba e o outro começa em menos de 15 min, em lugares diferentes.
+  //  seguidos: os pares em que um acaba e o outro começa em menos de 15 min, em lugares diferentes; ou, sabendo o tempo até o segundo (v36), em que
+  //  a hora de sair para ele chega antes de o primeiro acabar.
   //  choques: esses pares, juntados no que é um choque só ({ itens, de, ate }, em minutos: do primeiro instante com dois ao último).
   const FOLGA_CURTA = 15;
   function juntarChoques(pares) {
@@ -10902,7 +10974,7 @@ Ela aparece aqui sozinha.</p></div>
     ocupados.forEach((a, i) => { for (const b of ocupados.slice(i + 1)) {
       if (a.t.data !== data && b.t.data !== data) continue;
       if (a.de === b.de || (duracaoDe(a.t) !== null && b.de < a.ate)) pares.push([a, b]);
-      else if (duracaoDe(a.t) !== null && b.de - a.ate < FOLGA_CURTA && a.t.onde && b.t.onde && normalizarBusca(a.t.onde) !== normalizarBusca(b.t.onde)) seguidos.push([a.t, b.t]);
+      else if (duracaoDe(a.t) !== null && (idaValida(b.t.ida) ? b.sai < a.ate : b.de - a.ate < FOLGA_CURTA && a.t.onde && b.t.onde && !mesmoLugar(a.t, b.t))) seguidos.push([a.t, b.t]);
     } });
     const acontece = data === hoje ? ocupados.filter((o) => m !== null && m >= o.de && m < o.ate).map((o) => o.t) : [];
     const vem = data < hoje ? null : dele.find((o) => m === null || o.de > m);
@@ -10911,6 +10983,10 @@ Ela aparece aqui sozinha.</p></div>
       agora: acontece, proximo: vem ? vem.t : null, ocupado: trechos.reduce((n, [a, b]) => n + b - a, 0),
       livres: data < hoje ? [] : horariosLivres(tarefas, data, { desde: m === null ? null : agora, de, ate, min }), conflitos: pares.map(([a, b]) => [a.t, b.t]), choques: juntarChoques(pares), seguidos,
     };
+  }
+  function textoSemFolga(a, b) {
+    const s = saidaDe(b);
+    return s ? 'Não dá tempo: ' + a.titulo + ' acaba às ' + a.fim + ', e a saída para ' + b.titulo + ' é às ' + s.hora : 'Sem folga: ' + a.titulo + ' acaba às ' + a.fim + ', e ' + b.titulo + ' é em outro lugar às ' + b.hora;
   }
   // Onde cabe algo de `min` minutos: os vãos de cada dia, a partir de `inicio`, no período pedido. Os dias que passaram não entram; hoje,
   // só o que ainda vem. O que não tem hora não ocupa o dia: vai contado à parte, e quem lê decide. uteis: só de segunda a sexta.
@@ -11181,8 +11257,9 @@ Ela aparece aqui sozinha.</p></div>
     const h = doDia(hoje).filter((t) => !t.hora || t.hora > agoraH), ficou = doDia(hoje).filter((t) => t.hora && t.hora <= agoraH && !acontecendo(t, hoje, agoraH)), a = doDia(somaDias(hoje, 1)), comHora = h.find((t) => t.hora);
     const em = (tarefas || []).filter((t) => acontecendo(t, hoje, agoraH)).sort((x, y) => (x.data + x.hora < y.data + y.hora ? 1 : -1))[0];
     const deAgora = em ? 'Agora: ' + numaLinha(em.titulo) + (duracaoDe(em) === null ? '' : ', até ' + em.fim) + '. ' : '';
+    const saida = comHora && saidaDe(comHora) && !saidaDe(comHora).vespera && saidaDe(comHora).hora > agoraH ? '. A saída é às ' + saidaDe(comHora).hora : ''; // v36
     const deHoje = (!h.length ? 'Nada mais para hoje' : h.length === 1 ? 'Hoje ainda tem ' + numaLinha(h[0].titulo) + (h[0].hora ? ', às ' + h[0].hora : '')
-      : 'Hoje ainda tem ' + h.length + (comHora ? '; o próximo é ' + numaLinha(comHora.titulo) + ', às ' + comHora.hora : '')) + '.' +
+      : 'Hoje ainda tem ' + h.length + (comHora ? '; o próximo é ' + numaLinha(comHora.titulo) + ', às ' + comHora.hora : '')) + saida + '.' +
       (!ficou.length ? '' : ficou.length === 1 ? ' ' + numaLinha(ficou[0].titulo) + ', das ' + ficou[0].hora + ', ficou em aberto.' : ' ' + ficou.length + ' ficaram em aberto.');
     const primeira = a.find((t) => t.hora);
     return deAgora + deHoje + ' ' + (a.length ? 'Amanhã: ' + nCompromissos(a.length) + (primeira ? ', a partir das ' + primeira.hora : '') + '.' : 'Amanhã está livre.');
@@ -11291,9 +11368,9 @@ Ela aparece aqui sozinha.</p></div>
     if (a === r || b !== undefined) return undefined;
     return (a !== undefined) === aGanha ? (a !== undefined ? a : r) : undefined;
   }
-  // Um compromisso mudado nos dois. Dia, hora e término andam juntos, e feito e não rolou também; o resto vai campo a campo
+  // Um compromisso mudado nos dois. Dia, hora e término andam juntos, e feito e não rolou também, e o lugar com o tempo até ele; o resto vai campo a campo
   // (inclusive um campo que este app ainda não conhece). perdeu: ficou de fora um texto, um lugar ou um horário de alguém.
-  const JUNTOS = [['data', 'hora', 'fim'], ['feito', 'estado']];
+  const JUNTOS = [['data', 'hora', 'fim'], ['feito', 'estado'], ['onde', 'ida']];
   function juntarTarefa(b, a, r, aGanha) {
     const y = {}, vistos = new Set(['serie', 'apagadoEm', 'fotos']);
     let perdeu = false;
@@ -11304,7 +11381,7 @@ Ela aparece aqui sozinha.</p></div>
       const de = (o) => g.map((x) => (o && o[x] !== undefined ? o[x] : null));
       const j = deTres(de(b), de(a), de(r), aGanha, !!b), outro = de(aGanha ? r : a);
       g.forEach((x, i) => { if (j.v[i] !== null || x === 'hora' || (x === 'cat' && 'cat' in r)) y[x] = j.v[i]; });
-      if (j.perdeu && (c === 'titulo' || g.includes('data') || ((c === 'nota' || c === 'onde') && outro[0]))) perdeu = true;
+      if (j.perdeu && (c === 'titulo' || g.includes('data') || (c === 'nota' && outro[0]) || (g.includes('onde') && outro[0] && outro[0] !== j.v[0]))) perdeu = true;
     }
     // as fotos: fica a que entrou em qualquer lado e sai a que um tirou. Os apps até a v29 não falam delas: ficam as daqui
     const fotos = r.fotos === undefined ? a.fotos : juntarConjunto(b && b.fotos, a.fotos, r.fotos).slice(0, MAX_FOTOS_JUNTAS);
@@ -11726,7 +11803,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { horasQueCabem, horaNoDestino, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -12716,6 +12793,7 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
       co.append(el('span', 'onde', onde));
       mt.append(co);
     } else if (cat) mt.append(el('span', 'cl', cat.nome));
+    if (aindaSai(t)) mt.append(el('span', 'sai', minuscula(Nucleo.textoDaSaida(t))));
     if (vencida) mt.append(el('span', 'atr', 'atrasado'));
     if (lista) mt.append(elSeloLista(lista));
     const mk = elMarcas(m, { classe: 'mk-l' });
@@ -13983,7 +14061,7 @@ const semanaEmHoras = () => (naMesa() || matchMedia('(min-width:900px) and (min-
 // o mouse, está na ficha: a dica nunca é o único caminho.
 function dicaDe(t) {
   const cat = catDe(t), d = Nucleo.duracaoDe(t);
-  return [t.titulo, Nucleo.textoDeVarios(Nucleo.diaDeVarios(t)), !t.hora ? 'Sem hora' : t.hora + (d === null ? '' : ' – ' + t.fim + ' (' + Nucleo.textoDuracao(d) + ')'), [cat && cat.nome, t.onde].filter(Boolean).join(' · ')].filter(Boolean).join('\n');
+  return [t.titulo, Nucleo.textoDeVarios(Nucleo.diaDeVarios(t)), !t.hora ? 'Sem hora' : t.hora + (d === null ? '' : ' – ' + t.fim + ' (' + Nucleo.textoDuracao(d) + ')'), [cat && cat.nome, t.onde].filter(Boolean).join(' · '), aindaSai(t) ? Nucleo.textoDaSaida(t) : ''].filter(Boolean).join('\n');
 }
 // Um compromisso na grade: b é o bloco que Nucleo.gradeDaSemana calculou.
 function elBloco(b) {
@@ -13998,6 +14076,17 @@ function elBloco(b) {
   if (naMesa() && b.t.onde) m.querySelector('.lin').append(el('span', 'loc', b.t.onde)); // o lugar, onde a altura do bloco dá
   for (const k of ['de', 'dura', 'cabe', 'faixa', 'faixas', 'x', 'rx', 'l', 'rl', 'vista', 'real']) if (k in b) m.style.setProperty('--' + k, b[k]);
   return m;
+}
+// O caminho até ele, por cima do bloco: da hora de sair ao começo. Só para os olhos (a hora de sair está no nome falado da ficha e na dica).
+function elCaminho(b) {
+  const c = el('div', 'caminho'), ida = Math.min(b.t.ida / 60, b.de);
+  c.setAttribute('aria-hidden', 'true');
+  pintarCat(c, catDe(b.t));
+  for (const k of ['faixa', 'faixas', 'x', 'rx', 'l', 'rl']) if (k in b) c.style.setProperty('--' + k, b[k]);
+  c.style.setProperty('--de', b.de - ida);
+  c.style.setProperty('--dura', ida);
+  c.append(el('span', '', Nucleo.textoDaSaida(b.t).replace(' da véspera', '')));
+  return c;
 }
 function elSemanaEmHoras(dias, inicio) {
   const grande = naMesa(), temHoje = dias.some((d) => d.data === diaAtual), ontem = Nucleo.somaDias(inicio, -1);
@@ -14023,6 +14112,7 @@ function elSemanaEmHoras(dias, inicio) {
     col.setAttribute('aria-label', Nucleo.falaDoDia(d.data, dias[i].tarefas, diaAtual, { hoje: d.data === diaAtual }));
     col.querySelectorAll('.col-livre').forEach((x) => x.remove()); // o vazio da grade já diz que está livre
     if (grande) { recolherSemHora(col, d.semHora.length); area.append(...elEscondidos(d.data)); }
+    for (const b of d.blocos) if (!b.resto && b.de > 0 && aindaSai(b.t)) area.append(elCaminho(b)); // atrás de todos: o caminho nunca cobre um compromisso
     for (const b of d.blocos) area.append(elBloco(b));
     for (const lado of ['cima', 'baixo']) area.append(elAlem(lado));
     area.addEventListener('click', (e) => {
@@ -14232,7 +14322,7 @@ function elPontos(p) {
 function imCompromisso(t) {
   const li = el('li', 'im-comp'), cor = el('i'), tx = el('span', Nucleo.estadoDe(t) === 'aberto' ? '' : 'im-pronto', t.titulo), cat = catDe(t);
   pintarNoTema(cor, cat ? cat.cor : COR_SEM_CAT, 'papel');
-  if (t.onde) tx.append(el('small', '', ' · ' + t.onde));
+  if (t.onde) tx.append(el('small', '', ' · ' + t.onde + (aindaSai(t) ? ', ' + minuscula(Nucleo.textoDaSaida(t)) : '')));
   li.append(el('span', '', t.hora ? t.hora + (Nucleo.duracaoDe(t) !== null ? '–' + t.fim : '') : ''), cor, tx);
   if (cat) li.dataset.cat = cat.id;
   return li;
@@ -16890,6 +16980,7 @@ function desfazerDaFala(refazer = false) {
 }
 const eLista = (nomes) => (nomes.length < 2 ? nomes.join('') : nomes.slice(0, -1).join(', ') + ' e ' + nomes[nomes.length - 1]);
 const maiuscula = (s) => (s ? s[0].toLocaleUpperCase('pt-BR') + s.slice(1) : s);
+function minuscula(s) { return s ? s[0].toLocaleLowerCase('pt-BR') + s.slice(1) : s; }
 const diaFalado = (iso) => { const r = Nucleo.rotuloDoDiaDito(iso, hojeIso()); return r[0].toLocaleLowerCase('pt-BR') + r.slice(1); };
 const quandoFalado = (t) => diaFalado(t.data) + (!t.hora ? '' : Nucleo.duracaoDe(t) === null ? ', às ' + t.hora : ', das ' + t.hora + ' às ' + t.fim);
 
@@ -17107,10 +17198,10 @@ const FAZER = {
         responder({ frase: 'Para quando passo ' + t.titulo + '?', acoes: [{ rotulo: 'Amanhã', acao: ir(Nucleo.somaDias(hoje, 1)) }, { rotulo: '+1 semana', acao: ir(Nucleo.somaDias(t.data < hoje ? hoje : t.data, 7)) }, { rotulo: 'Escolher…', acao: () => daFala(() => abrirFolha(t)) }], pergunta: { etapa: 'campo', campo: 'data', mudar } });
         return;
       }
-      const fim = Nucleo.moverHora(t, d.hora).fim, conflito = Nucleo.textoConflito(estado.tarefas, { id: t.id, data: d.data, hora: d.hora, fim });
+      const fim = Nucleo.moverHora(t, d.hora).fim, conflito = Nucleo.textoConflito(estado.tarefas, Object.assign({}, t, { data: d.data, hora: d.hora, fim }));
       const novo = { titulo: t.titulo, data: d.data, hora: d.hora, fim };
       const faz = (hora) => () => remarcarEResponder([{ t, d: { data: d.data, hora } }], 'Passei ' + t.titulo + ' para ' + quandoFalado({ data: d.data, hora }) + '.');
-      const perto = conflito ? Nucleo.horasPerto(estado.tarefas, { id: t.id, data: d.data, hora: d.hora, fim, desde: d.data === hojeIso() ? horaAgora() : null }) : [];
+      const perto = conflito ? Nucleo.horasPerto(estado.tarefas, { id: t.id, data: d.data, hora: d.hora, fim, onde: t.onde, ida: t.ida, desde: d.data === hojeIso() ? horaAgora() : null }) : [];
       const frase = 'Passar ' + t.titulo + ' de ' + quandoFalado(t) + ' para ' + quandoFalado(novo) + '?';
       responder({ frase, fala: (conflito ? conflito + '. ' : '') + frase, nota: (conflito ? conflito + '. ' : '') + (t.serie ? 'Muda só este, não os outros da repetição.' : ''), pergunta: { etapa: 'acao', acao: 'passar', nome: t.titulo, sim: faz(d.hora), mudar },
         acoes: [{ rotulo: conflito ? 'Passar assim mesmo' : 'Passar', principal: !conflito, sim: faz(d.hora) }, ...perto.map((h) => ({ rotulo: 'Livre às ' + h, sim: faz(h), principal: true }))] });
@@ -17332,7 +17423,7 @@ function contarMarcados(feitos, desfazer) {
     responder({ titulo: 'Marcado', frase: 'Marquei ' + t.titulo + ', ' + Nucleo.descreverRegra(regra).toLocaleLowerCase('pt-BR') + '.', fala, nota: [serie ? Nucleo.textoSerieCriada(t.serie.regra, serie.map((x) => x.data), hojeIso()) + '.' : '', semRede].filter(Boolean).join(' '), desfazer, encerrar: true, tchau: { frase: 'Marcado: ' + t.titulo, ver: t.id } });
     return;
   }
-  const l = listaDe(t), aviso = avisosLigados() && t.hora ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '', nItens = l ? Nucleo.contaLista(l).faltam : 0;
+  const l = listaDe(t), aviso = avisosLigados() && t.hora ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia, t.ida) : '', nItens = l ? Nucleo.contaLista(l).faltam : 0;
   const horas = t.hora ? [] : Nucleo.horasParaOferecer(estado.tarefas, { id: t.id, data: t.data, periodo: p.periodo, hoje: hojeIso(), desde: t.data === hojeIso() ? horaAgora() : null });
   const porHora = (h) => () => { const x = estado.tarefas.find((y) => y.id === t.id); if (!x) return; Nucleo.porHoraEm(x, h); salvar(); render(); contarMarcados([{ p, t: x }], desfazer); };
   responder({ titulo: 'Marcado', frase: 'Marquei ' + t.titulo + ' para ' + quandoFalado(t) + '.', fala, nota: [nItens ? (nItens === 1 ? '1 item na lista.' : nItens + ' itens na lista.') : '', aviso ? aviso + '.' : '', semRede, horas.length ? 'Quer pôr a hora?' : ''].filter(Boolean).join(' '),
@@ -17628,7 +17719,7 @@ const $horaDica = document.getElementById('f-hora-dica');
 function desenharHora() {
   // v36: as horas à mão são as em que ele cabe no dia escolhido. Mudou o dia, mudam elas; a hora já escolhida fica, nem que seja em "Outra hora…"
   if (folha.horasDe !== folha.data) {
-    folha.horas = Nucleo.horasQueCabem(estado.tarefas, { id: folha.id, data: folha.data, dura: folha.dur, hoje: hojeIso(), agora: horaAgora() });
+    folha.horas = Nucleo.horasQueCabem(estado.tarefas, { id: folha.id, data: folha.data, dura: folha.dur, onde: $onde.value, ida: folha.ida, hoje: hojeIso(), agora: horaAgora() });
     folha.horasDe = folha.data;
     $horaDica.textContent = folha.horas.length ? 'livres neste dia' : 'nenhuma livre neste dia';
   }
@@ -17653,7 +17744,22 @@ function desenharHora() {
   quadroAcompanha('f-outra-hora-bt', folha.hora);
   desenharAvisoFolha(); // T8: a linha "Avisar" só existe com hora
   desenharDuracao();
+  desenharIda();
   desenharConflito();
+}
+// As opções prontas de um grupo de minutos, antes do botão que abre o quadro (Duração e Tempo até lá). Tocar a escolhida a tira; a que tinha o foco
+// continua com ele.
+function porMinutos($grade, $outro, valores, atual, escolher, lida = false) {
+  const focada = $grade.contains(document.activeElement) ? document.activeElement.dataset.min : undefined;
+  $grade.querySelectorAll('.chip-dura').forEach((b) => b.remove());
+  for (const min of valores) {
+    const b = elChip(Nucleo.textoDuracao(min), atual === min, () => { fecharQuadroDe($outro.id); escolher(atual === min ? null : min); });
+    b.classList.add('chip-dura');
+    b.dataset.min = min;
+    if (lida && atual === min) marcarLido(b);
+    $outro.before(b);
+    if (String(min) === focada) b.focus();
+  }
 }
 // A duração, só com uma hora escolhida: as de costume e "Até…" (a hora em que termina). Tocar a escolhida a tira. A folha
 // guarda os minutos (folha.dur): mudar a hora leva o término junto.
@@ -17664,17 +17770,8 @@ function fimDaFolha() { return folha && folha.hora && folha.dur ? Nucleo.fimDepo
 function escolherDuracao(min) { if (!folha) return; folha.dur = min || null; folha.duraTocada = true; desenharDuracao(); desenharConflito(); }
 function desenharDuracao() {
   $dura.hidden = !folha.hora;
-  const focada = $duras.contains(document.activeElement) ? document.activeElement.dataset.min : undefined;
   const lida = !!(folha.leitura && folha.leitura.durLida && !folha.duraTocada);
-  $duras.querySelectorAll('.chip-dura').forEach((b) => b.remove());
-  for (const min of DURACOES) {
-    const b = elChip(Nucleo.textoDuracao(min), folha.dur === min, () => { fecharQuadroDe('f-outro-fim-bt'); escolherDuracao(folha.dur === min ? null : min); });
-    b.classList.add('chip-dura');
-    b.dataset.min = min;
-    if (lida && folha.dur === min) marcarLido(b);
-    $outroFimBt.before(b);
-    if (String(min) === focada) b.focus();
-  }
+  porMinutos($duras, $outroFimBt, DURACOES, folha.dur, escolherDuracao, lida);
   const fim = fimDaFolha(), avulsa = !!folha.dur && !DURACOES.includes(folha.dur);
   const vezes = vezesDaFolha(), duas = vezes && vezes.some((v) => v.hora !== vezes[0].hora); // cada uma termina na sua hora: a frase lida diz
   $duraAte.textContent = duas ? '' : fim ? 'até ' + fim + (fim < folha.hora ? ' do dia seguinte' : '') : '';
@@ -17688,15 +17785,50 @@ $outroFimBt.addEventListener('click', () => {
   if (!folha || !folha.hora) return;
   abrirQuadro($outroFimBt, { nome: 'Hora em que termina', hora: fimDaFolha(), inicio: () => folha.hora, escolher: (h) => escolherDuracao(Nucleo.duracaoDe({ hora: folha.hora, fim: h })) });
 });
+// O tempo até o lugar (v36), só com um lugar e uma hora: as opções prontas e "Sair às…" (a hora de sair). Enquanto a pessoa não escolhe, vale o que ela
+// disse da última vez para o mesmo lugar; ao editar, o do compromisso, se o lugar é o dele. folha.ida guarda os minutos.
+const IDAS = [15, 30, 45, 60, 90, 120];
+const $ida = document.getElementById('f-ida'), $idas = document.getElementById('f-idas'), $idaSair = document.getElementById('f-ida-sair'), $outraIdaBt = document.getElementById('f-outra-ida-bt');
+const temLugar = () => Nucleo.normalizarOnde($onde.value) !== '';
+// O que se grava: sem hora, a linha não aparece, e fica o que o compromisso já tinha (se o lugar é o mesmo).
+function idaDaFolha() {
+  if (!temLugar()) return null;
+  return folha.hora ? folha.ida : folha.idaEra && Nucleo.mesmoLugar(folha.idaEra, { onde: $onde.value }) ? Nucleo.normalizarIda(folha.idaEra.ida) : null;
+}
+function escolherIda(min) { if (!folha) return; folha.ida = min || null; folha.idaTocada = true; mudouIda(); }
+function mudouIda() { desenharIda(); desenharAvisoFolha(); desenharConflito(); }
+// O lugar mudou (escrito, escolhido ou vindo de uma sugestão).
+function acompanharIda() {
+  if (!folha) return;
+  const antes = folha.ida, onde = $onde.value;
+  if (!folha.idaTocada) folha.ida = folha.idaEra && Nucleo.mesmoLugar(folha.idaEra, { onde }) ? Nucleo.normalizarIda(folha.idaEra.ida) : Nucleo.idaDoLugar(estado.tarefas, onde);
+  if (!folha.hora && folha.ida !== antes) { folha.horasDe = null; desenharHora(); } else mudouIda(); // as horas à mão contam o caminho
+}
+function desenharIda() {
+  $ida.hidden = !folha.hora || !temLugar();
+  if ($ida.hidden) { fecharQuadroDe('f-outra-ida-bt'); return; }
+  porMinutos($idas, $outraIdaBt, IDAS, folha.ida, escolherIda);
+  const sai = Nucleo.saidaDe({ hora: folha.hora, ida: folha.ida }), avulsa = !!sai && !IDAS.includes(folha.ida);
+  $idaSair.textContent = minuscula(Nucleo.textoDaSaida({ hora: folha.hora, ida: folha.ida }));
+  $outraIdaBt.textContent = avulsa ? 'Sair às ' + sai.hora : 'Sair às…';
+  $outraIdaBt.setAttribute('aria-pressed', avulsa ? 'true' : 'false');
+  $outraIdaBt.setAttribute('aria-label', avulsa ? 'Sair às ' + sai.hora : 'Sair às… escolher a hora de sair');
+  quadroAcompanha('f-outra-ida-bt', sai ? sai.hora : null);
+}
+$outraIdaBt.addEventListener('click', () => {
+  if (!folha || !folha.hora) return;
+  const sai = Nucleo.saidaDe({ hora: folha.hora, ida: folha.ida });
+  abrirQuadro($outraIdaBt, { nome: 'Hora de sair', hora: sai ? sai.hora : null, vale: (h) => !!Nucleo.idaDaSaida(folha.hora, h), escolher: (h) => escolherIda(Nucleo.idaDaSaida(folha.hora, h)) });
+});
 // Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
 const $conflito = document.getElementById('f-conflito'), $livres = document.getElementById('f-livres');
 function desenharConflito() {
   acompanharCompacta();
-  const vezes = vezesDaFolha(), conflitos = vezes ? vezes.map((v) => ({ v, texto: Nucleo.textoConflito(estado.tarefas, { data: v.data, hora: v.hora, fim: v.termina }) })).filter((c) => c.texto) : null;
-  const texto = vezes ? (conflitos.length ? conflitos[0].texto + ' (' + Nucleo.diaRelativo(conflitos[0].v.data, hojeIso()) + ')' : '') : folha ? Nucleo.textoConflito(estado.tarefas, Object.assign({}, folha, { fim: fimDaFolha() })) : '';
+  const vezes = vezesDaFolha(), conflitos = vezes ? vezes.map((v) => ({ v, texto: Nucleo.textoConflito(estado.tarefas, { data: v.data, hora: v.hora, fim: v.termina, onde: $onde.value, ida: folha.ida }) })).filter((c) => c.texto) : null;
+  const texto = vezes ? (conflitos.length ? conflitos[0].texto + ' (' + Nucleo.diaRelativo(conflitos[0].v.data, hojeIso()) + ')' : '') : folha ? Nucleo.textoConflito(estado.tarefas, Object.assign({}, folha, { fim: fimDaFolha(), onde: $onde.value, ida: idaDaFolha() })) : '';
   if ($conflito.textContent !== texto) $conflito.textContent = texto;
   $conflito.hidden = !texto;
-  const horas = texto && !vezes ? Nucleo.horasPerto(estado.tarefas, { id: folha.id, data: folha.data, hora: folha.hora, fim: fimDaFolha(), desde: folha.data === hojeIso() ? horaAgora() : null }) : [];
+  const horas = texto && !vezes ? Nucleo.horasPerto(estado.tarefas, { id: folha.id, data: folha.data, hora: folha.hora, fim: fimDaFolha(), onde: $onde.value, ida: idaDaFolha(), desde: folha.data === hojeIso() ? horaAgora() : null }) : [];
   $livres.replaceChildren(...horas.map((h) => chipLista('Livre às ' + h, () => {
     escolherHora(h);
     const b = $horas.querySelector('[aria-pressed="true"]');
@@ -17760,7 +17892,11 @@ const [$qHoras, $qMin] = [['Horas', 'h', 24, 1, 'hora'], ['Minutos', 'm', 12, 5,
   $quadro.setAttribute('role', 'group');
   $quadro.append(pe);
 })();
-const horaDoToque = (toque) => Nucleo.mexerHora(quadro.hora, toque, quadro.inicio ? quadro.inicio() : null);
+// vale: quais horas quem pediu aceita (a de sair, até 12 h antes). A hora tocada que não vale com os minutos de agora vale cheia, se puder.
+function horaDoToque(toque) {
+  const vale = (h) => (h && (!quadro.vale || quadro.vale(h)) ? h : null), nova = vale(Nucleo.mexerHora(quadro.hora, toque, quadro.inicio ? quadro.inicio() : null));
+  return nova || (quadro.vale && toque.h !== undefined ? vale(Nucleo.relogio(toque.h * 60)) : null);
+}
 function pintarQuadro() {
   const [h, m] = quadro.hora ? quadro.hora.split(':').map(Number) : [];
   for (const [grade, tipo, valor] of [[$qHoras, 'h', h], [$qMin, 'm', m]]) { // às 13:34, nenhum dos minutos fica marcado
@@ -17786,8 +17922,8 @@ function tocarNoQuadro(toque) {
   pintarQuadro();
   quadro.escolher(nova);
 }
-function abrirQuadro(bt, { nome, hora, inicio, escolher }) {
-  abrirNoQuadro(bt, nome, { caixa: $quadro, hora: hora || null, inicio, escolher }, pintarQuadro);
+function abrirQuadro(bt, { nome, hora, inicio, vale, escolher }) {
+  abrirNoQuadro(bt, nome, { caixa: $quadro, hora: hora || null, inicio, vale, escolher }, pintarQuadro);
 }
 // O que os dois quadros (o de horas e o calendário) têm em comum: um só aberto, embaixo das opções de quem pediu.
 function abrirNoQuadro(bt, nome, novo, pintar) {
@@ -18484,7 +18620,7 @@ $repVezes.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isCom
 // mudar o aviso pergunta "Só este / Este e os próximos" (é campo da série, como o "onde").
 const $avisoF = document.getElementById('f-aviso');
 const $avisoBt = document.getElementById('f-aviso-bt');
-const $avisoCurto = document.getElementById('f-aviso-curto');
+const $avisoCurto = document.getElementById('f-aviso-curto'), $avisoNome = document.getElementById('f-aviso-nome');
 const $avisoCorpo = document.getElementById('f-aviso-corpo');
 const $avisoChips = document.getElementById('f-aviso-chips');
 $avisoBt.prepend(icone('sino'));
@@ -18497,6 +18633,7 @@ function desenharAvisoFolha() {
   if (!mostrar) return;
   const padrao = cfgAv.antecedencia;
   $avisoCurto.textContent = Nucleo.textoAvisoFolha(folha.aviso, padrao);
+  $avisoNome.textContent = idaDaFolha() ? 'Avisar da saída' : 'Avisar'; // v36: com o tempo até o lugar, é da hora de sair que ele se adianta
   $avisoBt.classList.toggle('ligada', folha.aviso !== false);
   $avisoBt.setAttribute('aria-expanded', folha.avisoAberto ? 'true' : 'false');
   $avisoCorpo.hidden = !folha.avisoAberto;
@@ -18576,6 +18713,7 @@ function atualizarLugares() {
       $onde.value = nome;
       folha.ondeTocado = true;
       $lugares.hidden = true;
+      acompanharIda();
       atualizarSalvar();
       limparFalha();
       avancarParaDia();
@@ -18599,7 +18737,7 @@ function usarSugestao(s) {
   $titulo.value = s.titulo + (frase ? ' ' + frase : '');
   if (!folha.catTocada && s.cat && estado.cats.some((c) => c.id === s.cat)) { folha.cat = s.cat; marcarCat(); }
   if (!folha.horaTocada && !(L && (L.hora || L.sug.hora))) { folha.hora = s.hora; if (!folha.duraTocada) folha.dur = Nucleo.duracaoDe({ hora: s.hora, fim: s.fim }); desenharHora(); }
-  if (!folha.ondeTocado) $onde.value = s.onde || ''; // sem lugar na original, sai o que outra sugestão tinha posto
+  if (!folha.ondeTocado) { $onde.value = s.onde || ''; acompanharIda(); } // sem lugar na original, sai o que outra sugestão tinha posto
   if (L) lerTitulo();
   atualizarSalvar();
   limparFalha();
@@ -19164,6 +19302,9 @@ function abrirFolha(alvo, rascunho = null) {
     // "Avisar" escondida (avisos desligados neste aparelho, ou sem hora): o que está gravado fica como está.
     aviso: r ? Nucleo.normalizarAviso(r.aviso) : edicao ? Nucleo.normalizarAviso(edicao.aviso) : null,
     avisoAberto: false,
+    ida: r ? Nucleo.normalizarIda(r.ida) : edicao ? Nucleo.normalizarIda(edicao.ida) : null, // v36: o tempo até o lugar, em minutos
+    idaTocada: !!(r && r.idaTocada),
+    idaEra: edicao ? { onde: edicao.onde, ida: edicao.ida } : null,
     pergunta: false,   // a pergunta "Só este / Este e os próximos" está aberta
   };
   // a categoria sumiu nesse meio-tempo (apagada, C8): a última usada; "Sem categoria" (null, de um editado) fica
@@ -19186,6 +19327,7 @@ function abrirFolha(alvo, rascunho = null) {
   $notaAviso.hidden = true;
   fecharDupFolha();
   if (!folha.aoAbrir) folha.aoAbrir = retratoFolha();
+  if (!folha.idaTocada && !edicao) folha.ida = Nucleo.idaDoLugar(estado.tarefas, $onde.value); // o rascunho do secretário já traz o lugar
   desenharDias(); // também os botões "Marcar como feito" e "Não rolou" (desenharEstadoFolha)
   desenharHora();
   desenharCats();
@@ -19206,7 +19348,7 @@ function abrirFolha(alvo, rascunho = null) {
 // Só na memória (campos e as fotos, com os blobs das novas) e só enquanto o aviso "Recuperar" vale.
 function retratoFolha() {
   return { id: folha.id, titulo: $titulo.value, onde: $onde.value, nota: $nota.value, data: folha.data, hora: folha.hora, fim: fimDaFolha(), cat: folha.cat, feito: folha.feito,
-    naoRolou: !!folha.naoRolou, aviso: folha.aviso, fotos: fotosFolha.map((f) => f.id) };
+    naoRolou: !!folha.naoRolou, ida: idaDaFolha(), aviso: folha.aviso, fotos: fotosFolha.map((f) => f.id) };
 }
 function tirarRascunho() {
   if (!folha || !folha.aoAbrir) return null;
@@ -19216,7 +19358,7 @@ function tirarRascunho() {
   return {
     id: folha.id, base: folha.base, aoAbrir: folha.aoAbrir, titulo: agora.titulo, onde: agora.onde, nota: agora.nota,
     data: folha.data, avulsa: folha.avulsa, hora: folha.hora, dur: folha.dur || null, duraTocada: !!folha.duraTocada, cat: folha.cat, feito: folha.feito, naoRolou: !!folha.naoRolou, aviso: folha.aviso,
-    horaTocada: folha.horaTocada, catTocada: folha.catTocada, ondeTocado: !!folha.ondeTocado, copia: folha.copia, sobreFicha: folha.sobreFicha,
+    ida: folha.ida, idaTocada: !!folha.idaTocada, horaTocada: folha.horaTocada, catTocada: folha.catTocada, ondeTocado: !!folha.ondeTocado, copia: folha.copia, sobreFicha: folha.sobreFicha,
     leitura: folha.leitura ? JSON.parse(JSON.stringify(folha.leitura)) : null, semLeitura: !!folha.semLeitura,
     rep: JSON.parse(JSON.stringify(folha.rep)), repAberto: folha.repAberto, repMudou: !!folha.id && repMudou(),
     fotos: fotosFolha.map((f) => ({ id: f.id, blob: f.blob, nova: f.nova })),
@@ -19335,7 +19477,7 @@ function retratoDaBase(base) {
 // como novas, com id novo, para não depender do que a outra janela apagar).
 function rascunhoSobre(r, t) {
   const escrito = { id: r.id, titulo: r.titulo, onde: r.onde, nota: r.nota, data: r.data, hora: r.hora, cat: r.cat, feito: r.feito, naoRolou: !!r.naoRolou,
-    aviso: Nucleo.normalizarAviso(r.aviso), fotos: r.fotos.map((f) => f.id) };
+    ida: Nucleo.normalizarIda(r.ida), aviso: Nucleo.normalizarAviso(r.aviso), fotos: r.fotos.map((f) => f.id) };
   const mudou = Nucleo.camposMudados(r.aoAbrir, escrito);
   if (!t) {
     return Object.assign({}, r, {
@@ -19347,7 +19489,7 @@ function rascunhoSobre(r, t) {
   }
   const est = Nucleo.estadoDe(t);
   const atual = { id: t.id, titulo: t.titulo, onde: typeof t.onde === 'string' ? t.onde : '', nota: typeof t.nota === 'string' ? t.nota : '',
-    data: t.data, hora: t.hora || null, fim: Nucleo.normalizarFim(t.hora, t.fim), dur: Nucleo.duracaoDe(t), cat: t.cat, feito: est === 'feito', naoRolou: est === 'naoRolou', aviso: Nucleo.normalizarAviso(t.aviso),
+    data: t.data, hora: t.hora || null, fim: Nucleo.normalizarFim(t.hora, t.fim), dur: Nucleo.duracaoDe(t), cat: t.cat, feito: est === 'feito', naoRolou: est === 'naoRolou', ida: Nucleo.normalizarIda(t.ida), aviso: Nucleo.normalizarAviso(t.aviso),
     fotos: Array.isArray(t.fotos) ? t.fotos.slice() : [] };
   const pega = (k) => (k in mudou ? r[k] : atual[k]);
   // feito e não rolou são um campo só: o rascunho manda nos dois se mexeu em qualquer um; o "não rolou" de agora não
@@ -19355,7 +19497,7 @@ function rascunhoSobre(r, t) {
   const mudouEstado = 'feito' in mudou || 'estado' in mudou;
   return Object.assign({}, r, {
     base: JSON.stringify(t), aoAbrir: atual,
-    titulo: pega('titulo'), onde: pega('onde'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'), aviso: pega('aviso'),
+    titulo: pega('titulo'), onde: pega('onde'), nota: pega('nota'), data: pega('data'), hora: pega('hora'), cat: pega('cat'), ida: pega('ida'), aviso: pega('aviso'),
     feito: mudouEstado ? !!r.feito : atual.feito, naoRolou: mudouEstado ? !!r.naoRolou : atual.naoRolou && pega('data') === t.data,
     avulsa: 'data' in mudou ? r.avulsa : t.data,
     rep: r.repMudou ? r.rep : t.serie && typeof t.serie === 'object' ? Nucleo.formularioDaRegra(t.serie.regra) : Nucleo.formularioVazio(),
@@ -19754,7 +19896,7 @@ function avisarEdicaoSerie(res, antes, modo, dados, fotosSaem, mudadas = []) {
   } else {
     // T8: o aviso é da série também; nele, 0 ("na hora") e false ("não avisar") são valores, não vazio
     const valor = (k, v) => (k === 'aviso' ? Nucleo.normalizarAviso(v) : v || null);
-    const daSerie = ['titulo', 'hora', 'fim', 'cat', 'onde', 'aviso'].some((k) => k in dados.mudancas && valor(k, dados.mudancas[k]) !== valor(k, antes[k]));
+    const daSerie = ['titulo', 'hora', 'fim', 'cat', 'onde', 'aviso', 'ida'].some((k) => k in dados.mudancas && valor(k, dados.mudancas[k]) !== valor(k, antes[k]));
     msg = tinhaSerie && daSerie ? 'Alterado só este' : 'Alterações salvas';
   }
   const retrato = retratoDaMudanca(res.desfazer);
@@ -19878,7 +20020,7 @@ async function salvarFolha(e) {
     return;
   }
   // Tudo lido antes da primeira espera: o que se salva é a folha no instante do toque.
-  const campos = { titulo, data: minha.data, hora: minha.hora, fim: fimDaFolha(), cat: minha.cat, onde: Nucleo.normalizarOnde($onde.value), aviso: minha.aviso, nota: Nucleo.normalizarNota($nota.value) };
+  const campos = { titulo, data: minha.data, hora: minha.hora, fim: fimDaFolha(), cat: minha.cat, onde: Nucleo.normalizarOnde($onde.value), ida: idaDaFolha(), aviso: minha.aviso, nota: Nucleo.normalizarNota($nota.value) };
   const feito = !!minha.feito; // só a edição grava (o compromisso novo nasce não feito)
   const naoRolou = !!minha.id && !!minha.naoRolou; // C4: idem (só na edição)
   const lista = fotosFolha.slice();
@@ -20014,7 +20156,7 @@ async function gravarFolha(minha, dados, modo) {
       // "Feira", "Ir à farmácia", "Viagem": quem vai costuma precisar de uma lista
       const fazer = { rotulo: 'Fazer lista', acao: () => { fecharLeitura(); abrirFicha(salva.id); criarListaNoCompromisso(); } };
       const oferece = Nucleo.pedeLista(salva.titulo) && !listaDe(salva);
-      toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso(), salva.fim) + (escondido(salva) ? ' · categoria escondida' : ''), { ms: oferece ? 8000 : 4000, acoes: oferece ? [fazer, ver] : [ver] });
+      toast(Nucleo.textoSalvo(salva.data, salva.hora, hojeIso(), salva.fim, salva.ida) + (escondido(salva) ? ' · categoria escondida' : ''), { ms: oferece ? 8000 : 4000, acoes: oferece ? [fazer, ver] : [ver] });
     }
     else if (r.antes.data !== salva.data) {
       // o "não rolou" que a data nova tirou volta com o Desfazer do movido
@@ -20079,7 +20221,7 @@ $onde.addEventListener('keydown', (e) => {
   avancarParaDia();
 });
 // O que o usuário escreve no "Onde" a sugestão da rotina não troca; apagado, ela volta a poder preencher.
-$onde.addEventListener('input', () => { if (folha) folha.ondeTocado = $onde.value.trim() !== ''; atualizarLugares(); });
+$onde.addEventListener('input', () => { if (folha) folha.ondeTocado = $onde.value.trim() !== ''; atualizarLugares(); acompanharIda(); });
 // Mexeu em algum campo: o aviso de falha ao gravar some.
 $form.addEventListener('input', limparFalha);
 $form.addEventListener('change', limparFalha);
@@ -20204,7 +20346,7 @@ const $fiQuando = document.getElementById('fi-quando');
 const $fiSituacao = document.getElementById('fi-situacao');
 const $fiCat = document.getElementById('fi-cat');
 const $fiRepete = document.getElementById('fi-repete');
-const $fiAviso = document.getElementById('fi-aviso');
+const $fiAviso = document.getElementById('fi-aviso'), $fiSair = document.getElementById('fi-sair');
 const $fiOnde = document.getElementById('fi-onde');
 const $fiOndeTxt = document.getElementById('fi-onde-txt');
 const $fiMapa = document.getElementById('fi-mapa');
@@ -20326,6 +20468,8 @@ $app.addEventListener('click', (e) => {
 }, true);
 
 // Preenche a ficha com o compromisso como está agora. Sumiu (apagado, outra janela): a ficha fecha.
+// A hora de sair ainda interessa: em aberto, com o começo por vir.
+function aindaSai(t) { return !!Nucleo.saidaDe(t) && Nucleo.estadoDe(t) === 'aberto' && (t.data > diaAtual || (t.data === diaAtual && t.hora > horaAgora())); }
 function desenharFicha() {
   if (!ficha || ficha.porBaixo) return;
   const t = estado.tarefas.find((x) => x.id === ficha.id);
@@ -20353,7 +20497,10 @@ function desenharFicha() {
   $fiRepete.lastElementChild.textContent = regra ? regra + (t.serie.solta ? ' · este foi mudado à parte' : varios ? ' · ' + varios : '') : '';
   // T8: com os avisos ligados neste aparelho, o aviso de um compromisso com hora, em aberto, de hoje em diante: "Aviso:
   // 30 min antes", "Aviso: na hora" ou "Sem aviso". O que já passou, foi feito ou não rolou não avisa: a linha some.
-  const aviso = avisosLigados() && t.hora && est === 'aberto' && t.data >= hoje ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia) : '';
+  const aviso = avisosLigados() && t.hora && est === 'aberto' && t.data >= hoje ? Nucleo.textoAvisoFicha(t.aviso, cfgAv.antecedencia, t.ida) : '';
+  const sair = aindaSai(t) ? Nucleo.textoDaSaida(t) + ' · ' + Nucleo.textoDuracao(t.ida) + ' até lá' : '';
+  $fiSair.hidden = !sair;
+  $fiSair.lastElementChild.textContent = semPartir(sair);
   const pararam = !!pede && pede.tipo === 'avisos'; // prometer "1 h antes" com os avisos parados seria mentira
   $fiAviso.hidden = !aviso;
   $fiAviso.classList.toggle('atencao', pararam);
@@ -21158,6 +21305,7 @@ function rascunhoDaCopia(t, destino, sobreFicha) {
     aoAbrir: { id: null, titulo: '', onde: '', nota: '', data: destino, hora: null, cat: c.cat, feito: false, aviso: null, fotos: [] },
     titulo: c.titulo, onde: c.onde || '', nota: c.nota, data: destino, avulsa: destino, hora: c.hora, dur: Nucleo.duracaoDe(c), cat: c.cat, feito: false,
     aviso: Nucleo.normalizarAviso(c.aviso), // T8: a cópia leva o aviso do original
+    ida: Nucleo.normalizarIda(c.ida), idaTocada: true,
     horaTocada: true, catTocada: true, ondeTocado: true, leitura: null, fotos: [],
   };
 }
@@ -24368,10 +24516,10 @@ function completarSeriesAgora(tarefas = estado.tarefas, lixeira = estado.lixeira
   return r.acrescentadas + r.acertadas;
 }
 // O objeto que já existe recebe o que o completar mudou nele: a série (o `ate`, a marca `campos`) e, numa ocorrência
-// acertada, o onde e o aviso.
+// acertada, os campos que o app antigo não copia.
 function acompanharNoLugar(v, t) {
   v.serie = t.serie;
-  for (const k of ['onde', 'aviso']) {
+  for (const k of ['onde', 'aviso', 'fim', 'ida']) {
     if (k in t) v[k] = t[k];
     else if (k in v) delete v[k];
   }
@@ -24886,11 +25034,12 @@ function elODia(iso) {
   out.push(topo);
   if (hoje) out.push(elAgora(r, agoraMin, escondida));
   for (const c of r.choques.slice(0, 3)) out.push(elAvisoDoDia(Nucleo.textoDoChoque(c), c.itens[c.itens.length - 1]));
-  for (const [a, b] of r.seguidos.slice(0, 2)) out.push(elAvisoDoDia('Sem folga: ' + a.titulo + ' acaba às ' + a.fim + ', e ' + b.titulo + ' é em outro lugar às ' + b.hora, b));
+  for (const [a, b] of r.seguidos.slice(0, 2)) out.push(elAvisoDoDia(Nucleo.textoSemFolga(a, b), b));
   const classe = {};
   if (hoje) for (const l of comClasses(Nucleo.linhasDoDia(r.doDia, iso, diaAtual, hhmm))) classe[l.id] = l.classe;
   const linhas = r.doDia.filter((t) => t.hora).map((t) => ({ h: t.hora, e: () => (escondida(t) ? elVao(t.hora, 'Ocupado (categoria escondida)', null) : elNoResumo(t, classe[t.id])) }));
   for (const o of Nucleo.ocupadosEm(estado.tarefas, iso)) if (o.t.data < iso && o.ate > 0 && o.t.fim) linhas.push({ h: '00:00', e: () => (escondida(o.t) ? elVao('00:00', 'Ocupado (categoria escondida)', null) : elNoResumo(o.t, '', true)) });
+  for (const o of Nucleo.ocupadosEm(estado.tarefas, iso)) if (o.sai < o.de && o.sai >= 0 && o.sai < 1440 && aindaSai(o.t)) linhas.push({ h: Nucleo.relogio(o.sai), vao: true, e: () => elSaida(o, escondida(o.t)) });
   for (const [de, ate] of r.livres) linhas.push({ h: de, vao: true, e: () => elVao(de, Nucleo.textoDuracao(minDe(ate) - minDe(de)) + ' livres', () => criarEm(iso, de)) });
   linhas.sort((a, b) => (a.h < b.h ? -1 : a.h > b.h ? 1 : (a.vao ? 1 : 0) - (b.vao ? 1 : 0)));
   if (linhas.length) out.push(...linhas.map((l) => l.e())); else out.push(el('p', 'rs-nada', iso < diaAtual ? 'Nada marcado neste dia.' : 'Nada com hora.'));
@@ -24918,7 +25067,7 @@ function elAgora(r, agoraMin, escondida) {
     if (dura) { const anda = el('div', 'rs-anda'); anda.style.setProperty('--p', Math.min(1, passou / dura).toFixed(3)); cx.append(anda); }
   } else if (vem) {
     const falta = minDe(vem.hora) - agoraMin;
-    cx.append(el('span', 'rs-lbl', 'A seguir'), el('b', '', vem.titulo), semPartir('às ' + vem.hora + ' · em ' + Nucleo.textoDuracao(falta)) + (vem.onde ? ' · ' + vem.onde : ''));
+    cx.append(el('span', 'rs-lbl', 'A seguir'), el('b', '', vem.titulo), semPartir('às ' + vem.hora + ' · em ' + Nucleo.textoDuracao(falta)) + (aindaSai(vem) ? ' · ' + minuscula(Nucleo.textoDaSaida(vem)) : '') + (vem.onde ? ' · ' + vem.onde : ''));
   } else if (r.agora.length || r.proximo) cx.append(el('span', 'rs-lbl', r.agora.length ? 'Agora' : 'A seguir'), el('b', '', 'Ocupado'), 'numa categoria escondida pelo filtro');
   else cx.append(el('b', '', r.doDia.some((x) => x.hora) ? 'Nada mais com hora hoje' : 'Nada com hora hoje'), r.semHora.length ? r.semHora.length === 1 ? 'Falta 1 sem hora' : 'Faltam ' + r.semHora.length + ' sem hora' : 'O resto do dia está livre');
   return cx;
@@ -24936,6 +25085,16 @@ function elNoResumo(t, classe, deOntem = false, comDia = false) {
   if (deOntem) m.classList.add('resto');
   if (sub) m.querySelector('.ti').after(el('span', 'rs-sub', semPartir(sub)));
   return m;
+}
+// A hora de sair, na ordem do dia: sem ela, o vão livre acabava às 13:20 e o compromisso só começava às 14:00.
+function elSaida(o, oculto) {
+  const h = Nucleo.relogio(o.sai);
+  if (oculto) return elVao(h, 'Ocupado (categoria escondida)', null);
+  const b = botaoMesa('rs-vao rs-sai', '', () => abrirFicha(o.t.id), 'sai:' + o.t.id);
+  pintarCat(b, catDe(o.t));
+  b.title = Nucleo.textoDaSaida(o.t) + ' para ' + o.t.titulo; // o nome inteiro, quando a linha o corta
+  b.append(el('b', '', h), el('span', '', 'Sair para ' + o.t.titulo), icone('sair', 'p'));
+  return b;
 }
 function elVao(hora, texto, acao) {
   const b = el(acao ? 'button' : 'div', 'rs-vao' + (acao ? '' : ' oculto-f'));
@@ -25238,7 +25397,7 @@ function elPrevia(t, area, id, dica = '') {
   m.setAttribute('aria-hidden', 'true');
   m.inert = true;
   m.style.setProperty('--linhas', linhasDoNome(m, '--vista', hora, rem));
-  const dura = Nucleo.duracaoDe(t), coincide = Nucleo.textoConflito(estado.tarefas, { id, data: t.data, hora: t.hora, fim: t.fim });
+  const dura = Nucleo.duracaoDe(t), coincide = Nucleo.textoConflito(estado.tarefas, t);
   const et = el('span', 'etiqueta' + (b.de * hora < $corpo.scrollTop + 80 ? ' embaixo' : ''));
   et.append(el('b', '', dica + t.hora + (dura ? ' – ' + t.fim + ' · ' + Nucleo.textoDuracao(dura) : '')));
   if (coincide) et.append(el('span', '', coincide));
@@ -25384,7 +25543,7 @@ function itensDoCompromisso(t) {
       return [...(d.hoje ? [{ texto: rotuloDoMover('Hoje', t, d.hoje), acao: para(d.hoje) }] : []), { texto: 'Amanhã', acao: para(d.amanha) }, { texto: 'Uma semana depois', acao: para(d.semana) }, { texto: 'Escolher o dia…', acao: () => escolherNaFicha(t.id, $fiMoverBt, 'fi-escolher') }];
     } },
     { texto: 'Categoria', cor: corDaCat(t), sub: () => estado.cats.map((c) => ({ texto: c.nome, cor: c.cor, marcado: c.id === t.cat, acao: () => { if (c.id !== t.cat) mudarCompromisso(t.id, { cat: c.id }, 'Agora é ' + c.nome); } })) },
-    ...(avisosLigados() && t.hora ? [{ texto: 'Lembrete', icone: 'sino', sub: () => Nucleo.opcoesAviso(cfgAv.antecedencia, t.aviso).map((o) => ({ texto: o.rotulo, marcado: Nucleo.normalizarAviso(t.aviso) === o.valor, acao: () => mudarCompromisso(t.id, { aviso: o.valor }, Nucleo.textoAvisoFicha(o.valor, cfgAv.antecedencia)) })) }] : []),
+    ...(avisosLigados() && t.hora ? [{ texto: 'Lembrete', icone: 'sino', sub: () => Nucleo.opcoesAviso(cfgAv.antecedencia, t.aviso).map((o) => ({ texto: o.rotulo, marcado: Nucleo.normalizarAviso(t.aviso) === o.valor, acao: () => mudarCompromisso(t.id, { aviso: o.valor }, Nucleo.textoAvisoFicha(o.valor, cfgAv.antecedencia, t.ida)) })) }] : []),
     null,
     { texto: 'Duplicar', icone: 'duplicar', sub: () => [
       ...(t.hora ? [{ texto: 'Logo depois, ' + (passo.data === t.data ? 'às ' + passo.hora : quandoCurto(passo.data, passo.hora)), tecla: 'Ctrl+D', acao: () => duplicarEm(t, passo.data, passo.hora) }] : []),
@@ -25488,7 +25647,7 @@ function desenharCompacta() {
   $fFim.disabled = !folha.hora;
   $fQDura.textContent = folha.hora && folha.dur ? Nucleo.textoDuracao(folha.dur) : '';
   // o que a frase trouxe e não tem linha aqui é dito: nada se marca sem aparecer
-  const tambem = [vezes ? vezes.length + ' vezes' : '', !vezes && folha.rep && folha.rep.tipo && folha.rep.tipo !== 'nao' ? document.getElementById('f-rep-curto').textContent : '', $onde.value.trim(), folha.aviso !== null && avisosLigados() && folha.hora ? 'Avisar: ' + Nucleo.textoAvisoFolha(folha.aviso, cfgAv.antecedencia).toLowerCase() : ''].filter(Boolean);
+  const tambem = [vezes ? vezes.length + ' vezes' : '', !vezes && folha.rep && folha.rep.tipo && folha.rep.tipo !== 'nao' ? document.getElementById('f-rep-curto').textContent : '', $onde.value.trim(), minuscula(Nucleo.textoDaSaida({ hora: folha.hora, ida: idaDaFolha() })), folha.aviso !== null && avisosLigados() && folha.hora ? 'Avisar: ' + Nucleo.textoAvisoFolha(folha.aviso, cfgAv.antecedencia).toLowerCase() : ''].filter(Boolean);
   $fTambem.textContent = tambem.join(' · ');
   $fTambem.hidden = !tambem.length;
   desenharPreviaDaFolha(fim);

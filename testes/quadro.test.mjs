@@ -69,7 +69,8 @@ test('as horas prontas são sempre 5: "Sem hora", elas e "Outra hora…" (que va
   }
 });
 
-test('nenhum campo abre o relógio do aparelho: "Outra hora…", "Até…" e a hora do resumo abrem o quadro', () => {
+// v36: entrou o "Sair às…" (a hora de sair, no tempo até o lugar): mais um botão que abre o quadro, e a regra é a mesma
+test('nenhum campo abre o relógio do aparelho: "Outra hora…", "Até…", "Sair às…" e a hora do resumo abrem o quadro', () => {
   assert.doesNotMatch(html, /type="time"|\.type = 'time'/);
-  assert.deepEqual([...html.matchAll(/=> \{[^{}]*?abrirQuadro\((\$?\w+)|=> abrirQuadro\((\w+)|^  abrirQuadro\((\$\w+)/gm)].map((m) => m[1] || m[2] || m[3]).sort(), ['$outraHoraBt', '$outroFimBt', 'bOutra']);
+  assert.deepEqual([...html.matchAll(/=> \{[^{}]*?abrirQuadro\((\$?\w+)|=> abrirQuadro\((\w+)|^  abrirQuadro\((\$\w+)/gm)].map((m) => m[1] || m[2] || m[3]).sort(), ['$outraHoraBt', '$outraIdaBt', '$outroFimBt', 'bOutra']);
 });
