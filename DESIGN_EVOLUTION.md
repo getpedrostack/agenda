@@ -206,6 +206,27 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v42, 26/12/2026: mudar o resto da ficha falando
+
+**De onde partiu.** O secretário marcava, mudava de dia e desmarcava, mas "muda o lugar do dentista para a clínica nova" criava um compromisso com esse nome. As regras novas estão em
+`ASSISTENTE_DE_VOZ.md`, "Mudar e desmarcar".
+
+| Na v41 | O que mudou | Por quê |
+|---|---|---|
+| Do que já estava marcado, a voz mudava o dia, a hora, o caminho e o aviso | Também o lugar, a duração, a anotação, o nome e a categoria, sozinhos ou juntos, numa pergunta só | É o que se lembra de dizer com a mão ocupada |
+| "Desmarcar a reunião?" "Deixa assim." desmarcava, com "Desfazer" | Numa pergunta que muda, passa ou apaga, recusar nunca é um sim | A pessoa dizia não, e ele fazia. Achado na contestação desta rodada: 84 combinações de pergunta e recusa |
+| "Adia a reunião de segunda para sexta", dito na quinta, propunha amanhã; e "passa pra sexta o dentista", com o dia antes do nome, criava outro compromisso | "Sexta" conta a partir do compromisso se é para adiar, se daria amanhã ou se ele está longe | Não se adia para antes |
+| De um ensaio às 19:00, "muda para domingo às oito" propunha 8 da manhã, e "para 20 horas" somava vinte horas | O que é à noite continua à noite, e "para 20 horas" é a hora | |
+| "À uma" não era hora nenhuma, e "meu sobrinho nasce sexta" derrubava a leitura | É 13:00, e não derruba | |
+| "1 h 30" era lido em voz alta como está escrito | "Uma hora e 30 minutos" | Cada aparelho lê a abreviação do seu jeito |
+
+**Medida.** 26 de 36 mudanças certas numa lista nova; depois de corrigir, 35 de 38 em outra, também nova. Nas duas, nada do que não era para mudar mudou.
+
+**Uma expectativa de teste mudou.** Em `mudar-falando.test.mjs`, "muda a consulta de terça pra quarta", com a consulta no dia 29: era o dia 23, seis dias antes dela; é o dia 30. O teste guardava a conta antiga, e não uma
+escolha.
+
+**Ficou para depois:** mudar a repetição por voz, e um "Adiar" no próprio aviso.
+
 ## v41, 25/12/2026: o aviso que continua chegando
 
 **De onde partiu.** O aviso de teste chegou com a tela bloqueada, e horas depois os avisos pararam de novo, pelo terceiro dia. A v38 tinha tratado a volta da inscrição, e não a causa; aqui se foi atrás dela

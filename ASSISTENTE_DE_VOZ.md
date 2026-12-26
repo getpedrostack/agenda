@@ -2,7 +2,8 @@
 
 Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 entraram as perguntas, as repetições e os
 vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
-memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Ler antes de mexer em qualquer coisa que envolva fala,
+memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
+categoria do que já está na agenda passaram a mudar falando. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -62,6 +63,7 @@ direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com
 | O sentido | `sentidoDaPergunta`, `partesDaPergunta`, `IDEIAS`, `FAMILIAS`, `acharPeloSentido` | O que se pergunta, seja qual for a ordem das palavras. Devolve também se é certeza (`forte`) ou palpite |
 | A memória | `contextoDe`, no núcleo; `contextoDaFala`, na tela | O dia, os compromissos e o assunto da última resposta, por três minutos (`VALE_O_ASSUNTO_MS`) |
 | Os tempos | `temposDitos`, `comTempos`, `tempoDoMarcado`, `avisoDoMarcado` | O caminho, a folga, a duração e o aviso, ditos junto do pedido ou depois, de um compromisso que já existe |
+| O resto da ficha | `mudarDoMarcado`, `comMudancas`, `corrigirMudanca` | O lugar, a duração, a anotação, o nome e a categoria de um compromisso que já existe |
 | O que sai da agenda | `pedidoDeTirar`, `alvosDitos`, `noticiaDita` | "Cancelar a próxima consulta", "tira o ensaio de quinta", "cancelaram a reunião": acha qual é e pergunta |
 | A pergunta | `perguntaDita`, `pedidoDePergunta`, `respostaDaPergunta` | Decide se é pergunta **antes** de procurar um compromisso nela. A resposta sai pronta do núcleo (título, linhas, nota e fala), e a tela só desenha |
 | A categoria | `assuntoDe` | Pelo assunto da frase, não por uma palavra solta: "tomar café com alguém" é Pessoal, "entregar café" é Torrefação |
@@ -192,6 +194,30 @@ não apaga; fechar o app, sim: nada disso é gravado.
 "Desfaz", "volta como estava" ou "me enganei, desfaz" voltam a última mudança, feita em qualquer tela; "refaz" a traz de volta. "Desfazer a mala" e "refazer o
 orçamento do Beto" continuam compromissos.
 
+### O resto da ficha
+
+| O que se diz | O que muda |
+|---|---|
+| "muda o lugar do dentista para a clínica nova", "a reunião agora é na sala 306", "a reunião virou online", "tira o lugar da feira" | O lugar |
+| "a reunião vai durar duas horas", "estica o dentista até meio-dia", "acrescenta meia hora na prova" | A duração |
+| "anota no ensaio que é pra levar a zabumba", "troca a anotação da consulta por levar o exame", "apaga a anotação do ensaio" | A anotação. Anotar soma ao que havia; trocar troca |
+| "muda o nome da reunião para planejamento", "passa a feira para a categoria pessoal" | O nome, a categoria |
+| "muda o ensaio para domingo às seis na casa verde e anota que é pra levar o cabo" | Tudo de uma vez, numa pergunta só |
+| Logo depois de "quando é o ensaio?": "vai ser na casa verde" | O ensaio de que se falava |
+
+- Ele sempre pergunta antes, mostra o que era, e um "Desfazer" volta tudo. Muda só o que foi dito.
+- Faltou o valor ("muda o lugar do dentista")? Ele pergunta só isso. "Não sei" não é um lugar: volta sem mudar nada.
+- Quem só conta como é ("o ensaio vai ser na casa verde") pode estar falando de outro: ao lado do sim vem "É outra coisa", que segue como um pedido novo.
+- Mudar o lugar não mexe no tempo até lá, e ele diz isso. Se já se foi àquele lugar, propõe o tempo da última vez.
+- **Numa pergunta que muda, passa ou apaga, recusar nunca é um sim**: "deixa assim", "não precisa mudar", "não apaga não" deixam tudo como está.
+
+### Para que dia, e a que hora
+
+- "Sexta", sozinho, é a primeira a partir de hoje, menos em três casos, em que conta a partir do compromisso: se é para adiar, porque não se adia para antes; se de hoje daria
+  amanhã, que ninguém chama de "sexta"; e se ele está a mais de uma semana. "Essa sexta", "sexta que vem" e "sexta, dia 8" contam sempre de hoje. O dia é dito por inteiro antes do sim.
+- "Às oito", ou "às 8h", para o que já é à noite continua à noite. "Da manhã" e "às 08h" dizem o contrário.
+- "Muda o ensaio para 20 horas" é às 20:00. "Atrasa o ensaio duas horas" soma.
+
 ## Os estados
 
 | Nome no pedido | Aqui | O que se ouve e se faz | Vai para |
@@ -304,17 +330,26 @@ Portugal**, com nomes e coisas que não estão na agenda do teste: serve para co
 Lidas uma a uma, das 64 perguntas respondidas na 3ª parte, 55 estavam certas, 4 pela metade e 5 erradas. **Um terço das perguntas de fora ainda vira rascunho**: nada é gravado, porque o rascunho pede o sim, mas a
 pergunta fica sem resposta.
 
-**As conversas no navegador**: 75 roteiros, todos certos, entre eles os cenários A a H do pedido.
+**Mudar o resto da ficha, na v42.** Três listas escritas antes de olhar o código e medidas uma vez só. Cada uma traz mudanças e também perguntas e pedidos parecidos, que não podem mudar nada.
+
+| | Mudanças certas | O que não era para mudar |
+|---|---|---|
+| 1ª, na v41 | 0 de 32 | |
+| 2ª, com as regras feitas pela 1ª | 26 de 36 | 8 de 8 |
+| 3ª, depois de corrigir pela 2ª | 35 de 38 | 8 de 8 |
+
+Quem escreveu as frases escreveu também as regras: é uma medida otimista. O que falhou foi corrigido depois, e as três viraram teste (`testes/voz/mudancas.json`).
+
+**As conversas no navegador**: 75 roteiros na v38 e 89 na v42, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
-- Mudar um compromisso que já existe ("passa o dentista para sexta, na sala 306") muda o dia e a hora; o resto da frase não é guardado.
 - No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
 - A agenda de outra pessoa: ele diz que não sabe.
 - O tempo até um lugar é sempre o que a pessoa disse: não há mapa nem trânsito.
-- Do que já está na agenda, ele muda por voz o dia, a hora, o tempo até lá e o aviso. O lugar, a duração e a observação, não.
+- Do que já está na agenda, a repetição e as fotos não mudam por voz: "o ensaio agora é toda terça" vira um pedido novo, a confirmar. E uma frase muda um compromisso só.
 - Uma tarefa presa a outro compromisso ("me lembra de ligar pro contador uma hora antes da reunião") sai com o título errado.
 - "Me avisa se chover", "não posso, tenho reunião às três": não há o que fazer com isso, e ele às vezes entende um pedido. Nada é gravado sem o sim.
 - Apagar tudo de uma vez não se faz por voz, de propósito.
@@ -363,6 +398,11 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | O caminho, a folga, a duração e o aviso nunca se trocam, nem entram no título | `tempos.test.mjs`, `consultas.test.mjs` |
 | Tirar da agenda, dito de qualquer jeito, pergunta antes; o que não existe não vira "Apaga o balé" | `pedidos.test.mjs`, `contado.test.mjs`; cenas X9 e X10 |
 | Uma frase comprida não prende a tela | `contado.test.mjs` |
+| Numa pergunta que muda, passa ou apaga, recusar nunca é um sim | `alterar-falando.test.mjs`; cena S2 |
+| O "não" de uma anotação não se perde: "não comer nada depois das dez" | `alterar-falando.test.mjs`; cena X22 |
+| "Não sei", "tanto faz" e "tchau" nunca viram lugar, nome nem anotação | `alterar-falando.test.mjs`; cena X21 |
+| Mudar uma coisa muda só ela; uma pergunta ou um pedido parecido não muda nenhuma | `alterar-falando.test.mjs`, `mudancas.json`; cenas X11 a X20 |
+| Adiar nunca leva para antes, e o que é à noite não vai parar de manhã | `alterar-falando.test.mjs`; cena R4 |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -371,6 +411,7 @@ Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A jus
 ```
 node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a conversa
 node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test.mjs testes/contado.test.mjs testes/pedidos.test.mjs   a pergunta pelo sentido, a memória, os tempos, tirar e mostrar
+node --test testes/alterar-falando.test.mjs                mudar o resto da ficha, o dia e a hora de quem muda, e o "não" que nunca é um sim
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
 python testes/tela/conversas.py                            as conversas num navegador, com microfone e voz de mentira
 python testes/tela/conversas.py 1/8                        só a primeira de 8 partes, para um computador ocupado

@@ -287,6 +287,71 @@ def _(c):
     quantos = "() => estado.tarefas.filter((t) => !t.apagadoEm).map((t) => t.id).join()"
     c.abrir(); antes = c.js(quantos); c.falar('cancelaram a reunião com o fornecedor'); c.anda(3000); na_tela(c, 'Desmarcar Reunião com fornecedor, amanhã, das 15:00 às 16:00?'); quer(c.js(quantos) == antes, 'mudou sem o sim')
     c.falar('pode'); c.anda(6000); quer(c.js(quantos) == ','.join(x for x in antes.split(',') if x != 're'), 'ficou: ' + c.js(quantos))
+# v42: o resto da ficha de um compromisso que já está marcado (lugar, duração, anotação), falando. Nada muda sem o sim, e tudo volta com o Ctrl+Z
+def do(i, *k): return "() => { const t = estado.tarefas.find((t) => t.id === '" + i + "'); return [" + ', '.join('t.%s === undefined || t.%s === null ? "" : t.%s' % (x, x, x) for x in k) + ", estado.tarefas.length]; }"
+@cena('X11 muda o lugar, corrige, e o Ctrl+Z devolve', tarefas=DIA)
+def _(c):
+    v = do('re', 'onde', 'hora', 'fim')
+    c.abrir(); c.falar('muda o lugar da reunião com o fornecedor para a cafeteria do centro'); c.anda(500); na_tela(c, 'Anotar o lugar de Reunião com fornecedor: Cafeteria do centro?'); quer(c.js(v) == ['', '15:00', '16:00', 4], 'gravou sem o sim: %s' % c.js(v))
+    c.falar('não, é na sala 306'); c.anda(500); na_tela(c, 'Sala 306?'); quer(c.js(v) == ['', '15:00', '16:00', 4], 'gravou sem o sim'); c.falar('pode anotar'); c.anda(5000); quer(c.js(v) == ['Sala 306', '15:00', '16:00', 4], 'não gravou: %s' % c.js(v))
+    c.anda(3000); c.pg.keyboard.press('Control+z'); c.anda(500); quer(c.js(v) == ['', '15:00', '16:00', 4], 'o Ctrl+Z não desfez: %s' % c.js(v)); acabou(c, 0)
+@cena('X12 a conversa continua: vai ser na casa verde', tarefas=DIA)
+def _(c):
+    v = do('en', 'onde', 'hora')
+    c.abrir(); c.falar('quando é o ensaio'); c.anda(500); na_tela(c, 'Ensaio do trio'); segue(c, 'vai ser na casa verde'); c.anda(500); na_tela(c, 'Anotar o lugar de Ensaio do trio: Casa verde?'); quer(c.js(v) == ['', '19:30', 4], 'gravou sem o sim'); c.falar('isso'); c.anda(5000); quer(c.js(v) == ['Casa verde', '19:30', 4], c.js(v))
+@cena('X13 a duração: diz a hora em que acaba, e a correção vale no lugar', tarefas=DIA)
+def _(c):
+    v = do('re', 'hora', 'fim')
+    c.abrir(); c.falar('a reunião com o fornecedor vai durar duas horas'); c.anda(500); na_tela(c, 'Mudar a duração de Reunião com fornecedor para 2 h, das 15:00 às 17:00?'); c.falar('não, uma hora e meia'); c.anda(500); na_tela(c, 'para 1 h 30, das 15:00 às 16:30?'); na_tela(c, 'Amanhã. Acabava às 16:00.'); quer(c.js(v) == ['15:00', '16:00', 4], 'gravou sem o sim')
+    c.falar('pode'); c.anda(5000); quer(c.js(v) == ['15:00', '16:30', 4], c.js(v))
+@cena('X14 a anotação: a de agora entra depois da que já havia', tarefas=DIA)
+def _(c):
+    v = do('en', 'nota')
+    c.abrir(); c.falar('anota no ensaio que é pra levar a zabumba'); c.anda(500); na_tela(c, 'Anotar em Ensaio do trio: “Levar a zabumba”?'); quer(c.js(v) == ['', 4], 'gravou sem o sim'); c.falar('pode anotar'); c.anda(5000); quer(c.js(v) == ['Levar a zabumba', 4], c.js(v))
+    c.abrir(); c.falar('anota no ensaio que o Zeca vai atrasar'); c.falar('sim'); c.anda(5000); quer(c.js(v) == ['Levar a zabumba\nO Zeca vai atrasar', 4], c.js(v))
+    c.abrir(); c.falar('apaga a anotação do ensaio'); c.anda(500); na_tela(c, 'Apagar a anotação de Ensaio do trio?'); na_tela(c, 'Era: “Levar a zabumba O Zeca vai atrasar”.'); c.falar('pode apagar'); c.anda(5000); quer(c.js(v) == ['', 4], c.js(v))
+@cena('X15 dia, hora e lugar de uma vez', tarefas=DIA)
+def _(c):
+    v = do('en', 'data', 'hora', 'fim', 'onde')
+    c.abrir(); c.falar('muda o ensaio para sábado às seis da tarde na casa verde'); c.anda(500); na_tela(c, 'Mudar Ensaio do trio: sábado, 26 de dezembro, das 18:00 às 19:00, em Casa verde?'); quer(c.js(v) == ['2026-12-24', '19:30', '20:30', '', 4], 'gravou sem o sim'); c.falar('pode mudar'); c.anda(5000); quer(c.js(v) == ['2026-12-26', '18:00', '19:00', 'Casa verde', 4], c.js(v))
+@cena('X16 falta o valor: pergunta, e só depois confirma', tarefas=DIA)
+def _(c):
+    v = do('co', 'onde', 'ida')
+    c.abrir(); c.falar('muda o lugar da consulta com a dentista'); c.anda(500); na_tela(c, 'Onde vai ser Consulta com a dentista?'); c.falar('na clínica nova'); c.anda(500); na_tela(c, 'Anotar o lugar de Consulta com a dentista: Clínica nova?'); na_tela(c, 'O caminho continua: 40 min até lá.'); quer(c.js(v) == ['', 40, 4], 'gravou sem o sim')
+    c.falar('isso mesmo'); c.anda(5000); quer(c.js(v) == ['Clínica nova', 40, 4], c.js(v))
+@cena('X17 não, para não mudar nada', tarefas=DIA)
+def _(c):
+    v = do('re', 'fim', 'nota', 'onde')
+    c.abrir(); c.falar('aumenta a reunião com o fornecedor em meia hora'); c.anda(500); na_tela(c, 'para 1 h 30, das 15:00 às 16:30?'); c.falar('deixa pra lá'); c.anda(5000); quer(c.js(v) == ['16:00', '', '', 4], c.js(v)); acabou(c, 0)
+@cena('X18 a duração que passa por cima do próximo é dita antes do sim', tarefas=DIA)
+def _(c):
+    v = do('re', 'fim')
+    c.abrir(); c.falar('estica a reunião com o fornecedor até as oito da noite'); c.anda(500); na_tela(c, 'Ensaio do trio'); na_tela(c, 'para 5 h, das 15:00 às 20:00?'); na_tela(c, 'Mudar assim mesmo'); c.anda(6000); quer('Ensaio do trio' in c.tel()['falou'][-1], c.tel()['falou'][-1]); quer(c.js(v) == ['16:00', 4], 'gravou sem o sim'); c.falar('pode mudar assim mesmo'); c.anda(5000); quer(c.js(v) == ['20:00', 4], c.js(v))
+AULAS = [feita('s%d' % i, 'Aula de sanfona', d, '19:00', fim='20:00', cat='forro', serie={'id': 'S1', 'ate': '2027-01-07', 'indice': i, 'regra': {'freq': 'semana', 'intervalo': 1, 'dias': [4], 'inicio': '2026-12-24', 'fim': {'tipo': 'data', 'data': '2027-01-07'}}}) for i, d in enumerate(['2026-12-24', '2026-12-31', '2027-01-07'])]
+@cena('X19 numa repetição, muda só o de que se fala', tarefas=AULAS)
+def _(c):
+    v = "() => estado.tarefas.map((t) => (t.onde || '-') + (t.serie && t.serie.solta ? ' solta' : '')).join()"
+    c.abrir(); c.falar('muda o lugar da próxima aula de sanfona para a casa do Zeca'); c.anda(500); na_tela(c, 'Casa do Zeca?'); na_tela(c, 'Muda só este, não os outros da repetição.'); c.falar('pode'); c.anda(5000); quer(c.js(v) == 'Casa do Zeca solta,-,-', c.js(v)); c.anda(3000); c.pg.keyboard.press('Control+z'); c.anda(500); quer(c.js(v) == '-,-,-', c.js(v))
+@cena('X20 é outra coisa: a suposição tem saída, pelo botão e pela voz', tarefas=DIA)
+def _(c):
+    v = do('en', 'onde', 'hora')
+    for voz in (False, True):
+        c.abrir(); c.falar('o ensaio vai ser na casa verde'); c.anda(500); na_tela(c, 'Anotar o lugar de Ensaio do trio: Casa verde?'); na_tela(c, 'É outra coisa')
+        if voz: c.falar('não, é outra coisa')
+        else: c.tocar('#fala button', 'É outra coisa')
+        c.anda(3000); na_tela(c, 'Para qual dia'); quer('Anotar o lugar' not in c.tela(), c.tela()[:200]); quer(c.js(v) == ['', '19:30', 4], 'mexeu no que existia: %s' % c.js(v))
+        if voz: c.falar('deixa pra lá')
+        else: c.tocar('#fala button', 'Cancelar')
+        c.anda(4000)
+    quer(c.js(v) == ['', '19:30', 4], c.js(v))
+@cena('X21 perguntado onde, não sei não é um lugar', tarefas=DIA)
+def _(c):
+    v = do('co', 'onde', 'ida')
+    c.abrir(); c.falar('muda o lugar da consulta com a dentista'); c.anda(500); na_tela(c, 'Onde vai ser Consulta com a dentista?'); c.falar('não sei ainda'); c.anda(3000); quer(c.js(v) == ['', 40, 4], c.js(v)); quer('não mudei nada' in c.tel()['falou'][-1], c.tel()['falou'][-1])
+@cena('X22 o não da anotação fica na anotação', tarefas=DIA)
+def _(c):
+    v = do('co', 'nota')
+    c.abrir(); c.falar('coloca uma observação na consulta com a dentista'); c.anda(500); na_tela(c, 'O que eu anoto em Consulta com a dentista?'); c.falar('não comer nada depois das dez'); c.anda(500); na_tela(c, '“Não comer nada depois das dez”?'); c.falar('pode anotar'); c.anda(5000); quer(c.js(v) == ['Não comer nada depois das dez', 4], c.js(v))
 DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
 @cena('R qual deles, e desmarca', tarefas=DENT)
 def _(c):
@@ -294,6 +359,12 @@ def _(c):
 @cena('R2 muda o destino de um remarcado', tarefas=DENT[:1])
 def _(c):
     c.abrir(); c.falar('passa o dentista para sexta'); c.anda(3000); na_tela(c, 'Passar Dentista'); c.falar('não, para sábado às onze'); c.anda(3000); na_tela(c, 'às 11:00'); c.falar('sim'); c.anda(6000); d = c.js("() => { const t = estado.tarefas.find((x) => x.id === 'd1'); return t.data + ' ' + t.hora; }"); quer(d == '2026-12-26 11:00', d); acabou(c, 0)
+@cena('R4 mudar para sexta conta a partir do compromisso, e a correção também', tarefas=[dict(DENT[0], titulo='Consulta', data='2027-01-05', hora='09:30'), dict(DENT[1], titulo='Reunião', data='2026-12-28', hora='14:00')])
+def _(c):
+    v = "() => estado.tarefas.map((t) => t.data + ' ' + t.hora).join()"
+    c.abrir(); c.falar('passa a consulta para sexta'); c.anda(3000); na_tela(c, 'para sexta, 8 de janeiro'); c.falar('não, quinta'); c.anda(3000); na_tela(c, 'para quinta, 7 de janeiro'); c.falar('pode'); c.anda(6000); quer(c.js(v) == '2027-01-07 09:30,2026-12-28 14:00', c.js(v))
+    c.abrir(); c.falar('muda a consulta'); c.anda(3000); na_tela(c, 'Para quando passo Consulta?'); c.falar('segunda às dez'); c.anda(3000); na_tela(c, 'para segunda, 11 de janeiro'); c.falar('pode'); c.anda(6000)
+    c.abrir(); c.falar('adia a reunião para sexta'); c.anda(3000); na_tela(c, 'para sexta, 1 de janeiro'); c.falar('sim'); c.anda(6000); quer(c.js(v) == '2027-01-11 10:00,2027-01-01 14:00', c.js(v)); acabou(c, 0)
 @cena('R3 pode desmarcar', tarefas=DENT[:1])
 def _(c):
     c.abrir(); c.falar('desmarca o dentista'); c.falar('pode desmarcar'); c.anda(6000); quer(c.js("() => estado.tarefas.length") == 0, 'não desmarcou'); acabou(c, 0)
@@ -303,6 +374,11 @@ def _(c):
 @cena('S não, para desmarcar', tarefas=DENT[:1])
 def _(c):
     c.abrir(); c.falar('desmarca o dentista'); c.falar('não'); c.anda(3000); quer(c.js("() => estado.tarefas.length") == 1, 'desmarcou'); acabou(c, 0)
+@cena('S2 deixa assim, não apaga, não precisa mudar: tudo fica como estava', tarefas=DENT[:1])
+def _(c):
+    v = "() => estado.tarefas.map((t) => t.data + ' ' + t.hora + (t.apagadoEm ? ' apagado' : '')).join()"; era = c.js(v)
+    for pede, nega in (('desmarca o dentista', 'deixa assim'), ('desmarca o dentista', 'não apaga não'), ('desmarca o dentista', 'não muda nada'), ('passa o dentista para sexta', 'não precisa mudar'), ('passa o dentista para sexta', 'deixa como está')):
+        c.abrir(); c.falar(pede); c.anda(3000); na_tela(c, 'Dentista'); c.falar(nega); c.anda(3000); quer(c.js(v) == era, pede + ' / ' + nega + ': ' + c.js(v)); quer('não mudei nada' in c.tel()['falou'][-1], nega + ': ' + c.tel()['falou'][-1]); c.anda(3000)
 @cena('T fecha enquanto ouve, e reabre')
 def _(c):
     c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); c.tocar('#fala [data-fecha]'); c.anda(4000); quer(not c.tel()['ouvindo'], 'ouvindo com a folha fechada'); c.abrir(); c.falar('pode marcar'); c.anda(6000); quer(not c.salvos(), 'marcou o que tinha sido fechado')

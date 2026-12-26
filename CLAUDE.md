@@ -19,7 +19,7 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 
 ## Fala, microfone e títulos
 
-**Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
+**Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `mudarDoMarcado`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
 o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
 (`passoDaConversa`), nunca a tela por conta própria. Uma frase nova que falhou entra em `testes/voz/` junto com a correção.
 

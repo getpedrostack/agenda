@@ -63,7 +63,8 @@ test('"a consulta de terça", e nesta terça não há: a da terça mais perto', 
   const com = TAREFAS.concat([tar('con', 'Consulta com a nutricionista', '2026-12-29', '14:00'), tar('con2', 'Consulta com a nutricionista', '2027-01-05', '14:00')]);
   const p = (f) => JSON.parse(JSON.stringify(N.entenderPedido(f, { tarefas: com, listas: [], agora: AGORA, cats: [] })));
   assert.deepEqual([p('apaga a consulta de terça').tipo, p('apaga a consulta de terça').itens], ['desmarcar', ['con']]);
-  assert.deepEqual(p('muda a consulta de terça pra quarta').destinos, [{ data: '2026-12-23', hora: '14:00' }]);
+  // até a v41 daria 23/12, a quarta mais perto de hoje e seis dias antes da consulta; de terça, 29, para quarta é o dia seguinte (v42, diaPerto)
+  assert.deepEqual(p('muda a consulta de terça pra quarta').destinos, [{ data: '2026-12-30', hora: '14:00' }]);
   assert.equal(p('apaga a consulta de amanhã').tipo, 'naoAchei');
 });
 test('pedir para mudar sem dizer para quando: pergunta, em vez de marcar "Muda o dentista"', () => {
