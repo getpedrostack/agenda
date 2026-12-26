@@ -82,7 +82,8 @@ test('a hora em que o aviso toca sai do começo ou da saída, e a que já passou
 });
 
 test('uma frase que pergunta sem o "?" não vira compromisso, e uma que manda não vira pergunta', () => {
-  for (const f of ['que presente eu levo pro aniversário', 'a Lia chega que horas amanhã', 'alguém confirmou pra sábado', 'que compromissos meus não têm lugar marcado', 'qual semana eu tô mais folgado pra tirar umas férias']) assert.equal(pede(f).tipo, 'naoSei', f);
+  for (const f of ['que presente eu levo pro aniversário', 'a Lia chega que horas amanhã', 'alguém confirmou pra sábado', 'que compromissos meus não têm lugar marcado']) assert.equal(pede(f).tipo, 'naoSei', f);
+  assert.equal(pede('qual semana eu tô mais folgado pra tirar umas férias').por, 'semana'); // desde a v45, ele compara semanas e meses
   for (const f of ['perguntar quantas pessoas vão na feira', 'tenho que ver com a Lia que horas ela chega amanhã', 'tenho algumas sacas pra entregar sexta', 'quero comprar algo pra Lia sexta', 'o contador falou quais documentos levar sexta', 'a Lia disse que horas chega amanhã']) assert.equal(pede(f).tipo, 'compromisso', f);
 });
 

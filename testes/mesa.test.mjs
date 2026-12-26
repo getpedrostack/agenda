@@ -43,7 +43,7 @@ test('tituloDaVista: a data inteira num dia; o mês, o ano e os dias nas outras'
   assert.equal(N.tituloDaVista('2026-12-19', 1).titulo, 'Sábado, 19 de dezembro de 2026');
   assert.deepEqual(plano(N.tituloDaVista(H, 7)), { titulo: 'Dezembro de 2026', dias: '16 – 22 dez' });
   assert.deepEqual(plano(N.tituloDaVista('2026-11-28', 7)), { titulo: 'Novembro – dezembro de 2026', dias: '28 nov – 4 dez' });
-  assert.deepEqual(plano(N.tituloDaVista('2026-12-28', 7)), { titulo: 'Dezembro de 2026 – janeiro de 2027', dias: '28 dez – 3 jan' });
+  assert.deepEqual(plano(N.tituloDaVista('2026-12-28', 7)), { titulo: 'Dez 2026 – jan 2027', dias: '28 dez – 3 jan' });
 });
 
 // ---------- a grade ----------

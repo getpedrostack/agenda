@@ -206,6 +206,52 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v45, 26/12/2026: a virada do ano
+
+**De onde partiu.** Com a v44 no ar, o app foi aberto com o relógio de verdade, a cinco dias do fim do ano. Quem marca alguma coisa nessa época fala de janeiro, do carnaval, do ano que vem, e era aí que a data
+saía errada: "consulta em janeiro na terça às nove" caía em 29 de dezembro. Os gabaritos tinham o relógio em março ou no meio de dezembro, e por isso nenhum acusou. Para voltar atrás: etiqueta
+`v43-antes-da-decima-rodada`, ou o commit da v44.
+
+| Na v44 | O que mudou | Por quê |
+|---|---|---|
+| "O que eu tenho no ano que vem", "na segunda quinzena de janeiro", "depois do carnaval" respondiam por hoje | Um leitor só dos pedaços do ano (`pedacoDoAno`), usado por quem pergunta, quem marca, quem repete e quem passa | Eram quatro leitores, cada um conhecendo uma parte |
+| "Consulta em janeiro na terça às nove" caía em 29/12; "30 de dezembro do ano que vem", neste ano | O pedaço do ano sai da frase antes de ler o dia, e o dia da semana é o primeiro lá dentro: 5/1 | O dia da semana era lido sozinho, a partir de hoje |
+| "Passa a consulta pra última sexta de janeiro", "pra depois do carnaval", "pro dia 15 do mês que vem" criavam "Passar consulta" | Passam, e pedem o sim | Perguntar, marcar e passar leem a mesma data, e um teste cruza os três |
+| "Remédio todo dia de 3 a 10 de janeiro" começava amanhã e não acabava; "aluguel todo dia 5 até dezembro", dito no dia 26, acabava antes de começar | A série começa e acaba onde se disse, e o período dela é o que ainda tem um dia dela. Vale na voz e no formulário | Cada jeito de repetir lia o período a seu modo |
+| "Todo dia 10 de fevereiro a dezembro" era todo ano, em 10 de fevereiro | É todo mês, de fevereiro a dezembro | |
+| "A partir de segunda", "do dia 10 em diante" respondiam só por aquele dia | Dali em diante, por um mês | Quem pergunta assim quer o que vem |
+| Sem o dia, "Qual dia?" e um campo | Os sete primeiros dias do período, à mão ("Sáb 16"), e "Escolher…". Um toque ainda pede o sim | O período dito já diz quais são |
+| 40 compromissos num ano viravam uma lista comprida | Conta, diz quantos por mês, mostra oito. O que se repete igual vira "Um por mês, de janeiro a dezembro" | Num ano se procura o tamanho, e não a linha |
+| "Estou livre em janeiro?" listava os vãos de um dia | "29 dos 31 dias estão sem nada marcado", e em quais há | |
+| No computador, "Dezembro de 2026 – janeiro de 2027" saía cortado na barra | "Dez 2026 – jan 2027", e quem encolhe é o próximo compromisso | O título diz onde se está; o outro se lê também na coluna |
+
+**Medida.** Duas amostras escritas antes de rodar e lidas uma vez só nas duas versões, com o relógio em 26/12/2026: 40 frases, 15 certas na v44 e 33 na v45; depois de corrigido o que elas mostraram, mais 30, 11 e 18. Juntas,
+26 e 51 de 70. Quem escreveu as frases escreveu as regras, e são todas sobre períodos: a medida vale para este assunto, e não para o secretário inteiro. Depois disso elas viraram teste.
+
+**Contraprova: a mesma data dita de três jeitos.** Cada destino foi dito passando, marcando e perguntando, em 13 datas do ano.
+
+| | Pares | Diferentes na v44 | Na v45 |
+|---|---|---|---|
+| Passar e marcar | 1.716 | 1.149 | 25, todos o compromisso que já está naquele dia |
+| Perguntar e marcar | 2.340 | 959 | 160, todos por regra: "fim de janeiro" é de 21 a 31 para quem pergunta e de 25 a 31 para quem marca |
+
+**As séries, em 14 datas do ano.** Seis jeitos de repetir ("toda terça", "todo dia 5", "de segunda a sexta"…) com 22 jeitos de dizer o período, 1.848 leituras em cada versão. Procurou-se o que acaba antes de começar, o que começa
+antes de hoje, a repetição perdida e o período que sobrou no título: 880 defeitos na v44, 115 na v45. Dos que restam, 88 são pedidos que se contradizem ("todo dia 5 em março"): ele não adivinha, e anota o que não entendeu.
+
+**A barra do computador**, em 117 combinações de largura e visualização: o título cortado em 38 na v44 e em 1 na v45.
+
+**Expectativas de teste mudadas, e por quê**
+
+- `testes/mesa.test.mjs`: "Dezembro de 2026 – janeiro de 2027" passou a "Dez 2026 – jan 2027". Por extenso, não cabia na barra.
+- `testes/contado.test.mjs`: "qual semana eu tô mais folgado pra tirar umas férias" saiu da lista do que ele não sabe: agora ele compara as semanas.
+
+**Achado na contestação desta rodada (revisão interna).** Seis erros eram desta própria rodada, e nenhum foi publicado: "compras de Natal e ano novo" virou uma série de oito dias; "tenho que terminar antes de sexta" foi lido como
+pergunta; "passa a reunião pra última sexta de janeiro" ia para o dia 15; "o dia seguinte ao ano novo" era amanhã; "aula toda terça depois do carnaval" virou uma data só; "aula toda terça em março de 2028" perdia o ano. Cada um está
+num teste.
+
+**Ficou para depois.** Contar a partir de outro compromisso ("dois dias antes do ensaio"); "põe uma visita ao produtor depois do carnaval", sem o "pra", ainda só anota; "qual foi a semana mais cheia do mês passado" recebe "não
+sei"; "ensaio toda sexta até o fim do mês", quando já não há sexta nele, abre o formulário com o aviso, em vez de dizer.
+
 ## v44, 26/12/2026: décima rodada, entender de outro jeito e ver onde cabe
 
 **De onde partiu.** Quem usa confirmou a causa dos avisos perdidos (o "Cancelar inscrição" do próprio aviso) e pediu uma rodada sobre cinco coisas: a conversa, os avisos, o Planejar, o acabamento e os dois aparelhos.

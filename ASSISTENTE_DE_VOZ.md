@@ -254,6 +254,28 @@ orçamento do Beto" continuam compromissos.
 - "Às oito", ou "às 8h", para o que já é à noite continua à noite. "Da manhã" e "às 08h" dizem o contrário.
 - "Muda o ensaio para 20 horas" é às 20:00. "Atrasa o ensaio duas horas" soma.
 
+### Os pedaços do ano (v45)
+
+`pedacoDoAno` é o único que lê um período: serve à pergunta, ao pedido de marcar, à série e a quem passa. `testes/virada.test.mjs` cruza os três jeitos de dizer a mesma data.
+
+| O que se diz | O que é |
+|---|---|
+| "na segunda quinzena de janeiro", "no último fim de semana do mês", "nos primeiros dez dias de fevereiro", "no primeiro semestre" | O pedaço, com as datas à vista |
+| "no ano que vem", "em 2027", "em março do ano que vem" | O ano dito logo depois do mês é do mês |
+| "na semana do carnaval", "entre o Natal e o ano novo", "depois da páscoa" | Conta da data da festa daquele ano. "Depois de" vai por um mês |
+| "a terça depois do ano novo", "dois dias antes do Natal", "a última sexta de janeiro", "daqui a duas segundas" | Um dia só |
+| "a partir de segunda", "do dia 10 em diante" | Dali em diante, por um mês. "A partir das dez" é hora |
+| "de 10 a 20 de janeiro", "até 10 de janeiro" | São dias, e não horas |
+
+- **Sem o ano, é o mais perto que ainda não acabou**; no passado, o último que já começou. Num pedido, um período comprido (mais de 45 dias) com menos de duas semanas pela frente é o seguinte: "no segundo semestre", dito em 26 de
+  dezembro, é o do ano que vem.
+- **O pedaço sai da frase antes de se ler o dia.** "Em janeiro na terça" é a primeira terça de janeiro. Sem o dia, ele pergunta, e oferece os dias do período.
+- **Ao passar um compromisso**, o nome do dia sozinho conta dele ("pra sexta"); dito com mês, ordem ou festa, conta de hoje ("pra última sexta de janeiro").
+- **A série começa no primeiro dia dela lá dentro, e o fim dela nunca vem antes do começo.** "Todo dia 5 até dezembro", dito no fim de dezembro, é até o próximo. Se o ano foi escrito, ele vale. Ao repetir o
+  pedido em voz alta, ele diz o ano quando a data está longe: "até 31 de dezembro de 2027".
+- **Nomes não são períodos**: "festa de fim de ano", "contas do ano", "IPTU de 2027", "planejar o ano que vem", "compras de Natal e ano novo" ficam no título.
+- Numa pergunta sobre mais de 45 dias, com mais de oito compromissos, ele conta e diz quantos por mês, em vez de ler a lista.
+
 ### Passar sem dizer tudo
 
 | O que se diz | O que acontece |
@@ -424,7 +446,16 @@ pergunta em quatro, dita por quem nunca viu o app, ainda vira rascunho.** Muitas
 
 O que esse último conjunto mostrou e foi corrigido depois de medido: "tenho um jogo sábado" virava uma dúvida, "diz me" com espaço não era lido, e "no dia de…" que ele não conhecia respondia por hoje.
 
-**As conversas no navegador**: 75 roteiros na v38, 89 na v42 e 98 na v43 e na v44, todos certos, entre eles os cenários A a H do pedido.
+**Os pedaços do ano, na v45.** Relógio em 26/12/2026. Duas amostras, cada uma escrita antes de rodar e lida uma vez só nas duas versões. Todas falam de períodos: o número vale para este assunto.
+
+| | v44 | v45 |
+|---|---|---|
+| 1ª, 40 frases, com o leitor de períodos pronto | 15 certas, 6 pela metade | 33 certas, 2 pela metade |
+| 2ª, 30 frases, depois de corrigir pela 1ª | 11 certas, 3 pela metade | 18 certas, 2 pela metade |
+
+A segunda foi pior do que a primeira, e isso diz o tamanho do que falta: **fora do que já foi visto, ele acerta uma data complicada em cerca de duas de cada três vezes.** O que falhou foi corrigido depois, e as 70 viraram teste.
+
+**As conversas no navegador**: 75 roteiros na v38, 89 na v42, 98 na v43 e na v44 e 100 na v45, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
@@ -432,6 +463,8 @@ O que esse último conjunto mostrou e foi corrigido depois de medido: "tenho um 
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
 - O segundo leitor conhece 29 assuntos. O que não é nenhum deles ("quem vai ao evento?", "qual o assunto da reunião?") continua virando rascunho ou "não sei", e nada é gravado sem o sim.
 - "O que eu faço pra dormir melhor", "que dias irei trabalhar à noite", "há alguma coisa no meu calendário": ainda são lidas errado. Estão anotadas em `DESIGN_EVOLUTION.md`, na entrada da v44.
+- Contar a partir de outro compromisso ("dois dias antes do ensaio"): ele não faz. "Põe uma visita depois do carnaval", sem o "pra", só anota; "pra depois do carnaval" pergunta o dia.
+- "Ensaio toda sexta até o fim do mês", quando já não há sexta nele: abre o formulário, com o aviso de que acaba antes de começar.
 - "Marca outra reunião com ele na segunda" perde o "com ele"; "trabalhar meio dia na sexta" perde "dia"; "visita ao sítio" vira "Visitar sítio".
 - No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
 - A agenda de outra pessoa: ele diz que não sabe.
@@ -501,6 +534,10 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | Um dia que ele não conhece nunca vira hoje, nem numa pergunta nem num pedido com hora | `perguntas.test.mjs` |
 | "Tenho um jogo sábado" conta um compromisso, e não é uma dúvida | `perguntas.test.mjs` |
 | "Até sexta" fica escrito, e o Planejar propõe antes; "na sexta" é na sexta | `plano.test.mjs` |
+| Um período nunca vira hoje, e "em janeiro na terça" nunca é a terça desta semana | `virada.test.mjs` |
+| Perguntar, marcar e passar leem a mesma data | `virada.test.mjs` |
+| Uma série nunca acaba antes de começar, nem começa num dia que não é dela | `virada.test.mjs`, em oito datas do ano; `conversas.py`, cena Z6 |
+| Tocar num dia oferecido não passa nem marca nada sem o sim | `conversas.py`, cena R14 |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -511,6 +548,7 @@ node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a convers
 node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test.mjs testes/contado.test.mjs testes/pedidos.test.mjs   a pergunta pelo sentido, a memória, os tempos, tirar e mostrar
 node --test testes/alterar-falando.test.mjs                mudar o resto da ficha, o dia e a hora de quem muda, e o "não" que nunca é um sim
 node --test testes/passar-falando.test.mjs                passar para uma parte do dia, ou sem dizer tudo
+node --test testes/virada.test.mjs                        os pedaços do ano, com o relógio em 26 de dezembro
 node --test testes/palpite.test.mjs                       o segundo leitor: o que ele responde, o que ele não toca, e que só lê
 node modelo/treinar.mjs medir                              o modelo, sem gravar nada
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso

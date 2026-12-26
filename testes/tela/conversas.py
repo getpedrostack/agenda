@@ -407,6 +407,11 @@ def _(c):
     v = "() => estado.tarefas.map((t) => t.data + ' ' + t.hora).join()"
     c.abrir(); c.falar('não vou conseguir ir no dentista'); c.anda(3000); na_tela(c, 'Passar para outro dia'); quer(c.tel()['falou'][-1].startswith('Desmarcar Dentista'), c.tel()['falou'][-1]); c.falar('não, passa pra terça'); c.anda(3000); na_tela(c, 'para terça, 29 de dezembro, às 09:00?'); quer(c.js(v) == '2026-12-24 09:00', 'mudou sem o sim'); c.falar('pode'); c.anda(6000); quer(c.js(v) == '2026-12-29 09:00', c.js(v))
     c.abrir(); c.falar('desmarca o dentista'); c.anda(3000); quer(not c.js("() => document.querySelector('#fala').innerText.includes('Passar para outro dia')"), 'ofereceu a quem já disse desmarcar'); c.falar('passa pra quarta de tarde'); c.anda(3000); quer(c.tel()['falou'][-1].endswith('à tarde. A que horas?'), c.tel()['falou'][-1]); c.falar('deixa assim'); c.anda(6000); quer(c.js(v) == '2026-12-29 09:00', c.js(v)); acabou(c, 0)
+@cena('R14 os dias do período à mão: tocar num deles ainda pede o sim', tarefas=DENT[:1])
+def _(c):
+    v = "() => estado.tarefas.map((t) => t.data + ' ' + t.hora).join()"; bts = "() => [...document.querySelectorAll('#fala button')].map((x) => x.textContent.trim())"
+    c.abrir(); c.falar('passa o dentista pra segunda quinzena de janeiro'); c.anda(3000); quer(c.tel()['falou'][-1].endswith('passo Dentista?'), c.tel()['falou'][-1]); b = c.js(bts); quer('Sáb 16' in b and 'Seg 18' in b and 'Sex 15' not in b, 'dias à mão: %s' % b)
+    c.tocar('#fala button', 'Seg 18'); c.anda(3000); na_tela(c, 'para segunda, 18 de janeiro'); quer(c.js(v) == '2026-12-24 09:00', 'passou sem o sim: ' + c.js(v)); c.tocar('#fala button', 'Passar'); c.anda(2000); quer(c.js(v) == '2027-01-18 09:00', c.js(v)); c.tocar('#fala button', 'Desfazer'); c.anda(1500); quer(c.js(v) == '2026-12-24 09:00', 'não desfez: ' + c.js(v))
 @cena('R3 pode desmarcar', tarefas=DENT[:1])
 def _(c):
     c.abrir(); c.falar('desmarca o dentista'); c.falar('pode desmarcar'); c.anda(6000); quer(c.js("() => estado.tarefas.length") == 0, 'não desmarcou'); acabou(c, 0)
@@ -462,6 +467,13 @@ def _(c):
     c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.')
     for _i in range(3): c.falar('azul panela sobrado')
     c.anda(15000); quer(not c.tel()['ouvindo'], 'continua insistindo'); quer(not c.salvos(), 'marcou'); na_tela(c, 'Marcar')
+
+@cena('Z6 série com fim: “até dezembro”, dito em dezembro, é até o próximo; e a pergunta sobre o ano só responde')
+def _(c):
+    v = "() => estado.tarefas.map((t) => t.data).sort()"
+    c.abrir(); c.falar('Pagar o aluguel todo dia cinco até dezembro.'); quer('a partir do dia 5 de janeiro, até 31 de dezembro de 2027' in c.tel()['falou'][-1], c.tel()['falou'][-1]); c.falar('pode marcar'); c.anda(7000)
+    d = c.js(v); quer(d and d[0] == '2027-01-05' and all(x.endswith('-05') for x in d), 'dias: %s' % d); quer(c.js("() => estado.tarefas[0].serie.regra.fim.data") == '2027-12-31', 'fim: ' + c.js("() => JSON.stringify(estado.tarefas[0].serie.regra)"))
+    c.abrir(); c.falar('o que eu tenho no ano que vem'); c.anda(3000); na_tela(c, 'Um por mês, de janeiro a dezembro'); quer(c.tela().count('Pagar aluguel') == 8, c.tela()[:300]); quer(c.js(v) == d, 'a pergunta mudou a agenda')
 
 
 with sync_playwright() as p:

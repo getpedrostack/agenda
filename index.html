@@ -1557,7 +1557,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   :is(.top,.lado,.resumo) :is(.bt-ic,.bt-texto,.mini,#bt-hoje,.dock-mic,.dock-texto,.lc-topo button,.rs-vao,.lm-dia):hover,.tabs button:not([aria-current="page"]):hover{background-color:var(--sup-2)} /* nas barras e nas colunas, um degrau acima do --painel */
   .top-dias{flex:none;margin-left:var(--e1);font:var(--t-hora);font-weight:400;color:var(--texto-2);white-space:nowrap}
   .top-filtro{flex:none;align-items:center;gap:var(--e1);min-height:var(--e6);margin-left:var(--e2);padding:0 var(--e2);font:var(--t-legenda);color:var(--texto);background:var(--sup-2);border-radius:var(--r2);white-space:nowrap}
-  .a-seguir{flex:0 1 auto;min-width:0;max-width:26rem;margin:0 var(--e4) 0 auto;padding:var(--e2) 0 var(--e2) var(--e6);font:var(--t-apoio)}
+  .a-seguir{flex:0 99999 auto;min-width:0;max-width:26rem;margin:0 var(--e4) 0 auto;padding:var(--e2) 0 var(--e2) var(--e6);font:var(--t-apoio)}
   #app:not(.hoje-ao-lado) .top:not(.sem-seguir)>:is(.tabs,.top-visao){margin-left:0} /* encostado nas vistas, ele está no mesmo lugar em todas elas */
   .a-seguir.destaque .as-pre{font:inherit;font-weight:600}
   #app.hoje-ao-lado .a-seguir{display:none} /* o dia de hoje, na coluna, já diz o que vem; o Planejar e outro dia não dizem */
@@ -2472,6 +2472,19 @@ Ela aparece aqui sozinha.</p></div>
     if (d.getFullYear() !== deIso(hojeIso).getFullYear()) return d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
     const n = diasEntre(iso, hojeIso);
     return n >= 0 && n <= 6 ? DIAS[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + MESES[d.getMonth()];
+  }
+  // A data na linha de uma resposta (v45): o ano só quando faz falta. Visto em 26 de dezembro, "4 jan" é o janeiro que vem.
+  function dataDaLinha(iso, hojeIso) {
+    const n = diasEntre(hojeIso, iso), d = deIso(iso);
+    return n > 0 && n < 300 ? d.getDate() + ' ' + MESES[d.getMonth()] : dataCurta(iso, hojeIso);
+  }
+  // Os dias que "Qual dia?" oferece num toque, ao marcar e ao passar (v45): os sete primeiros do período dito; sem período, hoje e os três seguintes. De uma semana em diante vai o número, que sábado há mais de um.
+  function diasParaOferecer(vago, hojeIso) {
+    const de = vago && vago.de > hojeIso ? vago.de : hojeIso;
+    return [0, 1, 2, 3, 4, 5, 6].map((k) => somaDias(de, k)).filter((d) => !vago || d <= vago.ate).slice(0, vago ? 7 : 4).map((data) => {
+      const n = diasEntre(hojeIso, data), d = deIso(data);
+      return { data, rotulo: n === 0 ? 'Hoje' : n === 1 ? 'Amanhã' : n < 7 ? inicial(DIAS_EXT[d.getDay()]) : inicial(DIAS[d.getDay()]) + ' ' + d.getDate() };
+    });
   }
   function porDia(tarefas) {
     const mapa = new Map();
@@ -6361,7 +6374,7 @@ Ela aparece aqui sozinha.</p></div>
   const RE_ORDINAL_UTIL = new RegExp(FB_E + '(?:tod[ao]s?\\s+(?:[ao]s?\\s+)?|' + TODO_MES + '(?:n?o|ate\\s+o)\\s+)(?:\\d{1,2}[º°o]|primeiro|segundo|terceiro|quarto|quinto|sexto|setimo|oitavo|nono|decimo|ultimo|penultimo)\\s+dia\\s+util' + DO_MES + FB_D
     + '|' + FB_E + '(?:\\d{1,2}[º°o]|primeiro|segundo|terceiro|quarto|quinto|sexto|setimo|oitavo|nono|decimo|ultimo|penultimo)\\s+dia\\s+util\\s+' + CADA_MES + FB_D, 'gu');
   // "todo dia 14 de março", "todo 14/03": todo ano. Só o "todo dia" sai daqui: a data que sobra diz o dia.
-  const RE_TODO_ANO_NA_DATA = new RegExp(TODO + '(?:os?\\s+)?(?:dias?\\s+)?(?=\\d{1,2}(?:/\\d{1,2}|[º°]?\\s+de\\s+(?:' + MESES_DITOS + '))' + FB_D + ')', 'gu');
+  const RE_TODO_ANO_NA_DATA = new RegExp(TODO + '(?:os?\\s+)?(?:dias?\\s+)?(?=\\d{1,2}(?:/\\d{1,2}|[º°]?\\s+de\\s+(?:' + MESES_DITOS + ')(?!\\s+(?:a|ate|e)\\s+(?:' + MESES_DITOS + ')' + FB_D + '))' + FB_D + ')', 'gu');
   // De quanto em quanto tempo: "a cada 3 meses", "de 6 em 6 meses", "a cada trimestre", "uma vez por semana", "semestralmente".
   const UNIDADES_DE_TEMPO = { dia: ['dia', 1], semana: ['semana', 1], quinzena: ['semana', 2], mes: ['mes', 1], bimestre: ['mes', 2], trimestre: ['mes', 3], quadrimestre: ['mes', 4], semestre: ['mes', 6], ano: ['ano', 1] };
   const UNIDADE = '(dia|semana|quinzena|mes|bimestre|trimestre|quadrimestre|semestre|ano|hora|minuto|min|h)(?:e?s)?' + FB_D;
@@ -6432,7 +6445,13 @@ Ela aparece aqui sozinha.</p></div>
     const detalhes = (x) => [x.dias, x.diaN, x.ultimoDia, x.ordem].filter(Boolean).length;
     if ((detalhes(a) && detalhes(b)) || (a.cada > 1 && b.cada > 1 && a.cada !== b.cada)) return null;
     const [com, sem] = detalhes(b) ? [b, a] : [a, b];
-    return Object.assign({}, sem, com, { cada: Math.max(a.cada, b.cada), de: a.de || b.de, ate: a.ate || b.ate });
+    return Object.assign({}, sem, com, { cada: Math.max(a.cada, b.cada), de: a.de || b.de, ate: a.ate || b.ate, meses: a.ate ? a.meses : b.meses });
+  }
+  // "De fevereiro a dezembro" (k e f contam de 0): [o primeiro dia, o último], no ano em que ainda há o que fazer. Nas duas últimas semanas de um período comprido, é o seguinte. O ano dito é o do último mês
+  function deMesAMes(k, f, anoDito, hojeIso) {
+    const h = deIso(hojeIso), volta = f < k ? 1 : 0, faixa = (a) => [isoDia(new Date(a, k, 1)), isoDia(new Date(a + volta, f + 1, 0))];
+    if (anoDito) return faixa(anoDito - volta);
+    return [-1, 0, 1].map((x) => faixa(h.getFullYear() + x)).find(([de, ate]) => ate >= (diasEntre(de, ate) > 45 ? somaDias(hojeIso, 14) : hojeIso));
   }
   // O que a frase diz da repetição: { tipo, dias, diaN, trechos, vaos } e, só quando ditos, cada, ultimoDia, ordem, de e ate (o pedaço
   // de tempo: "de janeiro") e parte ("toda manhã"). naoEntendi: { ini, fim } de uma repetição que o app não sabe fazer, sozinho ou com o
@@ -6461,10 +6480,16 @@ Ela aparece aqui sozinha.</p></div>
       if (RE_EXCECAO.test(depois)) return null;
       const m = RE_NO_MES.exec(depois);
       if (m) {
-        if (!hojeIso || x.tipo === 'mes' || x.tipo === 'ano') return null;
-        const h = deIso(hojeIso), a = h.getFullYear(), k0 = h.getMonth(), k = m[1] ? MES_NOME[m[1]] - 1 : m[4] ? k0 : k0 + 1, ano = m[3] ? Number(m[3]) : a + (k < k0 ? 1 : 0), k2 = m[2] ? MES_NOME[m[2]] - 1 : k;
+        if (!hojeIso || x.tipo === 'ano' || (x.tipo === 'mes' && !m[2])) return null; // "todo dia 10 de fevereiro a dezembro"
+        if (m[2]) {
+          const [de, ate] = deMesAMes(MES_NOME[m[1]] - 1, MES_NOME[m[2]] - 1, Number(m[3]) || null, hojeIso);
+          Object.assign(x, { de: maior(de, hojeIso), ate, meses: m[3] ? null : [MES_NOME[m[1]] - 1, MES_NOME[m[2]] - 1] });
+          return ate < hojeIso ? null : fim + m[0].length;
+        }
+        const h = deIso(hojeIso), a = h.getFullYear(), k0 = h.getMonth(), k = m[1] ? MES_NOME[m[1]] - 1 : m[4] ? k0 : k0 + 1, ano = m[3] ? Number(m[3]) : a + (k < k0 ? 1 : 0);
         x.de = maior(isoDia(new Date(ano, k, 1)), hojeIso);
-        x.ate = isoDia(new Date(ano + (k2 < k ? 1 : 0), k2 + 1, 0));
+        x.ate = isoDia(new Date(ano, k + 1, 0));
+        if (m[1] && !m[3]) x.meses = [k, k];
         return x.ate < hojeIso ? null : fim + m[0].length;
       }
       return RE_SO_NO_PERIODO.test(depois) ? null : fim;
@@ -6598,7 +6623,7 @@ Ela aparece aqui sozinha.</p></div>
     if (!x) return { naoEntendi: { ini: trechos[0].ini, fim: trechos[trechos.length - 1].fim } };
     const quinzenal = x.tipo === 'semana' && x.cada === 2;
     return Object.assign({ tipo: quinzenal ? 'semana2' : x.tipo, dias: x.dias, diaN: x.diaN, trechos, vaos: achados.flatMap((a) => a.vaos) }, x.cada > 1 && !quinzenal ? { cada: x.cada } : {},
-      x.ultimoDia ? { ultimoDia: true } : {}, x.ordem ? { ordem: x.ordem } : {}, x.ate ? { de: x.de, ate: x.ate } : {}, x.parte ? { parte: x.parte } : {}, x.naData ? { naData: true } : {});
+      x.ultimoDia ? { ultimoDia: true } : {}, x.ordem ? { ordem: x.ordem } : {}, x.ate ? { de: x.de, ate: x.ate, meses: x.meses || null } : {}, x.parte ? { parte: x.parte } : {}, x.naData ? { naData: true } : {});
   }
   // "…até 30/06", "até domingo", "até junho" (o último dia do mês), "até o fim do ano": { data, ini, fim }, ou null.
   const RE_ATE_MES = new RegExp('^ate\\s+(?:o\\s+)?(?:(?:fim|final)\\s+de\\s+)?(' + MESES_DITOS + ')(?:\\s+de\\s+(\\d{4}))?' + FB_D, 'u');
@@ -6619,6 +6644,7 @@ Ela aparece aqui sozinha.</p></div>
     }
     return null;
   }
+  const RE_FIM_QUE_VOLTA = new RegExp('(?:(?<![a-z])(?:ano|' + MESES_DITOS + ')|/\\d{1,2})$');
   // Quanto a repetição dura: "por 8 semanas", "durante 3 meses", "pelos próximos 10 dias" ({ k, u }); "10 vezes", "em 12x", "8 sessões"
   // ({ vezes }); com { ini, fim }, ou null. "Flexão todo dia 10 vezes" é quantas por dia: com o "todo dia", só depois de uma vírgula ou de "por".
   const RE_POR_QUANTO = new RegExp(FB_E + '(?:(?:por|durante)\\s+(?:mais\\s+)?(?:(?:[ao]s\\s+)?proxim[ao]s\\s+)?|(?:pel[ao]s|n[ao]s)\\s+proxim[ao]s\\s+)(' + N_FALADO + ')\\s+(dia|semana|quinzena|mes|bimestre|trimestre|semestre|ano)(?:e?s)?(?:\\s+seguid[ao]s)?' + FB_D, 'u');
@@ -6698,7 +6724,7 @@ Ela aparece aqui sozinha.</p></div>
         for (let x = k - 2; x >= 0; x--) { const [a, mm, d] = [Number((datas[x + 1] || '').slice(0, 4)), c[x].mes, c[x].d], este = dataValida(a, mm, d); datas[x] = !datas[x + 1] ? null : este && este < datas[x + 1] ? este : dataValida(a - 1, mm, d); }
       }
       if (datas.some((x, y) => !x || (y && x <= datas[y - 1]))) continue;
-      if (faixa && datas[0] < hojeIso) datas[0] = hojeIso;
+      if (faixa && datas[0] < hojeIso && datas[1] >= hojeIso) datas[0] = hojeIso;
       return { ini: c[0].ini, fim: c[k - 1].fim, datas, faixa, fora: !faixa && (datas[0] < hojeIso || k > LIMITE_DIAS_SOLTOS) }; // com um dia que já passou, só o aviso
     }
     return null;
@@ -6837,8 +6863,13 @@ Ela aparece aqui sozinha.</p></div>
     } else {
       repete = { tipo: p.tipo, dias: p.dias, diaN: p.diaN, fim: ate ? ate.data : p.ate || null };
       for (const k of ['cada', 'ultimoDia', 'ordem', 'parte']) if (p[k]) repete[k] = p[k];
-      const base = r.data || p.de || hojeIso, inicio = p.de || (dura && dura.u) ? primeiraDoPadrao(regraDoFormulario(formularioDaFrase(repete, hojeIso), base), base) || base : base;
+      const doPadrao = (b) => inicioDaSerieNova(regraDoFormulario(formularioDaFrase(Object.assign({}, repete, { fim: null }), hojeIso), b), b) || b;
+      let base = r.data || p.de || hojeIso, inicio = p.de || (dura && dura.u) ? doPadrao(base) : base;
+      if (p.meses && !ate && !r.data && inicio > p.ate) { [base, repete.fim] = deMesAMes(...p.meses, null, somaDias(p.ate, 1)); inicio = doPadrao(base); } // "toda sexta em dezembro", no dia 26: já não há nenhuma, é o que vem
       if (p.de && !r.data) r.data = inicio; // "os sábados de janeiro" começam no primeiro deles
+      const ateQuando = ate && dobrar(orig.slice(ate.ini, ate.fim)), primeira = ate && doPadrao(base);
+      // "todo dia 5 até dezembro", dito no fim de dezembro, é até o próximo. Só quando o fim volta todo ano, e o ano não foi escrito
+      if (ate && primeira > ate.data && (RE_FIM_QUE_VOLTA.test(ateQuando) || (!escrita && /\/\d{4}$/.test(ateQuando)))) { const f = deIso(ate.data), a = Number(primeira.slice(0, 4)); repete.fim = isoDia(new Date(a + (primeira.slice(4) > ate.data.slice(4) ? 1 : 0), f.getMonth(), f.getDate())); }
       if (dura) Object.assign(repete, { fim: null }, dura.vezes ? { vezes: dura.vezes } : fimDoPrazo(repete, dura, inicio));
       if (p.parte && r.hora && r.hora < '12:00') { // "toda noite às 9" é 21:00
         const da = (h) => horaFalada(Number(h.slice(0, 2)), Number(h.slice(3)), p.parte);
@@ -8113,8 +8144,8 @@ Ela aparece aqui sozinha.</p></div>
   const noMesmoTurno = (hora, atual, dito) => (hora && atual >= '18:00' && hora >= '07:00' && hora < (atual >= '20:00' ? '12:00' : '10:00') && !RE_DIZ_O_TURNO.test(dobrar(dito)) ? hhmm(minutosDe(hora) + 720) : hora);
   // "Passa a reunião para sexta": o nome do dia, sozinho, é o que vem primeiro a partir de hoje, menos em três casos, em que conta a partir do compromisso (o de até quatro dias depois
   // dele; senão, o da véspera ou antevéspera): se é para adiar, porque não se adia para antes; se de hoje daria amanhã, que ninguém chama de "sexta"; e se o compromisso está a mais de
-  // uma semana. "Essa sexta", "sexta que vem" e "sexta, dia 8" contam sempre de hoje.
-  const RE_DIA_SOLTO = /(?<![a-z])(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:.feira)?(?![a-z])(?!,? \d{1,2}(?! ?(?:h|:|\d)))/, RE_DIA_PRESO = /(?<![a-z])(?:hoje|amanha|ontem|agora|que vem|semana|mes|dia|proxim[ao]|outr[ao]|[dn]?es[st][ae])(?![a-z])/;
+  // uma semana. "Essa sexta", "sexta que vem", "sexta, dia 8" e (v45) "a última sexta de janeiro" contam sempre de hoje.
+  const RE_DIA_SOLTO = /(?<![a-z])(?:segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:.feira)?(?![a-z])(?!,? \d{1,2}(?! ?(?:h|:|\d)))/, RE_DIA_PRESO = /(?<![a-z])(?:hoje|amanha|ontem|agora|que vem|semanas?|mes|ano|dias?|daqui|proxim[ao]|outr[ao]|primeir[ao]|ultim[ao]|[dn]?es[st][ae]|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|natal|reveillon|virada|carnaval|cinzas|(?:sexta|feira) santa|paixao|pascoa|sao joao|sao pedro|santo antonio|feriado)(?![a-z])/;
   function diaPerto(data, de, hoje, dito, { verbo = '', hora = false } = {}) {
     const n = dobrar(dito), antes = /^(?:antecip|adiant)/.test(verbo), adia = !antes && /^(?:adi|atras|empurr)/.test(verbo);
     if (data && de > hoje && (adia || de > somaDias(hoje, 7)) && /(?:fim|final) de semana/.test(n) && !/proxim|que vem|n?es[st]e /.test(n)) return somaDias(de, (6 - deIso(de).getDay() + 7) % 7 || (adia ? 7 : 0)); // o fim de semana é o sábado, como ao marcar
@@ -8230,7 +8261,7 @@ Ela aparece aqui sozinha.</p></div>
     trocar('(?:(?:ao|o|as|a|pelo) )?meio[- ]dia e (meia|' + N_FALADO + ')(?: minutos?)?(?= |$|[,.])', (m) => (min(m[1]) > 0 && min(m[1]) < 60 ? 'às 12:' + p2(min(m[1])) : null));
     trocar('meio dia(?! (?:e|de|a mais|a menos|inteiro|livre|util|corrido|so)(?![a-z]))', (m, n) => (/(?:^|[^a-z])(?:ao|o|as|a|pelo|ate|pro|um|d[aeo]s?|em|por|durante|so|outro|cada|entre|leva|levar|dura|durar|perde|perder|tira|tirar|quase|apenas|mais|menos|trabalh[a-z]+|folg[a-z]*|descans[a-z]+)$/.test(n.slice(0, m.index).trim()) ? null : 'ao meio-dia'));
     const H1 = '(' + N_HORA + ')(?:hs?)?(?: horas?)?' + MINUTOS + '(?: (?:da|de) ' + PERIODOS + ')?', H2 = '(' + N_HORA + ')(?![:/,.]\\d)(?:hs?)?(?: horas?)?' + MINUTOS + '(?: (?:da|de) ' + PERIODOS + ')?';
-    trocar('entre (?:as? )?(' + N_HORA + ')(?: horas?)?()() e (?:as? )?(' + N_HORA + ')(?: horas?)?()(?: (?:da|de) ' + PERIODOS + ')?', intervalo);
+    trocar('entre (?:as? )?(' + N_HORA + ')(?: horas?)?()() e (?:as? )?(' + N_HORA + ')(?: horas?)?()(?: (?:da|de) ' + PERIODOS + ')?(?! de (?:' + MESES_DITOS + ')(?![a-z]))', intervalo); // "entre 10 e 20 de janeiro" são dias
     trocar('entre (?:as? )?(' + N_HORA + ')(?: horas?)? e (?:o )?meio[- ]dia', (m) => { const ini = horaFalada(valorFalado(m[1]), 0, 'manha'); if (!ini) return null; (extra.fins = extra.fins || []).push({ ini, fim: '12:00' }); return 'às ' + ini; });
     // "começa nove da noite e vai até uma da manhã", "começa às 3 e meia e termina às 5"
     trocar('(?:que )?(?:comeca|comecando|inicia)(?: (?:as|a partir das|la pelas))? ' + H1 + ',?(?: e)? (?:(?:vai |indo |dura )?(?:la )?ate(?: as| a| umas)?|(?:termina|acaba|encerra)(?: as| la pelas)?) ' + H2, intervalo);
@@ -8285,6 +8316,11 @@ Ela aparece aqui sozinha.</p></div>
   // oito em oito horas", "todo dia 5 e 20") vai para a observação, e o secretário diz (extra.naoRepete).
   const DIA_FALADO = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'], PARTE_FALADA = { manha: ' de manhã', tarde: ' de tarde', noite: ' de noite', madrugada: ' de madrugada' };
   function fixarRepeticao(t, hoje, extra) {
+    // "toda segunda no ano que vem", "de segunda a sexta durante o ano que vem": a série é a do que sobra, em 2027 (v45). "Planejar cada mês do ano que vem" não é série
+    const doAno = /(?<![\p{L}])(?<!a partir )(?:durante o|ao longo do|[nd]?o) ano (?:que vem|de (20\d\d))(?![\p{L}\d])/iu.exec(t), semAno = doAno && !/(?<![a-z])cada(?![a-z])/.test(dobrar(t)) && repeteNaFrase(unir(t.slice(0, doAno.index), t.slice(doAno.index + doAno[0].length)), hoje);
+    if (semAno && semAno.tipo) t = t.slice(0, doAno.index) + 'em ' + (doAno[1] || Number(hoje.slice(0, 4)) + 1) + t.slice(doAno.index + doAno[0].length);
+    t = t.replace(/(?<![\p{L}])(tod[oa]s?(?: os)? dias?) do dia (?=\d)/iu, '$1 de '); // "todo dia do dia 5 ao dia 28"
+    const dataBarra = (iso) => iso.slice(8) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4);
     const p = repeteNaFrase(t, hoje), saem = [];
     if (!p) return t;
     if (p.naoEntendi) {
@@ -8293,11 +8329,12 @@ Ela aparece aqui sozinha.</p></div>
       extra.naoRepete = dito;
       saem.push([p.naoEntendi, '']);
     }
-    if (p.tipo && !p.vaos.length && !p.ate && (p.cada || p.ordem || p.ultimoDia || p.diaN || p.parte || p.dias)) {
+    if (p.tipo && !p.vaos.length && (!p.ate || p.tipo === 'mes') && (p.cada || p.ordem || p.ultimoDia || p.diaN || p.parte || p.dias)) {
       const n = p.tipo === 'semana2' ? 2 : p.cada || 1, dias = p.dias && p.dias.map((d) => DIA_FALADO[d]), U = { dia: ['todo dia', 'dias'], semana: ['toda semana', 'semanas'], semana2: ['', 'semanas'], mes: ['todo mês', 'meses'], ano: ['todo ano', 'anos'] }[p.tipo];
       const quanto = n > 1 ? 'a cada ' + n + ' ' + U[1] : '', lista = dias ? (p.dias[0] % 6 ? 'toda ' : 'todo ') + (dias.length > 1 ? dias.slice(0, -1).join(', ') + ' e ' : '') + dias[dias.length - 1] : '';
       const qual = p.ordem ? ' ' + ordemFalada(p.ordem) : p.ultimoDia ? ' no fim do mês' : p.diaN ? ' no dia ' + p.diaN : '';
-      p.trechos.forEach((x, i) => saem.push([x, i ? '' : ([quanto, lista].filter(Boolean).join(' ') || U[0]) + qual + (PARTE_FALADA[p.parte] || '')]));
+      p.trechos.forEach((x, i) => saem.push([x, i ? '' : ([quanto, lista].filter(Boolean).join(' ') || U[0]) + qual + (PARTE_FALADA[p.parte] || '') + (p.ate ? ' de ' + dataBarra(p.de) + ' até ' + dataBarra(p.ate) : '')])); // "toda primeira segunda do mês, de fevereiro a dezembro"
+
     }
     return saem.sort((a, b) => b[0].ini - a[0].ini).reduce((s, [x, por]) => s.slice(0, x.ini) + ' ' + por + ' ' + s.slice(x.fim), t).replace(/\s+/g, ' ').replace(/ (?=[,.;!?])/g, '').trim();
   }
@@ -8306,47 +8343,79 @@ Ela aparece aqui sozinha.</p></div>
   function datasPorExtenso(trocar, agora, dataBr, extra) {
     const hoje = isoDia(agora), ano = agora.getFullYear(), mes = agora.getMonth(), noMes = (k, d) => { const x = new Date(ano, mes + k, 1); return dataValida(x.getFullYear(), x.getMonth() + 1, d); };
     const VEM = '(?:mes que vem|proximo mes|outro mes)', util = (iso) => { const s = deIso(iso).getDay(), f = feriadoDe(iso); return s > 0 && s < 6 && !(f && f.tipo === 'feriado'); };
-    trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:d[eo]|n[eo]) ' + VEM, (m) => { const x = noMes(1, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && dataBr(x); });
-    trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:deste|desse) mes', (m) => { const x = noMes(0, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && dataBr(x); });
-    const pra = (m, d) => (/^(?:pr|para )/.test(m[0]) ? 'para ' : '') + d; // "passa a consulta pra semana que vem na sexta": sem o "pra", era um compromisso novo (v44)
+    const pra = (m, d) => (/^(?:pr|para )/.test(m[0]) ? 'para ' : /^ate /.test(m[0]) ? 'até ' : '') + d; // "passa a consulta pro dia 15 do mês que vem": sem o "pra", era um compromisso novo (v44); sem o "até", o prazo virava o dia (v45)
+    trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:d[eo]|n[eo]) ' + VEM, (m) => { const x = noMes(1, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && pra(m, dataBr(x)); });
+    trocar('(?:(?:no|pro|para o|ate o) )?dia (' + N_FALADO + '|primeiro) (?:deste|desse) mes', (m) => { const x = noMes(0, m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && pra(m, dataBr(x)); });
+    // "30 de dezembro do ano que vem", "30/12 do ano passado": o ano dito vale. Sem isto, era o 30 de dezembro mais perto (v45)
+    trocar('(?:(?:no|pro|para o) )?(?:dia )?(' + N_FALADO + '|primeiro)[º°]?(?: de (' + MESES_DITOS + ')| ?/ ?(\\d{1,2})) (?:d[eo] |n[eo] )?(ano que vem|proximo ano|ano passado)', (m) => { const x = dataValida(ano + (/passado/.test(m[4]) ? -1 : 1), m[2] ? MES_NOME[m[2]] : Number(m[3]), m[1] === 'primeiro' ? 1 : valorFalado(m[1])); return x && pra(m, dataBr(x)); });
+    // "de dez a vinte de fevereiro": sem isto, o "dez" era o mês
+    trocar('(d[eo]s?(?: dias?)?) (' + N_FALADO + ') (?:a|ao|ate|ate o)(?: dia)? (' + N_FALADO + ')(?= de (?:' + MESES_DITOS + ')(?![a-z]))', (m) => (/^\d+ \d+$/.test(m[2] + ' ' + m[3]) ? null : m[1] + ' ' + valorFalado(m[2]) + ' a ' + valorFalado(m[3])));
+    // "daqui pro carnaval" é "até o carnaval"
+    trocar('daqui (?:pr[oa]|para [oa])(?= (?:dia d[eoa] )?' + FESTA_DITA + ')', () => 'até o');
+    // Contado de um dia conhecido: "a terça depois do ano novo", "a sexta antes do dia 10", "dois dias depois do Natal", "o dia seguinte ao carnaval" (v45)
+    const MARCO = '(?:(?:dia d[eoa] )?' + FESTA_DITA + '|(?:dia )?(' + N_FALADO + ')(?: de (' + MESES_DITOS + ')|/(\\d{1,2})(?:/(\\d{4}))?)|dia (' + N_FALADO + '))', FEIRA = '(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)?';
+    const contado = ([nome, d, m, k, a, so], conta) => { // conta(o primeiro dia dele, o último): o Carnaval são dois
+      for (const de of nome ? [somaDias(hoje, -20), hoje] : [hoje]) {
+        const f = nome ? diaDaFesta(nome, de) : null, x = f ? f.data : nome ? null : so ? diaNAdiante(valorFalado(so), hoje) : a ? dataValida(Number(a), Number(k), valorFalado(d)) : diaMesAdiante(valorFalado(d), m ? MES_NOME[m] : Number(k), hoje), y = x && conta(x, nome === 'carnaval' ? somaDias(x, 1) : x);
+        if (y && y >= hoje) return dataBr(y);
+      }
+      return null;
+    };
+    trocar('(?:(?:n[ao]|(?:pr|para |ate )?[ao]|pra|para|ate) )?(?:(?:primeir|proxim)[ao] )?' + FEIRA + '(?: logo)? (depois|apos|antes) d[aeo] ' + MARCO, (m, n, t) => {
+      const passo = m[2] === 'antes' ? -1 : 1, d = contado(m.slice(3), (x, y) => { let z = somaDias(passo < 0 ? x : y, passo); while (deIso(z).getDay() !== SEMANA_EXT[m[1]]) z = somaDias(z, passo); return z; });
+      const fim = m.index + n.slice(m.index).search(new RegExp(FEIRA)) + m[1].length, serie = d && repeteNaFrase(t.slice(0, fim), hoje);
+      if (serie && serie.tipo && serie.trechos.some((x) => x.fim >= fim)) return t.slice(m.index, fim) + (passo < 0 ? ' até ' + d : ' a partir de ' + contado(m.slice(3), (x, y) => somaDias(y, 1))); // "toda terça", "de segunda a sexta depois do carnaval": a série, de lá em diante
+      return d && pra(m, d);
+    });
+    trocar('(?:(?:n?o|(?:pr|para |ate )o|pra|para|ate|uns|umas) )?(?:dia seguinte (?:ao?|d[aeo])|(?:(' + N_FALADO + ') )?(dias?|semanas?) (depois|apos|antes) d[aeo]) ' + MARCO, (m) => {
+      if (m[2] && m[2][0] === 's' && !m[1]) return null; // "na semana depois do carnaval" é a semana inteira
+      const k = (m[1] ? valorFalado(m[1]) : 1) * (m[2] && m[2][0] === 's' ? 7 : 1), d = contado(m.slice(4), (x, y) => (m[3] === 'antes' ? somaDias(x, -k) : somaDias(y, k)));
+      return d && pra(m, d);
+    });
+    trocar('a partir d(?:[eoa]|e depois d[eoa]) (?:dia d[eoa] )?' + FESTA_DITA, (m) => { const f = diaDaFesta(m[1], hoje); return f && 'a partir de ' + dataBr(/ depois /.test(m[0]) ? somaDias(f.data, m[1] === 'carnaval' ? 2 : 1) : f.data); });
+    // "no feriado de Tiradentes" é o dia dele; "quando é o feriado de Tiradentes?" pergunta por ele
+    trocar('(?:n?o|(?:pr|para |ate )o) feriado (?:nacional )?d[aeo] (' + NOME_DO_DIA + '|corpus christi|' + FESTA_DITA.slice(1, -1) + ')', (m, n) => { const f = /(?<![a-z])(?:quando|que dia|qual dia|que data|quanto|quantos)(?![a-z])/.test(n.slice(0, m.index)) ? null : diaDaFesta(m[1], hoje) || dataPeloNome(m[1], hoje); return f && pra(m, dataBr(f.data)); });
+    // "daqui a duas segundas"
+    trocar('daqui a (' + N_FALADO + ') ' + FEIRA.replace(')(', 's?)(') + '(?:s(?![a-z]))?', (m) => dataBr(somaDias(proximaSemana(SEMANA_EXT[m[2].replace(/s$/, '')], hoje), 7 * (valorFalado(m[1]) - 1))));
     const ORDINAIS = ['primeiro', 'segundo', 'terceiro', 'quarto', 'quinto', 'sexto', 'setimo', 'oitavo', 'nono', 'decimo'];
-    trocar('(?:(?:no|pro|para o|ate o) )?(' + ORDINAIS.join('|') + '|(?:10|[1-9]) ?[º°]|ultimo) dia( util)?(?: d[eo] (' + VEM + '|mes|' + Object.keys(MES_NOME).join('|') + '))?', (m) => {
+    trocar('(?:(?:no|pro|para o|ate o) )?(' + ORDINAIS.join('|') + '|(?:10|[1-9]) ?[º°]|ultimo) dia( util)?(?: d[eo] (' + VEM + '|mes|ano que vem|ano|' + Object.keys(MES_NOME).join('|') + '))?', (m) => {
       const ultimo = m[1] === 'ultimo', qual = ultimo ? 0 : ORDINAIS.includes(m[1]) ? ORDINAIS.indexOf(m[1]) : parseInt(m[1], 10) - 1;
       if (!m[2] && (!m[3] || qual)) return null;
-      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : null;
+      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : /^ano/.test(m[3] || '') ? (ultimo ? 11 : 0) : null;
       const acha = (a, k) => {
         const n = new Date(a, k + 1, 0).getDate(), dias = Array.from({ length: n }, (_, i) => isoDia(new Date(a, k, ultimo ? n - i : i + 1)));
         return m[2] ? dias.filter(util)[qual] : dias[0];
       };
       const k0 = alvo !== null ? alvo : mes + (m[3] && /que vem|proximo|outro/.test(m[3]) ? 1 : 0), x = acha(ano, k0);
-      return dataBr(x >= hoje ? x : alvo !== null ? acha(ano + 1, k0) : acha(ano, k0 + 1));
+      return pra(m, dataBr(x >= hoje && m[3] !== 'ano que vem' ? x : alvo !== null ? acha(ano + 1, k0) : acha(ano, k0 + 1)));
     });
     // "na última sexta do mês", "primeira segunda de abril"
-    trocar('(?:(?:n[ao]|pr[ao]|para [ao]) )?(primeir|segund|terceir|quart|ultim)[oa] (segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)? (?:d[oe]|n[oe]) (' + VEM + '|mes|' + Object.keys(MES_NOME).join('|') + ')', (m) => {
-      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : null, k0 = alvo !== null ? alvo : mes + (/que vem|proximo|outro/.test(m[3]) ? 1 : 0);
+    trocar('(?:(?:n[ao]|pr[ao]|para [ao]|ate [ao]) )?(primeir|segund|terceir|quart|ultim)[oa] (segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)? (?:d[oe]|n[oe]) (' + VEM + '|mes|ano que vem|ano|' + Object.keys(MES_NOME).join('|') + ')', (m) => {
+      const alvo = MES_NOME[m[3]] ? MES_NOME[m[3]] - 1 : /^ano/.test(m[3]) ? (m[1] === 'ultim' ? 11 : 0) : null, k0 = alvo !== null ? alvo : mes + (/que vem|proximo|outro/.test(m[3]) ? 1 : 0);
       const acha = (a, k) => { const n = new Date(a, k + 1, 0).getDate(), ds = Array.from({ length: n }, (_, i) => new Date(a, k, i + 1)).filter((d) => d.getDay() === SEMANA_EXT[m[2]]); return isoDia(m[1] === 'ultim' ? ds[ds.length - 1] : ds[{ primeir: 0, segund: 1, terceir: 2, quart: 3 }[m[1]]]); };
       const x = acha(ano, k0);
-      return dataBr(x >= hoje ? x : alvo !== null ? acha(ano + 1, k0) : acha(ano, k0 + 1));
+      return pra(m, dataBr(x >= hoje && m[3] !== 'ano que vem' ? x : alvo !== null ? acha(ano + 1, k0) : acha(ano, k0 + 1)));
     });
     trocar('(?:(?:na|pra|para a) )?(?:semana que vem|proxima semana|outra semana),? (?:(?:na|no) )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)?', (m) => pra(m, dataBr(naSemanaSeguinte(SEMANA_EXT[m[1]], hoje))));
     // "quarta que vem, não essa de amanhã, a outra"
-    trocar('(?:(?:n[ao]|pr[ao]|para [ao]) )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)?(?: que vem| agora)?,? (?:mas )?(?:(?:nao(?: e)?|sem ser) (?:n?ess[ae]|n?est[ae]|a de (?:agora|amanha|hoje))(?: (?:de (?:amanha|agora|hoje)|agora|semana|que vem|proxim[ao]))*,? (?:(?:mas|e|sim) )*)(?:n)?[ao] outr[ao](?: semana)?', (m) => dataBr(somaDias(proximaSemana(SEMANA_EXT[m[1]], hoje), 7)));
+    trocar('(?:(?:n[ao]|pr[ao]|para [ao]) )?(segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)?(?: que vem| agora)?,? (?:mas )?(?:(?:nao(?: e)?|sem ser) (?:n?ess[ae]|n?est[ae]|a de (?:agora|amanha|hoje))(?: (?:de (?:amanha|agora|hoje)|agora|semana|que vem|proxim[ao]))*,? (?:(?:mas|e|sim) )*)(?:n)?[ao] outr[ao](?: semana)?', (m) => pra(m, dataBr(somaDias(proximaSemana(SEMANA_EXT[m[1]], hoje), 7))));
     // "no outro sábado", "na outra quinta": não o que vem agora, o seguinte
     trocar('(?:n|pr|para )?[oa] outr[oa] (segunda|terca|quarta|quinta|sexta|sabado|domingo)(?:-feira| feira)?', (m) => pra(m, dataBr(somaDias(proximaSemana(SEMANA_EXT[m[1]], hoje), 7))));
     // "de hoje a oito", "de sexta a oito": uma semana depois, como se diz no Nordeste; "a quinze", duas
     trocar('(?:de )?(hoje|amanha|(?:segunda|terca|quarta|quinta|sexta)(?:-feira| feira)?|sabado|domingo) a (oito|quinze)(?: dias)?(?! (?:horas|da|e|para|pras))', (m) => dataBr(somaDias(m[1] === 'hoje' ? hoje : m[1] === 'amanha' ? somaDias(hoje, 1) : proximaSemana(SEMANA_EXT[m[1].split(/[- ]/)[0]], hoje), m[2] === 'oito' ? 7 : 14)));
-    const FESTA = '(natal|ano novo|reveillon|sao joao|santo antonio|sao pedro|carnaval|pascoa|sexta-feira santa|sexta feira santa)';
-    const festa = (nome) => (nome === 'reveillon' ? { data: (hoje > ano + '-12-31' ? ano + 1 : ano) + '-12-31' } : feriadoDito(nome === 'ano novo' ? 'confraternizacao' : nome.replace('-', ' '), hoje) || feriadoDito(nome, hoje));
-    trocar('(?:(?:n|pr|para )?[oa]s? )?(?:ante)?vespera (?:de |do |da )?' + FESTA, (m) => { const f = festa(m[1]); return f && dataBr(somaDias(f.data, /antevespera/.test(m[0]) ? -2 : -1)); });
-    trocar('(?:(?:n|pr|para )?[ao] )?(sexta[- ]feira santa|sabado de aleluia|domingo de pascoa|domingo de ramos)', (m) => { const f = feriadoDito('paixao', hoje); return f && dataBr(somaDias(f.data, { sab: 1, dom: /ramos/.test(m[1]) ? -5 : 2 }[m[1].slice(0, 3)] || 0)); });
+    const FESTA = FESTA_DITA, festa = (nome) => diaDaFesta(nome, hoje);
+    trocar('(?:(?:n|pr|para )?[oa]s? )?(?:ante)?vespera (?:de |do |da )?' + FESTA, (m) => { const f = festa(m[1]); return f && pra(m, dataBr(somaDias(f.data, /antevespera/.test(m[0]) ? -2 : -1))); });
+    trocar('(?:(?:n|pr|para )?[ao] )?(sexta[- ]feira santa|sabado de aleluia|domingo de pascoa|domingo de ramos)', (m) => { const f = feriadoDito('paixao', hoje); return f && pra(m, dataBr(somaDias(f.data, { sab: 1, dom: /ramos/.test(m[1]) ? -5 : 2 }[m[1].slice(0, 3)] || 0))); });
+    trocar('(no|pro|para o|ate o) proximo feriado(?! (?:d[aeo]|municipal|estadual) )', (m) => { const f = feriadoDito('feriado', hoje); return f && (/^ate/.test(m[1]) ? 'até ' : '') + pra(m, dataBr(f.data)); });
     trocar('(?:na|pela|de) parte da (manha|tarde|noite)', (m) => ({ manha: 'de manhã', tarde: 'de tarde', noite: 'de noite' }[m[1]]));
-    trocar('antes d[oae]s?(?= (?:dia \\d|segunda|terca|quarta|quinta|sexta|sabado|domingo))', (m, n, t) => { (extra.notas = extra.notas || []).push(inicial(/^\S+ \S+ (?:dia \d+(?: de \S+)?|\S+)/.exec(t.slice(m.index))[0])); return ''; });
+    const pergunta = (n) => RE_INTERROGA.test(n) || /(?<![a-z])(?:(?:tenho|temos|tem)(?! (?:que|de)(?![a-z]))|(?:estou|to)(?! [a-z]+ndo(?![a-z]))|livres?|ocupad[oa]s?)(?![a-z])/.test(n);
+    trocar('antes d[oae]s?(?= (?:dia \\d|segunda|terca|quarta|quinta|sexta|sabado|domingo))', (m, n, t) => { if (pergunta(n)) return null; (extra.notas = extra.notas || []).push(inicial(/^\S+ \S+ (?:dia \d+(?: de \S+)?|\S+)/.exec(t.slice(m.index))[0])); return ''; });
     trocar('(?:(?:n[oa]|pr[oa]|para [oa]) (?:dia d[eoa] )?|(?:d[oa] )?dia d[eoa] )' + FESTA + '(?=$|[,.!?]| (?:as|a|ao|pelas?|na|no|em|la|depois|cedo|eu|tem|vou|tenho|com|vai)(?![a-z])| \\d{1,2}(?:h|:))', (m, n) => { const f = /\d{1,2}\/\d{1,2}|amanha|hoje/.test(n) ? null : festa(m[1]); return f && pra(m, dataBr(f.data)); });
     // "no dia das crianças", "dia dos pais ao meio-dia": é a data. "Presente do dia das mães" não diz quando; "quando é o dia dos pais?" pergunta por ele
     trocar('(?:(?:(n)?[oa]|ate o?) )?dia (?:internacional |nacional )?d[aeo]s? (' + NOME_DO_DIA + ')(?=$|[,.!?]| (?:as|a|ao|pelas?|de|depois|antes|das|entre|eu|tem|vou|tenho|vai|ta|esta|esse|desse|deste|cedo)(?![a-z])| \\d{1,2}(?:h|:))', (m, n) => {
       const antes = n.slice(0, m.index), f = /\d{1,2}\/\d{1,2}|(?<![a-z])(?:amanha|hoje|segunda|terca|quarta|quinta|sexta|sabado|domingo)(?![a-z])/.test(n) || (!m[1] && /(?<![a-z])(?:quando|que dia|qual dia|que data|daqui a quant[oa]s?|quanto falta|quantos dias|(?:presente|flor|flores|lembranca|cesta|cartao|festa|promocao)[a-z]*(?: [a-z]+)? (?:do|pro|para o))(?![a-z])/.test(antes + m[0])) || (/(?:^| )(?:do|pro|para|pra)$/.test(antes.trim()) && !/^(?:[a-z]+ )?(?:pass|mud|adi|jog|transfer|remarc|empurr|antecip|lev)[a-z]* /.test(n)) ? null : dataPeloNome(m[2], hoje);
       return f && (/^ate/.test(m[0]) ? 'até ' : '') + dataBr(f.data); });
-    trocar('(?:(?:n|pr|para )?a )?quarta(?:-feira| feira)? de cinzas', () => { const f = feriadoDito('cinzas', hoje); return f && dataBr(f.data); });
+    trocar('(?:(?:n|pr|para )?a )?quarta(?:-feira| feira)? de cinzas', (m) => { const f = feriadoDito('cinzas', hoje); return f && pra(m, dataBr(f.data)); });
     // as repetições ditas por extenso, do jeito que lerCompromisso lê
     trocar('de (' + N_FALADO + ') em (' + N_FALADO + ') (dias|semanas)', (m) => (valorFalado(m[1]) !== valorFalado(m[2]) ? null : m[3] === 'dias' ? 'a cada ' + valorFalado(m[1]) + ' dias' : valorFalado(m[1]) === 2 ? 'a cada 15 dias' : null));
     trocar('(?:a cada (?:duas|2) semanas|(?:toda )?semana sim,? (?:e )?semana nao|(?:uma )?semana sim,? (?:e )?(?:a )?outra nao|quinzenalmente|toda quinzena)', () => 'a cada 15 dias');
@@ -8670,21 +8739,25 @@ Ela aparece aqui sozinha.</p></div>
   }
   // As datas que se dizem pelo nome e não estão na lista dos feriados (v44): "no dia das crianças", "o dia dos pais". Sem elas, a pergunta respondia por hoje.
   const segundoDomingo = (ano, mes) => isoDia(new Date(ano, mes, 8 + (7 - new Date(ano, mes, 1).getDay()) % 7)), NOME_DO_DIA = '(?:maes?|pais?|namorados|criancas?|mulher(?:es)?|professor(?:es)?|trabalh(?:o|ador(?:es)?)|finados|todos os santos|consciencia negra|independencia|proclamacao da republica|tiradentes|nossa senhora aparecida)';
-  const DIAS_DITOS = [[/^maes?$/, 'Dia das Mães', (a) => segundoDomingo(a, 4)], [/^pais?$/, 'Dia dos Pais', (a) => segundoDomingo(a, 7)], [/^namorados$/, 'Dia dos Namorados', '06-12'], [/^criancas?$/, 'Dia das Crianças', '10-12'], [/^mulher(?:es)?$/, 'Dia da Mulher', '03-08'], [/^professor(?:es)?$/, 'Dia dos Professores', '10-15'],
+  const DIAS_DITOS = [[/^pascoa$/, 'Páscoa', (a) => pascoa(a)], [/^maes?$/, 'Dia das Mães', (a) => segundoDomingo(a, 4)], [/^pais?$/, 'Dia dos Pais', (a) => segundoDomingo(a, 7)], [/^namorados$/, 'Dia dos Namorados', '06-12'], [/^criancas?$/, 'Dia das Crianças', '10-12'], [/^mulher(?:es)?$/, 'Dia da Mulher', '03-08'], [/^professor(?:es)?$/, 'Dia dos Professores', '10-15'],
     [/^trabalh/, 'Dia do Trabalho', '05-01'], [/^finados$/, 'Finados', '11-02'], [/^todos os santos$/, 'Todos os Santos', '11-01'], [/^consciencia/, 'Consciência Negra', '11-20'], [/^independencia$/, 'Independência', '09-07'], [/^proclamacao/, 'Proclamação da República', '11-15'], [/^tiradentes$/, 'Tiradentes', '04-21'], [/^nossa/, 'Nossa Senhora Aparecida', '10-12']];
-  function dataPeloNome(nome, hoje) { // "dia das mães", "das mães": { data, nome }, ou null
-    const n = dobrar(nome).replace(/^(?:o |do |no )?(?:dia )?(?:internacional |nacional )?(?:d[aeo]s? )?/, '').trim(), x = DIAS_DITOS.find(([re]) => re.test(n)), este = Number(hoje.slice(0, 4)), em = (a) => (typeof x[2] === 'string' ? a + '-' + x[2] : x[2](a));
-    return x ? { data: em(este) >= hoje ? em(este) : em(este + 1), nome: x[1] } : null;
+  function dataPeloNome(nome, hoje, ano = null) { // "dia das mães", "das mães": { data, nome }, ou null
+    const n = dobrar(nome).replace(/^(?:[oa] |d[oa] |n[oa] )?(?:dia )?(?:internacional |nacional )?(?:d[aeo]s? )?/, '').trim(), x = DIAS_DITOS.find(([re]) => re.test(n)), este = Number(hoje.slice(0, 4)), em = (a) => (typeof x[2] === 'string' ? a + '-' + x[2] : x[2](a));
+    return x ? { data: em(ano || (em(este) >= hoje ? este : este + 1)), nome: x[1] } : null;
   }
+  // As festas ditas sem "dia" (v45): "na páscoa", "depois do ano novo", "na semana do carnaval", "na virada do ano": { data, nome }, ou null.
+  const FESTA_DITA = '(natal|ano novo|reveillon|virada (?:do|de) ano|sao joao|santo antonio|sao pedro|carnaval|pascoa|sexta-feira santa|sexta feira santa)';
+  const RE_SO_A_FESTA = new RegExp('^(?:dia d[eoa] )?' + FESTA_DITA + '$');
+  const diaDaFesta = (nome, hoje) => (/^(?:reveillon|virada)/.test(nome) ? { data: hoje.slice(0, 4) + '-12-31', nome: 'Réveillon' } : feriadoDito(nome === 'ano novo' ? 'confraternizacao' : nome.replace('-', ' '), hoje) || feriadoDito(nome, hoje));
   // "no dia do meu aniversário", "no dia do músico": um dia que ele não sabe qual é. Não é hoje.
   const RE_DIA_DE = /(?<![a-z])(?:n?o |em )?dia (d[aeo]s? (?!(?:hoje|amanha|ontem|semana|mes|ano|feira|folga|trabalho|treino|aula|jogo)(?![a-z]))[a-z][^?.!,;]*?)(?=$|[?.!,;]| (?:e|eh|cai|vai|foi|ta|esta|tem|eu|a gente|que|se) | (?:as|a|ao|de|da|pela|depois|antes|das|entre) (?:\d|manha|tarde|noite|meio|uma|duas|tres|quatro|cinco|seis|sete|oito|nove|dez|onze|doze))/;
   // "quando é o próximo feriado", "quando é o São João": { data, nome }, ou null.
   function feriadoDito(nome, hoje) {
     const este = Number(hoje.slice(0, 4)), qual = /(?:^| )(?:(?:d[eo]|em|n[oe]|para) )?(?:(ano que vem|proximo ano)|(20\d\d))$/.exec(dobrar(nome)), ano = !qual ? null : qual[1] ? este + 1 : Number(qual[2]);
-    const q = palavrasDe(qual ? nome.slice(0, qual.index) : nome).filter((w) => !PALAVRAS_VAZIAS.has(w) && w !== 'proximo');
+    const q = palavrasDe(qual ? nome.slice(0, qual.index) : nome).filter((w, i, ws) => !PALAVRAS_VAZIAS.has(w) && w !== 'proximo' && !(w === 'feriado' && ws.some((x) => x !== w && x !== 'proximo' && !PALAVRAS_VAZIAS.has(x))));
     if (!q.length) return null;
     const f = (ano ? feriados(ano) : feriados(este).concat(feriados(este + 1))).find((x) => (ano || x.data >= hoje) && (q.includes('feriado') && q.length === 1 ? x.tipo === 'feriado' : q.every((w) => palavrasDe(x.nome).includes(w))));
-    return f ? { data: f.data, nome: f.nome } : !ano && /(?<![a-z])dia d[aeo]s? /.test(dobrar(nome)) ? dataPeloNome(nome, hoje) : null;
+    return f ? { data: f.data, nome: f.nome } : /(?<![a-z])(?:dia d[aeo]s? |pascoa)/.test(dobrar(nome)) ? dataPeloNome(qual ? nome.slice(0, qual.index) : nome, hoje, ano) : null;
   }
   // ---- as perguntas (v32) ----
   // Uma pergunta nunca marca nem muda nada: tem resposta, ou "não sei". Pela voz não vem o "?": quem diz que é pergunta é o começo
@@ -8697,9 +8770,144 @@ Ela aparece aqui sozinha.</p></div>
   const RE_FOI = /(?<![a-z])(?:fiz|fizemos|tive|tivemos|tinha|tinhamos|teve|tiveram|fui|fomos|foi|foram|era|eram|aconteceu|aconteceram|rolou|rolaram|trabalhei|toquei|ensaiei|terminei|acabei|passou)(?![a-z])/;
   const noPassado = (n) => RE_FOI.test(n.replace(/(?<![a-z])que foi que(?![a-z])/g, 'que')); // "o que foi que eu marquei pra sexta"
   const DA_SEMANA = 'segunda|terca|quarta|quinta|sexta|sabado|domingo';
+  // ---- um pedaço do mês ou do ano (v45) ----
+  // "ano que vem", "em 2027", "na primeira semana de janeiro", "no fim do ano que vem", "no segundo semestre", "de janeiro a março", "nos próximos três meses", "na semana do carnaval": { ini, fim, de, ate, rotulo, dito, prazo }, ou
+  // null. É uma leitura só, para a pergunta, a conta, o feriado, o que se marca e o que se muda: antes, o que ele não conhecia virava hoje. Sem o ano dito, é o mais perto que ainda não acabou; no passado (foi), o último que
+  // já começou. O rótulo traz as datas: quem lê vê o que foi entendido. marcar: numa ordem, onde "o ano que vem" pode ser do nome ("planejar o ano que vem"); mandou: a ordem é de marcar ou de passar.
+  const QUAL_PARTE = { primeir: 0, segund: 1, terceir: 2, quart: 3, ultim: -1 }, MESES_DA_PARTE = { bimestre: 2, trimestre: 3, quadrimestre: 4, semestre: 6 };
+  const UM_MES = '(?:mes de )?(?:' + MESES_DITOS + ')(?: (?:de |do ano de )?20\\d\\d| (?:do ano )?(?:passado|que vem)| do proximo ano)?(?![a-z0-9])|mes(?: que vem| passado| seguinte)?|(?:proximo|outro|ultimo) mes', UM_ANO = 'ano(?: que vem| passado| seguinte| de 20\\d\\d)?(?! novo)|(?:proximo|outro|ultimo) ano|20\\d\\d';
+  // As datas, ditas: "De 1 a 7 de janeiro de 2027", "De janeiro a junho", "Janeiro de 2027". O ano, só quando não é este.
+  function rotuloDaFaixa(de, ate, hoje) {
+    if (de === ate) return rotuloDoDiaDito(de, hoje);
+    const a = deIso(de), b = deIso(ate), este = deIso(hoje).getFullYear(), doAno = (d) => (d.getFullYear() === este ? '' : ' de ' + d.getFullYear()), mA = MESES_EXT[a.getMonth()], mB = MESES_EXT[b.getMonth()], ano = a.getFullYear() === b.getFullYear() ? '' : doAno(a);
+    const cheio = a.getDate() === 1 && somaDias(ate, 1).slice(8) === '01';
+    if (mA === mB && !ano) return cheio ? inicial(mB) + doAno(b) : 'De ' + a.getDate() + ' a ' + b.getDate() + ' de ' + mB + doAno(b);
+    return cheio ? 'De ' + mA + ano + ' a ' + mB + doAno(b) : 'De ' + a.getDate() + ' de ' + mA + ano + ' a ' + b.getDate() + ' de ' + mB + doAno(b);
+  }
+  // "entre o Natal e o ano novo", "do Natal ao ano novo": { ini, fim, dito, liga, de, ate }, ou null
+  function entreFestas(n, hoje, foi) {
+    const m = new RegExp('(?<![a-z0-9])((?:entre|d[eoa]|desde) (?:[oa] )?)(?:dia d[eoa] )?' + FESTA_DITA + ' (e|ao?|ate) (?:[oa] )?(?:dia d[eoa] )?' + FESTA_DITA + '(?![a-z0-9])').exec(n); // "festa de Natal e ano novo" é um nome
+    if (m && (m[3] === 'e') !== /^entre/.test(m[1])) return null;
+    const b = m && diaDaFesta(m[4], foi ? somaDias(hoje, -365) : hoje), a = b && diaDaFesta(m[2], somaDias(b.data, -364));
+    return a && a.data < b.data ? { ini: m.index, fim: m.index + m[0].length, dito: m[0], liga: m[1], de: a.data, ate: b.data } : null;
+  }
+  function pedacoDoAno(t, hoje, { foi = false, marcar = false, mandou = true } = {}) {
+    const n = dobrar(t), h = deIso(hoje), ano = h.getFullYear(), mes = h.getMonth(), iso = (a, k, x) => isoDia(new Date(a, k, x)), ult = (a, k) => new Date(a, k + 1, 0).getDate();
+    const PREP = marcar ? '(?:(?:la )?(?:n[oa]s?|n?est[ea]|n?ess[ea]|pr[oa]s?|para [oa]s?|ate o (?:fim|final) d[oa]|ate [oa]|em|ate|durante [oa]|(?<=(?:^| )(?:' + DA_SEMANA + ')(?:[- ]feira)? )d[ao]) )?' : '(?:(?:n?[oa]s?|d[oa]s?|de|em|n?ess[ae]s?|n?est[ae]s?|dess[ae]|dest[ae]|pr[oa]s?|para [oa]s?|durante [oa]s?|ao longo d[oa]|para|pra|tod[oa] [oa]|ate o (?:fim|final) d[oa]|ate [oa]|ate) )?';
+    const acha = (fonte) => { const m = new RegExp('(?<![a-z0-9])(' + PREP + ')(?:' + fonte + ')(?![a-z0-9])').exec(n); return m && marcar && !m[1] && /(?:^| )(?:[oa]s?|d[aeo]s?|uma?|meus?|minhas?|cada|por|tod[oa])$/.test(n.slice(0, m.index).trimEnd()) ? null : m; };
+    const passo = (u) => (/que vem|seguinte|proxim|outro/.test(u) ? 1 : /passad|ultim/.test(u) ? -1 : null), este = (u) => /(?:^| )(?:n?est|n?ess|dest|dess)[ea] /.test(' ' + u);
+    // de: o primeiro dia; ate: o último. Das faixas possíveis, a mais perto que não acabou (no passado, a última que começou); de hoje para trás não há o que vir, nem de hoje em diante o que já foi
+    const volta = (m, faixas, { rotulo = null, atras = foi } = {}) => {
+      const fs = faixas.filter(Boolean), f = (atras ? fs.slice().reverse().find((x) => x[0] <= hoje) : fs.find((x) => x[1] >= (marcar && diasEntre(x[0], x[1]) > 45 ? somaDias(hoje, 14) : hoje))) || fs[atras ? 0 : fs.length - 1]; // "marca a visita no segundo semestre", nos últimos dias de dezembro, é no do ano que vem
+      if (!f) return null;
+      const prazo = /^ate /.test(m[1]), de = (prazo && !atras) || (!foi && f[0] < hoje && f[1] >= hoje) ? hoje : f[0], ate = foi && f[1] > hoje && f[0] <= hoje ? hoje : f[1];
+      return { ini: m.index, fim: m.index + m[0].length, de, ate, rotulo: prazo && !foi ? 'Até ' + minuscula1(rotuloDoDiaDito(ate, hoje)) : rotulo || rotuloDaFaixa(de, ate, hoje), dito: (este(m[1]) ? 'este ' : '') + minuscula1(t.slice(m.index + m[1].length, m.index + m[0].length)), prazo };
+    };
+    // os meses, ou os anos, que a unidade pode ser: um só, se a pessoa disse qual
+    const bases = (u, so0) => {
+      const y = /20\d\d/.exec(u), k = new RegExp('(?<![a-z])(?:' + MESES_DITOS + ')(?![a-z])').exec(u), p = passo(u), anos = [ano - 1, ano, ano + 1];
+      if (k) return (y ? [Number(y[0])] : / ano(?: |$)/.test(u) && p ? [ano + p] : anos).map((a) => ({ a, k: MES_NOME[k[0]] - 1 }));
+      if (/mes/.test(u)) return (p !== null ? [p] : so0 ? [0] : [-1, 0, 1]).map((d) => { const x = new Date(ano, mes + d, 1); return { a: x.getFullYear(), k: x.getMonth() }; });
+      return (y ? [Number(y[0])] : p !== null ? [ano + p] : so0 ? [ano] : anos).map((a) => ({ a, k: null }));
+    };
+    const parte = ({ a, k }, i, que, nome) => {
+      const doAno = k === null, k0 = doAno ? 0 : k, k1 = doAno ? 11 : k, u = ult(a, k1), N = MESES_DA_PARTE[que];
+      if (N) return !doAno || i * N > 11 ? null : i < 0 ? [iso(a, 12 - N, 1), iso(a, 12, 0)] : [iso(a, i * N, 1), iso(a, i * N + N, 0)];
+      if (que === 'fim de semana') { const s = []; for (let d = iso(a, k0, 1); d <= iso(a, k1, u); d = somaDias(d, 1)) if (deIso(d).getDay() === 6) s.push(d); const x = i < 0 ? s[s.length - 1] : s[i]; return [x, somaDias(x, 1)]; }
+      if (que === 'metade' && doAno) return i ? [iso(a, 6, 1), iso(a, 11, 31)] : [iso(a, 0, 1), iso(a, 5, 30)];
+      if (que === 'quinzena' || que === 'metade') return i ? [iso(a, k1, 16), iso(a, k1, u)] : [iso(a, k0, 1), iso(a, k0, 15)];
+      if (que) return i < 0 ? [iso(a, k1, u - 6), iso(a, k1, u)] : [iso(a, k0, 1 + 7 * i), iso(a, k0, 7 + 7 * i)];
+      if (/^(?:com|ini)/.test(nome)) return doAno ? [iso(a, 0, marcar ? 2 : 1), iso(a, 0, 31)] : [iso(a, k0, 1), iso(a, k0, marcar ? 7 : 10)];
+      if (/^me/.test(nome)) return doAno ? [iso(a, 5, 1), iso(a, 6, 31)] : [iso(a, k0, 11), iso(a, k0, 20)];
+      return doAno ? [iso(a, 11, marcar ? 20 : 1), iso(a, 11, 31)] : [iso(a, k1, marcar ? u - 6 : 21), iso(a, k1, u)];
+    };
+    let m;
+    // "nas duas primeiras semanas de janeiro", "nos primeiros dez dias do mês", "nos últimos dois meses do ano"
+    if ((m = acha('(?:(primeir|ultim)[oa]s (' + N_FALADO + ')|(' + N_FALADO + ') (primeir|ultim)[oa]s) (dias|semanas|meses) ((?:d[eoa]|em|n[oa]|dest[ea]|dess[ea]) (?:' + UM_MES + '|' + UM_ANO + '))'))) {
+      const fim = (m[2] || m[5]) === 'ultim', q = Math.max(1, valorFalado(m[3] || m[4]));
+      return volta(m, bases(m[7], este(m[7])).map(({ a, k }) => {
+        const de = iso(a, k || 0, 1), ate = k === null ? iso(a, 11, 31) : iso(a, k, ult(a, k)), dias = q * (m[6] === 'semanas' ? 7 : 1) - 1;
+        if (m[6] === 'meses') return k !== null || q > 12 ? null : fim ? [iso(a, 12 - q, 1), ate] : [de, iso(a, q, 0)];
+        const x = fim ? somaDias(ate, -dias) : somaDias(de, dias);
+        return fim ? [x < de ? de : x, ate] : [de, x > ate ? ate : x];
+      }));
+    }
+    // "entre os dias 10 e 20 de janeiro": para quem pergunta, os dias todos; para quem marca, um dia lá dentro
+    if ((m = new RegExp('(?<![a-z0-9])(entre (?:os? )?(?:dias? )?)(' + N_FALADO + ') e (?:o )?(?:dia )?(' + N_FALADO + ')(?: (?:d[eo]|dest[ea]|dess[ea]) (' + UM_MES + '))?(?![a-z0-9:/])').exec(n)) && (m[4] || /dia/.test(m[1])) && valorFalado(m[2]) < valorFalado(m[3])) {
+      const r = bases(m[4] || 'mes', false).map(({ a, k }) => [dataValida(a, k + 1, valorFalado(m[2])), dataValida(a, k + 1, valorFalado(m[3]))]).filter(([x, y]) => x && y);
+      if (r.length) return Object.assign(volta(m, r), { dito: 'entre ' + valorFalado(m[2]) + ' e ' + valorFalado(m[3]) + (m[4] ? ' de ' + t.slice(m.index + m[0].length - m[4].length, m.index + m[0].length) : '') });
+    }
+    // "primeira semana de janeiro", "último fim de semana do mês", "segundo semestre", "fim do ano que vem"
+    if ((m = acha('(primeir|segund|terceir|quart|ultim)[oa]s? (semana|quinzena|metade|dias|fim de semana|final de semana|bimestre|trimestre|quadrimestre|semestre)(?: ((?:d[eoa]|em|n[oa]|dest[ea]|dess[ea]) (?:' + UM_MES + '|' + UM_ANO + ')))?'))) {
+      const que = m[3].replace('final', 'fim'), i = QUAL_PARTE[m[2]];
+      if (m[4] || (que === 'quinzena' && (!marcar || m[1])) || (MESES_DA_PARTE[que] && i >= 0)) return volta(m, bases(m[4] || (que === 'quinzena' ? 'mes' : 'ano'), este(m[4] || '')).map((b) => parte(b, i, que)), { atras: foi || /passado$/.test(m[0]) });
+    }
+    m = acha('(comeco|comecinho|inicio|meio|meados|metade|fim|final|finalzinho) ((?:d[eo]|dest[ea]|dess[ea]) (?:' + UM_MES + '|' + UM_ANO + '))');
+    // "festa de fim de ano" é o nome dela; e, numa ordem, o fim do mês, o começo de janeiro e o fim do ano são de periodoVago
+    if (m && !/(?:^| )de $/.test(m[1]) && !(/(?:^| )de$/.test(n.slice(0, m.index).trimEnd()) && / de ano$/.test(m[0])) && (!marcar || (/ano|20\d\d/.test(m[3]) && /que vem|passado|seguinte|proximo|outro|ultimo|20\d\d/.test(m[3])))) return volta(m, bases(m[3], este(m[3])).map((b) => parte(b, 0, '', m[2])), { atras: foi || /passado$/.test(m[0]) });
+    // "semestre que vem", "este trimestre"
+    if ((m = acha('(?:(?:proximo|outro|ultimo) )?(bimestre|trimestre|quadrimestre|semestre)(?: que vem| passado| seguinte)?')) && (passo(m[0]) !== null || este(m[0]))) { const N = MESES_DA_PARTE[m[2]], k = (Math.floor(mes / N) + (passo(m[0]) || 0)) * N; return volta(m, [[iso(ano, k, 1), iso(ano, k + N, 0)]]); }
+    // "entre o Natal e o ano novo", "do carnaval à páscoa"
+    const ef = entreFestas(n, hoje, foi);
+    if (ef) return Object.assign(volta(Object.assign([ef.dito, ef.liga], { index: ef.ini }), [[ef.de, ef.ate]]), { dito: t.slice(ef.ini, ef.fim) });
+    // "no fim de semana do carnaval": o sábado mais perto dele, e o domingo
+    if ((m = acha('(?:fim|final) de semana d[eoa] (?:dia d[eoa] )?' + FESTA_DITA))) { const f = diaDaFesta(m[2], hoje), w = f && deIso(f.data).getDay(), sab = f && somaDias(f.data, w < 3 ? -w - 1 : 6 - w); if (f) return volta(m, [[sab, somaDias(sab, 1)]]); }
+    // "na semana do carnaval", "depois do ano novo" (de lá em diante, por um mês)
+    if ((m = acha('semana (?:(santa)|d[eoa] (?:dia d[eoa] )?' + FESTA_DITA + ')'))) { const f = diaDaFesta(m[2] ? 'pascoa' : m[3], hoje); if (f) { const seg = somaDias(f.data, -((deIso(f.data).getDay() + 6) % 7)); return volta(m, [[seg, somaDias(seg, 6)]]); } }
+    // "até o carnaval", "daqui pro Natal"
+    if (!marcar && !foi && (m = new RegExp('(?<![a-z0-9])((?:daqui )?ate(?: [oa])? |daqui (?:pr[oa]|para [oa]) )(?:dia d[eoa] )?' + FESTA_DITA + '(?![a-z0-9])').exec(n))) { const f = diaDaFesta(m[2], hoje); if (f) return volta(m, [[hoje, f.data]], { rotulo: 'Até ' + minuscula1(rotuloDoDiaDito(f.data, hoje)) }); }
+    // "depois das festas", no fim do ano, é depois do Ano-Novo; em junho, não se sabe de qual se fala
+    if ((m = new RegExp('(?<![a-z0-9])(' + (marcar ? '(?:pra|para|so) )(depois|apos)' : ')(depois|apos|antes)') + ' (?:d[aeo] ' + FESTA_DITA + '|das (festas)(?: de fim de ano)?)(?![a-z0-9])').exec(n)) && (!m[4] || mes > 9 || hoje.slice(5) < '01-07')) {
+      if (m[4]) m[3] = 'ano novo';
+      // depois do Natal, no dia 26, é o Natal de ontem; depois do Carnaval, a quarta-feira de cinzas em diante
+      const antes = m[2] === 'antes', f0 = diaDaFesta(m[3], foi ? somaDias(hoje, -365) : antes ? hoje : somaDias(hoje, -20)), f = f0 && antes && !foi && f0.data <= hoje ? diaDaFesta(m[3], somaDias(hoje, 3)) : f0, seg = f && somaDias(f.data, m[3] === 'carnaval' ? 2 : 1);
+      if (f) return antes ? volta(m, [[foi ? somaDias(f.data, -31) : hoje, somaDias(f.data, -1)]], foi ? {} : { rotulo: 'Até ' + minuscula1(rotuloDoDiaDito(somaDias(f.data, -1), hoje)) }) : volta(m, [[seg, foi ? hoje : somaDias(seg, 30)]]);
+    }
+    // "depois do dia 10", "antes de sexta": até a véspera, ou do dia seguinte em diante, por um mês
+    if ((m = new RegExp('(?<![a-z0-9])(' + (marcar ? '(?:pra|para|so) )' : ')') + '(depois|apos|antes) d[aeo] (?:(?:dia )?(' + N_FALADO + ')(?: de (' + MESES_DITOS + ')|/(\\d{1,2})(?:/(\\d{4}))?)|dia (' + N_FALADO + ')|(' + DA_SEMANA + ')(?:-feira|(?= *(?:[?!.,;]|$| (?:eu|a gente|tem|tenho|estou|to|vou|o que)(?![a-z])))))(?![a-z0-9:/])').exec(n))) {
+      const x = m[8] ? proximaSemana(SEMANA_EXT[m[8]], hoje) : m[7] ? diaNAdiante(valorFalado(m[7]), hoje) : m[6] ? dataValida(Number(m[6]), Number(m[5]), valorFalado(m[3])) : diaMesAdiante(valorFalado(m[3]), m[4] ? MES_NOME[m[4]] : Number(m[5]), hoje);
+      if (x && !foi && x > hoje) return m[2] === 'antes' ? volta(m, [[marcar && x > somaDias(hoje, 1) ? somaDias(hoje, 1) : hoje, somaDias(x, -1)]], { rotulo: somaDias(x, -1) === hoje ? 'Hoje' : 'Até ' + minuscula1(rotuloDoDiaDito(somaDias(x, -1), hoje)) }) : volta(m, [[somaDias(x, 1), somaDias(x, 31)]]);
+    }
+    if (!marcar && (m = /(?<![a-z0-9])((?:no|pro|para o|ate o) )(?:proximo )?feriado(?![a-z])(?! (?:d[aeo]|municipal|estadual) )/.exec(n))) { const f = feriadoDito('feriado', hoje); if (f) return volta(m, [[f.data, f.data]]); }
+    // "nos próximos três meses", "nas próximas semanas", "nos últimos dois meses"
+    if ((m = acha('(?:(proxim|ultim)[oa]s (?:(' + N_FALADO + ') )?|(' + N_FALADO + ') (proxim|ultim)[oa]s )(meses|semanas)'))) {
+      const k = Math.min(24, Math.max(1, m[3] || m[4] ? valorFalado(m[3] || m[4]) : 3)), vem = (m[2] || m[5]) === 'proxim', longe = (s) => (m[6] === 'meses' ? iso(ano, mes + s * k, Math.min(h.getDate(), ult(ano, mes + s * k))) : somaDias(hoje, 7 * s * k)), F = m[6] === 'meses' ? 'os ' : 'as ';
+      const r = volta(m, [vem ? [hoje, somaDias(longe(1), -1)] : [longe(-1), hoje]], { atras: !vem, rotulo: (vem ? 'Próxim' : 'Últim') + F + k + ' ' + m[6] });
+      return Object.assign(r, vem ? {} : { ate: hoje, passado: true });
+    }
+    // "de janeiro a março", "entre janeiro e março do ano que vem"
+    if (!marcar && (m = new RegExp('(?<![a-z0-9])((?:de|entre) )(' + MESES_DITOS + ') (?:a|ate|e) (' + MESES_DITOS + ')( de 20\\d\\d| do ano (?:que vem|passado))?(?![a-z0-9])').exec(n)) && !/\d[º°ª]? *$/.test(n.slice(0, m.index))) {
+      const k = MES_NOME[m[2]] - 1, f = MES_NOME[m[3]] - 1;
+      return volta(m, bases('ano' + (m[4] || '')).map(({ a }) => { const x = f < k ? a - 1 : a; return [iso(x, k, 1), iso(f < k ? x + 1 : x, f + 1, 0)]; }));
+    }
+    // "para dezembro do ano que vem", "em março de 2028": o ano dito vale. Sem ele, o mês é de periodoVago
+    if (marcar && (m = acha('(?:mes de )?(?:' + MESES_DITOS + ')(?: de 20\\d\\d| do ano (?:de 20\\d\\d|que vem)| do proximo ano)'))) return volta(m, bases(m[0]).map(({ a, k }) => [iso(a, k, 1), iso(a, k, ult(a, k))]));
+    // o ano inteiro. "Fechar as contas do ano" e "o IPTU de 2027" são nomes; "para o ano que vem" só diz quando numa ordem de marcar
+    if ((m = acha('ano (?:que vem|seguinte|passado)|(?:proximo|outro|ultimo) ano|ano (?:todo|inteiro)|(?:ano de )?(20\\d\\d)')) || ((m = acha('ano(?! (?:novo|letivo|fiscal))')) && (/(?:^|n|d)(?:est|ess)[ea] $|^(?:no|ao longo do|durante o|todo o) $/.test(m[1]) || (m[1] === 'do ' && /(?:^|(?:^| )(?:ultim[oa]s?(?: [a-z]+){1,2}|compromissos?|eventos?|feriados?) )$/.test(n.slice(0, m.index)))) ? m : (m = null))) {
+      const y = m[2] && Number(m[2]), p = passo(m[0]);
+      if (new RegExp('(?:(?<![a-z])(?:' + MESES_DITOS + ')|/\\d{1,2}' + (y ? '|\\d[º°]?|/' : '') + ')$').test(n.slice(0, m.index).trimEnd())) return null; // "em março do ano que vem": o ano é do mês, e se lê com ele
+      if (y && (Math.abs(y - ano) > 20 || !(/^(?:em|ate|para|pra|de) $/.test(m[1]) || /ano de /.test(m[0])))) return null;
+      if (marcar && (y ? !/^(?:em|no) /.test(m[0]) : /^(?:la )?p(?:r|ara )/.test(m[1]) && !mandou)) return null;
+      const a = y || ano + (p || 0);
+      return volta(m, [[a + '-01-01', a + '-12-31']], { rotulo: y ? String(y) : p ? (p > 0 ? 'Ano que vem' : 'Ano passado') : 'Este ano' });
+    }
+    return null;
+  }
   // O período de uma pergunta e o que sobra da frase: [{ de, ate, rotulo, periodo, passado? }, resto], ou null. foi: a pergunta está no
   // passado, e "na sexta", "dia 10", "em novembro" são os que já foram.
   function periodoDaPergunta(t, hoje, foi) {
+    // "de hoje até sexta", "entre hoje e o dia 10" é "até sexta"; de amanhã, o mesmo, um dia depois
+    const desde = foi ? null : /(?<![a-z0-9])(?:(?:de|desde|a partir de) (hoje|amanha) (?:ate|ao?)|entre (hoje|amanha) e)(?= )/.exec(dobrar(t));
+    if (desde) {
+      const r = periodoDaPergunta(t.slice(0, desde.index) + 'até' + t.slice(desde.index + desde[0].length), hoje, foi), dia = somaDias(hoje, 1);
+      if (r && r[0].de === hoje && r[0].ate > hoje && /^Até /.test(r[0].rotulo)) return (desde[1] || desde[2]) === 'hoje' ? r : [Object.assign({}, r[0], { de: dia, rotulo: r[0].ate === dia ? 'Amanhã' : 'De amanhã a ' + r[0].rotulo.slice(4) }), r[1]];
+    }
+    // "a partir de segunda", "do dia 10 em diante", "daqui pra frente": de lá em diante, por um mês, e não só aquele dia
+    const EM_DIANTE = '(?:em|pra|para) (?:diante|frente|la)(?![a-z])', deHoje = foi ? null : new RegExp('(?<![a-z0-9])(?:daqui|(?:de|a partir de) (?:hoje|agora)) ' + EM_DIANTE + '|(?<![a-z0-9])a partir de (?:hoje|agora)(?![a-z])').exec(dobrar(t));
+    if (deHoje) return [{ de: hoje, ate: somaDias(hoje, 30), rotulo: 'Próximos 31 dias', periodo: null }, unir(t.slice(0, deHoje.index), t.slice(deHoje.index + deHoje[0].length))];
+    const la = foi ? null : new RegExp('(?<![a-z0-9])(?:a partir d[eoa]|(?:desde(?: [oa])?|d[eoa])(?= [^,.;]* ' + EM_DIANTE + ')) (?=(?:amanha|depois de amanha|dia|' + DA_SEMANA + '|' + MESES_DITOS + '|semana|mes|proxim[oa]|\\d{1,2}(?:/\\d| de (?:' + MESES_DITOS + ')))(?![a-z]))').exec(dobrar(t));
+    const x = la && periodoDaPergunta(trocarDito(t.slice(la.index + la[0].length), new RegExp(' ' + EM_DIANTE), ''), hoje, false);
+    if (x && x[0].de > hoje) return [{ de: x[0].de, ate: somaDias(x[0].de, 30), rotulo: rotuloDaFaixa(x[0].de, somaDias(x[0].de, 30), hoje), periodo: null }, unir(t.slice(0, la.index), x[1])];
     const n = dobrar(t), h = deIso(hoje), ano = h.getFullYear(), mes = h.getMonth(), seg = somaDias(hoje, -((h.getDay() + 6) % 7));
     const PREP = '(?:(?:n?[oa]s?|d[oa]s?|de|em|n?ess[ae]s?|n?est[ae]s?|dess[ae]|dest[ae]|pr[oa]s?|para [oa]s?|durante [oa]s?|ao longo d[oa]|para|pra|tod[oa] [oa]) )?';
     const acha = (fonte) => new RegExp('(?<![a-z0-9])' + PREP + '(?:' + fonte + ')(?![a-z0-9])').exec(n);
@@ -8709,6 +8917,9 @@ Ela aparece aqui sozinha.</p></div>
     let m;
     if ((m = acha('antes de ontem|anteontem'))) return volta(m, somaDias(hoje, -2), somaDias(hoje, -2), 'Anteontem');
     if ((m = acha('ontem'))) return volta(m, somaDias(hoje, -1), somaDias(hoje, -1), 'Ontem');
+    if (!foi && (m = /(?<![a-z0-9])ate [oa] (?:fim|final) d[oa] (mes|ano|semana)(?! (?:que vem|passad[oa]|seguinte|de 20))(?![a-z0-9])/.exec(n))) return volta(m, hoje, { mes: noMes(0), ano: ano + '-12-31', semana: somaDias(seg, 6) }[m[1]], 'Até o fim ' + { mes: 'do mês', ano: 'do ano', semana: 'da semana' }[m[1]]);
+    const pa = pedacoDoAno(t, hoje, { foi });
+    if (pa) { const x = volta(Object.assign([t.slice(pa.ini, pa.fim)], { index: pa.ini }), pa.de, pa.ate, pa.rotulo); if (pa.passado) x[0].passado = true; return x; }
     if ((m = acha('(?:ultim[oa] )?(?:fim|final) de semana(?: passado)?')) && (foi || /ultim|passad/.test(m[0]))) {
       if (!/ultim|passad/.test(m[0]) && h.getDay() % 6 === 0) return volta(m, h.getDay() ? hoje : somaDias(hoje, -1), hoje, 'Este fim de semana');
       return volta(m, somaDias(seg, -2), somaDias(seg, -1), 'Fim de semana passado');
@@ -8718,9 +8929,10 @@ Ela aparece aqui sozinha.</p></div>
     if ((m = acha('mes passado|ultimo mes'))) return volta(m, noMes(-1, 1), noMes(-1), 'Mês passado');
     if ((m = acha('ultimos (' + N_FALADO + ') dias'))) { const k = valorFalado(m[1]), x = volta(m, somaDias(hoje, -k), hoje, 'Últimos ' + k + ' dias'); x[0].passado = true; return x; }
     if ((m = acha('proximos (' + N_FALADO + ') dias'))) { const k = Math.max(1, valorFalado(m[1])); return volta(m, hoje, somaDias(hoje, k - 1), 'Próximos ' + k + ' dias'); }
-    if (!foi && (m = /(?<![a-z0-9])ate [oa] (?:fim|final) d[oa] (mes|ano|semana)(?![a-z0-9])/.exec(n))) return volta(m, hoje, { mes: noMes(0), ano: ano + '-12-31', semana: somaDias(seg, 6) }[m[1]], 'Até o fim ' + { mes: 'do mês', ano: 'do ano', semana: 'da semana' }[m[1]]);
-    const faixa = foi ? null : periodoDeDias(t, hoje);
-    if (faixa) return [{ de: faixa.de, ate: faixa.ate, rotulo: 'De ' + dataCurta(faixa.de, hoje) + ' a ' + dataCurta(faixa.ate, hoje), periodo: null }, faixa.resto];
+    const faixa = foi ? null : periodoDeDias(t, hoje), ja = faixa ? null : correnteDeDias(t, foi ? somaDias(hoje, -365) : hoje);
+    if (faixa) return [{ de: faixa.de, ate: faixa.ate, rotulo: rotuloDaFaixa(faixa.de, faixa.ate, hoje), periodo: null }, faixa.resto];
+    if (ja && ja.faixa && (ja.datas[1] < hoje || (foi && ja.datas[0] <= hoje))) return [{ de: ja.datas[0], ate: ja.datas[1], rotulo: rotuloDaFaixa(ja.datas[0], ja.datas[1], hoje), periodo: null, passado: true }, (t.slice(0, ja.ini) + ' ' + t.slice(ja.fim)).replace(/\s+/g, ' ').trim()]; // "28 de novembro a 4 de dezembro de 2026", já em dezembro
+    if (!foi && (m = acha('mes que vem|mes seguinte|(?:proximo|outro) mes'))) return volta(m, noMes(1, 1), noMes(1), 'Mês que vem'); // antes de "semana", em periodoDito: "a semana mais livre do mês que vem"
     // "em janeiro", "agenda de março de 2027". "15 de janeiro" é um dia, e o Marco, sem o ç, é gente
     if ((m = acha('(?:mes de )?(' + MESES_DITOS + ')(?: (?:de |do ano de )?(20\\d\\d)| (?:do ano )?(?:passado|que vem))?')) && !/\d[º°ª]? *$/.test(n.slice(0, m.index))) {
       const i = m.index + m[0].indexOf(m[1]), k = MES_NOME[m[1]] - 1, antes = foi || / passado$/.test(m[0]);
@@ -8858,6 +9070,15 @@ Ela aparece aqui sozinha.</p></div>
       || /^(?:arrum|arranj|ach|encontr|procur)(?:a|e|ar) (?:um |uns )?(?:horarios?|lugar)(?: livres?)? (?:pr[oa]s?|para(?: [oa]s?)?) (?:(?:coisas?|tarefas?|compromissos?) )?(?:que (?:(?:esta|estao|ta|tao|ficou|ficaram) )?)?(?:atrasad[oa]s?|pendentes?|esperando|esperam?|sem hora|pra tras|para tras)$/.test(n)) return { tipo: 'planejar', texto: t };
     return null;
   }
+  // "qual a próxima sexta livre", "quando eu tenho um fim de semana livre": o primeiro sem nada marcado, em meio ano (v45). null: não é essa a pergunta, ou não há nenhum
+  function proximoVazio(n, tarefas, hoje) {
+    const m = new RegExp('^(?:(?:e|mas|entao) )*(?:(?:qual|quando|que dia)(?: (?:e|eh|sera|vai ser))?(?: (?:[oa]|meu|minha))* proxim[oa]|quando (?:(?:eu|a gente) )?(?:tenho|tem|temos|vou ter|vamos ter)(?: (?:um|uma|algum|alguma))) (' + DA_SEMANA + '|dia|semana|fim de semana|final de semana)(?:-feira| feira)?(?: (?:inteir[oa]|tod[oa]|totalmente|completamente))? (?:livre|vazi[oa]|desocupad[oa]|de folga|sem (?:nada|compromissos?)(?: marcados?)?)$').exec(n);
+    if (m) {
+      const cheios = new Set((tarefas || []).filter((x) => ehObj(x) && !naLixeira(x) && estadoDe(x) === 'aberto').map((x) => x.data)), q = m[1], dow = SEMANA_EXT[q], de = q === 'semana' ? somaDias(hoje, (8 - deIso(hoje).getDay()) % 7 || 7) : /de semana/.test(q) ? proximaSemana(6, hoje) : q === 'dia' ? somaDias(hoje, 1) : proximaSemana(dow, hoje), dura = q === 'semana' ? 6 : /de semana/.test(q) ? 1 : 0;
+      for (let d = de; diasEntre(hoje, d) <= 182; d = somaDias(d, q === 'dia' ? 1 : 7)) if (Array.from({ length: dura + 1 }, (_, i) => somaDias(d, i)).every((x) => !cheios.has(x))) return { tipo: 'agenda', de: d, ate: somaDias(d, dura), rotulo: rotuloDaFaixa(d, somaDias(d, dura), hoje), periodo: null };
+    }
+    return null;
+  }
   function perguntaDita(texto, perguntou, tarefas, listas, hoje, agoraH) {
     const rodeio = RE_RODEIO.exec(dobrar(texto));
     let t = rodeio ? texto.slice(rodeio[0].length) : texto, m;
@@ -8873,7 +9094,9 @@ Ela aparece aqui sozinha.</p></div>
       const vem = (y) => estadoDe(y) === 'aberto' && (y.data > hoje || (y.data === hoje && (!y.hora || y.hora >= agoraH))), falta = so === 'vem' || campo === 'falta', aqui = tarefas.filter(noPeriodo(pd));
       let itens = busca(falta ? aqui.filter(vem) : aqui, { foi: so === 'foi' });
       if (!itens.length && !pd && (falta || so === 'foi')) itens = busca(tarefas, {}); // não há um que vem (ou que já foi): o que houver, e a resposta diz qual é
-      return Object.assign({ feriado: so === 'foi' ? null : feriadoDito(nome, hoje), tipo: 'achar', nome, itens: itens.map((y) => y.id) }, campo === 'quando' ? {} : { campo }, so === 'foi' ? { passado: true } : so === 'vem' ? { vem: true } : {}, pd ? Object.assign({ rotulo: pd.rotulo }, pd.de === pd.ate && pd.de > hoje ? { dia: pd.de } : {}) : {});
+      if (!itens.length && /^primeir[oa] \S/.test(dobrar(nome))) return achar(trocarDito(dito, /(?<![a-z])primeir[oa] /, ''), campo, so || (foi ? '' : 'vem')); // "a primeira reunião de janeiro", sem nada com "primeira" no nome (v45)
+      const doAno = pd && /^(?:20\d\d|Ano que vem)$/.test(pd.rotulo) ? feriadoDito(nomeDaPergunta(dito), hoje) : null; // "quando é o carnaval de 2028": o ano saiu do nome, e é ele que diz qual
+      return Object.assign({ feriado: so === 'foi' ? null : doAno || feriadoDito(nome, hoje), tipo: 'achar', nome, itens: itens.map((y) => y.id) }, campo === 'quando' ? {} : { campo }, so === 'foi' ? { passado: true } : so === 'vem' ? { vem: true } : {}, pd ? Object.assign({ rotulo: pd.rotulo }, pd.de === pd.ate && pd.de > hoje ? { dia: pd.de } : {}) : {});
     };
     const semHora = (dito) => { const q = lerFrase(dito, hoje); return { hora: q.hora, resto: q.hora ? q.trechos.filter((x) => x.tipo === 'hora').reduceRight((s, x) => s.slice(0, x.ini) + ' ' + s.slice(x.fim), dito).replace(/\s+/g, ' ').trim() : dito }; };
     const soDia = (dito) => { const x = periodoDaPergunta(dito, hoje, foi); return x && x[0].de === x[0].ate && !x[0].periodo && !nomeDaPergunta(x[1]).replace(/^dia$/i, '') ? Object.assign({ tipo: 'agenda' }, x[0], { dia: true }) : null; };
@@ -8885,8 +9108,11 @@ Ela aparece aqui sozinha.</p></div>
     if (m) { const x = soDia(fim(m)); if (x) return x; }
     m = /^(.+?) (?:e|eh|cai|vai cair|vai ser|sera|foi|caiu)(?: em| num| numa)? que dia(?: da semana)?$/.exec(n);
     if (m) { const x = soDia(t.slice(0, m[1].length)); if (x) return x; }
+    // "qual o próximo feriado", "próximos feriados"
+    m = /^(?:(?:e|mas) )?(?:(?:qual|quais|que)(?: (?:e|eh|sao|vai ser|sera|serao))?(?: [oa]s?)? |[oa]s? )?(proximos?) feriados?(?: (?:agora|que vem))?$/.exec(n);
+    if (m) { const x = m[1] === 'proximo' ? achar('próximo feriado') : { tipo: 'feriados', de: hoje, ate: somaDias(hoje, 91), rotulo: 'Próximos 3 meses' }; if (x) return x; }
     // os feriados: "tem feriado semana que vem", "amanhã é feriado", "quais os feriados de janeiro"
-    if (/(?<![a-z])feriados?(?![a-z])/.test(n) && !/proximo feriado|^(?:quando|que dia)/.test(n) && n.split(' ').length <= 9 && (pergunta || /^(?:tem|ha|vai ter) | (?:e|eh|cai|vai ser|sera)(?: em| num)?(?: dia de)? feriado$|^(?:os )?feriados/.test(n))) {
+    if (/(?<![a-z])feriados?(?![a-z])/.test(n) && !/proximo feriado|(?<![a-z])(?:no|pro|para o) feriado|^(?:quando|que dia)/.test(n) && n.split(' ').length <= 9 && (pergunta || /^(?:tem|ha|vai ter) | (?:e|eh|cai|vai ser|sera)(?: em| num)?(?: dia de)? feriado$|^(?:os )?feriados/.test(n))) {
       const x = periodoDaPergunta(t, hoje, foi);
       return Object.assign({ tipo: 'feriados' }, x ? { de: x[0].de, ate: x[0].ate, rotulo: x[0].rotulo } : { de: hoje, ate: somaDias(hoje, 91), rotulo: 'Próximos 3 meses' });
     }
@@ -9180,14 +9406,16 @@ Ela aparece aqui sozinha.</p></div>
       const h = valorFalado(g[2]), min = g[3] ? Number(g[3]) : g[4] ? (g[4] === 'meia' ? 30 : valorFalado(g[4])) : 0;
       return h > 23 || min > 59 ? null : horaFalada(h, min, g[5] || par || (/(?<![a-z])(?:noite|noitinha)(?![a-z])/.test(n) ? 'noite' : null));
     };
+    // "de dez a vinte de janeiro", "até 10 de janeiro", "até 10/1" são dias, e não horas
+    const ehDia = (x) => new RegExp('^(?: ?/ ?\\d| d[eo] (?:' + MESES_DITOS + '|mes|proximo mes|outro mes)(?![a-z]))').test(n.slice(x.index + x[0].length));
     let m = new RegExp('(?<![a-z0-9])(?:entre (?:[ao]s? )?|d[aeo]s? )' + HORA_DITA + ' (?:e(?: [ao]s?)?|as?|ao|ate(?: [ao]s?)?) ' + HORA_DITA).exec(n);
-    if (m) {
+    if (m && !ehDia(m)) {
       const a = m.slice(1, 7), b = m.slice(7, 13), ate = emHora(b), de = emHora(a, b[5]), de2 = de && ate && de > ate && !a[5] ? emHora(a, 'manha') : de;
       if (de2 && ate && de2 < ate) { s.desde = de2; s.limite = ate; tira(m.index, m[0].length); }
     }
     for (const [campo, antes] of [['desde', '(?:(?:so )?(?:depois|a partir|apos|passad[oa]s?|passando)(?: d[aeo]s?| [ao]s?)?|de|das) '], ['limite', '(?:antes d[aeo]s?|ate(?: (?:as?|o|umas))?) ']]) {
       const x = new RegExp('(?<![a-z0-9])' + antes + HORA_DITA + '( em diante| (?:pra|para) frente)?').exec(n), h = x && (campo === 'limite' || x[7] || !/^(?:de|das) /.test(x[0])) ? emHora(x.slice(1, 7)) : null;
-      if (h && !s[campo]) { s[campo] = h; tira(x.index, x[0].length); }
+      if (h && !s[campo] && !ehDia(x)) { s[campo] = h; tira(x.index, x[0].length); }
     }
     m = new RegExp('(?<![a-z])(?:sair|saindo|sai|partir|partindo)(?: de casa| daqui)? (?:so )?(?:[ao]s? |la pelas? |umas? |depois das? )?' + HORA_DITA).exec(n);
     if (m && emHora(m.slice(1, 7))) { s.sai = emHora(m.slice(1, 7)); const ini = n.slice(m.index).search(/(?<=(?:sair|saindo|sai|partir|partindo)(?: de casa| daqui)?) /); tira(m.index + ini, m[0].length - ini); }
@@ -9234,6 +9462,7 @@ Ela aparece aqui sozinha.</p></div>
   }
   // "dá pra mudar o dentista pra sexta?", "você pode marcar…?": manda com jeito. "Dá pra encaixar um treino?" pergunta se cabe
   const RE_PEDE_COM_JEITO = new RegExp('^(?:(?:e|mas|entao|sera que|sera|ai) )*(?:(?:eu|a gente|voce|vc|tu) )?(?:(?:da|daria|tem|teria)(?: como)?(?: (?:pra|para|de))?|posso|podemos|consig[oa]|consegue|pode|poderia|podia)(?: (?:eu|a gente|voce|vc|tu|me|nos|mim))* (?:marc|agend|anot|coloc|bot|adicion|registr|cri|inclu|lembr|avis|mud|pass|remarc|adi|antecip|adiant|atras|transfer|troc|alter|desmarc|cancel|apag|tir|exclu|remov|risc|desfa|refa|repet|empurr|jog)[a-z]*r?(?![a-z])');
+  const RE_O_SEGUINTE = new RegExp('(?<![a-z])(?:n?[oa] )?(dia|semana|mes) seguinte(?![a-z])(?! (?:ao?|d[aeo]) (?:dia d[eoa] )?' + FESTA_DITA + ')'); // "no dia seguinte ao ano novo" já é uma data
   const RE_ORDEM = new RegExp('^(?:(?:e|mas|entao|ai|agora|pode|me|nos|ja) )*(?:' + V_MOVER + '|' + V_TIRAR + '|' + V_APAGAR + ')(?= |$)');
   // A pergunta entendida: { p: o pedido, forte }, ou null. forte: vem antes das regras de cima, que não chegam lá.
   const RE_VERBO_ABRE = new RegExp('^(?:se (?:(?:eu|a gente|nos) )?sair(?:mos)? (?=.* cheg)|(?:e|mas|entao|ai|ainda|ja|eu|a gente|la|se|por acaso|sera|hoje|(?:depois de )?amanha|dia \\d{1,2}|(?:de|a) (?:manha|tarde|noite)|(?:antes|depois) d[aeo]s? [a-z]+(?: d[aeo] [a-z]+)?|(?:(?:n?[oa]|n?ess[ea]|n?est[ea]|minha|meu|para|pra|pro) )*(?:agenda|dia|semana|mes|manha|tarde|noite|segunda|terca|quarta|quinta|sexta|sabado|domingo|fim de semana)(?:-feira| feira)?(?: que vem)?|algum(?:a)?|ate|saindo)[, ]+)*(?:chego|(?<=^se .*)[a-z0-9: ]+ chego|tem|tenho|temos|ha|cabem?|caberia|sobram?|sobrou|da(?= (?:pra|para|pro|tempo))|daria|consigo|consegue|posso|podemos|rola|ta|to|tou|estou|esta(?! (?:semana|manha|tarde|noite))|estao|tao|fico|fica|vou|vai|faltam?|marquei|existem?|tive|teve|chego|demora)(?![a-z])');
@@ -9299,10 +9528,10 @@ Ela aparece aqui sozinha.</p></div>
     const verbo = RE_VERBO_ABRE.test(n0), prova = perguntou || rodeio || interroga || algum || hipotese ? 2 : verbo ? 1 : 0;
     const ctx = assuntoVale(contexto, agora) ? contexto : null, continua = /^(?:e|entao|mas|ah|ai|dai|hum|so|somente|apenas)(?= )/.test(n0);
     if (!prova && !(ctx && (continua || n0.split(' ').length <= 5))) return null; // logo depois de uma resposta, "sexta de tarde" sozinha ainda é dela
-    const foi = noPassado(n0), seguinte = /(?<![a-z])(?:n?[oa] )?(dia|semana|mes) seguinte(?![a-z])/.exec(n0), s = partesDaPergunta(seguinte ? texto.slice(0, seguinte.index) + '  ' + texto.slice(seguinte.index + seguinte[0].length) : texto, { hoje, agora, agoraH, foi }), c = {};
+    const foi = noPassado(n0), seguinte = RE_O_SEGUINTE.exec(n0), s = partesDaPergunta(seguinte ? texto.slice(0, seguinte.index) + '  ' + texto.slice(seguinte.index + seguinte[0].length) : texto, { hoje, agora, agoraH, foi }), c = {};
     if (seguinte && !s.quando) {
       const x = ctx && ctx.de && (seguinte[1] === 'dia' ? ctx.de === ctx.ate : seguinte[1] === 'semana' && diasEntre(ctx.de, ctx.ate) === 6) ? ctx : null, d = seguinte[1] === 'dia' ? somaDias(x ? x.de : hoje, 1) : null;
-      s.quando = d ? { de: d, ate: d, rotulo: rotuloDoDiaDito(d, hoje), periodo: null } : x ? { de: somaDias(x.de, 7), ate: somaDias(x.ate, 7), rotulo: 'De ' + dataCurta(somaDias(x.de, 7), hoje) + ' a ' + dataCurta(somaDias(x.ate, 7), hoje), periodo: null } : (periodoDaPergunta(seguinte[1] === 'semana' ? 'semana que vem' : 'mês que vem', hoje, false) || [null])[0];
+      s.quando = d ? { de: d, ate: d, rotulo: rotuloDoDiaDito(d, hoje), periodo: null } : x ? { de: somaDias(x.de, 7), ate: somaDias(x.ate, 7), rotulo: rotuloDaFaixa(somaDias(x.de, 7), somaDias(x.ate, 7), hoje), periodo: null } : (periodoDaPergunta(seguinte[1] === 'semana' ? 'semana que vem' : 'mês que vem', hoje, false) || [null])[0];
     }
     // só o nome, sem verbo: "reuniões de sexta" pede para ver; "aulas de forró" é um compromisso que se marca
     const varios = /(?<![a-z])(?:proxim|ultim)[oa]s(?! (?:\d+|dias|semanas|meses|horas|anos)(?![a-z]))(?![a-z])/.test(n0);
@@ -9380,6 +9609,11 @@ Ela aparece aqui sozinha.</p></div>
     if (/(?<![a-z])(?:dormir|acord(?:ar|o)|levant(?:ar|o)|madrugar)(?![a-z])/.test(n0) && !foi && !s.hora && !s.dura && (interroga || perguntou || c.caber) && (!s.quando || s.quando.de === s.quando.ate)) return forte(Object.assign({ tipo: 'agenda' }, s.quando || (doContexto && doContexto.de === doContexto.ate && continua ? doContexto : umDia(somaDias(hoje, 1))), { periodo: null, ponta: 'primeiro' }));
     if (c.cheio && semNome && !foi && !temJanela && (c.fim || /(?<![a-z])ate (?:que|quais) horas?(?![a-z])/.test(n0)) && (!s.quando || s.quando.de === s.quando.ate)) return forte(Object.assign({ tipo: 'agenda' }, periodo(umDia(hoje), true), { ponta: 'ultimo' }));
     // ---- a intenção ----
+    // "qual a melhor semana pra viajar em janeiro": a mais livre, seja para o que for (v45)
+    const melhorDe = foi ? null : /^(?:(?:e|mas|entao) )*(?:qual|que)(?: (?:e|eh|seria|vai ser))?(?: [oa])? melhor (semana|mes|data)(?![a-z])/.exec(n0), deLonge = (que) => (s.quando && !/^(?:Próximos 7 dias|Este mês|Esta semana|Hoje)$/.test(s.quando.rotulo) ? s.quando : que === 'mes' ? { de: hoje, ate: somaDias(hoje, 182), rotulo: 'Próximos 6 meses', periodo: null } : dias(55, 'Próximas 8 semanas'));
+    const vazio = foi ? null : proximoVazio(n0, tarefas, hoje);
+    if (vazio) return forte(vazio);
+    if (melhorDe) return forte(Object.assign({ tipo: 'compara', quer: 'livre', por: melhorDe[1] === 'data' ? 'dia' : melhorDe[1] }, deLonge(melhorDe[1])));
     if (c.conflito && !estranho && (prova > 1 || verbo)) return forte(Object.assign({ tipo: 'conflitos' }, periodo(dias(29, 'Próximos 30 dias'), continua), semNome ? {} : { itens: adiante(r.quais).map((x) => x.id) }));
     if (c.semHora && semNome) return forte({ tipo: 'planejar', texto: dito });
     if (semNome && !foi && !c.livre && (c.resta || (s.quando && /(?<![a-z])o que(?: (?:e|eh) que)?(?: (?:me|ainda|eu|nos|mais))* falta(?![a-z])/.test(n0)))) return forte(Object.assign({ tipo: 'agenda' }, periodo(umDia(hoje), true)));
@@ -9395,10 +9629,12 @@ Ela aparece aqui sozinha.</p></div>
     }
     // qual o mais livre, qual o mais cheio
     const cheioDeCoisa = /(?<![a-z])(?:mais|menos) (?:compromissos?|coisas?|eventos?|atividades?|tarefas?)(?![a-z])/.test(n0);
-    const comparado = /(?<![a-z])(?:mais|menos|maior(?:es)?|menor(?:es)?|melhor|pior) (?:(?:de|com|dia|periodo|horario|espaco|tempo|hora|momento|parte|agenda|bem|meio) )*(?:livres?|vazi|vag|tranquil|folgad|calm|leve|sossegad|desocupad|cheio|cheia|corrid|puxad|apertad|pesad|ocupad|carregad|lotad|agitad|movimentad|atarefad|espac|brecha|buraco|janela|intervalo|folga|tempo|horari|compromiss|coisa|evento|atividade|tarefa)|(?<![a-z])(?:melhor|pior|maior|menor) (?:dia|horario|periodo|espaco|momento|brecha|janela|intervalo|folga)/.test(n0);
+    const comparado = /(?<![a-z])(?:mais|menos|maior(?:es)?|menor(?:es)?|melhor|pior) (?:(?:de|com|dia|periodo|horario|espaco|tempo|hora|momento|parte|agenda|bem|meio) )*(?:livres?|vazi|vag|tranquil|folgad|calm|leve|sossegad|desocupad|cheio|cheia|corrid|puxad|apertad|pesad|ocupad|carregad|lotad|agitad|movimentad|atarefad|espac|brecha|buraco|janela|intervalo|folga|tempo|horari|compromiss|coisa|evento|atividade|tarefa)|(?<![a-z])(?:melhor|pior|maior|menor) (?:dia|data|semana|mes|horario|periodo|espaco|momento|brecha|janela|intervalo|folga)(?![a-z])/.test(n0);
     if (comSuperlativo && comparado && (livre || c.cheio || cheioDeCoisa) && (semNome || paraQue) && !c.caber && !(c.mais && /^mais$/.test(c.mais.dito) && /(?<![a-z])mais (?:algum|alguma|uma?|algo|nada)(?![a-z])/.test(n0))) {
       const sim = !!(livre && !c.cheio), quer = (!!c.mais && !c.menos) === sim ? 'livre' : 'cheio', por = /(?<![a-z])(?:periodo|turno|parte|espaco|brecha|buraco|janela|intervalo|horarios?)(?![a-z])/.test(n0) && !/(?<![a-z])dias?(?![a-z]) (?:mais|menos|com)/.test(n0) ? 'periodo' : 'dia';
-      if (/(?<![a-z])(?:que|qual)(?: (?:e|eh))?(?: a)? (?:semana|mes)(?![a-z])/.test(n0)) return forte({ tipo: 'naoSei', texto: dito }); // compara dias e horários; semanas e meses, ainda não
+      const grande = /(?<![a-z])(?:que|qual)(?: (?:e|eh|foi|vai ser|sera))?(?: (?:[oa]|meu|minha|melhor|pior))* (semana|mes)(?![a-z])/.exec(n0); // a semana e o mês, um contra o outro (v45)
+      if (grande && (foi || (s.quando && s.quando.passado))) return forte({ tipo: 'naoSei', texto: dito });
+      if (grande) return forte(Object.assign({ tipo: 'compara', quer, por: grande[1] }, deLonge(grande[1])));
       return forte(Object.assign({ tipo: 'compara', quer, por }, periodo(dias(6, 'Próximos 7 dias'))));
     }
     // cabe? "dá para encaixar um treino antes da aula?", "tenho duas horas disponíveis amanhã?"
@@ -9451,7 +9687,7 @@ Ela aparece aqui sozinha.</p></div>
     }
     if (c.quantoTempo && semNome && !c.dura && !c.viagem && !c.livre && !s.quando && ctx && /(?<![a-z])(?:tudo|ao todo|no total|somad[oa]s?|junt[oa]s|el[ea]s|isso)(?![a-z])/.test(n0)) { // "quanto tempo dá isso tudo?": a soma do que a resposta mostrou
       const l = (ctx.ids && ctx.ids.length ? ctx.ids : ctx.lista || []).map(daConversa).filter(Boolean).map((x) => x.data).sort();
-      if (l.length) return forte({ tipo: 'tempo', nome: ctx.nome || '', itens: ctx.ids && ctx.ids.length ? ctx.ids : ctx.lista, de: l[0], ate: l[l.length - 1], rotulo: l[0] === l[l.length - 1] ? rotuloDoDiaDito(l[0], hoje) : 'De ' + dataCurta(l[0], hoje) + ' a ' + dataCurta(l[l.length - 1], hoje), periodo: null });
+      if (l.length) return forte({ tipo: 'tempo', nome: ctx.nome || '', itens: ctx.ids && ctx.ids.length ? ctx.ids : ctx.lista, de: l[0], ate: l[l.length - 1], rotulo: rotuloDaFaixa(l[0], l[l.length - 1], hoje), periodo: null });
     }
     if (c.quantoTempo && achou && !c.dura && !c.viagem && !c.livre) {
       const x = mesInteiro || s.quando || umDia(hoje), cat = r.nivel === 4 ? (cats || []).find((k) => k.id === r.quais[0].cat) : null, semana = daSemana !== undefined && daSemana !== false && daSemana !== null ? daSemana : s.quando ? undefined : 0;
@@ -9507,6 +9743,13 @@ Ela aparece aqui sozinha.</p></div>
     const n = dobrar(dito).replace(/[\s.!?,]+$/, '').replace(/(?:,? (?:por favor|por gentileza|viu|ta bom|ta|ok|ne|pra mim|se der|se possivel))+$/, '').trim();
     if (!n || n.length > 60) return null;
     if (RE_OUTRO_DIA.test(n)) return { quando: true };
+    // "pra última semana de janeiro", "pro ano que vem", "pra depois do carnaval": falta o dia; "na segunda semana de janeiro, na terça" já o diz
+    const alvo = 'para ' + dito.trim().slice(0, n.length).replace(/^[ao] /i, ''), pa = pedacoDoAno(alvo, hoje, { marcar: true });
+    if (pa) {
+      const s = unir(alvo.slice(0, pa.ini), alvo.slice(pa.fim)).replace(/^(?:para|pra|pro)(?: |$)/i, ''), q = s ? quandoDito(s, hoje) : null;
+      if (!s) return { quando: true, vago: { de: pa.de, ate: pa.ate, rotulo: pa.dito } };
+      if (q.data && !q.hora && !q.periodo && !q.resto.replace(/^(?:n?[ao]|em|para|pra|pro)$/i, '')) return { data: diaNoPeriodo(q.data, pa, dobrar(s)), noPeriodo: true };
+    }
     // contado do compromisso: "uma hora mais tarde", "meia hora antes", "dois dias depois", "o dia seguinte", "a véspera"
     const conta = RE_CONTA_DELE.exec(n);
     if (conta) { const k = conta[3] ? -1 : 1; return conta[1] ? { mais: k * tempoFalado(conta[1]) } : { dias: k * valorFalado(conta[2].split(' ')[0]) * (/semana/.test(conta[2]) ? 7 : 1) }; }
@@ -9526,7 +9769,10 @@ Ela aparece aqui sozinha.</p></div>
     const ou = / ou /.exec(n);
     if (ou && doDia(n.slice(0, ou.index)) && doDia(n.slice(ou.index + 4).replace(/^(?:para|pra|pro|na|no) /, ''))) return { quando: true }; // "pra terça ou quarta": ainda não decidiu
     const v = /\d|(?:fim|final) de semana/.test(n) ? null : periodoVago('para ' + n.replace(/^[ao] /, ''), hoje);
-    return v && !RE_NA_OUTRA_SEMANA.test(n) && !v.resto.replace(/^(?:para|pra|pro|[ao])$/i, '') ? { quando: true, vago: { de: v.de, ate: v.ate, rotulo: v.rotulo } } : null;
+    if (!v || RE_NA_OUTRA_SEMANA.test(n)) return null;
+    const falta = v.resto.replace(/^(?:para|pra|pro|[ao])$/i, '');
+    if (falta && new RegExp('^(?:n[ao] )?(?:' + DA_SEMANA + ')(?:[- ]feira)?$').test(falta)) return { data: diaNoPeriodo(lerFrase(falta, hoje).data, v, falta), noPeriodo: true }; // "pra fevereiro, na terça"
+    return falta ? null : { quando: true, vago: { de: v.de, ate: v.ate, rotulo: v.rotulo } };
   }
   // O destino para um compromisso (x): { data, hora } se ele já está nessa parte do dia e só o dia muda; senão, { data, hora: null, faixa, perto, periodo, sinal }, e a hora se pergunta. perto: em volta
   // de que hora procurar.
@@ -9535,7 +9781,7 @@ Ela aparece aqui sozinha.</p></div>
       const min = (minutosDe(x.hora) ?? 0) + (d.mais || 0), hora = x.hora && hhmm(((min % 1440) + 1440) % 1440);
       return { data: somaDias(x.data, (d.dias || 0) + Math.floor(min / 1440)), hora: hora || null };
     }
-    const de = x.data < hoje ? hoje : x.data, data = d.semana ? somaDias(de, 7) : d.data ? diaPerto(d.data, x.data, hoje, dito, { verbo, hora: true }) : de, m = minutosDe(x.hora);
+    const de = x.data < hoje ? hoje : x.data, data = d.semana ? somaDias(de, 7) : d.data ? (d.noPeriodo ? d.data : diaPerto(d.data, x.data, hoje, dito, { verbo, hora: true })) : de, m = minutosDe(x.hora);
     const apos = d.apos && noMesmoTurno(d.apos, x.hora, dito), sinal = d.sinal > 0 && data === hoje && x.data !== hoje ? 0 : d.sinal; // "hoje mais tarde", para o que é de outro dia: daqui a pouco
     const faixa = apos ? (d.antes ? ['06:00', hhmm(Math.max(minutosDe(apos) - 1, 360))] : [apos, '23:59']) : d.faixa || (m === null || !sinal ? ['06:00', '23:59'] : sinal > 0 ? [hhmm(Math.min(m + 1, 1439)), '23:59'] : [m > 360 ? '06:00' : '00:00', hhmm(Math.max(m - 1, 0))]);
     if ((d.data || d.semana) && !d.sinal && m !== null && x.hora >= faixa[0] && x.hora <= faixa[1]) return { data, hora: x.hora };
@@ -9887,7 +10133,14 @@ Ela aparece aqui sozinha.</p></div>
   function periodoDeDias(t, hoje) {
     const m = RE_DE_DIA_A_DIA.exec(dobrar(t));
     const c = m ? null : correnteDeDias(t, hoje); // "26/12 a 2/1", "sexta a domingo", como na folha
-    if (c && c.faixa && diasEntre(c.datas[0], c.datas[1]) <= LIMITE_FAIXA) return { de: c.datas[0], ate: c.datas[1], resto: (t.slice(0, c.ini) + ' ' + t.slice(c.fim)).replace(/\s+/g, ' ').trim() };
+    if (c && c.faixa && c.datas[1] >= hoje && diasEntre(c.datas[0], c.datas[1]) <= LIMITE_FAIXA) return { de: c.datas[0], ate: c.datas[1], resto: (t.slice(0, c.ini) + ' ' + t.slice(c.fim)).replace(/\s+/g, ' ').trim() };
+    const ef = m ? null : entreFestas(dobrar(t), hoje, false); // "viagem do Natal ao ano novo" (v45)
+    if (ef && !/^entre/.test(ef.liga) && diasEntre(ef.de, ef.ate) <= 31) return { de: ef.de < hoje ? hoje : ef.de, ate: ef.ate, resto: (t.slice(0, ef.ini) + ' ' + t.slice(ef.fim)).replace(/\s+/g, ' ').trim() };
+    const h = m ? null : /(?<![a-z0-9])(?:de|desde|a partir de) (hoje|amanha) (?:ate|ao?) (?:[oa] )?(?=\S)/.exec(dobrar(t)); // "viagem de hoje até domingo" (v45)
+    if (h) {
+      const comeca = h[1] === 'hoje' ? hoje : somaDias(hoje, 1), depois = t.slice(h.index + h[0].length), r = lerFrase(depois, hoje), x = r.data && r.trechos.find((y) => y.tipo === 'data');
+      return x && x.ini < 2 && r.data > comeca && diasEntre(comeca, r.data) <= 31 ? { de: comeca, ate: r.data, resto: (t.slice(0, h.index) + ' ' + depois.slice(x.fim)).replace(/\s+/g, ' ').trim() } : null;
+    }
     if (!m) return null;
     let de, ate;
     if (m[1]) { if (/^segunda/.test(m[1]) && /^(?:sexta|sabado)/.test(m[2])) return null; de = proximaSemana(SEMANA_EXT[m[1]], hoje); ate = de; do ate = somaDias(ate, 1); while (deIso(ate).getDay() !== SEMANA_EXT[m[2]]); }
@@ -11609,13 +11862,48 @@ Ela aparece aqui sozinha.</p></div>
     m = new RegExp('(?:^|,? )(?:(?:la )?(?:no|pro|para o|ate o|pelo|em) )?(fim|final|comeco|inicio|meados?|meio) (?:d[eo]|da) ' + MES + '(?![a-z])').exec(n);
     const m2 = m ? null : new RegExp('(?:^|,? )(?:(?:la )?(?:no|pro|para o|em|durante o|no mes de|pra|para|ate) |(?=mes que vem|proximo mes))(mes que vem|proximo mes|' + Object.keys(MES_NOME).join('|') + ')(?![a-z])').exec(n);
     if (!m && !m2) return null;
+    if (m && /(?:^| )de$/.test(n.slice(0, m.index)) && / de (?:ano|mes)$/.test(m[0])) { const r = periodoVago(m[0].trim().replace(' de ', ' do '), hoje); return r && Object.assign(r, { resto: t }); } // "festa de fim de ano" é o nome dela, inteiro (v45); o período ainda diz que dia perguntar
     const qual = m ? m[2] : m2[1], parte = m ? (/^(?:fim|final)/.test(m[1]) ? 'fim' : /^(?:com|ini)/.test(m[1]) ? 'comeco' : 'meio') : '';
     if (qual === 'semana') return parte === 'fim' && d.getDay() < 5 ? { de: somaDias(hoje, Math.max(1, 4 - d.getDay())), ate: somaDias(hoje, 6 - d.getDay()), rotulo: 'fim da semana', resto: fora(m) } : null;
-    if (qual === 'ano') return { de: ano + (parte === 'comeco' ? 1 : 0) + (parte === 'comeco' ? '-01-02' : '-12-20'), ate: ano + (parte === 'comeco' ? 1 : 0) + (parte === 'comeco' ? '-01-31' : '-12-31'), rotulo: (parte === 'comeco' ? 'começo' : 'fim') + ' do ano', resto: fora(m) };
+    if (qual === 'ano') return { de: parte === 'comeco' ? ano + 1 + '-01-02' : hoje > ano + '-12-20' ? hoje : ano + '-12-20', ate: ano + (parte === 'comeco' ? 1 : 0) + (parte === 'comeco' ? '-01-31' : '-12-31'), rotulo: (parte === 'comeco' ? 'começo' : 'fim') + ' do ano', resto: fora(m) };
     const k = MES_NOME[qual] ? MES_NOME[qual] - 1 : mes + (/que vem|proximo/.test(qual) ? 1 : 0), a = MES_NOME[qual] && MES_NOME[qual] - 1 < mes ? ano + 1 : ano, ult = new Date(a, k + 1, 0).getDate();
     const [x, y] = parte === 'fim' ? [ult - 6, ult] : parte === 'comeco' ? [1, 7] : parte === 'meio' ? [11, 20] : [1, ult], de = iso(a, k, x);
     const nome = MES_NOME[qual] ? MESES_EXT[MES_NOME[qual] - 1] : qual === 'mes' ? 'mês' : 'mês que vem';
     return vagoDe(m || m2, de < hoje ? hoje : de, iso(a, k, y), (parte ? { fim: 'fim', comeco: 'começo', meio: 'meio' }[parte] + ' de ' + nome : nome).replace('de mês', 'do mês'));
+  }
+  // O quando de uma ordem (v45): { t: o texto sem o pedaço do ano, q: o dia e a hora, vago: o período sem dia }. O pedaço sai antes de se ler o dia: sem isso, a "segunda quinzena de janeiro" era uma segunda-feira, e "na segunda semana
+  // de janeiro, na terça" era a terça que vem, em dezembro. O dia da semana dito com o período é o primeiro lá dentro.
+  const RE_DENTRO_DO_MES = new RegExp('(?<![a-z])(?:em|n[oa] (?:mes de|(?:comeco|inicio|meio|fim|final) d[eo])) (?:' + MESES_DITOS + '|mes que vem|proximo mes)(?![a-z])|(?<![a-z])(?:no )?(?:mes que vem|proximo mes)(?![a-z])');
+  const RE_ORDEM_DE_DIA = /(?<![a-z])(?:marc|agend|remarc|program|reserv|pass|mud|adi|jog|transfer|empurr|deix|bot|coloc)(?:a|e|ar|o|ue|que|ei|em|am)?(?![a-z])/;
+  function quandoComPeriodo(t, hoje, mandou) {
+    const pa = pedacoDoAno(t, hoje, { marcar: true, mandou }), s = pa ? unir(t.slice(0, pa.ini), t.slice(pa.fim)) : t, q = quandoDito(s, hoje);
+    if (q.ambiguo) return { t: s, q, vago: null };
+    const x = q.data ? lerFrase(s, hoje).trechos.find((y) => y.tipo === 'data') : null, dito = x ? dobrar(s.slice(x.ini, x.fim)) : '', soONome = !!dito && !/\d|hoje|amanha/.test(dito);
+    const pv = pa || (q.data && !(soONome && RE_DENTRO_DO_MES.test(dobrar(q.resto)))) ? null : periodoVago(q.resto, hoje), p = pa || pv;
+    if (q.data && p && dito) { q.data = diaNoPeriodo(q.data, p, dito); if (pv) q.resto = pv.resto; }
+    return { t: s, q, vago: q.data || !p ? null : pa ? Object.assign({ de: pa.de, ate: pa.ate, rotulo: pa.dito, resto: q.resto }, pa.prazo ? { prazo: 'Até ' + artigoDoPedaco(pa.dito) + pa.dito } : {}) : pv };
+  }
+  // "toda segunda, a partir de janeiro" (v45): a série começa no primeiro dia dela lá dentro, e não na semana que vem: { de, resto }, ou null
+  function aPartirDoMes(t, hoje) {
+    const m = new RegExp('(?:^|,? )a partir d[eoa] ((?:(?:primeir|segund)[ao] (?:semana|quinzena) d[eo] |(?:comeco|inicio|meio|fim|final) d[eo] )?(?:' + UM_MES + '|' + UM_ANO + '))(?![a-z0-9])').exec(dobrar(t)), x = m && periodoDaPergunta('em ' + t.slice(m.index + m[0].length - m[1].length, m.index + m[0].length), hoje, false);
+    if (x) return { de: x[0].de, resto: unir(t.slice(0, m.index), t.slice(m.index + m[0].length)) };
+    const d = /(?:^|,? )a partir d[eo] (dia \d{1,2}|\d{1,2}\/\d{1,2}(?:\/\d{4})?)(?![\d\/a-z])/.exec(dobrar(t)), de = d && quandoDito(d[1], hoje).data;
+    return de ? { de, resto: unir(t.slice(0, d.index), t.slice(d.index + d[0].length)) } : null;
+  }
+  // Onde a série começa e onde acaba (v45): "toda terça de 5/1 a 28/3", "do dia 5 de janeiro ao dia 28 de março", "no primeiro semestre", "na semana do carnaval": { de, ate, resto }, ou null
+  const RE_DE_DATA_A_DATA = new RegExp('(?:^|,? )(?:d[eo]|desde(?: o)?|entre(?: o)?) (?:dia )?(D) (?:ao?|ate(?: o)?|e(?: o)?) (?:dia )?(D)(?![\\d/a-z])'.replace(/D(?=\))/g, '\\d{1,2}(?:/\\d{1,2}(?:/\\d{2,4})?| de (?:' + MESES_DITOS + ')(?: de \\d{4})?)'));
+  const RE_DE_MES_A_MES = new RegExp('(?:^|,? )(?:de|entre) (' + MESES_DITOS + ') (?:ao?|ate(?: o)?|e) (' + MESES_DITOS + ')(?: de (20\\d\\d))?(?![a-z0-9])'), RE_NO_ANO = new RegExp('(?:^|(?<!(?:' + MESES_DITOS + ')),? )(?:em|(?:[nd]o ano )?de) (20\\d\\d)(?![\\da-z/])');
+  function dentroDe(t, hoje) {
+    const a = RE_DE_MES_A_MES.exec(dobrar(t)), b = a ? null : RE_NO_ANO.exec(dobrar(t)), x = a || b;
+    if (x) { const [de, ate] = a ? deMesAMes(MES_NOME[a[1]] - 1, MES_NOME[a[2]] - 1, Number(a[3]) || null, hoje) : [b[1] + '-01-01', b[1] + '-12-31']; if (ate >= hoje) return { de, ate, resto: unir(t.slice(0, x.index), t.slice(x.index + x[0].length)) }; }
+    const m = RE_DE_DATA_A_DATA.exec(dobrar(t)), de = m && quandoDito('dia ' + m[1], hoje).data, ate = m && quandoDito('dia ' + m[2], hoje).data;
+    if (de && ate) return { de: de > ate ? hoje : de, ate, resto: unir(t.slice(0, m.index), t.slice(m.index + m[0].length)) }; // "de 1/12 a 28/2", dito em janeiro: já começou
+    const p = pedacoDoAno(t, hoje, { marcar: true });
+    return p && { de: p.de, ate: /^(?:depois|apos)/.test(dobrar(p.dito)) ? null : p.ate, resto: unir(t.slice(0, p.ini), t.slice(p.fim)) };
+  }
+  function primeiraDaSerie(rep, dela, de, hoje) {
+    if (rep.tipo === 'mes' && !rep.ordem && !rep.ultimoDia) { const d = deIso(de), dia = Number((dela || de).slice(8)); for (let k = 0; k < 14; k++) { const x = new Date(d.getFullYear(), d.getMonth() + k, 1), iso = dataValida(x.getFullYear(), x.getMonth() + 1, dia); if (iso && iso >= de) return iso; } }
+    return inicioDaSerieNova(regraDoFormulario(formularioDaFrase(Object.assign({}, rep, { dias: /^semana/.test(rep.tipo) ? (rep.dias && rep.dias.length ? rep.dias : [deIso(dela || de).getDay()]) : null }), hoje), de), de) || de;
   }
   // A categoria que a pessoa disse ("na categoria forró", "categoria saúde"): { cat, resto }, ou null. Só com a palavra "categoria": "na
   // torrefação", sozinho, é o lugar.
@@ -11652,26 +11940,32 @@ Ela aparece aqui sozinha.</p></div>
     const ns = naoSabe(t);
     if (ns) t = ns.resto;
     // "no fim de semana": o sábado que vem (no sábado ou no domingo, hoje)
-    const fds = /(?:^|,? )(?:(?:no|neste|nesse|este|esse|o) )?(?:fim|final) de semana(?=$|,? )/.exec(dobrar(t));
-    if (fds && !lerFrase(t, hoje).data) t = (t.slice(0, fds.index) + (deIso(hoje).getDay() % 6 === 0 ? ' hoje' : ' sábado') + t.slice(fds.index + fds[0].length)).trim();
+    const fds = new RegExp('(?:^|,? )(?:(?:no|neste|nesse|este|esse|o) )?(?:fim|final) de semana(?=$|,? )(?! d[eoa] (?:dia d[eoa] )?' + FESTA_DITA + ')').exec(dobrar(t));
+    if (fds && !lerFrase(t, hoje).data && !/(?:^| )(?:primeiro|segundo|terceiro|quarto|ultimo)$/.test(dobrar(t.slice(0, fds.index)).trimEnd())) t = (t.slice(0, fds.index) + (deIso(hoje).getDay() % 6 === 0 ? ' hoje' : ' sábado') + t.slice(fds.index + fds[0].length)).trim();
     // com a data dita, ele não é nome: "churrasco no fim de semana do dia 9", "daqui a três semanas"
     const fdsDe = /(?:^|,? )(?:(?:no|num|em um|pro|para o|o) )?(?:fim|final) de semana(?: d[eo])?(?= (?:dia )?\d)/.exec(dobrar(t));
     if (fdsDe) t = (t.slice(0, fdsDe.index) + t.slice(fdsDe.index + fdsDe[0].length)).trim();
     const pedir = () => { const p = semPedido(t); t = p.texto; if (p.lembrete) lembrete = true; };
     pedir();
-    const dias = periodoDeDias(t, hoje);
+    const dias = /(?<![a-z])tod[oa]s?(?: os?)?(?: mes(?:es)?(?: no)?)? dias? \d/.test(dobrar(t)) ? null : periodoDeDias(t, hoje); // "todo dia 5 até 31 de dezembro" não é do dia 5 ao 31
     if (dias) t = dias.resto.replace(/(^| )sempre(?= |$)/i, '$1').trim();
     const pd = pedacoComDia(t, hoje);
     if (pd) { t = pd.pedido; pedir(); }
-    const acordar = /^acord|(?:^| )me acord(?:a|e|ar)(?= )/.test(dobrar(texto)), s = lerRepeticao(t, hoje) || (dias ? { texto: t, rep: { tipo: 'dia', dias: null, fim: dias.ate }, data: dias.de } : null);
+    const ap = dias ? { de: dias.de, ate: dias.ate, resto: t } : aPartirDoMes(t, hoje) || dentroDe(t, hoje), daSerie = ap && lerRepeticao(ap.resto, hoje);
+    if (daSerie) {
+      daSerie.data = primeiraDaSerie(daSerie.rep, daSerie.data, ap.de > hoje ? ap.de : hoje, hoje);
+      if (ap.ate && !daSerie.rep.fim && daSerie.data <= ap.ate) daSerie.rep.fim = ap.ate;
+    }
+    const acordar = /^acord|(?:^| )me acord(?:a|e|ar)(?= )/.test(dobrar(texto)), s = daSerie || lerRepeticao(t, hoje) || (dias ? { texto: t, rep: { tipo: 'dia', dias: null, fim: dias.ate }, data: dias.de } : null);
     if (s) t = s.texto;
     // a duração só sai do texto quando há hora para começar a contar ("caminhada por 30 minutos" fica como está)
     const dita = duracaoDita(t);
     if (dita && lerFrase(dita.resto, hoje).hora) t = dita.resto;
-    const q = quandoDito(t, hoje), vago = q.data || s || q.ambiguo ? null : periodoVago(q.resto, hoje), agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
+    const quando = s ? { t, q: quandoDito(t, hoje), vago: null } : quandoComPeriodo(t, hoje, RE_ORDEM_DE_DIA.test(dobrar(texto))), q = quando.q, vago = quando.vago, agoraH = hhmm(agora.getHours() * 60 + agora.getMinutes());
+    t = quando.t;
     let { data, hora, periodo } = q, passou = false, deduzida = false, virada = false, semPeriodo = false;
     const oDia = data && !s && lerFrase(t, hoje).trechos.find((x) => x.tipo === 'data'); let limite = !!oDia && /^ate /.test(dobrar(t.slice(oDia.ini)));
-    t = (vago ? vago.resto : q.resto).replace(/[, ]+(?:pra|para) mim$/i, '').replace(/(?<!(?:^|\s)(?:a|da|de|do|uma|essa|esta|nossa|minha|na|pela|outra|sua))[, ]+(?:marca|marque|agenda|agende|anota|anote|bota|coloca)(?: a[ií])?$/i, '');
+    t = (vago ? vago.resto : q.resto).replace(/(?<![\p{L}])(ano) que vem(?![\p{L}])/giu, '$1 quevem').replace(/[, ]+(?:pra|para) mim$/i, '').replace(/(?<!(?:^|\s)(?:a|da|de|do|uma|essa|esta|nossa|minha|na|pela|outra|sua))[, ]+(?:marca|marque|agenda|agende|anota|anote|bota|coloca)(?: a[ií])?$/i, '');
     if (oDia) t = trocarDito(t, /[, ]+(?:no maximo|(?:n?o )mais tardar|(?:(?:o|com|e) )*prazo(?: (?:e|eh|final|maximo|vai|de|para|pra))*)$/, () => { limite = true; return ''; });
     // "dar comida ao gato de noitinha, começa sexta umas 7": a parte do dia longe da hora também vale para ela
     if (hora && !periodo && (extra.semPeriodo || []).includes(hora)) {
@@ -11695,6 +11989,7 @@ Ela aparece aqui sozinha.</p></div>
     const inicio = q.hora, termina = hora ? normalizarFim(hora, dita ? fimDepoisDe(hora, dita.minutos) : ((extra.fins || []).find((x) => x.ini === inicio) || {}).fim) : null;
     if (hora) periodo = null;
     if (!data) data = s ? s.data || hoje : herdada;
+    if (s && s.rep && data && /^semana/.test(s.rep.tipo) && (s.rep.dias || []).length && !s.rep.dias.includes(deIso(data).getDay())) data = primeiraDaSerie(s.rep, data, data, hoje); // "toda quinta, a partir de amanhã": o dia do rascunho é a primeira quinta, a mesma que a série vai ter (v45)
     if (hora && extra.meiaNoite && hora < '01:00') { virada = true; data = somaDias(data || hoje, 1); }
     else if (!data && !vago && !q.ambiguo && !extra.invalida && hora) data = lerFrase(t, hoje).duvida || diaProvavel(t, hoje) || RE_DIA_DE.test(dobrar(t)) ? null : hora > agoraH ? hoje : somaDias(hoje, 1);
     else if (hora && data === hoje && hora <= agoraH && !s) passou = true;
@@ -11732,8 +12027,8 @@ Ela aparece aqui sozinha.</p></div>
     if (limite && data && !hora) r.nota = [prazoEscrito(data), r.nota].filter(Boolean).join('. '); // e o Planejar propõe antes, em vez de só no último dia (v44)
     if (extra.notas) r.nota = [r.nota, ...extra.notas].filter(Boolean).join('. ');
     const onde = comNomes(end && end.resto ? end.onde : r.onde || (rc && rc.onde) || q.lugar, nomes);
-    r.titulo = comNomes(r.titulo, nomes).replace(/\u0007/g, ' ');
-    r.nota = comNomes(r.nota, nomes).replace(/\u0007/g, ' ');
+    r.titulo = comNomes(r.titulo, nomes).replace(/\u0007/g, ' ').replace(/ quevem(?!\p{L})/gu, ' que vem'); // "planejar o ano que vem": o "que vem" é do nome, e não uma explicação (v45)
+    r.nota = comNomes(r.nota, nomes).replace(/\u0007/g, ' ').replace(/ quevem(?!\p{L})/gu, ' que vem');
     return Object.assign({ tipo: 'compromisso', titulo: cortarTexto(r.titulo, 200), data, hora, rep: s ? s.rep : null, lembrete: lembrete && !!hora, duvida: !!q.ambiguo }, periodo ? { periodo } : {}, r.nota ? { nota: cortarTexto(r.nota, LIMITE_NOTA) } : {},
       av ? { aviso: av.minutos } : {}, onde ? { onde: cortarTexto(onde, LIMITE_ONDE) } : {}, termina ? { fim: termina } : {}, c && c.itens.length ? { itens: c.itens } : {}, dc ? { cat: dc.cat } : {},
       q.ambiguo ? { ambiguo: q.ambiguo } : {}, vago ? { vago: { de: vago.de, ate: vago.ate, rotulo: vago.rotulo } } : {}, extra.invalida && !data ? { invalida: extra.invalida } : {}, passou ? { passou } : {}, semPeriodo ? { semPeriodo } : {}, deduzida ? { horaDeduzida: true } : {}, virada ? { virada } : {}, ns && !data ? { semDia: true } : {}, ns && !hora && (ns.hora || (data && !ns.dia)) ? { semHora: true } : {}, extra.pedeHora && !hora ? { pedeHora: true } : {}, extra.naoRepete ? { naoRepete: extra.naoRepete } : {});
@@ -11763,7 +12058,8 @@ Ela aparece aqui sozinha.</p></div>
     const DIA = '(?:(?:n?[oa]|para|pra) )?(?:(?:segunda|terca|quarta|quinta|sexta)(?:-feira| feira)?|sabado|domingo|hoje|amanha|dia \\d{1,2})(?![a-z0-9])', n = dobrar(t);
     // cada dia com a sua hora ("segunda às 9 e quarta às 10"), os dias do mês em lista ("dias 14 e 20 às 10h"), as horas de um dia ("8h e
     // 20h") e os da semana que vem ("terça e quinta que vem"): a mesma leitura da folha
-    const v = lerRepeticao(t, hoje) ? null : variosQuandos(t, hoje), umPorUm = () => {
+    const entreDias = /(?<![a-z0-9])entre (?:os? )?dias? \S+ e |(?<![a-z0-9])entre \S+ e \S+ de (?:jan|fev|mar|abr|mai|jun|jul|ago|set|out|nov|dez)/.test(n) || (/(?<![a-z0-9])(?:de|desde) (?:hoje|amanha) (?:ate|ao?) /.test(n) && !!periodoDeDias(t, hoje)); // um dia só, ou uma viagem só, e não dois compromissos (v45)
+    const v = entreDias || lerRepeticao(t, hoje) ? null : variosQuandos(t, hoje), umPorUm = () => {
       const resto = (t.slice(0, v.ini) + ' ' + t.slice(v.fim)).replace(/\s+/g, ' ').trim(), cs = lerFrase(resto, hoje).data ? [] : v.vezes.map((x) => marcar(resto + (x.hora ? ' às ' + x.hora : ''), x.data));
       return cs.length && cs[0].titulo && cs.every((c, i) => c.data && (!v.vezes[i].data || c.data === v.vezes[i].data)) ? cs : null;
     };
@@ -11773,7 +12069,7 @@ Ela aparece aqui sozinha.</p></div>
     let m = new RegExp('(?<![a-z0-9])' + DIA + '(?:(?:, | e |, e )' + DIA + ')+').exec(n);
     const semVirgula = new RegExp('(?<![a-z0-9])' + DIA + '(?: ' + DIA + ')+,? e ' + DIA).exec(n); // "terça quinta e sábado", como o ditado escreve
     if (semVirgula) m = semVirgula;
-    if (m && !/tod[oa]s?(?: [oa]s?)? $/.test(n.slice(0, m.index)) && !lerRepeticao(t, hoje)) {
+    if (m && !/(?:tod[oa]s?(?: [oa]s?)?|entre) $/.test(n.slice(0, m.index)) && !lerRepeticao(t, hoje)) {
       const datas = [...new Set(quandosDitos(t.slice(m.index, m.index + m[0].length), hoje).map((x) => x.valor))].sort(), resto = (t.slice(0, m.index) + ' ' + t.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
       if (datas.length > 1 && !lerFrase(resto, hoje).data) { const cs = datas.map((d) => marcar(resto, d)); if (cs[0].titulo && !cs[0].rep && cs.every((c, i) => c.data === datas[i])) return cs; }
     }
@@ -11785,7 +12081,7 @@ Ela aparece aqui sozinha.</p></div>
     const cada = v && v.vezes && umPorUm();
     if (cada) return cada;
     // "toda segunda, quarta e sexta": os dias de uma repetição não se separam
-    const DIAS = DIA.replace('(?:-feira| feira)?', 's?(?:[- ]feiras?)?').replace('sabado|domingo', 'sabados?|domingos?'), junta = (x) => trocarDito(x, new RegExp('(?<=tod[oa]s?(?: [oa]s)? )' + DIAS + '(?:(?:, | e |, e | )' + DIAS + ')+', 'g'), (m, s) => s.slice(m.index, m.index + m[0].length).replace(/ /g, '\u0005').replace(/,/g, '\u0006')), solta = (x) => x.replace(/\u0005/g, ' ').replace(/\u0006/g, ',');
+    const DIAS = DIA.replace('(?:-feira| feira)?', 's?(?:[- ]feiras?)?').replace('sabado|domingo', 'sabados?|domingos?'), prende = (m, s) => s.slice(m.index, m.index + m[0].length).replace(/ /g, '\u0005').replace(/,/g, '\u0006'), junta = (x) => trocarDito(trocarDito(x, new RegExp('(?<=tod[oa]s?(?: [oa]s)? )' + DIAS + '(?:(?:, | e |, e | )' + DIAS + ')+', 'g'), prende), /(?<![a-z0-9])entre (?:os? )?(?:dias? )?\S+ e (?:o )?(?:dia )?[a-z0-9]+(?: de [a-z]+)?/g, entreDias ? prende : (m, s) => s.slice(m.index, m.index + m[0].length)), solta = (x) => x.replace(/\u0005/g, ' ').replace(/\u0006/g, ',');
     const ps = junta(t).split(/(\s*[,;.]\s+(?:e\s+)?|\s+e(?!\s+(?:vai|vou|termina|acaba|dura|começa|(?:leva|levar|tenho que levar|tem que levar)(?![^;.]*\s(?:n[aã]o sei|ainda n[aã]o)[^;.]*\s(?:dia|data|quando)(?![a-z])))\s)(?:\s+(?:depois|tamb[eé]m|a[ií]))?\s+)/i).map(solta), out = [], textos = [];
     let junto = '', data = null;
     for (let i = 0; i < ps.length; i += 2) {
@@ -12057,7 +12353,7 @@ Ela aparece aqui sozinha.</p></div>
     const s = lerRepeticao(x, hoje);
     if (s) { m.rep = s.rep; if (s.data) m.data = s.data; x = s.texto; }
     x = trocarDito(x, /(?:^|,? )(?:e )?(?:(?:vai|indo|dura) )?(?:ate|(?:que )?(?:termina|acaba|terminando|acabando|encerra)|(?:o )?(?:fim|termino|final)(?: (?:e|eh))?) (?:as |a |la pelas )?(\d\d:\d\d)(?= |$|,)/, (k) => { fim = k[1]; return ''; });
-    const q = quandoDito(x, hoje), vago = q.data || q.ambiguo ? null : periodoVago(q.resto, hoje);
+    const { q, vago } = quandoComPeriodo(x, hoje, true);
     let sobra = vago ? vago.resto : q.resto;
     if (q.ambiguo) m.ambiguo = q.ambiguo;
     if (q.data) m.data = naMesa ? diaPerto(q.data, naMesa, hoje, texto, { hora: !!q.hora }) : q.data;
@@ -12289,7 +12585,8 @@ Ela aparece aqui sozinha.</p></div>
   const RE_DIZ_O_MES = new RegExp('/|(?<![a-z])(?:' + Object.keys(MES_NOME).join('|') + ')(?![a-z])');
   function diaNoPeriodo(data, { de, ate }, n) {
     const numero = /\d|(?:^| )dia /.test(n);
-    if (RE_DIZ_O_MES.test(n) || (numero ? data >= de && data <= ate : !/segunda|terca|quarta|quinta|sexta|sabado|domingo/.test(n))) return data;
+    if (RE_DIZ_O_MES.test(n)) { const x = de.slice(0, 4) + data.slice(4); return !/20\d\d/.test(n) && (data < de || data > ate) && x >= de && x <= ate ? x : data; } // "no ano que vem", "15 de março"
+    if ((numero ? data >= de && data <= ate : !/segunda|terca|quarta|quinta|sexta|sabado|domingo/.test(n))) return data;
     for (let d = de; d <= ate; d = somaDias(d, 1)) if (numero ? d.slice(8) === data.slice(8) : deIso(d).getDay() === deIso(data).getDay()) return d;
     return data;
   }
@@ -12410,8 +12707,8 @@ Ela aparece aqui sozinha.</p></div>
   function repDita(rep, data, hoje) {
     let regra;
     try { regra = regraDoFormulario(formularioDaFrase(rep, hoje), data); } catch (e) { return ''; }
-    const n = diasEntre(hoje, data), d = deIso(data), f = rep.fim ? deIso(rep.fim) : null;
-    return padraoFalado(regra) + ', a partir ' + (n === 0 ? 'de hoje' : n === 1 ? 'de amanhã' : 'do dia ' + d.getDate() + (n > 6 ? ' de ' + MESES_EXT[d.getMonth()] : '')) + (rep.vezes ? ', ' + (rep.vezes === 1 ? 'uma vez' : rep.vezes + ' vezes') : f ? ', até ' + f.getDate() + ' de ' + MESES_EXT[f.getMonth()] : '');
+    const n = diasEntre(hoje, data), d = deIso(data), f = rep.fim ? deIso(rep.fim) : null, ano = (iso) => (diasEntre(hoje, iso) > 299 ? ' de ' + iso.slice(0, 4) : ''); // o ano só quando a data está longe, como em dataDaLinha
+    return padraoFalado(regra) + ', a partir ' + (n === 0 ? 'de hoje' : n === 1 ? 'de amanhã' : 'do dia ' + d.getDate() + (n > 6 ? ' de ' + MESES_EXT[d.getMonth()] + ano(data) : '')) + (rep.vezes ? ', ' + (rep.vezes === 1 ? 'uma vez' : rep.vezes + ' vezes') : f ? ', até ' + f.getDate() + ' de ' + MESES_EXT[f.getMonth()] + ano(rep.fim) : '');
   }
   const RE_NO_LUGAR = /^(?:clube|teatro|banco|estudio|mercado|supermercado|posto|hospital|sitio|bar|restaurante|parque|shopping|aeroporto|cartorio|forum|museu|centro|consultorio|escritorio|galpao|deposito|laboratorio|patio|largo|mercadinho|cinema|hotel|predio|bairro|ginasio|estadio|quintal|espaco|instituto|colegio)(?= |$)/;
   const RE_NA_LUGAR = /^(?:casa|rua|praca|avenida|av|igreja|escola|clinica|academia|feira|fazenda|loja|oficina|padaria|farmacia|torrefacao|faculdade|universidade|prefeitura|rodoviaria|praia|chacara|cafeteria|estacao|capela|quadra|sede|sala|vila|fabrica|cooperativa|livraria|lanchonete|pizzaria|policlinica|delegacia|estrada|rodovia|travessa)(?= |$)/;
@@ -12427,7 +12724,9 @@ Ela aparece aqui sozinha.</p></div>
     const hora = virada ? '' : p.hora ? (dura === null ? horaDita(p.hora, p.semPeriodo) : 'das ' + p.hora + ' às ' + p.fim) : p.periodo ? FALA_PARTE[p.periodo].trim() : '';
     return [numaLinha(p.titulo), dia, hora, p.onde ? lugarDito(p.onde) : '', cat ? 'em ' + cat : ''].filter(Boolean).join(', ');
   }
-  const perguntaDoVago = (r) => 'Qual dia ' + (r === 'esta semana' ? 'desta semana' : r === 'mês que vem' ? 'do mês que vem' : /^semana/.test(r) ? 'da ' + r : /^(?:fim|começo|meio)/.test(r) ? 'do ' + r : 'de ' + r) + '?';
+  // "a primeira semana de janeiro", "o ano que vem", "os próximos três meses": o artigo do pedaço dito. "Janeiro" e "2027" não têm
+  const artigoDoPedaco = (r) => { const n = dobrar(r); return /^(?:primeira|segunda|terceira|quarta|ultima|semana)(?= |$)/.test(n) ? 'a ' : /^(?:[a-z0-9]+ )?(?:proximas|ultimas|primeiras)(?= |$)/.test(n) ? 'as ' : /^(?:[a-z0-9]+ )?(?:proximos|ultimos|primeiros)(?= |$)/.test(n) ? 'os ' : /^(?:primeiro|segundo|terceiro|quarto|ultimo|proximo|outro|fim|final|finalzinho|comeco|comecinho|inicio|meio|mes|ano|[a-z]+mestre)(?= |$)/.test(n) ? 'o ' : ''; };
+  const perguntaDoVago = (r) => 'Qual dia ' + (/^(?:esta semana|este )/.test(r) ? 'd' + r : /^(?:depois|após|entre|antes) /.test(r) ? r : artigoDoPedaco(r) ? 'd' + artigoDoPedaco(r) + r : 'de ' + r) + '?';
   // A pergunta de um campo, curta: "Para qual dia?", "A que horas da manhã?", "É na quinta-feira, dia 29, ou na sexta-feira, dia 30?".
   function perguntaDoCampo(p, campo, opcoes, hoje) {
     if (campo === 'titulo') return p.data || p.hora ? 'O que é para marcar?' : 'O que você quer marcar?';
@@ -12910,7 +13209,7 @@ Ela aparece aqui sozinha.</p></div>
     if (n === 1) return { titulo: cap(DIAS_EXT[a.getDay()]) + (a.getDay() % 6 ? '-feira' : '') + ', ' + a.getDate() + ' de ' + MESES_EXT[a.getMonth()] + ' de ' + a.getFullYear(), dias: '' };
     const ma = MESES_EXT[a.getMonth()], mb = MESES_EXT[b.getMonth()], ya = a.getFullYear(), yb = b.getFullYear();
     return {
-      titulo: cap(ya !== yb ? ma + ' de ' + ya + ' – ' + mb + ' de ' + yb : (ma === mb ? ma : ma + ' – ' + mb) + ' de ' + ya),
+      titulo: cap(ya !== yb ? MESES[a.getMonth()] + ' ' + ya + ' – ' + MESES[b.getMonth()] + ' ' + yb : (ma === mb ? ma : ma + ' – ' + mb) + ' de ' + ya), // na virada do ano, curto: por extenso, empurrava o próximo compromisso para fora da barra (v45)
       dias: a.getDate() + (ma === mb ? '' : ' ' + MESES[a.getMonth()]) + ' – ' + b.getDate() + ' ' + MESES[b.getMonth()],
     };
   }
@@ -13424,8 +13723,8 @@ Ela aparece aqui sozinha.</p></div>
   const nCompromissos = (n) => n + (n === 1 ? ' compromisso' : ' compromissos');
   const horaFala = (h) => { const [a, b] = h.split(':').map(Number); return (a === 1 || a === 0 ? 'à ' : 'às ') + a + (b ? ':' + p2(b) : a === 1 || a === 0 ? ' hora' : ' horas'); };
   // O período dentro da frase: "Nos próximos 7 dias você tem", "Em janeiro você tem"
-  const RE_MES_NO_ROTULO = new RegExp('^(?:' + MESES_EXT.join('|') + ')(?= |$)', 'i');
-  const naFrase = (rotulo) => (RE_MES_NO_ROTULO.test(rotulo) ? 'Em ' + minuscula1(rotulo) : /^(?:Próximos|Últimos) /.test(rotulo) ? 'Nos ' + minuscula1(rotulo) : /^(?:Fim de semana|Próximo fim)/.test(rotulo) ? 'No ' + minuscula1(rotulo) : rotulo);
+  const RE_MES_NO_ROTULO = new RegExp('^(?:' + MESES_EXT.join('|') + '|20\\d\\d)(?= |$)', 'i');
+  const naFrase = (rotulo) => (RE_MES_NO_ROTULO.test(rotulo) ? 'Em ' + minuscula1(rotulo) : /^(?:Próximos|Últimos) /.test(rotulo) ? 'Nos ' + minuscula1(rotulo) : /^(?:Próximas|Últimas) /.test(rotulo) ? 'Nas ' + minuscula1(rotulo) : /^(?:Fim de semana|Próximo fim)/.test(rotulo) ? 'No ' + minuscula1(rotulo) : rotulo);
   // { titulo, fala, dias: [{ data, rotulo, itens: [tarefa], livres: [[ini, fim]] }], nota?, acoes? }: o que há em aberto no período. passado: entram os feitos, e de
   // hoje só o que já começou. nome: só os que têm esse nome. hora: o que há nela (com livre: se dá). dura: só onde cabem tantos minutos. ponta: o primeiro ou o
   // último. dia: que dia é esse.
@@ -13470,6 +13769,12 @@ Ela aparece aqui sozinha.</p></div>
         return { titulo, fala: ds.length ? inicial(cabe) + '. ' + fala(ds.slice(0, 2)) : titulo + '.', nota: ds.length ? '' : 'Olhei das 8 às 20 h.', dias: ds };
       }
       const ha = dias.some((d) => d.livres.length);
+      if (dias.length > 14 && !faixa && !p.desde && !p.limite) { // um mês ou um ano (v45): quantos dias estão sem nada, e quais têm, em vez de uma linha por dia
+        const com = dias.filter((d) => d.itens.length), sem = dias.length - com.length, frase = minuscula1(naFrase(quando)) + ', ' + (sem === dias.length ? 'nada marcado nos ' + dias.length + ' dias' : sem + ' dos ' + dias.length + ' dias ' + (sem === 1 ? 'está' : 'estão') + ' sem nada marcado') + '.', titulo = p.simNao ? (ha ? 'Sim: ' : 'Não: ') + frase : inicial(frase);
+        const meses = new Map(); for (const d of com) meses.set(d.data.slice(0, 7), (meses.get(d.data.slice(0, 7)) || []).concat(deIso(d.data).getDate()));
+        const nota = !com.length || com.length > 10 ? '' : 'Com compromisso: ' + [...meses].map(([k, x]) => (x.length > 1 ? x.slice(0, -1).join(', ') + ' e ' : '') + x[x.length - 1] + ' de ' + MESES_EXT[Number(k.slice(5)) - 1]).join('; ') + '.';
+        return { titulo, nota, fala: titulo + (nota ? ' ' + nota : ''), dias: [], acoes: [{ tipo: 'abrir', rotulo: 'Abrir na agenda', data: p.de < hoje ? hoje : p.de }] };
+      }
       const inteiro = um && ha && dias[0].livres.length === 1 && String(dias[0].livres[0]) === String(janelaLivre([], p.de)[0]); // livre de ponta a ponta
       if (p.simNao) { const v = dias.flatMap((d) => d.livres), titulo = (ha ? 'Sim: ' : 'Não: ') + minuscula1(naFrase(quando)) + (inteiro ? ' está livre, ' + dasAs(v[0]) + '.' : ha ? ' tem ' + nEspacos(v.length) + (v.length === 1 ? ' livre' : ' livres') + (um ? ', ' + v.slice(0, 3).map(dasAs).join(v.length === 2 ? ' e ' : ', ') : '') + '.' : ' não tem uma hora livre.'); return { titulo, fala: titulo, dias }; }
       return { titulo: um ? quando + (dias[0].livres.length ? ': seus horários livres' : ': sem horário livre') : 'Seus horários livres', fala: fala(dias), dias };
@@ -13490,6 +13795,14 @@ Ela aparece aqui sozinha.</p></div>
     }
     if (!n) return { titulo: quando + ': nada marcado', fala: naFrase(quando) + (p.passado ? ' você não teve nada marcado.' : ' você não tem nada marcado.'), dias: [] };
     const nf = p.passado ? todos.filter(feito).length : 0, feitos = !p.passado ? '' : !nf ? (n === 1 ? ', ainda em aberto' : ', nenhum marcado como feito') : nf === n ? (n === 1 ? ', feito' : ', todos feitos') : ', ' + nf + (nf === 1 ? ' feito' : ' feitos');
+    if (n > 8 && diasEntre(p.de, p.ate) > 45) { // meses de compromissos (v45): quantos em cada mês e os mais perto de hoje, em vez de ler um por um
+      const meses = new Map(), perto = p.passado ? todos.slice(-8) : todos.slice(0, 8), t = perto[0];
+      for (const x of todos) meses.set(x.data.slice(0, 7), (meses.get(x.data.slice(0, 7)) || 0) + 1);
+      const lista = [...meses].map(([k, x]) => MESES_EXT[Number(k.slice(5)) - 1] + ', ' + x), maior = [...meses].reduce((a, b) => (b[1] > a[1] ? b : a)), ms = [...meses.keys()], doZero = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
+      const iguais = ms.length > 2 && [...meses.values()].every((x) => x === maior[1]) && doZero(ms[ms.length - 1]) - doZero(ms[0]) === ms.length - 1; // uma conta de todo mês: "Um por mês, de janeiro a dezembro"
+      const frase = naFrase(quando) + (p.passado ? ' você teve ' : ' você tem ') + nCompromissos(n) + feitos + '.';
+      return { titulo: quando + ': ' + nCompromissos(n) + feitos, nota: (iguais ? (maior[1] === 1 ? 'Um' : maior[1]) + ' por mês, de ' + MESES_EXT[Number(ms[0].slice(5)) - 1] + ' a ' + MESES_EXT[Number(ms[ms.length - 1].slice(5)) - 1] : 'Por mês: ' + lista.join('; ')) + '. Mostro os 8 ' + (p.passado ? 'últimos.' : 'primeiros.'), fala: frase + (meses.size > 1 && [...meses.values()].filter((x) => x === maior[1]).length === 1 ? ' O mês mais cheio é ' + MESES_EXT[Number(maior[0].slice(5)) - 1] + ', com ' + maior[1] + '.' : '') + (p.passado ? '' : ' O primeiro é ' + numaLinha(t.titulo) + ', ' + diaEHora(t, hoje) + '.'), dias: emLista(perto) };
+    }
     const fala = naFrase(quando) + (p.passado ? ' você teve ' : ' você tem ') + nCompromissos(n) + feitos + '. ' + (um ? dias[0].itens.map(itemFala).join('. ') : dias.map((d) => d.rotulo + ': ' + d.itens.map(itemFala).join('; ')).join('. ')) + '.';
     return { titulo: quando + ': ' + nCompromissos(n) + feitos, fala, dias };
   }
@@ -13504,9 +13817,11 @@ Ela aparece aqui sozinha.</p></div>
   // "quando é o dentista", "quanto falta pro show", "a que horas termina a reunião", "onde é", "com quem é", "quando foi a última vez que…"
   function respostaAchar(tarefas, p, agora) {
     const hoje = isoDia(agora), agoraMin = agora.getHours() * 60 + agora.getMinutes(), itens = (p.itens || []).map((id) => (tarefas || []).find((x) => x.id === id)).filter(Boolean), t = itens[0];
-    if (!t && p.feriado) {
-      const n = diasEntre(hoje, p.feriado.data), e = p.feriado.nome + ' é ' + diaDoFeriado(p.feriado, hoje) + '.', falta = n > 1 ? 'Faltam ' + n + ' dias' : n === 1 ? 'Falta 1 dia' : '';
-      return p.campo === 'falta' && falta ? { titulo: falta + '. ' + e } : { titulo: e, nota: n > 1 ? falta + '.' : '' };
+    // "quando é o Natal" pergunta pela data, e não pelo almoço de Natal: o que houver com esse nome vem embaixo (v45)
+    if (p.feriado && (!t || (!p.campo && !p.vem && RE_SO_A_FESTA.test(dobrar(p.nome))))) {
+      const n = diasEntre(hoje, p.feriado.data), e = p.feriado.nome + ' é ' + diaDoFeriado(p.feriado, hoje) + '.', falta = n > 1 ? 'Faltam ' + n + ' dias' : n === 1 ? 'Falta 1 dia' : '', dela = itens.filter((x) => x.data >= hoje && estadoDe(x) === 'aberto').slice(0, 6);
+      if (p.campo === 'falta' && falta) return { titulo: falta + '. ' + e };
+      return Object.assign({ titulo: e, nota: [n > 1 ? falta + '.' : '', dela.length ? 'Na agenda:' : ''].filter(Boolean).join(' ') }, dela.length ? { fala: e + ' Na agenda: ' + dela.slice(0, 3).map((x) => numaLinha(x.titulo) + ', ' + diaEHora(x, hoje)).join('; ') + '.', dias: [{ rotulo: '', itens: dela, comDia: true }] } : {});
     }
     const deAntes = !t && p.depoisDe ? (tarefas || []).find((x) => x.id === p.depoisDe) : null;
     if (deAntes) return { titulo: 'Depois de ' + numaLinha(deAntes.titulo) + ', ' + diaEHora(deAntes, hoje) + ', não há outro marcado.' };
@@ -13686,12 +14001,22 @@ Ela aparece aqui sozinha.</p></div>
   function respostaQueCompara(tarefas, p, op) {
     const { hoje, periodo } = op, quando = dizerQuando(p), jan = janelaDoDia(p, periodo), dias = [], jaFoi = p.ate < hoje;
     if (jaFoi && p.por !== 'periodo' && !p.conta) return respostaQueComparaOPassado(tarefas, p, { quando, jan, hoje });
-    for (let d = p.de < hoje ? hoje : p.de; d <= p.ate && dias.length < 92; d = somaDias(d, 1)) { const vaos = vaosDe(tarefas, d, p, op, 30); dias.push({ d, rotulo: rotuloDoDiaDito(d, hoje), n: abertosEm(tarefas, d).length, ocupado: ocupadoEm(tarefas, d, jan), livre: somaDe(vaos), vaos }); }
+    // a semana que o mês corta entra inteira, se a maior parte dela é dele: três dias soltos no começo de janeiro pareceriam a mais livre
+    const daSegunda = (d) => somaDias(d, -((deIso(d).getDay() + 6) % 7)), ultimo = p.por === 'semana' ? somaDias(daSegunda(p.ate), 6) : p.ate, primeiro = p.por === 'semana' ? daSegunda(p.de) : p.de;
+    for (let d = primeiro < hoje ? hoje : primeiro; d <= ultimo && dias.length < 370; d = somaDias(d, 1)) { const vaos = vaosDe(tarefas, d, p, op, 30); dias.push({ d, rotulo: rotuloDoDiaDito(d, hoje), n: abertosEm(tarefas, d).length, ocupado: ocupadoEm(tarefas, d, jan), livre: somaDe(vaos), vaos }); }
     if (!dias.length) return { titulo: quando + ' já passou.' };
     const linha = (x) => ({ data: x.d, rotulo: x.rotulo, itens: [], livres: x.vaos });
     if (p.conta) {
       const l = dias.filter((x) => !x.n && !x.ocupado), titulo = quando + ': ' + (l.length ? l.length + (l.length === 1 ? ' dia' : ' dias') + ' sem compromisso.' : 'nenhum dia sem compromisso.');
       return { titulo, nota: l.length ? inicial(l.slice(0, 6).map((x) => minuscula1(x.rotulo)).join('; ')) + '.' : '', dias: l.slice(0, 6).map(linha) };
+    }
+    if (p.por === 'semana' || p.por === 'mes') { // pela parte ocupada de cada dia, que a semana já começada e o mês pela metade têm menos dias
+      const grupos = new Map(), cheio = p.quer === 'cheio';
+      for (const x of dias) { const k = p.por === 'mes' ? x.d.slice(0, 7) : daSegunda(x.d), g = grupos.get(k) || { de: x.d, n: 0, ocupado: 0, dias: 0, dentro: 0 }; grupos.set(k, Object.assign(g, { ate: x.d, n: g.n + x.n, ocupado: g.ocupado + x.ocupado, dias: g.dias + 1, dentro: g.dentro + (x.d >= p.de && x.d <= p.ate ? 1 : 0) })); }
+      const todos = [...grupos.values()], deles = todos.filter((g) => p.por === 'mes' || g.dentro > 3), ordem = (deles.length ? deles : todos).sort((a, b) => (cheio ? -1 : 1) * (a.ocupado / a.dias - b.ocupado / b.dias || a.n / a.dias - b.n / b.dias) || (a.de < b.de ? -1 : 1)), [a, b] = ordem, nome = (g) => rotuloDaFaixa(g.de, g.ate, hoje), conta = (g) => (g.n ? nCompromissos(g.n) + (g.ocupado ? ', ' + horasOcupadas(g.ocupado) : ', sem hora marcada') : 'nada marcado');
+      if (cheio && !a.n) return { titulo: quando + ': nada marcado.' };
+      const vazias = cheio ? [] : ordem.filter((g) => !g.n && g !== a).slice(0, 3), dela = ordenarDia((tarefas || []).filter((t) => t.data >= a.de && t.data <= a.ate && estadoDe(t) === 'aberto' && !naLixeira(t))).sort((x, y) => (x.data < y.data ? -1 : x.data > y.data ? 1 : 0)).slice(0, 8);
+      return { titulo: nome(a) + ': ' + conta(a) + '.', nota: vazias.length ? 'Também sem nada: ' + vazias.map((g) => minuscula1(nome(g))).join('; ') + '.' : b ? 'Depois vem ' + minuscula1(nome(b)) + ': ' + conta(b) + '.' : '', dias: dela.length ? [{ data: dela[0].data, rotulo: '', itens: dela, livres: null, comDia: true }] : [], acoes: [{ tipo: 'abrir', rotulo: 'Abrir na agenda', data: a.de }] };
     }
     if (p.por === 'periodo') {
       const vaos = dias.flatMap((x) => x.vaos.map((v) => ({ x, v }))).sort((a, b) => tamanho(b.v) - tamanho(a.v) || (a.x.d < b.x.d ? -1 : 1)), a = vaos[0];
@@ -14438,7 +14763,7 @@ Ela aparece aqui sozinha.</p></div>
   }
 
   globalThis.Nucleo = { destinoSemHora, destinoDe, horasDaFaixa, rascunhoDaHora, perguntaDaHora, perguntaDoDia, porExtenso, comMudancas, quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, prazoDe, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, quemParouDeAvisar, faixaDosAvisos, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
-    assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+    assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, dataDaLinha, diasParaOferecer, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
     mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, ordensDoDia, ordemFalada, fimDaRegra, cadaQuanto, ordemDaRegra, LIMITE_CADA, problemaDaRegra, textoSerieCriada, regraPorExtenso,
@@ -19689,7 +20014,7 @@ function elLinhaDaFala(t, comDia, aoMarcar = null) {
   const cat = estado.cats.find((c) => c.id === t.cat);
   if (cat) pintarCat(b, cat);
   const l = listaDe(t), quando = el('span', 'fa-h');
-  if (comDia) quando.append(el('span', 'dt', Nucleo.dataCurta(t.data, hojeIso())), ' ');
+  if (comDia) quando.append(el('span', 'dt', Nucleo.dataDaLinha(t.data, hojeIso())), ' ');
   if (t.hora) quando.append(comDia ? el('span', 'hr', t.hora) : t.hora);
   else if (!comDia) { const v = el('span', '', '–'); v.setAttribute('aria-hidden', 'true'); quando.append(v, el('span', 'so-leitor', 'sem hora')); }
   b.append(quando, el('span', 'fa-t', t.titulo));
@@ -20087,7 +20412,7 @@ const FAZER = {
       const escolherNaFolha = { rotulo: 'Escolher…', acao: () => daFala(() => abrirFolha(t)) };
       if (!d) {
         const ir = (data) => () => remarcarEResponder([{ t, d: { data, hora: t.hora } }], 'Passei ' + t.titulo + ' para ' + diaFalado(data) + '.');
-        responder({ frase: Nucleo.perguntaDoDia(t.titulo, p.vago), nota: esta, acoes: (p.vago ? [] : [{ rotulo: 'Amanhã', acao: ir(Nucleo.somaDias(hoje, 1)) }, { rotulo: '+1 semana', acao: ir(Nucleo.somaDias(t.data < hoje ? hoje : t.data, 7)) }]).concat(escolherNaFolha),
+        responder({ frase: Nucleo.perguntaDoDia(t.titulo, p.vago), nota: esta, acoes: (p.vago ? Nucleo.diasParaOferecer(p.vago, hoje).filter((x) => x.data !== t.data).map((x) => ({ rotulo: x.rotulo, acao: () => mudar({ data: x.data }) })) : [{ rotulo: 'Amanhã', acao: ir(Nucleo.somaDias(hoje, 1)) }, { rotulo: '+1 semana', acao: ir(Nucleo.somaDias(t.data < hoje ? hoje : t.data, 7)) }]).concat(escolherNaFolha),
           pergunta: { etapa: 'campo', campo: 'data', acao: 'passar', nome: t.titulo, base: { vago: p.vago || null }, mudar, mover: naMesa, perto: t.data } });
         return;
       }
@@ -20228,9 +20553,9 @@ function perguntar(ps, q, mais = {}) {
   else if (q.etapa === 'mudar') acoes = [{ rotulo: 'O dia', acao: campo('data', 'Para qual dia?') }, { rotulo: 'A hora', acao: campo('hora', 'Para qual horário?') }, { rotulo: 'O lugar', acao: campo('onde', 'Onde vai ser?') }, { rotulo: 'A categoria', acao: campo('cat', 'Em qual categoria?') }];
   else if (q.etapa === 'escolha') acoes = q.opcoes.map((o) => ({ rotulo: q.campo === 'data' ? maiuscula(diaFalado(o)) : 'Às ' + o, acao: por({ [q.campo]: o }) }));
   else if (q.campo === 'data') {
-    const de = p.vago && p.vago.de > hoje ? p.vago.de : hoje, dias = [0, 1, 2, 3, 4, 5, 6].map((n) => Nucleo.somaDias(de, n)).filter((d) => !p.vago || d <= p.vago.ate).slice(0, p.vago ? 7 : 4);
-    acoes = [...dias.map((d) => ({ rotulo: d === hoje ? 'Hoje' : d === Nucleo.somaDias(hoje, 1) ? 'Amanhã' : Nucleo.rotuloDoDiaDito(d, hoje).split(',')[0], acao: por({ data: d }) })),
-      { rotulo: 'Outro dia…', acao: () => daFala(() => abrirFolhaCom(Object.assign({}, p, { data: p.data || de }))) }, ...(p.titulo ? [{ rotulo: 'Sem data', acao: () => porSemData(ps, i) }] : [])];
+    const dias = Nucleo.diasParaOferecer(p.vago, hoje);
+    acoes = [...dias.map((d) => ({ rotulo: d.rotulo, acao: por({ data: d.data }) })),
+      { rotulo: 'Outro dia…', acao: () => daFala(() => abrirFolhaCom(Object.assign({}, p, { data: p.data || dias[0].data }))) }, ...(p.titulo ? [{ rotulo: 'Sem data', acao: () => porSemData(ps, i) }] : [])];
   } else if (q.campo === 'hora') {
     const horas = p.data ? Nucleo.horasParaOferecer(estado.tarefas, { data: p.data, periodo: p.periodo, hoje, dura: p.dura || null, onde: p.onde || '', ida: p.ida || null, desde: p.data === hoje ? horaAgora() : null }) : [];
     acoes = [...horas.map((h) => ({ rotulo: h, acao: por({ hora: h }) })), { rotulo: 'Sem hora', acao: por({ hora: null, semHora: true }) }];
@@ -25052,7 +25377,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v44';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v45';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
