@@ -3,7 +3,7 @@
 Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 entraram as perguntas, as repetições e os
 vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
 memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
-categoria do que já está na agenda passaram a mudar falando. Ler antes de mexer em qualquer coisa que envolva fala,
+categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -218,6 +218,26 @@ orçamento do Beto" continuam compromissos.
 - "Às oito", ou "às 8h", para o que já é à noite continua à noite. "Da manhã" e "às 08h" dizem o contrário.
 - "Muda o ensaio para 20 horas" é às 20:00. "Atrasa o ensaio duas horas" soma.
 
+### Passar sem dizer tudo
+
+| O que se diz | O que acontece |
+|---|---|
+| "passa o dentista pra sexta de manhã", "joga a reunião pra mais tarde", "só depois das quatro" | O dia e a parte do dia ficam entendidos, e ele pergunta a hora, com até três horas livres à mão |
+| "passa a reunião das dez pra quinta de manhã" | Ela já é de manhã: fica às dez, e ele confirma |
+| "passa pra outro dia", "adia uns dias", "pra terça ou quarta", "pra janeiro" | Pergunta o dia ("Para qual dia de janeiro…?"), e a hora continua a mesma |
+| "uma hora mais tarde", "dois dias depois", "na véspera" | Conta do compromisso, e não de agora |
+| "pro fim de semana" | O sábado |
+| "não vou conseguir ir no dentista porque o carro quebrou, passa pra sexta", "o ensaio não vai dar, joga pra sábado" | O motivo diz de qual se fala. Se ele não está na agenda, "Não achei", com "Marcar assim mesmo" |
+| "não vou conseguir ir no dentista", e mais nada | "Desmarcar…?", com "Passar para outro dia" ao lado. "Não, passa pra terça" também vale |
+| "surgiu um imprevisto, passa pra segunda", "remarca" | "Qual compromisso?", com os próximos à mão. Vale qualquer nome da agenda, esteja ou não entre os mostrados |
+
+- Na pergunta da hora, "às três" é da parte do dia de que se falava: de tarde, 15:00. "Depois das nove", "às dez" é 10:00, e "às oito", 20:00.
+- Um toque numa hora livre já passa, com "Desfazer". A hora falada ainda pede o sim, porque o microfone pode ter ouvido outra.
+- Enquanto falta alguma coisa, nada muda. "Deixa assim", "não sei" e, no "Qual compromisso?", "nenhum" acabam a conversa.
+- "Não vou mais no dentista" é desistir, e só pergunta se desmarca.
+- O destino tem de ser entendido por inteiro. "Muda pra casa nova sexta" é um pedido novo.
+- Duas coisas pedidas de uma vez ("compra pão, passa a reunião pra terça") não viram uma: só um motivo conhecido pode vir antes do pedido.
+
 ## Os estados
 
 | Nome no pedido | Aqui | O que se ouve e se faz | Vai para |
@@ -340,7 +360,18 @@ pergunta fica sem resposta.
 
 Quem escreveu as frases escreveu também as regras: é uma medida otimista. O que falhou foi corrigido depois, e as três viraram teste (`testes/voz/mudancas.json`).
 
-**As conversas no navegador**: 75 roteiros na v38 e 89 na v42, todos certos, entre eles os cenários A a H do pedido.
+**Passar sem dizer tudo, na v43.** O mesmo jeito: três listas novas, cada uma medida uma vez.
+
+| | Destinos certos | O que não era para mudar |
+|---|---|---|
+| 1ª, na v42 | 1 de 28 | 9 de 9 |
+| 2ª, com as regras feitas pela 1ª | 21 de 30 | 10 de 10 |
+| 3ª, depois de corrigir pela 2ª | 23 de 30 | 10 de 10 |
+| As respostas no meio da conversa ("de tarde", "no mesmo horário") | 22 de 28 | |
+
+As três viraram teste (`testes/voz/passar.json`); o que ele ainda não entende está lá, em "fora", com o motivo.
+
+**As conversas no navegador**: 75 roteiros na v38, 89 na v42 e 98 na v43, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
@@ -350,6 +381,7 @@ Quem escreveu as frases escreveu também as regras: é uma medida otimista. O qu
 - A agenda de outra pessoa: ele diz que não sabe.
 - O tempo até um lugar é sempre o que a pessoa disse: não há mapa nem trânsito.
 - Do que já está na agenda, a repetição e as fotos não mudam por voz: "o ensaio agora é toda terça" vira um pedido novo, a confirmar. E uma frase muda um compromisso só.
+- Para passar, ele precisa ouvir um pedido: "passa", "muda", "adia", "joga". "Leva o dentista pra sexta" e "a oficina ligou, só tem vaga na quinta" ainda viram outra coisa, e "passa tudo de amanhã" só aceita um dia, sem a parte dele.
 - Uma tarefa presa a outro compromisso ("me lembra de ligar pro contador uma hora antes da reunião") sai com o título errado.
 - "Me avisa se chover", "não posso, tenho reunião às três": não há o que fazer com isso, e ele às vezes entende um pedido. Nada é gravado sem o sim.
 - Apagar tudo de uma vez não se faz por voz, de propósito.
@@ -403,6 +435,12 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | "Não sei", "tanto faz" e "tchau" nunca viram lugar, nome nem anotação | `alterar-falando.test.mjs`; cena X21 |
 | Mudar uma coisa muda só ela; uma pergunta ou um pedido parecido não muda nenhuma | `alterar-falando.test.mjs`, `mudancas.json`; cenas X11 a X20 |
 | Adiar nunca leva para antes, e o que é à noite não vai parar de manhã | `alterar-falando.test.mjs`; cena R4 |
+| Dita a parte do dia, a hora de antes não vai junto calada: se ela não serve, ele pergunta | `passar-falando.test.mjs`; cenas R5 e R6 |
+| "Mais tarde" e "outro dia" não são hoje, nem o nome de um compromisso novo | `passar-falando.test.mjs`; cenas R6 a R9 |
+| "Passa pra segunda", sem dizer qual, pergunta qual | `passar-falando.test.mjs`; cenas R10 e R11 |
+| "Desmarcar?", "não, passa pra terça" passa, e não cria um compromisso chamado "Passa" | `passar-falando.test.mjs`; cena R13 |
+| Pedido "depois das nove", a resposta "às dez" é 10:00, e não 22:00 | `passar-falando.test.mjs` |
+| Pelo sentido, só vale a palavra que abre o título: o baile não é a aula de forró | `passar-falando.test.mjs` |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -412,6 +450,7 @@ Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A jus
 node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a conversa
 node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test.mjs testes/contado.test.mjs testes/pedidos.test.mjs   a pergunta pelo sentido, a memória, os tempos, tirar e mostrar
 node --test testes/alterar-falando.test.mjs                mudar o resto da ficha, o dia e a hora de quem muda, e o "não" que nunca é um sim
+node --test testes/passar-falando.test.mjs                passar para uma parte do dia, ou sem dizer tudo
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
 python testes/tela/conversas.py                            as conversas num navegador, com microfone e voz de mentira
 python testes/tela/conversas.py 1/8                        só a primeira de 8 partes, para um computador ocupado

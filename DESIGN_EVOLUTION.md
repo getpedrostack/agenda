@@ -206,6 +206,32 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v43, 26/12/2026: passar sem dizer tudo
+
+**De onde partiu.** "Passa o dentista pra sexta de manhã" passava para sexta às 14:00, a hora de antes, sem dizer nada sobre a manhã. É assim que se fala com um secretário: o dia, uma parte do dia, às vezes só o
+motivo. As regras estão em `ASSISTENTE_DE_VOZ.md`, "Passar sem dizer tudo".
+
+| Na v42 | O que mudou | Por quê |
+|---|---|---|
+| "Sexta de manhã", "depois das quatro": a hora antiga ia junto | A parte do dia vale, e ele pergunta a hora, com até três horas livres à mão | A pessoa disse uma coisa e ele fazia outra, calado |
+| "Pra mais tarde" levava para hoje; "pra outro dia" criava "Passar dentista" | "Mais tarde" é mais tarde do que ele está; "outro dia" pergunta quando | |
+| "Uma hora mais tarde" contava de agora | Conta do compromisso | |
+| "Não vou conseguir ir no dentista, passa pra sexta" criava "Dentista, passa" | O motivo diz de qual se fala, e o pedido vale | É a ordem em que a coisa acontece: primeiro o problema |
+| "Surgiu um imprevisto, passa pra segunda" criava um compromisso; "passa pra sexta" criava "Passa" | "Qual compromisso passo para segunda?" | Faltou dizer qual, e perguntar é mais curto que desfazer |
+| "Não vou conseguir ir na consulta", "Desmarcar?", "não, passa pra terça": criava um compromisso chamado "Passa" | Passa a consulta; e "Passar para outro dia" fica ao lado de "Desmarcar" | Quem conta um impedimento quase sempre quer outro dia |
+| Passar um compromisso para um dia "sem hora" tirava a hora sem avisar na pergunta | A pergunta diz ", sem hora" | |
+
+**Decidido.** Um toque numa hora livre já passa, com "Desfazer": a pergunta era essa, e o toque a responde. Falada, a hora ainda pede o sim. Quando pergunta qual, ele não lê a lista em voz alta: quem perguntou já sabe
+o nome.
+
+**Medida.** 1 de 28 na v42. Com as regras feitas por essa lista, 21 de 30 numa nova; depois de corrigir, 23 de 30 em outra. Das respostas no meio da conversa, 22 de 28. Em nenhuma mudou o que não era para mudar. Quem
+escreveu as frases escreveu as regras.
+
+**Achado na contestação desta rodada (revisão interna).** Pelo sentido, "o baile" achava a aula de forró, porque as duas palavras são do mesmo assunto: para passar, agora só vale a palavra que abre o título. E, numa
+conversa inteira, "passa a academia pra depois das nove", "às dez" propunha 22:00: a hora que responde fica na parte do dia pedida e perto de onde se falava. Nenhuma frase solta mostraria a segunda.
+
+**Nenhuma expectativa de teste antiga mudou.** **Ficou para depois:** "leva o dentista pra sexta", o motivo sem pedido ("a oficina ligou, só tem vaga na quinta") e passar o dia inteiro para uma parte de outro.
+
 ## v42, 26/12/2026: mudar o resto da ficha falando
 
 **De onde partiu.** O secretário marcava, mudava de dia e desmarcava, mas "muda o lugar do dentista para a clínica nova" criava um compromisso com esse nome. As regras novas estão em
