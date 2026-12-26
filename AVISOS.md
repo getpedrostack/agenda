@@ -26,9 +26,25 @@ quarta só existe quando a pessoa responde "Recebi a notificação". O app nunca
 | Mudança feita sem internet | O navegador manda os horários quando ela voltar, mesmo com o app fechado | Background Sync, onde existe |
 | Reinício do aparelho | A inscrição continua valendo. O aviso vem depois de a pessoa desbloquear a tela pela primeira vez | sistema |
 | Atualização do app | A inscrição e o espelho ficam | service worker |
-| A inscrição morreu | Volta quando o app abre ou, com ele instalado, na conferência de fundo | `pushsubscriptionchange`, Periodic Sync |
+| A inscrição morreu, e a permissão continua | Volta quando o app abre ou, com ele instalado, na conferência de fundo. Se o serviço já tinha recusado aquela, o app faz outra | `pushsubscriptionchange`, Periodic Sync, `putHorarios` |
+| **A permissão saiu** ("Cancelar inscrição", ou nas configurações do celular) | Nada chega, e nada volta sozinho: só um toque da pessoa. A tela principal diz isso na hora, com **Ligar de novo**; no computador ligado à mesma agenda aparece "O celular parou de avisar" | `faixaDosAvisos`, `religarAvisos`, `quemParouDeAvisar` |
 
 "Costuma" é de propósito: aqui não há como provar o que um celular de verdade faz, e uma vez não é sempre. O teste guiado existe para isso.
+
+## Por que os avisos paravam (25/12/2026)
+
+**Medido.** Em três dias seguidos, um push foi recusado com 410 horas depois de outro ter sido entregue, e o servidor ficou sem nenhum aparelho.
+
+**Lido no código do Chrome** (ramo principal, em 25/12/2026):
+
+- No Android, todo aviso de site que o próprio Chrome mostra ganha um botão, **Cancelar inscrição**. Um toque nele tira a permissão do site e revoga a inscrição, segundos depois. O próximo push recebe 410.
+- Só um gesto devolve a permissão. Nem o service worker, nem abrir o app.
+- Com a Agenda **instalada**, quem mostra o aviso é o aplicativo, sem esse botão. No Android 13 ou mais novo, a permissão passa a ser a do aplicativo, e o celular a pede mais uma vez na primeira abertura.
+
+**Inferido, e não provado:** que foi um toque nele, para fechar o aviso. Daqui não dá para ver. Desde o servidor 2.7.0, cada volta fica anotada com o jeito como a inscrição tinha caído (`VOLTA`, em `servidor/README.md`).
+
+O que mudou na v41: cada aviso traz **Já vi**, que fecha só aquele; a faixa e o "Ligar de novo" na tela principal; o outro aparelho confere de hora em hora se este continua no serviço; e, depois de religar,
+o Chrome do Android oferece instalar.
 
 ## O que o app guarda sobre cada aviso
 
@@ -44,7 +60,10 @@ acendem o ponto âmbar dos Ajustes. Nada disso sai do aparelho; o relatório cop
 - Um push sem nada a mostrar deixava o Chrome pôr o aviso dele. Hoje aparece "Agenda em dia", muda, e se fecha na hora.
 - A inscrição refeita pelo service worker mandava os horários do espelho local mesmo com um mais novo do outro aparelho. Vale sempre o mais novo (`bancoDaVez`).
 - Uma lista vazia mandada por engano apaga os horários do servidor: sem conseguir ler o espelho, nada vai.
+- A inscrição caía e só quem abrisse os Ajustes ficava sabendo. O que cala os avisos aparece na tela principal, com o botão que resolve, e nada é dito como religado antes de o servidor confirmar.
 - O teste com o app aberto não prova o da tela bloqueada, e a frase do resultado diz isso.
+
+Ideia guardada: **Adiar 10 min** no próprio aviso. O Chrome mostra até dois botões do site, e um já é o "Já vi". Pede um horário a mais no servidor, mandado pelo service worker.
 
 ## O teste no celular, em três minutos
 
@@ -53,4 +72,5 @@ acendem o ponto âmbar dos Ajustes. Nada disso sai do aparelho; o relatório cop
 3. Não recebeu? Siga os passos que aparecem ali e repita.
 4. O lembrete contado da hora de sair: marque um compromisso para daqui a 40 minutos, com 20 minutos de caminho e aviso de 15 minutos antes. Ele tem de tocar daqui a 5 minutos.
 
-Testes: `node --test testes/sw.test.mjs testes/avisos*.test.mjs testes/historico-avisos.test.mjs servidor/teste/*.test.mjs` e `python testes/tela/avisos.py`.
+Testes: `node --test testes/sw.test.mjs testes/avisos*.test.mjs testes/historico-avisos.test.mjs servidor/teste/*.test.mjs` e `python testes/tela/avisos.py` (a parte
+`parou` é a da permissão que sai); com dois aparelhos, `python testes/tela/aparelhos.py avisos`.

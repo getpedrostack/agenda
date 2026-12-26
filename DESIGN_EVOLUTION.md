@@ -206,6 +206,23 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v41, 25/12/2026: o aviso que continua chegando
+
+**De onde partiu.** O aviso de teste chegou com a tela bloqueada, e horas depois os avisos pararam de novo, pelo terceiro dia. A v38 tinha tratado a volta da inscrição, e não a causa; aqui se foi atrás dela
+(`AVISOS.md`, "Por que os avisos paravam").
+
+| Na v40 | O que mudou | Por quê |
+|---|---|---|
+| Permissão retirada: a agenda igual a sempre, com um ponto de 8 px na engrenagem | Uma faixa na tela principal, com "Ligar de novo" | Quem perde o aviso perde o compromisso. Um ponto é para o que pode esperar |
+| Religar era desligar e ligar nos Ajustes, e mandava um aviso de teste | Um toque, com a antecedência e os resumos de antes, e sem teste | A pessoa não mudou de ideia sobre nada |
+| Fechar um aviso e cancelar todos ficavam a um dedo de distância, e só o segundo tinha botão | "Já vi" em cada aviso | O gesto certo precisa de um lugar |
+| Se o celular saía do serviço, o computador levava até 12 h para descobrir, e não dizia | Confere de hora em hora e diz | Quem está no computador é quem pode avisar a pessoa |
+| O aparelho recusado voltava com a mesma inscrição, recusada de novo no aviso seguinte | O servidor diz que ele tinha sumido, e o app faz outra | |
+
+**Largado:** um botão "Avisar aqui" na faixa do computador (duas decisões numa linha), e a frase que afirmava a causa ("foi um toque em…"): o app ensina o que o botão faz, sem dizer o que a pessoa fez.
+
+**A regra que mudou.** "Nunca uma faixa na agenda" (v31) ganhou uma exceção, uma só, escrita no `DESIGN_SYSTEM.md`: o que cala os avisos.
+
 ## v38, 25/12/2026: nona rodada, conversar com a agenda e confiar no aviso
 
 **De onde partiu.** Um pedido da pessoa: conversar com a agenda, planejar em segundos, ver com clareza e confiar que o aviso chega. As duas dimensões mais fracas eram as que ela já tinha apontado: um aviso de teste

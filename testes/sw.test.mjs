@@ -99,8 +99,8 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v40 (abre da cópia guardada), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v40');
+test('sw.js: CACHE agenda-shell-v41 (abre da cópia guardada), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v41');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
@@ -148,7 +148,7 @@ test('aMostrar: itens estragados ficam de fora sem derrubar os bons; espelho aus
 
 test('notificacaoDe: aviso, resumo e teste (tag, data, ícone, badge, hora, renotify)', () => {
   const a = plano(S.notificacaoDe(aviso('d1', AGORA, { titulo: 'Dentista', corpo: '15:00 · Saúde · Clínica Sorriso · em 30 min' }), AGORA + 40 * 1000));
-  assert.deepEqual(a, { titulo: 'Dentista', opcoes: { body: '15:00 · Saúde · Clínica Sorriso · em 30 min', tag: 'aviso-d1', data: { id: 'd1' }, icon: 'icon-any-192.png', badge: 'badge-96.png', timestamp: AGORA, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr' } });
+  assert.deepEqual(a, { titulo: 'Dentista', opcoes: { body: '15:00 · Saúde · Clínica Sorriso · em 30 min', tag: 'aviso-d1', data: { id: 'd1' }, icon: 'icon-any-192.png', badge: 'badge-96.png', timestamp: AGORA, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr', actions: [{ action: 'visto', title: 'Já vi' }] } });
   const r = plano(S.notificacaoDe(resumo('2026-12-09', AGORA), AGORA));
   assert.equal(r.titulo, 'Hoje: 2 compromissos');
   assert.equal(r.opcoes.body, '08:00 Torra · DAS');
@@ -160,6 +160,7 @@ test('notificacaoDe: aviso, resumo e teste (tag, data, ícone, badge, hora, reno
   assert.equal(t.opcoes.tag, 'teste');
   assert.deepEqual(t.opcoes.data, {});
   assert.equal(t.opcoes.badge, 'badge-96.png');
+  for (const n of [r, t]) assert.deepEqual(n.opcoes.actions, [{ action: 'visto', title: 'Já vi' }], 'sem botão nosso, o único seria o “Cancelar inscrição” do Chrome');
   assert.equal(plano(S.notificacaoDe(aviso('x', AGORA, { titulo: '' }), AGORA)).titulo, 'Agenda', 'sem título, o nome do app');
 });
 
@@ -224,6 +225,8 @@ test('maisRecente e reapresentacao: a mais nova das nossas, de novo, em silênci
   assert.equal(S.maisRecente([]), null);
   assert.equal(S.maisRecente([ns[2]]), null);
   assert.equal(S.maisRecente([{ tag: 'teste', timestamp: 1 }, { tag: 'aviso-x', timestamp: 1 }]).tag, 'aviso-x', 'no empate, a última');
+  assert.deepEqual(plano(S.reapresentacao({ title: 'A', tag: 'aviso-a', actions: [{ action: 'visto', title: 'Já vi', icon: '' }] }).opcoes.actions), [{ action: 'visto', title: 'Já vi' }], 'os botões voltam com ela');
+  assert.equal(S.reapresentacao({ title: 'A', tag: 'aviso-a', actions: [] }).opcoes.actions, undefined);
   const r = plano(S.reapresentacao(ns[0]));
   assert.deepEqual(r, { titulo: 'A', opcoes: { body: 'a', tag: 'aviso-a', data: { id: 'a' }, silent: true, renotify: false, icon: ESCOPO + 'icon-any-192.png', badge: ESCOPO + 'badge-96.png', timestamp: AGORA - 10 * MIN, lang: 'pt-BR', dir: 'ltr' } });
 });
@@ -361,6 +364,14 @@ test('tratarClique: com o app aberto, foca a janela dele e manda { abrir: id }; 
   await S.tratarClique({ notificacao: { data: {} }, clients: cl, escopo: ESCOPO });
   assert.equal(app.focos, 3);
   assert.equal(app.mensagens.length, 2, 'o teste não manda mensagem');
+});
+
+test('tratarClique: "Já vi" só fecha o aviso; não abre nem foca o app', async () => {
+  const app = janela(ESCOPO), cl = clientsFalsos([app]);
+  assert.deepEqual(plano(await S.tratarClique({ notificacao: { data: { id: 'd1' } }, acao: 'visto', clients: cl, escopo: ESCOPO })), { visto: true });
+  assert.deepEqual([app.focos, app.mensagens, cl.abertas], [0, [], []]);
+  await S.tratarClique({ notificacao: { data: { id: 'd1' } }, acao: '', clients: cl, escopo: ESCOPO });
+  assert.equal(app.focos, 1, 'o toque no corpo do aviso continua abrindo');
 });
 
 test('tratarClique: sem a janela do app, abre "./?abrir=<id>" (ou "./?dia=<iso>", ou "./"); sem conseguir focar, também', async () => {
@@ -793,7 +804,7 @@ test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta
   ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
   ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
   ouvintes.message[0]({ data: null, ports: [porta] });
-  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v40' }], ['fonte', { versao: 'agenda-shell-v40' }]]);
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v41' }], ['fonte', { versao: 'agenda-shell-v41' }]]);
 });
 
 test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {
@@ -893,6 +904,7 @@ test('reporHorarios: com o app fechado, manda os horários do espelho; a inscri�
   const morta = pushManagerFalso(), p2 = pedirFalso([200]);
   assert.equal(plano(await S.reporHorarios({ banco: banco({ cfg: CFG, esp }), pushManager: morta, permissao: 'granted', pedir: p2, relogio: () => AGORA })).nova, true);
   assert.equal(morta.inscricoes.length, 1);
+  assert.deepEqual([pedir.pedidos[0].corpo.volta, p2.pedidos[0].corpo.volta], [undefined, 'fundo'], 'a volta diz quem a fez');
   const p3 = pedirFalso([200]);
   assert.deepEqual(plano(await S.reporHorarios({ banco: banco({ cfg: CFG, esp }), pushManager: pushManagerFalso(), permissao: 'denied', pedir: p3, relogio: () => AGORA })), { feito: false, motivo: 'assinatura' });
   assert.equal(p3.pedidos.length, 0);

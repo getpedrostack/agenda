@@ -15,7 +15,7 @@ const COFRES = {
 const par = await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, true, ['sign', 'verify']);
 const publica = Buffer.from(await crypto.subtle.exportKey('raw', par.publicKey)).toString('base64url');
 const env = { AVISOS, COFRES, CONVITE: 'convite_de-teste_0123456789AB', VAPID_PUBLICA: publica, VAPID_PRIVADA: JSON.stringify(await crypto.subtle.exportKey('jwk', par.privateKey)), ORIGENS: 'http://localhost:8765' };
-globalThis.fetch = async () => new Response(null, { status: 201 });
+globalThis.fetch = async () => new Response(null, { status: ctl.push || 201 }); // ctl.push: 410, o serviço de push que não conhece mais a inscrição
 http.createServer(async (req, res) => {
   const pedacos = [];
   for await (const c of req) pedacos.push(c);

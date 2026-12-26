@@ -636,6 +636,17 @@ describe('PUT /v1/dispositivo', () => {
     }
   });
 
+  test('criado (2.7.0): só quando o registro nasce; quem foi tirado por um 410 descobre no PUT seguinte', async (t) => {
+    fixarRelogio(t, AGORA);
+    const env = novoEnv(), aparelho = await registrarPorPut(env), corpo = { ...aparelho, convite: CONVITE, horarios: [AGORA + HORA] };
+    assert.equal('criado' in (await put(env, corpo)).json, false);
+    capturarPushes(t, () => 410);
+    await pedirTeste(env, identidade(aparelho));
+    assert.equal(env.AVISOS.registro(aparelho.dispositivo), null);
+    assert.equal((await put(env, corpo)).json.criado, true);
+    assert.equal('criado' in (await put(env, corpo)).json, false);
+  });
+
   test('registro novo exige convite e assinatura; grava só o hash da chave, o endpoint e os horários, com expiração de 45 dias', async (t) => {
     fixarRelogio(t, AGORA);
     const env = novoEnv();
@@ -656,7 +667,7 @@ describe('PUT /v1/dispositivo', () => {
       titulo: 'Dentista', // campo estranho: ignorado
     });
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, total: 2, proximo: AGORA + HORA });
+    assert.deepEqual(resposta.json, { ok: true, total: 2, proximo: AGORA + HORA, criado: true });
 
     assert.deepEqual(env.AVISOS.registro(aparelho.dispositivo), {
       chaveHash: await sha256Hex(aparelho.chave),
@@ -759,7 +770,7 @@ describe('PUT /v1/dispositivo', () => {
       horarios: [AGORA + 3 * HORA, AGORA - HORA, AGORA + HORA, AGORA + 3 * HORA, AGORA, AGORA + HORA],
     });
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, total: 4, proximo: AGORA + HORA });
+    assert.deepEqual(resposta.json, { ok: true, total: 4, proximo: AGORA + HORA, criado: true });
     assert.deepEqual(env.AVISOS.registro(aparelho.dispositivo).horarios, [
       AGORA - HORA,
       AGORA,
@@ -1168,7 +1179,7 @@ describe('liberação sem convite', () => {
     const celular = semConvite([AGORA + 2 * HORA]);
     const r = await put(env, celular);
     assert.equal(r.status, 200);
-    assert.deepEqual(r.json, { ok: true, total: 1, proximo: AGORA + 2 * HORA });
+    assert.deepEqual(r.json, { ok: true, total: 1, proximo: AGORA + 2 * HORA, criado: true });
     assert.ok(env.AVISOS.registro(celular.dispositivo));
     assert.equal(env.AVISOS.dados.get(`a:${celular.dispositivo}`), await sha256Hex(celular.chave));
     assert.equal(env.AVISOS.dados.has('liberacao'), false, 'o último uso apaga a liberação');
@@ -1424,7 +1435,7 @@ describe('POST /v1/estado', () => {
     assert.equal(resposta.status, 200);
     assert.deepEqual(resposta.json, {
       ok: true,
-      versao: '2.6.0',
+      versao: '2.7.0',
       agora: AGORA + MIN,
       registrado: true,
       criadoEm: AGORA,
@@ -1866,6 +1877,37 @@ describe('registro de falhas', () => {
     assert.ok(!entrada.detalhe.includes('XyZXyZ'), 'nenhum pedaço do token');
   });
 
+  test('a volta de um aparelho (2.7.0): entra com o motivo, sem esperar os 5 s; motivo estranho não entra nem atrapalha', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv(), aparelho = novoAparelho(), base = { ...aparelho, assinatura: novaAssinatura(), convite: CONVITE, horarios: [AGORA + HORA] };
+    assert.equal((await pedirTeste(env, aparelho, { instancia })).status, 404);
+    fixarRelogio(t, AGORA + SEG);
+    assert.equal((await put(env, { ...base, volta: 'permissao', instalada: true }, { instancia })).status, 200);
+    assert.equal((await put(env, { ...base, volta: 'sumiu' }, { instancia })).status, 200);
+    for (const volta of ['x', 7, null, {}, 'permissao ' + 'x'.repeat(300)]) assert.equal((await put(env, { ...base, volta }, { instancia })).status, 200, String(volta));
+    assert.deepEqual(env.AVISOS.json('falhas').slice(1), [
+      { em: AGORA + SEG, metodo: 'VOLTA', rota: '/v1/dispositivo', status: 200, erro: 'permissao', detalhe: 'app instalado' },
+      { em: AGORA + SEG, metodo: 'VOLTA', rota: '/v1/dispositivo', status: 200, erro: 'sumiu', detalhe: 'no navegador' },
+    ]);
+  });
+
+  test('cheia, saem primeiro os "sem_registro", que se repetem: a recusa do push fica', async (t) => {
+    const instancia = await novoIsolado();
+    fixarRelogio(t, AGORA);
+    const env = novoEnv(), aparelho = await registrarPorPut(env, undefined, { instancia });
+    capturarPushes(t, () => 410);
+    await pedirTeste(env, { dispositivo: aparelho.dispositivo, chave: aparelho.chave }, { instancia });
+    for (let i = 1; i <= 25; i++) {
+      fixarRelogio(t, AGORA + i * 5 * SEG);
+      await pedirTeste(env, novoAparelho(), { instancia });
+    }
+    const lista = env.AVISOS.json('falhas');
+    assert.equal(lista.length, 20);
+    assert.deepEqual([lista[0].metodo, lista[0].status], ['PUSH', 410]);
+    assert.equal(lista.at(-1).em, AGORA + 25 * 5 * SEG);
+  });
+
   test('guarda no máximo 20 entradas, a mais nova no fim', async (t) => {
     const instancia = await novoIsolado();
     const env = novoEnv();
@@ -2043,11 +2085,11 @@ describe('registro de falhas', () => {
 });
 
 describe('saúde, rotas e erros', () => {
-  test('GET /v1/saude responde ok, a versão 2.6.0 e a configuração válida, sem tocar no KV', async () => {
+  test('GET /v1/saude responde ok, a versão 2.7.0 e a configuração válida, sem tocar no KV', async () => {
     const env = novoEnv();
     const resposta = await chamar(env, 'GET', '/v1/saude');
     assert.equal(resposta.status, 200);
-    assert.deepEqual(resposta.json, { ok: true, versao: '2.6.0', config: { vapid: true, convite: true } });
+    assert.deepEqual(resposta.json, { ok: true, versao: '2.7.0', config: { vapid: true, convite: true } });
     assert.match(resposta.headers.get('content-type'), /^application\/json/);
     assert.equal(resposta.headers.get('cache-control'), 'no-store');
     assert.deepEqual(env.AVISOS.contagem, { get: 0, put: 0, delete: 0, list: 0 });

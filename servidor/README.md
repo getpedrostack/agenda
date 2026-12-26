@@ -112,7 +112,7 @@ O servidor vê quantos registros e quantas fotos há, o tamanho deles e quando m
 
 | Pedido | Corpo | Respostas |
 | --- | --- | --- |
-| `PUT /v1/dispositivo` | `{ dispositivo, chave, convite?, assinatura, horarios, cofre? }` | 200 `{ ok, total, proximo, ligado }`, 400, 403, 413, 429, 500 |
+| `PUT /v1/dispositivo` | `{ dispositivo, chave, convite?, assinatura, horarios, cofre?, volta?, instalada? }` | 200 `{ ok, total, proximo, ligado, criado? }`, 400, 403, 413, 429, 500 |
 | `DELETE /v1/dispositivo` | `{ dispositivo, chave }` | 200 `{ ok }` (também se não existir), 403 |
 | `POST /v1/teste` | `{ dispositivo, chave }` | 200 `{ ok, status, em }`, 404, 403, 429 |
 | `POST /v1/estado` | `{ dispositivo, chave }` | 200 `{ ok, versao, agora, registrado, criadoEm, atualizadoEm, total, proximo, servico, envio, recebido }`, 404, 403 |
@@ -176,6 +176,10 @@ As três etapas do teste de entrega no app saem daqui: o pedido chegou ao servid
 O índice só é regravado por quem acabou de lê-lo, e o cron só o regrava para tirar quem não tem mais `d:` e foi criado há mais de 10 min. A carência protege o aparelho recém-criado de uma leitura atrasada do KV, e o `PUT` grava no índice o `criadoEm` do registro atual (inclusive depois de uma reinscrição). Se uma corrida tirar um aparelho do índice, ele volta no `PUT` seguinte, que o app faz a cada abertura.
 
 ## Registro de falhas
+
+**A volta de um aparelho** (desde a 2.7.0). Quando o app refaz a inscrição, o `PUT` diz como a anterior tinha caído: `volta` é `permissao` (a pessoa permitiu de novo), `sumiu` (a permissão está, a inscrição não), `morta` (o serviço de push já a tinha recusado) ou `fundo` (refeita pelo service worker). Ela entra em `falhas` como `{ metodo: "VOLTA", rota: "/v1/dispositivo", status: 200, erro: <como>, detalhe: "app instalado" | "no navegador" }`. Não é um erro: é o par de um `PUSH` com 410, e serve para achar a causa. `criado: true`, na resposta, diz que o registro acabou de nascer; quem achava que já estava registrado troca de inscrição.
+
+Com a lista cheia, sai primeiro a `sem_registro` mais antiga: o outro aparelho a repete enquanto procura o que sumiu, e ela não pode empurrar para fora a recusa que explica tudo.
 
 A chave `falhas` guarda as últimas 20 respostas de erro das rotas conhecidas (status 400 ou mais, inclusive os 500 `vapid` e `interno`), a mais nova no fim. Serve para entender por que um aparelho não consegue se registrar sem depender do `npx wrangler tail` aberto na hora:
 
@@ -242,7 +246,7 @@ Tudo dentro desta pasta (`servidor/`), no PowerShell ou no cmd. No PowerShell, u
 
    O link de convite e o código aparecem na tela (stderr). Guarde o link para abrir no celular.
 5. `npx wrangler deploy`. Na primeira vez, a Cloudflare pode pedir para escolher o subdomínio `workers.dev`. A 2.4.0 cria a classe `Cofre` (a migração `v1` do `wrangler.toml`); a 2.5.0 não tem migração.
-6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.6.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
+6. `curl.exe https://agenda-avisos.<subdominio>.workers.dev/v1/saude`. A resposta esperada é `{"ok":true,"versao":"2.7.0","config":{"vapid":true,"convite":true}}`. Um `false` em `config` diz qual secret está errado, sem mostrar valor nenhum.
 7. No app, `AVISOS_SERVIDOR` recebe `https://agenda-avisos.<subdominio>.workers.dev`, sem barra no fim, e `AVISOS_CHAVE_PUBLICA` recebe a `VAPID_PUBLICA`. Publique o app.
 8. No celular, abra o link de convite (ou cole o código em Ajustes › Avisos), ligue os avisos e toque em "Testar aviso". Para acompanhar os envios: `npx wrangler tail`. Se o aparelho não se registra, `npx wrangler kv key get falhas --binding AVISOS --remote --text` mostra as últimas respostas de erro.
 
@@ -250,7 +254,7 @@ O `id` do KV e a chave pública não são segredos e podem ir para o repositóri
 
 Servidor primeiro, app depois: o servidor novo aceita o app antigo, e o app novo, sem o servidor novo, só não consegue ligar outro aparelho (antes da 2.4.0) ou mandar as fotos (antes da 2.5.0): elas esperam.
 
-**Voltar atrás.** Da 2.5.0 para a 2.4.0, `npx wrangler rollback` basta: as fotos ficam guardadas e a tabela delas é ignorada. Com mais de 200 MB de fotos, porém, a 2.4.0 acha que o cofre está cheio e recusa mudanças; nesse caso, publique a 2.4.0 com o `MAX_BANCO` da 2.5.0. O `wrangler rollback` não atravessa uma migração de Durable Object. Para voltar a uma versão de antes da 2.4.0, publique o `worker.js` antigo **sem tirar** o bloco `COFRES`, a migração `v1` e uma classe `Cofre` exportada (pode ser vazia): os cofres ficam guardados. Uma migração `deleted_classes` os apagaria.
+**Voltar atrás.** Da 2.7.0 para a 2.6.0, `npx wrangler rollback` basta: nada muda no que está guardado, e o app da v41 funciona com as duas. Da 2.5.0 para a 2.4.0, `npx wrangler rollback` basta: as fotos ficam guardadas e a tabela delas é ignorada. Com mais de 200 MB de fotos, porém, a 2.4.0 acha que o cofre está cheio e recusa mudanças; nesse caso, publique a 2.4.0 com o `MAX_BANCO` da 2.5.0. O `wrangler rollback` não atravessa uma migração de Durable Object. Para voltar a uma versão de antes da 2.4.0, publique o `worker.js` antigo **sem tirar** o bloco `COFRES`, a migração `v1` e uma classe `Cofre` exportada (pode ser vazia): os cofres ficam guardados. Uma migração `deleted_classes` os apagaria.
 
 ## Trocar as chaves VAPID
 

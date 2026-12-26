@@ -3,6 +3,7 @@
 #   conflitos  marcar, mudar, apagar, fazer e repetir num e ver no outro; os dois mudando a mesma coisa sem internet; outro fuso
 #   versao     um aparelho ainda na versão de antes: python testes/tela/aparelhos.py versao v34-antes-dos-temas (uma etiqueta ou um commit)
 #   caminho    o tempo até lá (v36), com o outro aparelho na versão que não sabe dele, e depois os dois sabendo
+#   avisos     o celular sai do serviço de avisos (v41): o computador descobre e diz, e a volta também aparece
 # Uma parte só: python testes/tela/aparelhos.py tema
 import json, subprocess, sys, urllib.parse, urllib.request
 from datetime import date, timedelta
@@ -41,17 +42,33 @@ def arquivo(versao, nome):
     return _antes[nome]
 
 
+# O que o navegador daria para os avisos: a permissão, a inscrição e o service worker. O registro vai para o servidor de verdade.
+AVISA = r'''(() => {
+  const perm = window.__perm = { vale: 'granted' }, b64 = (n, primeiro) => btoa(String.fromCharCode(primeiro, ...Array(n - 1).fill(7))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  let sub = null, feitas = 0;
+  perm.muda = (v) => { perm.vale = v; if (v !== 'granted') sub = null; };
+  const inscrever = () => { const s = { endpoint: 'https://fcm.googleapis.com/fcm/send/de-mentira-' + ++feitas, options: {}, unsubscribe: async () => { sub = null; return true; }, toJSON: () => ({ endpoint: s.endpoint, keys: { p256dh: b64(65, 4), auth: b64(16, 7) } }) }; return s; };
+  const ativo = { scriptURL: location.origin + '/agenda/sw.js', postMessage() {} };
+  const reg = { active: ativo, scope: location.origin + '/agenda/', pushManager: { getSubscription: async () => sub, subscribe: async () => (sub = inscrever()) }, update: async () => {}, addEventListener() {} };
+  Object.defineProperty(navigator, 'serviceWorker', { value: Object.assign(new EventTarget(), { ready: Promise.resolve(reg), controller: ativo, getRegistration: async () => reg, register: async () => reg, startMessages() {} }), configurable: true });
+  window.PushManager = window.PushManager || function PushManager() {};
+  window.Notification = class { static get permission() { return perm.vale; } static async requestPermission() { await 0; perm.vale = 'granted'; return perm.vale; } };
+})()'''
+
+
 class Aparelho:
-    def __init__(self, b, publica, celular, dados=None, tema='escuro', versao=None, fuso=None):
+    def __init__(self, b, publica, celular, dados=None, tema='escuro', versao=None, fuso=None, avisa=False):
         self.versao, self.erros = versao, []
         jeito = {'viewport': {'width': 412, 'height': 915}, 'is_mobile': True, 'has_touch': True} if celular else {'viewport': {'width': 1440, 'height': 900}}
+        if celular: jeito['user_agent'] = 'Mozilla/5.0 (Linux; Android 14; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36'  # é o que diz "Celular"
         self.c = b.new_context(locale='pt-BR', service_workers='block', reduced_motion='reduce', **({'timezone_id': fuso} if fuso else {}), **jeito)
         self.c.route('**/*', self.servir)
         self.c.add_init_script('globalThis.AGENDA_AVISOS_CONFIG = ' + json.dumps({'servidor': f'http://127.0.0.1:{PORTA}', 'chavePublica': publica}))
         g = {'agenda.tema': tema, **({'agenda.avisos': json.dumps({'convite': 'convite_de-teste_0123456789AB'}), 'agenda.v1': json.dumps(dados), 'agenda.listas': json.dumps(LISTAS)} if dados else {})}
         self.c.add_init_script('(g => { if (sessionStorage.posto) return; sessionStorage.posto = 1; for (const k in g) localStorage.setItem(k, g[k]); })(' + json.dumps(g) + ')')
+        if avisa: self.c.add_init_script(AVISA)
         self.pg = self.c.new_page()
-        self.pg.set_default_timeout(10000)
+        self.pg.set_default_timeout(25000)  # a máquina pode estar cheia
         self.pg.on('pageerror', lambda e: self.erros.append(str(e)))
         self.abrir()
 
@@ -215,13 +232,39 @@ def caminho(b, publica, ctl):
     return cel, pc
 
 
+def avisos(b, publica, ctl):
+    cel, pc = Aparelho(b, publica, True, DADOS, avisa=True), Aparelho(b, publica, False)
+    cel.js('() => ligarAvisos()'); cel.pg.wait_for_function('() => lerSincAvisos().okEm && !testando'); ligar(cel, pc)
+    cel.js('async () => { await sincronizarJa({ forcar: true }); }'); roda(cel, pc)
+    faixa = lambda a: a.js('() => { const f = document.getElementById("parou"); return f.hidden ? null : [f.querySelector("p").textContent, [...f.querySelectorAll("button")].map((x) => x.textContent)]; }')
+    visto = lambda a: a.js('() => Object.values(estadoSinc.avisos || {}).map((x) => !!x.sem)')
+    pc.mexe('a1', {'hora': '11:00'}); roda(pc, cel)
+    ver('ligados: o computador manda os horários ao celular, e nenhuma faixa', visto(pc) == [False] and faixa(pc) is None and faixa(cel) is None, [visto(pc), faixa(pc), faixa(cel)])
+    # o "Cancelar inscrição" do aviso: a permissão sai, e o próximo push volta com 410
+    ctl(push=410); cel.js('async () => { for (let i = 0; i < 9 && (await pedirTeste()).status === 429; i++) await new Promise((ok) => setTimeout(ok, 1500)); }'); cel.js(  # o servidor aceita um teste a cada 10 s
+        '() => { __perm.muda("default"); verOQuePede(); }')
+    ver('o celular diz na hora', faixa(cel) == ['Os avisos pararam neste celular', ['Ligar de novo']], faixa(cel))
+    pc.sinc(); ver('sem mudança, o computador só confere de hora em hora', visto(pc) == [False])
+    pc.js('() => { for (const x of Object.values(estadoSinc.avisos)) x.em -= 3601000; }'); pc.sinc(); pc.sinc()
+    ver('passada a hora, ele descobre e diz', visto(pc) == [True] and faixa(pc) == ['O celular parou de avisar', ['Entendi']], [visto(pc), faixa(pc)])
+    pc.pg.locator('#parou button').click(); ver('entendi: a faixa sai, e o ponto fica', faixa(pc) is None and pc.js('() => document.getElementById("bt-ajustes").classList.contains("pede")'))
+    pc.abrir(); pc.sinc(); ver('e continua assim depois de recarregar', faixa(pc) is None and pc.js('() => pede && pede.tipo') == 'outro', [faixa(pc), pc.js('() => pede')])
+    ctl(push=201); cel.pg.locator('#parou button').tap(); cel.pg.wait_for_function('() => !lerSincAvisos().erro && !avisosOcupado && !sincAvisos')
+    ver('um toque no celular religa, com os mesmos compromissos', faixa(cel) is None and iguais(cel, pc), faixa(cel))
+    pc.js('() => { while (painel) fecharPainel(); abrirAjustes(); }'); pc.pg.locator('#aj-pede button', has_text='Conferir de novo').click(); pc.pg.wait_for_function('() => !pede || pede.tipo !== "outro"'); pc.fecha()
+    ver('e o computador fica sabendo', visto(pc) == [False] and faixa(pc) is None, [visto(pc), faixa(pc)])
+    cel.js('() => desligarAvisos()'); cel.pg.wait_for_function('() => !avisosOcupado'); roda(cel, pc); pc.mexe('a2', {'hora': '12:00'}); roda(pc, cel)
+    ver('quem desliga os avisos por querer não "parou de avisar"', faixa(pc) is None and faixa(cel) is None and not pc.js('() => pede && pede.tipo === "outro"'), pc.js('() => pede'))
+    return cel, pc
+
+
 servidor = subprocess.Popen(['node', str(RAIZ / 'testes/tela/servidor_local.mjs')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 try:
     PORTA, publica = servidor.stdout.readline().split()
     ctl = lambda **x: json.loads(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORTA}/_teste/ctl', data=json.dumps(x).encode()), timeout=10).read())
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--disable-features=LocalNetworkAccessChecks'])  # a página vem de um route, sem endereço de rede, e o navegador barraria o pedido dela a este computador
-        for parte in ((tema, conflitos, versao, caminho) if PARTE == 'tudo' else (globals()[PARTE],)):
+        for parte in ((tema, conflitos, versao, caminho, avisos) if PARTE == 'tudo' else (globals()[PARTE],)):
             aparelhos = parte(b, publica, ctl)
             ver(f'{parte.__name__}: sem erro nas páginas', not aparelhos[0].erros + aparelhos[1].erros, aparelhos[0].erros + aparelhos[1].erros)
             guardado = json.dumps(ctl())

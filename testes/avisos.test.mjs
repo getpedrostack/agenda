@@ -539,6 +539,7 @@ test('textoProximoAviso: "Próximo aviso: hoje 14:30 · Dentista", o resumo, out
 
 test('textoErroAvisos: uma mensagem humana para cada código; o convite com o texto do contrato', () => {
   assert.equal(N.textoErroAvisos('convite'), 'Falta liberar este aparelho. Assim que ele for liberado, os avisos começam sozinhos.');
+  assert.equal(N.textoErroAvisos('bloqueadoChrome'), 'As notificações da Agenda estão bloqueadas no Chrome. Toque em ⋮ › Configurações › Configurações do site › Notificações › getpedrostack.github.io e permita.');
   assert.equal(N.textoErroAvisos('bloqueado'), 'As notificações da Agenda estão bloqueadas. Toque e segure o ícone dela › Informações do app › Notificações › Permitir.');
   const codigos = ['invalido', 'chave', 'convite', 'origem', 'sem_registro', 'tamanho', 'limite', 'vapid', 'interno', 'rede', 'push', 'sw', 'banco', 'negado', 'semConvite', 'semPermissao', 'semRede'];
   const textos = codigos.map((c) => N.textoErroAvisos(c));
@@ -579,6 +580,10 @@ test('corpoPut: só dispositivo, chave, convite (se houver), assinatura, horári
   // sem convite (ou inválido): a chave não vai
   assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: null, assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
   assert.deepEqual(plano(Object.keys(N.corpoPut({ dispositivo: dev, chave: ch, convite: 'curto', assinatura, horarios: [] }))), ['dispositivo', 'chave', 'assinatura', 'horarios', 'atraso']);
+  // v41: o aparelho que volta diz como tinha saído, e mais nada
+  const volta = N.corpoPut({ dispositivo: dev, chave: ch, assinatura, horarios: [], volta: 'permissao', instalada: true });
+  assert.deepEqual([volta.volta, volta.instalada], ['permissao', true]);
+  assert.equal('volta' in N.corpoPut({ dispositivo: dev, chave: ch, assinatura, horarios: [], volta: null, instalada: true }), false);
 });
 
 test('assinaturaDoPush: { endpoint, keys: { p256dh, auth } } de PushSubscription.toJSON(); faltando algo, null', () => {

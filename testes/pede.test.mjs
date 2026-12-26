@@ -26,6 +26,45 @@ test('os avisos: o que só a pessoa resolve pede já; o resto, depois de um dia'
   }
   assert.equal(pede({ avisos: { erro: 'rede' } }).tipo, 'avisos', 'nunca funcionou');
 });
+// 25/12/2026: a inscrição do celular caiu em três dias seguidos, e só um ponto nos Ajustes dizia.
+test('a permissão que saiu: um toque a devolve, e a frase diz o que costuma tirá-la', () => {
+  const r = pede({ noChrome: true, avisos: { okEm: ha(0, 1), erro: 'semPermissao' } });
+  assert.deepEqual(r, { tipo: 'avisos', religar: 'pedir', texto: 'Os avisos pararam neste celular', detalhe: 'No aviso, “Cancelar inscrição” desliga todos. Para fechar um, toque em “Já vi”.' });
+  assert.equal(pede({ aqui: 'computador', avisos: { erro: 'semPermissao' } }).detalhe, 'O computador deixou de permitir as notificações da Agenda.', 'aquele botão é do Chrome no Android');
+  assert.equal(pede({ avisos: { okEm: ha(0, 1), erro: 'bloqueado' } }).religar, 'permitir');
+  assert.equal(pede({ avisos: { okEm: ha(2), erro: 'rede' } }).religar, undefined, 'a internet que caiu não se religa com um toque');
+});
+test('a permissão voltou, mas a inscrição não: continua dizendo, com o motivo, até o serviço confirmar', () => {
+  const r = pede({ avisos: { okEm: ha(0, 1), erro: 'push', parou: true } });
+  assert.deepEqual([r.religar, r.texto, r.detalhe], ['pedir', 'Os avisos ainda não voltaram neste celular', N.textoErroAvisos('push')]);
+  assert.equal(pede({ avisos: { okEm: ha(0, 1), erro: 'push' } }), null, 'sem ter parado, um tropeço de hoje se resolve sozinho');
+});
+test('o outro aparelho que saiu do serviço: depois do que é daqui, antes do backup', () => {
+  const outro = { nome: 'Celular', desde: AGORA - 5 };
+  assert.deepEqual(pede({ aqui: 'computador', outro }), { tipo: 'outro', desde: AGORA - 5, texto: 'O celular parou de avisar', detalhe: 'Abra a Agenda nele e toque em “Ligar de novo”.' });
+  assert.equal(pede({ outro: { nome: 'Aparelho', desde: 1 } }).texto, 'O outro aparelho parou de avisar');
+  assert.equal(pede({ outro, avisos: { erro: 'bloqueado' } }).tipo, 'avisos');
+  assert.equal(pede({ outro, sinc: { erro: 'cheio' }, copia: { tarefas: varios(30, 3), copiaEm: NaN, adiadoAte: 0 } }).tipo, 'outro');
+});
+test('quem parou: quer ser avisado, saiu do serviço e não é o computador', () => {
+  const ap = (id, nome, avisos = {}) => ({ id, nome, desde: 1, avisos }), feitos = { cel: { marca: 'x', em: AGORA, sem: AGORA - 9 }, pc: { marca: 'x', em: AGORA, sem: AGORA - 9 }, tab: { marca: 'x', em: AGORA } };
+  assert.deepEqual({ ...N.quemParouDeAvisar([ap('eu', 'Computador'), ap('cel', 'Celular')], feitos) }, { nome: 'Celular', desde: AGORA - 9 });
+  assert.equal(N.quemParouDeAvisar([ap('cel', 'Celular', null)], feitos), null, 'quem desligou os avisos não parou: escolheu');
+  assert.equal(N.quemParouDeAvisar([ap('pc', 'Computador'), ap('tab', 'Tablet')], feitos), null);
+  assert.equal(N.quemParouDeAvisar([ap('cel', 'Celular')], undefined), null);
+});
+test('a faixa da tela principal: só para o que cala os avisos e depende de um toque', () => {
+  const f = (x) => { const r = N.faixaDosAvisos(x); return r && { tipo: r.tipo, botoes: Array.from(r.botoes, (b) => b.rotulo) }; };
+  const parou = pede({ avisos: { erro: 'semPermissao' } }), outro = pede({ aqui: 'computador', outro: { nome: 'Celular', desde: 77 } });
+  assert.deepEqual(f({ pede: parou }), { tipo: 'pedir', botoes: ['Ligar de novo'] });
+  assert.deepEqual(f({ pede: pede({ avisos: { erro: 'bloqueado' } }) }), { tipo: 'permitir', botoes: ['Como permitir'] });
+  assert.deepEqual(f({ pede: outro }), { tipo: 'outro', botoes: ['Entendi'] });
+  assert.equal(f({ pede: outro, visto: 77 }), null, 'já entendido');
+  assert.deepEqual(f({ pede: outro, visto: 76 }), { tipo: 'outro', botoes: ['Entendi'] }, 'parou de novo: é outra vez');
+  assert.deepEqual(f({ instalar: true }), { tipo: 'instalar', botoes: ['Agora não', 'Instalar'] }, 'o principal fica por último, como nas outras caixas');
+  assert.deepEqual(f({ pede: parou, instalar: true }).tipo, 'pedir');
+  for (const x of [{ sinc: { erro: 'cheio' } }, { avisos: { okEm: ha(3), erro: 'rede' } }, { copia: { tarefas: varios(30, 3), copiaEm: NaN, adiadoAte: 0 } }]) assert.equal(f({ pede: pede(x) }), null, 'o resto continua só no ponto dos Ajustes');
+});
 test('os aparelhos que não se falam, com o dia em que pararam', () => {
   assert.equal(pede({ sinc: { okEm: ha(0, 5), erro: 'rede' } }), null);
   assert.equal(pede({ sinc: { okEm: ha(1), erro: 'rede' } }).texto, 'A agenda deste celular não chega ao outro aparelho desde ontem');

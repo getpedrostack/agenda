@@ -29,7 +29,7 @@ import { Cofre } from './cofre.js';
 
 export { Cofre };
 
-const VERSAO = '2.6.0';
+const VERSAO = '2.7.0';
 
 const ORIGEM_APP = 'https://getpedrostack.github.io';
 const SUB_PADRAO = 'https://getpedrostack.github.io/agenda/';
@@ -314,9 +314,11 @@ async function registrar(request, env) {
     await gravarIndice(kv, [...indice.filter(([id]) => id !== dispositivo), [dispositivo, registro.criadoEm]]);
   }
   await anotarEntrada(kv, entrou, dispositivo, chaveHash, agora);
+  if (VOLTAS.has(dados.volta)) await anotarVolta(kv, dados.volta, dados.instalada === true);
 
   const resposta = { ok: true, total: horarios.length, proximo: horarios.find((h) => h > agora) ?? null };
   if (dados.cofre !== undefined) resposta.ligado = cofre !== null;
+  if (!anterior) resposta.criado = true; // 2.7.0: quem já estava registrado descobre que tinha saído
   return resposta;
 }
 
@@ -1010,7 +1012,7 @@ function lembrar(mapa, dispositivo, valor) {
 // (UTC), para pedidos inválidos não gastarem as 1.000 gravações do dia. A entrada que fica de fora
 // é contada na memória e sai como "descartadas" na próxima gravada. Devolve a gravação, que nunca
 // rejeita, ou null.
-function anotarFalha(kv, falha) {
+function anotarFalha(kv, falha, jaPassa = false) {
   const agora = Date.now();
   const memoria = falhasNaMemoria;
   const dia = Math.floor(agora / DIA);
@@ -1018,7 +1020,7 @@ function anotarFalha(kv, falha) {
     memoria.dia = dia;
     memoria.noDia = 0;
   }
-  if (agora - memoria.ultima < INTERVALO_FALHAS || memoria.noDia >= MAX_FALHAS_DIA) {
+  if ((!jaPassa && agora - memoria.ultima < INTERVALO_FALHAS) || memoria.noDia >= MAX_FALHAS_DIA) {
     memoria.descartadas++;
     return null;
   }
@@ -1042,6 +1044,15 @@ async function anotarRecusaPush(kv, rota, status, endpoint) {
   if (gravacao) await gravacao;
 }
 
+// O aparelho que voltou diz como tinha saído (2.7.0): 'permissao' (alguém a retirou), 'sumiu' (a inscrição não estava mais lá), 'morta' (o serviço a
+// recusou no teste) ou 'fundo' (o service worker refez sozinho). É o que mostra a causa de uma inscrição que cai: só a palavra e se o app está
+// instalado. Vem logo depois do 404 de quem ainda não voltou, e por isso não espera os 5 s.
+const VOLTAS = new Set(['permissao', 'sumiu', 'morta', 'fundo']);
+async function anotarVolta(kv, como, instalada) {
+  const gravacao = anotarFalha(kv, { metodo: 'VOLTA', rota: '/v1/dispositivo', status: 200, erro: como, detalhe: instalada ? 'app instalado' : 'no navegador' }, true);
+  if (gravacao) await gravacao;
+}
+
 async function gravarFalha(kv, entrada) {
   try {
     const texto = await kv.get(CHAVE_FALHAS, LEITURA);
@@ -1055,7 +1066,9 @@ async function gravarFalha(kv, entrada) {
       }
     }
     lista.push(entrada);
-    await kv.put(CHAVE_FALHAS, JSON.stringify(lista.slice(-MAX_FALHAS)), GRAVACAO);
+    // cheia: sai o mais velho dos "sem_registro", que se repetem a cada conferência; a recusa do push e a volta ficam para contar a história
+    while (lista.length > MAX_FALHAS) lista.splice(Math.max(0, lista.findIndex((f) => f.erro === 'sem_registro')), 1);
+    await kv.put(CHAVE_FALHAS, JSON.stringify(lista), GRAVACAO);
     return true;
   } catch (erro) {
     console.error('falhas: não gravado:', descreverErro(erro));

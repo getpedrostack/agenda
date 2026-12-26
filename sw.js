@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v40';
+const CACHE = PREFIXO + 'v41';
 const ASSETS = [
   './',
   './index.html',
@@ -273,10 +273,13 @@ const AvisosSW = (() => {
   // { titulo, opcoes } do showNotification: a tag do item, data { id } (aviso) ou { dia } (resumo), o ícone do app, o
   // badge monocromático e a hora do aviso. renotify: um aviso novo com a tag de outro ainda na bandeja (o compromisso
   // mudou de hora) toca e vibra de novo, em vez de trocar o texto em silêncio.
+  // O Chrome do Android põe em todo aviso de site um "Cancelar inscrição", que com um toque retira a permissão e cala a agenda inteira; sozinho ali,
+  // ele parecia o jeito de fechar. "Já vi" é esse jeito.
+  const ACOES = [{ action: 'visto', title: 'Já vi' }];
   function notificacaoDe(i, agora) {
     return {
       titulo: i.titulo || 'Agenda',
-      opcoes: { body: corpoNaHora(i, agora), tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr' },
+      opcoes: { body: corpoNaHora(i, agora), tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, renotify: true, silent: false, lang: 'pt-BR', dir: 'ltr', actions: ACOES },
     };
   }
   // O que chegou tarde demais: diz a hora que era, em silêncio.
@@ -284,7 +287,7 @@ const AvisosSW = (() => {
     const h = new Date(Number.isFinite(i.inicio) ? i.inicio : i.quando);
     return {
       titulo: i.titulo || 'Agenda',
-      opcoes: { body: 'Era às ' + p2(h.getHours()) + ':' + p2(h.getMinutes()) + '. Este aviso chegou atrasado.', tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, silent: true, renotify: false, lang: 'pt-BR', dir: 'ltr' },
+      opcoes: { body: 'Era às ' + p2(h.getHours()) + ':' + p2(h.getMinutes()) + '. Este aviso chegou atrasado.', tag: tagDe(i), data: dadosDe(i), icon: ICONE, badge: BADGE, timestamp: i.quando, silent: true, renotify: false, lang: 'pt-BR', dir: 'ltr', actions: ACOES },
     };
   }
   // O push que não tinha mais o que avisar (feito, apagado ou já mostrado): o Chrome exige uma notificação, e poria a dele
@@ -312,6 +315,7 @@ const AvisosSW = (() => {
   function reapresentacao(n) {
     const o = { body: n.body || '', tag: n.tag, data: n.data === undefined ? null : n.data, silent: true, renotify: false };
     for (const k of ['icon', 'badge', 'timestamp', 'lang', 'dir']) if (n[k] !== undefined && n[k] !== '') o[k] = n[k];
+    if (n.actions && n.actions.length) o.actions = Array.from(n.actions, ({ action, title }) => ({ action, title }));
     return { titulo: n.title || 'Agenda', opcoes: o };
   }
   // O push chegou: lê o espelho e `mostrados`, mostra o que é devido agora, marca o que mostrou e poda os velhos.
@@ -453,7 +457,8 @@ const AvisosSW = (() => {
   // amb: { notificacao, clients, escopo }. Foca a janela do app e manda o alvo; sem janela (ou sem conseguir focá-la),
   // abre o app no alvo.
   async function tratarClique(amb) {
-    const { notificacao, clients, escopo } = amb;
+    const { notificacao, acao, clients, escopo } = amb;
+    if (acao === 'visto') return { visto: true };
     const alvo = alvoDoClique(notificacao && notificacao.data);
     let lista = [];
     try { lista = await clients.matchAll({ type: 'window', includeUncontrolled: true }); } catch (e) { lista = []; }
@@ -631,7 +636,7 @@ const AvisosSW = (() => {
     let status = 0;
     try {
       const r = await pedir(cfg.servidor.replace(/\/+$/, '') + '/v1/dispositivo', {
-        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpoPut(cfg, assinatura, horariosDoEspelho(espelho, relogio()))),
+        method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(Object.assign(corpoPut(cfg, assinatura, horariosDoEspelho(espelho, relogio())), nova ? { volta: 'fundo' } : null)),
         cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer',
       });
       status = r.status;
@@ -753,7 +758,7 @@ self.addEventListener('message', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(AvisosSW.tratarClique({ notificacao: e.notification, clients: self.clients, escopo: self.registration.scope }));
+  e.waitUntil(AvisosSW.tratarClique({ notificacao: e.notification, acao: e.action, clients: self.clients, escopo: self.registration.scope }));
 });
 
 self.addEventListener('pushsubscriptionchange', e => {

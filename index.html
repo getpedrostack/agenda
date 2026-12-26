@@ -293,7 +293,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .i-p{width:var(--i-p);height:var(--i-p);stroke-width:2.25}
 
 /* ---------- 3. a casca ---------- */
-#app{container:app/inline-size;position:fixed;inset:0;display:grid;grid-template:"topo" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
+#app{container:app/inline-size;position:fixed;inset:0;display:grid;grid-template:"topo" auto "parou" auto "corpo" minmax(0,1fr) "dock" auto "abas" auto/minmax(0,1fr)}
 .top{grid-area:topo;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;padding:calc(var(--e2) + env(safe-area-inset-top)) var(--m-dir) var(--e2) var(--m-esq)}
 .top-titulo{margin-bottom:calc(-1*var(--e0));padding-bottom:var(--e0);font:var(--t-tela);letter-spacing:var(--junto);white-space:nowrap;overflow:hidden;text-overflow:ellipsis} /* a folga é da perna do g de Agosto e da cedilha de Março, com a letra grande */
 .top-acoes{position:relative;z-index:1;display:flex;align-items:center;min-height:var(--toque);margin-right:var(--enc-ajustes)} /* a altura não depende de o "Hoje" estar lá */
@@ -303,6 +303,16 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .a-seguir .as-pre,.a-seguir.aba{color:var(--texto-2)}
 .a-seguir.destaque .as-pre{font:var(--t-botao);color:var(--agora)}
 .a-seguir .as-tit{margin-left:var(--e2)}
+/* Os avisos pararam (v41): a única coisa que entra entre o alto e a agenda, e só quando eles calaram e um toque os traz de volta. */
+.parou{grid-area:parou;display:flex;flex-wrap:wrap;align-items:center;gap:var(--e2) var(--e3);margin:0 var(--m-dir) var(--e2) var(--m-esq);padding:var(--e3) var(--e4);border-radius:var(--r4);background:var(--sup-2)}
+.parou[hidden]{display:none}
+.parou>.i{color:var(--atencao)}
+.parou[data-tipo="instalar"]>.i{color:var(--acao)} /* a boa notícia não é âmbar */
+.parou-txt{flex:1 1 13rem;min-width:0}
+.parou p{font:var(--t-forte)}
+.parou small{display:block;margin-top:var(--e0);font:var(--t-apoio);color:var(--texto-2)}
+.parou-bts{display:flex;gap:var(--e2);margin-left:auto}
+.parou .btn-sec{background:var(--sup-3)}
 .corpo{grid-area:corpo;grid-row-end:dock;position:relative;overflow:hidden auto;overscroll-behavior:contain;padding:0 var(--m-dir) calc(var(--dock) + var(--e6)) var(--m-esq);scroll-padding:3.5rem 0 calc(var(--dock) + var(--e2));scrollbar-width:none} /* o que recebe o foco não fica atrás do que está preso: o dia (ou a barra) no alto, o dock no pé */
 .corpo::-webkit-scrollbar{display:none}
 /* O dock: pedir e criar, ao alcance do polegar. Fica no lugar dele, sem cobrir compromisso; rolando para baixo, sai. */
@@ -1093,6 +1103,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .aj-sinc .segmentos .chip{min-width:fit-content}
 .aj-com{font:var(--t-hora);overflow-wrap:anywhere}
 .aj-linha+.aj-bk{margin-top:var(--e2)}
+.aj-av-bt{width:100%;margin-top:var(--e3)}
 .aj-estado+.aj-conf,.aj-conf+.aj-bk{margin-top:var(--e3)}
 .sem-nada .bt-texto{justify-self:start;margin-left:calc(-1*var(--e2));text-align:left;white-space:normal}
 /* a categoria: o nome e a cor */
@@ -1489,10 +1500,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 }
 /* Celular deitado: as abas e o dock viram uma coluna, e a altura fica toda para a agenda. */
 @media (max-height:480px) and (min-width:560px) and (max-width:1023px) and (not ((min-width:640px) and (min-height:360px) and (hover:hover) and (pointer:fine))){
-  #app{grid-template:"abas topo" auto "abas corpo" minmax(0,1fr) "dock corpo" auto/auto minmax(0,1fr)}
+  #app{grid-template:"abas topo" auto "abas parou" auto "abas corpo" minmax(0,1fr) "dock corpo" auto/auto minmax(0,1fr)}
   .corpo{grid-row:corpo;padding-bottom:var(--e6);scroll-padding-bottom:var(--e2)} /* até o pé da tela, ao lado do dock */
   .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem)}
   .top{padding-left:var(--margem)}
+  .parou{margin-left:var(--margem);padding-block:var(--e1)}
   .tabs{flex-direction:column;gap:0;width:calc(72px + env(safe-area-inset-left));height:auto;padding:var(--e2) 0 0 env(safe-area-inset-left);border-top:0;border-right:var(--fio) solid var(--linha)}
   .tabs button{min-height:var(--toque);flex:1 1 0}
   .tabs button[aria-current="page"]::before{top:50%;left:0;width:2px;height:var(--e6);margin:calc(-1*var(--e3)) 0 0;border-radius:0 var(--r0) var(--r0) 0}
@@ -1516,7 +1528,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
    categorias); à direita, o dia (o que está acontecendo, o que vem e o que está livre) ou o compromisso escolhido. Vale para toda janela
    com mouse, mesmo estreita ou com zoom, e para as telas de 1024 em diante. (Os limites são os de MESA, no script.) */
 @media (min-width:1024px),(min-width:640px) and (min-height:360px) and (hover:hover) and (pointer:fine){
-  #app{grid-template:"topo topo topo" auto "lado corpo resumo" minmax(0,1fr)/auto minmax(0,1fr) auto}
+  #app{grid-template:"topo topo topo" auto "parou parou parou" auto "lado corpo resumo" minmax(0,1fr)/auto minmax(0,1fr) auto}
   @media (min-width:1024px){#app.com-lado{--larg-lado:var(--lado)}}
   @media (min-width:1200px){#app.com-resumo{--larg-resumo:var(--resumo)}}
   .so-mesa,.tabs .so-mesa{display:flex}
@@ -1524,6 +1536,10 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* a barra: o período à esquerda; as vistas, o pedido e as ações à direita */
   .top{position:relative;z-index:var(--z-abas);display:flex;align-items:center;gap:var(--e1);min-height:var(--topo);padding:0 var(--e3);background:var(--painel);border-bottom:var(--fio) solid var(--linha)}
   .top:has(~.corpo[data-vista][data-vista]){padding:0 var(--e3)} /* a barra não acompanha a coluna de leitura: o botão fica onde estava ao trocar de visualização */
+  .parou{margin:0;padding:var(--e2) var(--e4);border-bottom:var(--fio) solid var(--linha);border-radius:0;background:var(--sup-1)} /* uma linha só, debaixo da barra */
+  .parou-txt{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 var(--e3)}
+  .parou small{margin:0}
+  .parou button{min-height:var(--alvo);padding-block:0;border-radius:var(--r2);font:var(--t-rotulo)}
   .corpo[data-vista="linha"]{margin-top:calc(-1*var(--fio))} /* a linha do dia preso no alto cai em cima da linha da barra, e não ao lado */
   .top-acoes{display:none}
   .top .bt-ic,.dock-mic{width:var(--alvo);height:var(--alvo);min-height:0;border-radius:var(--r2)}
@@ -2078,6 +2094,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
     <button type="button" class="bt-ic so-mesa" id="bt-exibir" aria-haspopup="dialog" aria-expanded="false" aria-label="Exibição" title="Exibição"><svg class="i" aria-hidden="true"><use href="#i-exibir"/></svg></button>
     <button type="button" class="bt-ic so-mesa" id="bt-resumo" aria-controls="resumo" aria-expanded="false" aria-label="O dia ao lado" title="O dia ao lado"><svg class="i" aria-hidden="true"><use href="#i-paineldir"/></svg></button>
   </header>
+  <section class="parou" id="parou" aria-labelledby="parou-t" hidden></section>
   <aside class="lado" id="lado" aria-label="Mês e categorias">
     <div class="lado-mes" id="lado-mes" role="group" aria-label="Ir para um dia"></div>
     <div class="lado-cats" id="lado-cats"></div>
@@ -7243,10 +7260,11 @@ Ela aparece aqui sozinha.</p></div>
   const MSG_AVISOS = Object.freeze({
     convite: 'Falta liberar este aparelho. Assim que ele for liberado, os avisos começam sozinhos.',
     bloqueado: 'As notificações da Agenda estão bloqueadas. Toque e segure o ícone dela › Informações do app › Notificações › Permitir.',
+    bloqueadoChrome: 'As notificações da Agenda estão bloqueadas no Chrome. Toque em ⋮ › Configurações › Configurações do site › Notificações › getpedrostack.github.io e permita.',
     bloqueadoIos: 'As notificações da Agenda estão bloqueadas. Abra Ajustes › Notificações › Agenda › Permitir Notificações.',
     bloqueadoMesa: 'As notificações da Agenda estão bloqueadas neste navegador. Clique no ícone ao lado do endereço e permita as notificações.',
     negado: 'Faltou permitir. Toque de novo e escolha Permitir.',
-    semPermissao: 'Falta a permissão para notificar. Desligue, ligue de novo e toque em Permitir.',
+    semPermissao: 'Falta a permissão para notificar. Toque em “Ligar de novo” e escolha Permitir.',
     invalido: 'O servidor recusou os dados dos avisos. Tento de novo na próxima vez.',
     chave: 'O servidor não reconheceu este aparelho. Desligue e ligue os avisos de novo.',
     origem: 'O servidor de avisos só atende o app publicado (getpedrostack.github.io).',
@@ -7294,13 +7312,14 @@ Ela aparece aqui sozinha.</p></div>
   // O corpo do PUT /v1/dispositivo, montado campo a campo: dispositivo, chave, o convite (se houver), a assinatura, os
   // horários e o atraso aceito. Nada mais vai, nunca o título, a anotação, a categoria ou o lugar (o contrato). cofre: com a agenda também em
   // outro aparelho, { cofre, acesso } (o outro passa a poder acertar os avisos deste); null: deixou de estar; sem ele, fica como está.
-  function corpoPut({ dispositivo, chave, convite, assinatura, horarios, cofre }) {
+  function corpoPut({ dispositivo, chave, convite, assinatura, horarios, cofre, volta, instalada }) {
     const c = { dispositivo, chave };
     if (conviteValido(convite)) c.convite = convite;
     if (cofre !== undefined) c.cofre = cofre && { cofre: cofre.cofre, acesso: cofre.acesso };
     c.assinatura = { endpoint: assinatura.endpoint, keys: { p256dh: assinatura.keys.p256dh, auth: assinatura.keys.auth } };
     c.horarios = (horarios || []).filter((h) => Number.isSafeInteger(h));
     c.atraso = ATRASO_ACEITO_MIN;
+    if (volta) Object.assign(c, { volta, instalada: instalada === true }); // como a inscrição tinha caído, para achar a causa
     return c;
   }
   // O item do "Testar aviso", gravado no espelho com quando = agora (o service worker o mostra quando o push chegar).
@@ -13490,11 +13509,18 @@ Ela aparece aqui sozinha.</p></div>
     const dias = diasDaCopia(copiaEm, agoraMs);
     return (dias >= 30 && c + f) || (dias >= 14 && (c >= 10 || f >= 3)) ? Object.assign(q, { dias }) : null;
   }
-  // avisos e sinc: { okEm, erro } da última vez, ou null (desligados); copia: { tarefas, copiaEm, adiadoAte }, ou null (outro aparelho já
-  // tem a mesma agenda); aqui: "celular". → { tipo, texto, detalhe }, ou null.
-  function oQuePede({ avisos = null, chegada = null, sinc = null, copia = null, aqui, agoraMs }) {
+  // avisos e sinc: { okEm, erro } da última vez, ou null (desligados); outro: { nome, desde } do aparelho que saiu do serviço (quemParouDeAvisar), ou
+  // null; copia: { tarefas, copiaEm, adiadoAte }, ou null (outro aparelho já tem a mesma agenda); aqui: "celular"; noChrome: o do Android, sem a Agenda
+  // instalada: é dele o "Cancelar inscrição".
+  // → { tipo, texto, detalhe }, ou null. religar (v41): a permissão saiu, e só um toque a devolve: 'pedir' ou, bloqueada, 'permitir'.
+  function oQuePede({ avisos = null, chegada = null, outro = null, sinc = null, copia = null, aqui, noChrome = false, agoraMs }) {
+    if (ehObj(avisos) && avisos.erro === 'semPermissao') return { tipo: 'avisos', religar: 'pedir', texto: 'Os avisos pararam neste ' + aqui, detalhe: noChrome ? 'No aviso, “Cancelar inscrição” desliga todos. Para fechar um, toque em “Já vi”.' : 'O ' + aqui + ' deixou de permitir as notificações da Agenda.' };
+    if (ehObj(avisos) && avisos.erro === 'bloqueado') return { tipo: 'avisos', religar: 'permitir', texto: 'Os avisos pararam neste ' + aqui, detalhe: 'As notificações da Agenda estão bloqueadas.' };
+    // a permissão voltou, mas a inscrição ou o registro não: a faixa fica até o serviço confirmar
+    if (ehObj(avisos) && avisos.parou && avisos.erro) return { tipo: 'avisos', religar: 'pedir', texto: 'Os avisos ainda não voltaram neste ' + aqui, detalhe: textoErroAvisos(avisos.erro, avisos.status) };
     if (falhaQuePede(avisos, agoraMs)) return { tipo: 'avisos', texto: 'Os avisos não estão chegando neste ' + aqui, detalhe: 'O motivo e o que fazer estão logo abaixo, em Avisos.' };
     if (chegada && chegada.alerta) return { tipo: 'chegada', texto: chegada.texto, detalhe: 'O teste com a tela bloqueada, em Avisos, mostra onde parou.' };
+    if (outro) return { tipo: 'outro', desde: outro.desde, texto: 'O ' + (outro.nome === 'Aparelho' ? 'outro aparelho' : outro.nome.toLowerCase()) + ' parou de avisar', detalhe: 'Abra a Agenda nele e toque em “Ligar de novo”.' };
     if (falhaQuePede(sinc, agoraMs)) {
       const desde = Number.isFinite(sinc.okEm) && faltaUmDia(sinc, agoraMs) ? ' desde ' + diaRelativo(isoDia(new Date(sinc.okEm)), isoDia(new Date(agoraMs))) : '';
       return { tipo: 'sinc', texto: 'A agenda deste ' + aqui + ' não chega ao outro aparelho' + desde, detalhe: 'Aqui, ela continua inteira.' };
@@ -13504,6 +13530,21 @@ Ela aparece aqui sozinha.</p></div>
     return q.dias === undefined
       ? { tipo: 'copia', texto: textoQuanto(q) + (q.compromissos + q.fotos === 1 ? ' está' : ' estão') + ' só neste ' + aqui, detalhe: 'Um backup guarda uma cópia em outro lugar.' }
       : { tipo: 'copia', texto: 'O último backup foi há ' + q.dias + ' dias', detalhe: 'De lá para cá, ' + textoQuanto(q) + '.' };
+  }
+  // O aparelho que quer ser avisado e saiu do serviço: quem descobre é o outro, ao mandar os horários para ele (feitos[id].sem, a hora em que o
+  // servidor disse que não o tem). O computador fica de fora: quem acompanha a pessoa é o celular.
+  function quemParouDeAvisar(aparelhos, feitos) {
+    const a = (aparelhos || []).find((x) => x.avisos && x.nome !== 'Computador' && ehObj(feitos) && ehObj(feitos[x.id]) && feitos[x.id].sem > 0);
+    return a ? { nome: a.nome, desde: feitos[a.id].sem } : null;
+  }
+  // A faixa da tela principal (v41): só para o que cala os avisos e depende de um toque. visto: o "Entendi" (o desde de então); instalar: o navegador
+  // oferece a instalação, logo depois de religar. O botão principal é o último.
+  function faixaDosAvisos({ pede = null, visto = 0, instalar = false }) {
+    const b = (acao, rotulo) => ({ acao, rotulo });
+    if (pede && pede.religar) return { tipo: pede.religar, texto: pede.texto, detalhe: pede.detalhe, botoes: [b('religar', pede.religar === 'pedir' ? 'Ligar de novo' : 'Como permitir')] };
+    if (pede && pede.tipo === 'outro' && pede.desde !== visto) return { tipo: 'outro', texto: pede.texto, detalhe: pede.detalhe, botoes: [b('visto', 'Entendi')] };
+    if (instalar) return { tipo: 'instalar', texto: 'Avisos ligados de novo', detalhe: 'Com a Agenda instalada, o aviso vem sem o “Cancelar inscrição”.', botoes: [b('depois', 'Agora não'), b('instalar', 'Instalar')] };
+    return null;
   }
   // "Último backup: há 23 dias · 12 compromissos e 4 fotos desde então"
   function textoUltimaCopia(tarefas, copiaEm, agoraMs) {
@@ -13529,7 +13570,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, textoDoCompromisso, oQuePede, quemParouDeAvisar, faixaDosAvisos, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -23319,11 +23360,13 @@ const adiarCopia = () => gravarArmazenado(CHAVE_COPIA_ADIADA, String(Date.now() 
 function verOQuePede() {
   const antes = pede;
   pede = Nucleo.oQuePede({
-    avisos: avisosLigados() && !avisosOcupado ? lerSincAvisos() : null, chegada: avisosLigados() && situacaoDosAvisos ? situacaoDosAvisos.situacao : null, sinc: ligacao ? estadoSinc : null, aqui: meuNome().toLowerCase(), agoraMs: Date.now(),
+    avisos: avisosLigados() && (!avisosOcupado || avisosOcupado === 'religando') ? sincDosAvisos() : null, chegada: avisosLigados() && situacaoDosAvisos ? situacaoDosAvisos.situacao : null,
+    outro: ligacao ? Nucleo.quemParouDeAvisar(aparelhosVistos, estadoSinc.avisos) : null, sinc: ligacao ? estadoSinc : null, aqui: meuNome().toLowerCase(), noChrome: noChromeDoAndroid(), agoraMs: Date.now(),
     copia: ligacao ? null : { tarefas: estado.tarefas, copiaEm: copiaEm(), adiadoAte: Number(lerArmazenado(CHAVE_COPIA_ADIADA)) || 0 },
   });
   $btAjustes.classList.toggle('pede', !!pede);
   $btAjustes.setAttribute('aria-label', pede ? 'Ajustes: ' + pede.texto : 'Ajustes');
+  desenharParou();
   const velha = document.getElementById('aj-pede');
   if (!velha || (pede && antes && pede.texto === antes.texto)) return;
   const nova = pede && elOQuePede(), dentro = velha.contains(document.activeElement);
@@ -23343,6 +23386,10 @@ function elOQuePede() {
     botao('btn', 'Fazer backup', () => { const b = document.getElementById('aj-enviar'); b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); b.click(); }); // o resultado sai lá
   } else if (pede.tipo === 'chegada') {
     botao('btn', 'Fazer o teste', () => { const b = document.getElementById('aj-av-fechado'); if (b) { b.scrollIntoView({ block: 'center' }); b.focus({ preventScroll: true }); } });
+  } else if (pede.religar) {
+    botao('btn', pede.religar === 'pedir' ? 'Ligar de novo' : 'Como permitir', ACOES_PAROU.religar);
+  } else if (pede.tipo === 'outro') {
+    botao('btn', 'Conferir de novo', conferirOutros);
   } else {
     const avisos = pede.tipo === 'avisos';
     botao('btn', 'Tentar de novo', () => {
@@ -23354,6 +23401,82 @@ function elOQuePede() {
   sec.append(caixa);
   return sec;
 }
+
+// ---- os avisos pararam: a faixa da tela principal (v41) ----
+// Em três dias seguidos o celular deixou de avisar, e só o ponto na engrenagem dizia. O que cala os avisos e se resolve com um toque aparece na
+// tela principal, em qualquer aba (Nucleo.faixaDosAvisos); o resto continua no ponto.
+const CHAVE_PAROU_VISTO = 'agenda.avisos.parouVisto';
+const $parou = document.getElementById('parou');
+let instalador = null;       // a instalação que o Chrome ofereceu (beforeinstallprompt), guardada até a pessoa querer
+let ofereceInstalar = false; // logo depois de ligar de novo
+const instalada = () => { try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } };
+// O Chrome do Android com a Agenda numa aba, ou num atalho: é ali que o aviso leva o "Cancelar inscrição". Instalada de verdade, quem mostra o aviso
+// é o aplicativo, sem ele.
+function noChromeDoAndroid() {
+  const n = Nucleo.resumoNavegador(navigator.userAgent);
+  return n.so === 'android' && n.texto.startsWith('Chrome ') && !instalada();
+}
+function irAosAvisos() {
+  if (painel === $ajustes) document.getElementById('aj-sec-avisos').scrollIntoView({ block: 'start' }); else abrirAjustes('aj-sec-avisos');
+}
+const ACOES_PAROU = {
+  religar: () => { if (pede && pede.religar === 'permitir') irAosAvisos(); else religarAvisos(); },
+  visto: () => { gravarArmazenado(CHAVE_PAROU_VISTO, String(pede && pede.desde)); desenharParou(); },
+  depois: () => { ofereceInstalar = false; desenharParou(); },
+  instalar: () => instalarAgenda(),
+};
+function desenharParou() {
+  if (religando && !$parou.hidden) { // até o servidor responder, a faixa espera como está
+    for (const b of $parou.querySelectorAll('.btn')) b.textContent = 'Ligando…';
+    $parou.dataset.marca = '';
+    return;
+  }
+  const f = Nucleo.faixaDosAvisos({ pede, visto: Number(lerArmazenado(CHAVE_PAROU_VISTO)) || 0, instalar: ofereceInstalar && !!instalador }), marca = JSON.stringify(f);
+  if ($parou.dataset.marca === marca) return; // o mesmo de antes: o foco no botão fica
+  $parou.dataset.marca = marca;
+  const dentro = $parou.contains(document.activeElement);
+  $parou.hidden = !f;
+  if (!f) {
+    $parou.replaceChildren();
+    if (dentro) { const b = [...document.querySelectorAll('.top button')].find((x) => x.offsetParent); if (b) b.focus({ preventScroll: true }); }
+    return;
+  }
+  $parou.dataset.tipo = f.tipo;
+  const txt = el('div', 'parou-txt'), t = el('p', '', f.texto), bts = el('div', 'parou-bts');
+  t.id = 'parou-t';
+  txt.setAttribute('role', 'status');
+  txt.append(t, el('small', '', f.detalhe));
+  for (const { acao, rotulo } of f.botoes) {
+    const b = el('button', acao === 'religar' || acao === 'instalar' ? 'btn' : 'btn-sec', rotulo);
+    b.type = 'button';
+    b.addEventListener('click', ACOES_PAROU[acao]);
+    bts.append(b);
+  }
+  $parou.replaceChildren(icone('sino'), txt, bts);
+  if (dentro) bts.lastElementChild.focus({ preventScroll: true });
+}
+addEventListener('beforeinstallprompt', (e) => {
+  if (!noChromeDoAndroid()) return;
+  e.preventDefault(); // só assim ele espera pela pessoa
+  instalador = e;
+  desenharParou();
+});
+async function instalarAgenda() {
+  const i = instalador;
+  if (!i) return;
+  instalador = null; // vale uma vez
+  ofereceInstalar = false;
+  desenharParou();
+  redesenharSecaoAvisos();
+  try { await i.prompt(); } catch (e) { console.warn('Agenda: a instalação não abriu', e); }
+}
+// No Android 13 ou mais novo, o aplicativo instalado tem a permissão dele, pedida uma vez: a faixa de lá religa com um toque.
+addEventListener('appinstalled', () => {
+  instalador = null;
+  ofereceInstalar = false;
+  desenharParou();
+  if (ehAndroid()) toast('Agenda instalada. Abra pelo ícone novo: se ela pedir para ligar os avisos de novo, é só esta vez.', { ms: 12000 });
+});
 
 // ---- C8: Categorias ----
 // A lista mostra a cor, o nome e quantos compromissos cada categoria tem (cada ocorrência de série conta; os da lixeira
@@ -23918,7 +24041,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v40';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v41';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -24037,6 +24160,11 @@ function avisosDisponiveis() {
 }
 function avisosLigados() { return cfgAv.ativo && avisosConfigurados() && avisosDisponiveis(); }
 function permissaoAvisos() { try { return Notification.permission; } catch (e) { return 'default'; } }
+// O fim da última sincronização, com a permissão de agora: a que saiu conta já, sem esperar a próxima.
+function sincDosAvisos() {
+  const s = lerSincAvisos(), p = permissaoAvisos();
+  return p === 'granted' ? s : Object.assign({}, s, { erro: p === 'denied' ? 'bloqueado' : 'semPermissao' });
+}
 
 // ---- os pedidos ao servidor: um de cada vez, com 1 s entre eles ----
 let filaAvisos = Promise.resolve();
@@ -24162,7 +24290,10 @@ let sincDeNovo = false;         // pediram outra no meio dela
 let putNaAbertura = true;       // o PUT desta abertura do app ainda não deu certo
 let forcarProximoPut = false;   // o próximo PUT vai mesmo sem mudança (convite novo, o segundo PUT)
 let identidadeTrocada = false;  // o servidor não reconheceu a chave: já gerei outra identidade nesta sessão
-let avisosOcupado = null;       // 'ligando' | 'desligando' durante esses gestos
+let inscricaoTrocada = false;   // o servidor tinha tirado este aparelho com esta mesma inscrição: já fiz outra nesta sessão
+let quedaDaInscricao = null;    // como a inscrição tinha caído ('permissao', 'sumiu' ou 'morta'): vai no próximo PUT, para se achar a causa
+let avisosOcupado = null;       // 'ligando' | 'religando' | 'desligando' durante esses gestos
+let religando = false;          // do toque em "Ligar de novo" até o servidor responder: a tela diz "Ligando…" sem piscar
 let erroLigar = null;           // por que o último "ligar" não ligou (com os avisos desligados)
 let testando = false;
 // Correção final da Onda 3 (a saída do app): o espelho vai já, e o debounce fica só para o PUT.
@@ -24268,7 +24399,8 @@ async function sincronizarJa(opcoes = {}) {
   return sincronizarAvisos(opcoes);
 }
 function falhaAvisos(codigo, status) {
-  gravarSincAvisos(Object.assign({}, lerSincAvisos(), { sincEm: Date.now(), erro: codigo, status: status || 0 }));
+  const parou = codigo === 'semPermissao' || codigo === 'bloqueado'; // até um PUT dar certo (ele grava o estado do zero)
+  gravarSincAvisos(Object.assign({}, lerSincAvisos(), { sincEm: Date.now(), erro: codigo, status: status || 0 }, parou ? { parou } : null));
   if (codigo === 'rede') mandarQuandoVoltar();
   atualizarEstadoAvisos();
 }
@@ -24286,10 +24418,14 @@ async function sincronizarUmaVez() {
   const perm = permissaoAvisos();
   if (perm === 'denied') return falhaAvisos('bloqueado');
   let a;
+  const refazendo = refazerAssinatura, tinha = !!lerSincAvisos().endpoint;
   try { a = await assinaturaPush(perm === 'granted'); } catch (e) { return falhaAvisos(e && (e.message === 'sw' || e.message === 'prazo') ? e.message : 'push'); }
   if (!avisosLigados()) return;
   if (!a.sub) { assinaturaVista = null; return falhaAvisos(perm === 'granted' ? 'push' : 'semPermissao'); }
-  if (a.nova) gravarCfgAvisos(Object.assign({}, cfgAv, { chavePublica: CONF_AVISOS.chavePublica }));
+  if (a.nova) {
+    gravarCfgAvisos(Object.assign({}, cfgAv, { chavePublica: CONF_AVISOS.chavePublica }));
+    if (tinha && !quedaDaInscricao) quedaDaInscricao = refazendo ? 'morta' : 'sumiu';
+  }
   const assinatura = Nucleo.assinaturaDoPush(a.sub.toJSON());
   if (!assinatura) return falhaAvisos('push');
   assinaturaVista = assinatura;
@@ -24316,12 +24452,16 @@ async function putHorarios(assinatura, ja) {
     return;
   }
   forcarProximoPut = false;
-  const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios, cofre });
+  const corpo = Nucleo.corpoPut({ dispositivo: cfgAv.dispositivo, chave: cfgAv.chave, convite: cfgAv.convite, assinatura, horarios, cofre, volta: quedaDaInscricao, instalada: instalada() });
   const r = await (ja ? pedirAvisosJa : pedirAvisos)('PUT', '/v1/dispositivo', corpo);
   if (!avisosLigados()) return; // desligados enquanto o pedido ia: o desligar manda o DELETE
   if (r.ok) {
     putNaAbertura = false;
+    quedaDaInscricao = null;
     const novo = assinatura.endpoint !== s.endpoint;
+    // O servidor não tinha mais este aparelho, e a inscrição é a que ele já conhecia: foi ela que o serviço de push recusou (404 ou 410). Registrada de
+    // novo, calaria o próximo aviso também: faz outra. Uma vez por sessão.
+    if (r.dados.criado && s.okEm && !novo && !inscricaoTrocada) { inscricaoTrocada = refazerAssinatura = sincDeNovo = true; assinaturaVista = null; }
     const ligado = r.dados.ligado === true;
     gravarSincAvisos({ enviados: horarios, endpoint: assinatura.endpoint, okEm: Date.now(), sincEm: Date.now(), erro: null, ligado });
     if (ligado !== !!s.ligado) sincLogo(0); // o outro aparelho fica sabendo
@@ -24399,24 +24539,47 @@ function lembrarAssinatura() {
 // teste, que registra o aparelho (o espelho e o PUT) e mostra na hora que funciona. O servidor só aceita os aparelhos do
 // dono: o já liberado, o que tem o código do convite ou o que chega com uma liberação aberta. Recusado ('convite'), os
 // avisos ficam ligados e o app tenta de novo a cada abertura: liberado, eles começam sozinhos.
-async function ligarAvisos() {
-  if (avisosOcupado || cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis()) return;
-  avisosOcupado = 'ligando';
-  erroLigar = null;
-  testeEntrega = null;
+// A permissão (pedida no gesto, antes de qualquer espera) e a assinatura. → o que impediu, ou null.
+async function permitirEAssinar() {
   let pedido;
   try { pedido = Promise.resolve(Notification.requestPermission()); } catch (e) { pedido = Promise.resolve(permissaoAvisos()); } // ainda no gesto
   redesenharSecaoAvisos(); // "Ligando…"
   const perm = await pedido.catch(() => permissaoAvisos());
-  if (perm !== 'granted') { avisosOcupado = null; erroLigar = perm === 'denied' ? 'bloqueado' : 'negado'; redesenharSecaoAvisos(); return; }
-  let a;
-  try { a = await assinaturaPush(true); } catch (e) {
+  if (perm !== 'granted') return perm === 'denied' ? 'bloqueado' : 'negado';
+  try { return (await assinaturaPush(true)).sub ? null : 'push'; }
+  catch (e) { return e && (e.message === 'sw' || e.message === 'prazo') ? e.message : navigator.onLine === false ? 'semRede' : 'push'; } // a assinatura precisa de internet
+}
+// Ligar de novo (v41): a permissão saiu, e só um gesto a devolve. Aqui os avisos continuam ligados, com a antecedência, os resumos e a identidade:
+// volta o que falta, a permissão, a inscrição e o registro no serviço. Nada é dito antes de o servidor confirmar.
+async function religarAvisos() {
+  if (religando || avisosOcupado || !avisosLigados()) return;
+  religando = true;
+  avisosOcupado = 'religando';
+  desenharParou();
+  let erro = null;
+  try {
+    erro = await permitirEAssinar();
     avisosOcupado = null;
-    erroLigar = e && (e.message === 'sw' || e.message === 'prazo') ? e.message : navigator.onLine === false ? 'semRede' : 'push'; // a assinatura precisa de internet
-    redesenharSecaoAvisos();
-    return;
-  }
-  if (!a.sub) { avisosOcupado = null; erroLigar = 'push'; redesenharSecaoAvisos(); return; }
+    if (erro) falhaAvisos({ negado: 'semPermissao', semRede: 'rede' }[erro] || erro); // sem rede, o service worker termina quando ela voltar
+    else {
+      quedaDaInscricao = 'permissao';
+      ofereceInstalar = noChromeDoAndroid();
+      await sincronizarJa({ forcar: true });
+    }
+  } finally { avisosOcupado = null; religando = false; }
+  verOQuePede();
+  redesenharSecaoAvisos();
+  const falta = erro || lerSincAvisos().erro;
+  if (!falta) { if ($parou.hidden) toast('Avisos ligados de novo. ' + estadoDosAvisos().texto + '.', { ms: 6000 }); }
+  else if (falta !== 'bloqueado') toast(Nucleo.textoErroAvisos(falta === 'semRede' ? 'rede' : falta, lerSincAvisos().status), { ms: 8000 }); // bloqueado: a faixa já diz
+}
+async function ligarAvisos() {
+  if (avisosOcupado || cfgAv.ativo || !avisosConfigurados() || !avisosDisponiveis()) return;
+  avisosOcupado = 'ligando';
+  testeEntrega = null;
+  erroLigar = null;
+  erroLigar = await permitirEAssinar();
+  if (erroLigar) { avisosOcupado = null; redesenharSecaoAvisos(); return; }
   gravarSincAvisos({}); // um começo limpo: o endpoint conta como novo (o segundo PUT vem 2 min depois)
   // a identidade (gerada uma vez; desligar e ligar de novo usa a mesma) e a configuração, numa gravação só
   const novo = Object.assign({}, cfgAv, { ativo: true, chavePublica: CONF_AVISOS.chavePublica });
@@ -24803,10 +24966,8 @@ async function dadosDoNavegador() {
 }
 async function coletarDiagnostico() {
   const nav = await dadosDoNavegador();
-  let instalado = false;
-  try { instalado = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { instalado = false; }
   const d = {
-    navegador: nav.texto, so: nav.so, instalado,
+    navegador: nav.texto, so: nav.so, instalado: instalada(),
     suporte: { sw: 'serviceWorker' in navigator, push: typeof PushManager !== 'undefined', notif: typeof Notification !== 'undefined', seguro: window.isSecureContext === true && /^https?:$/.test(location.protocol) },
     versaoApp: VERSAO_APP, versaoSw: null, swAtivo: false,
     permissao: typeof Notification !== 'undefined' ? permissaoAvisos() : 'default', ativo: !!cfgAv.ativo, inscricao: null,
@@ -25004,11 +25165,11 @@ function usarConvite() {
 // padrão, o resumo do dia e o teste (que sobe para baixo do interruptor quando foi o ligar que o mandou). O diagnóstico
 // só aparece com os avisos ligados ou quando algo impediu de ligar.
 function estadoDosAvisos() {
-  if (avisosOcupado === 'ligando') return { texto: 'Ligando…' };
+  if (religando || avisosOcupado === 'ligando') return { texto: 'Ligando…' };
   if (avisosOcupado === 'desligando') return { texto: 'Desligando…' };
-  if (permissaoAvisos() === 'denied') return { texto: Nucleo.textoErroAvisos({ android: 'bloqueado', ios: 'bloqueadoIos' }[Nucleo.resumoNavegador(navigator.userAgent, { toques: navigator.maxTouchPoints }).so] || 'bloqueadoMesa'), alerta: true };
+  if (permissaoAvisos() === 'denied') return { texto: Nucleo.textoErroAvisos(noChromeDoAndroid() ? 'bloqueadoChrome' : { android: 'bloqueado', ios: 'bloqueadoIos' }[soDaqui()] || 'bloqueadoMesa'), alerta: true };
   if (!cfgAv.ativo) return erroLigar ? { texto: Nucleo.textoErroAvisos(erroLigar), alerta: true } : { texto: '' };
-  const s = lerSincAvisos();
+  const s = sincDosAvisos();
   if (s.erro) return { texto: Nucleo.textoErroAvisos(s.erro, s.status), alerta: true };
   return { texto: Nucleo.textoProximoAviso(planejarAgora(Date.now()).futuros, Date.now()) };
 }
@@ -25065,6 +25226,14 @@ function elSecaoSecretario() {
   if (Reconhecedor) sec.append(el('p', 'aj-bk', 'A voz vira texto pelo serviço de voz do navegador (no Chrome, o do Google), como no microfone do teclado. A agenda não vai junto.'));
   return sec;
 }
+const faltaPermitir = () => avisosLigados() && !avisosOcupado && permissaoAvisos() === 'default';
+function elBotaoDosAvisos(id, texto, aoTocar) {
+  const b = el('button', 'btn-sec aj-av-bt', texto);
+  b.type = 'button';
+  b.id = id;
+  b.addEventListener('click', aoTocar);
+  return b;
+}
 function elSecaoAvisos() {
   const sec = el('section', 'aj-sec');
   sec.id = 'aj-sec-avisos';
@@ -25088,6 +25257,8 @@ function elSecaoAvisos() {
   linha.hidden = !est.texto;
   chave.setAttribute('aria-describedby', linha.id);
   sec.append(chave, linha);
+  if (faltaPermitir()) sec.append(elBotaoDosAvisos('aj-av-religar', 'Ligar de novo', religarAvisos));
+  else if (ligado && instalador) sec.append(elBotaoDosAvisos('aj-av-instalar', 'Instalar a Agenda', instalarAgenda), el('p', 'aj-bk', 'Instalada, ela abre como um aplicativo, e o aviso vem sem o “Cancelar inscrição”.'));
   if (ligado) {
     const ultimo = el('p', 'aj-bk aj-av-ultimo', '');
     ultimo.id = 'aj-av-ultimo';
@@ -25263,7 +25434,7 @@ function atualizarEstadoAvisos() {
   const campo = document.getElementById('aj-convite');
   const linha = document.getElementById('aj-av-estado');
   const forma = !!chave && chave.getAttribute('aria-checked') === String(cfgAv.ativo) && !!campo === conviteVisivel() &&
-    !!document.getElementById('aj-convite-trocar') === (faltaLiberar() && !conviteVisivel());
+    !!document.getElementById('aj-convite-trocar') === (faltaLiberar() && !conviteVisivel()) && !!document.getElementById('aj-av-religar') === faltaPermitir();
   if (linha && (forma || (campo && document.activeElement === campo))) {
     const est = estadoDosAvisos();
     if (linha.textContent !== est.texto) linha.textContent = est.texto;
@@ -25310,12 +25481,16 @@ function iniciarAvisos() {
 }
 addEventListener('hashchange', () => { conviteNaNavegacao(); }); // o navegador sem o popstate no fragmento (ver lá)
 // A volta ao app: com mais de 6 h desde a última, com erro na última, ou com horários novos.
+try {
+  navigator.permissions.query({ name: 'notifications' }).then((p) => { p.onchange = () => { if (avisosLigados()) { atualizarEstadoAvisos(); agendarSincronia(); } }; }).catch(() => {});
+} catch (e) { /* sem isso, a volta ao app descobre */ }
 function voltouAosAvisos() {
   if (!avisosLigados()) return;
   if (testeFechado) retomarTesteFechado(); // voltou do teste com o app fechado
   atualizarUltimoRecebido();
   pedirQueMostre(); // o aviso que o celular não recebeu fora da tela, e que ainda serve
   lembrarAssinatura(); // o service worker pode ter trocado a assinatura com o app no fundo
+  verOQuePede(); // e a permissão pode ter saído (o "Cancelar inscrição" do aviso)
   const agora = Date.now();
   if (Nucleo.sincronizarAoVoltar(lerSincAvisos(), Nucleo.horariosParaEnviar(planejarAgora(agora).futuros, agora), agora)) agendarSincronia();
 }
@@ -25349,7 +25524,8 @@ const LOTE_SINC = 200 * 1024, LOTE_SINC_N = 300;   // por pedido: caracteres tra
 const LIMITE_REGISTRO = 300 * 1024;                // o do servidor, para um registro
 const PRAZO_SINC_MS = 40000;                       // a primeira ida leva a agenda inteira, e a rede pode ser lenta
 const VALIDADE_CODIGO_MS = 10 * 60 * 1000;
-const REFAZER_AVISO_MS = 12 * 3600 * 1000;         // os avisos do outro aparelho são renovados mesmo sem mudança
+const REFAZER_AVISO_MS = 3600 * 1000;              // os avisos do outro aparelho são renovados mesmo sem mudança: é também como se descobre que ele saiu do serviço
+const PROCURAR_SAIU_MS = 3 * 60 * 1000;            // o que saiu é procurado mais vezes: a volta dele aparece logo
 const GUARDAR_HORA_MS = 10 * 60 * 1000;            // de quanto em quanto a hora da última ida vai para o armazenamento
 let ligacao = Nucleo.lerLigacao(lerArmazenado(CHAVE_SINC)); // null: a agenda só existe neste aparelho
 let chavesSinc = null;     // { segredo, pronta (promessa), ids: { cofre, acesso } quando prontas }
@@ -25656,23 +25832,30 @@ async function avisarOutros(ch, registros, mandou) {
   let mudou = false;
   for (const ap of Nucleo.aparelhosDe(registros, ligacao.aparelho)) {
     if (ap.id === ligacao.aparelho || !ap.avisos) continue;
-    const ultimo = feitos[ap.id] || { em: ligacao.desde };
-    if (!mandou && agora - ultimo.em < REFAZER_AVISO_MS) continue;
+    const ultimo = feitos[ap.id] || { em: ligacao.desde }, espera = ultimo.sem ? PROCURAR_SAIU_MS : REFAZER_AVISO_MS;
+    if (!mandou && agora - ultimo.em < espera) continue;
     const cfg = Object.assign({ cats: estado.cats, listas: dadosListas.listas }, ap.avisos);
     const futuros = Nucleo.planejarAvisos(estado.tarefas, agora, cfg);
     const itens = Nucleo.planejarAvisos(estado.tarefas, agora - JANELA_SW_MS, cfg).filter((i) => i.quando <= agora).concat(futuros);
     const marca = Nucleo.resumoCurto(JSON.stringify([ap.avisos, itens]));
-    if (marca === ultimo.marca && agora - ultimo.em < REFAZER_AVISO_MS) continue;
+    if (marca === ultimo.marca && agora - ultimo.em < espera) continue;
     const { dispositivo } = ap.avisos;
+    let sem = 0;
     const espelho = await Tranca.trancar(ch.dados, 'espelho:' + dispositivo, JSON.stringify(Nucleo.espelhoDe(itens, agora)));
     try { await pedirAoCofre('/avisos', { cofre: ch.cofre, acesso: ch.acesso, dispositivo, horarios: Nucleo.horariosParaEnviar(futuros, agora), espelho }); }
-    catch (e) { // sem_registro: os avisos de lá foram desligados, e ele mesmo diz na próxima ida dele
+    catch (e) { // sem_registro: ele quer ser avisado (quem desliga diz) e não está mais no serviço. Desde quando se sabe disso vai em `sem`
       if (e.codigo !== 'sem_registro') { console.warn('Agenda: os avisos do outro aparelho ficaram para depois (' + (e.codigo || e) + ')'); break; }
+      sem = ultimo.sem || agora;
     }
-    feitos[ap.id] = { marca, em: agora };
+    feitos[ap.id] = sem ? { marca, em: agora, sem } : { marca, em: agora };
     mudou = true;
   }
   if (mudou) mudarEstadoSinc({ avisos: feitos });
+}
+// Nos Ajustes, "Conferir de novo": os que saíram do serviço são procurados já.
+function conferirOutros() {
+  mudarEstadoSinc({ avisos: Object.fromEntries(Object.entries(estadoSinc.avisos || {}).map(([id, x]) => [id, x.sem ? Object.assign({}, x, { em: 0 }) : x])) });
+  sincronizarAgenda();
 }
 
 // ---- as fotos, de um aparelho para o outro ----
