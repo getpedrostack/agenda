@@ -2,8 +2,11 @@
 #   gestos    deslizar troca de semana e de mês; rolar não troca; o toque abre; segurar leva o compromisso, e não a semana
 #   varios    o que dura vários dias diz em que dia está, na Agenda, na Semana e na ficha
 #   hoje      a tela de abrir o app: a faixa dos atrasados, o tempo livre, a hora de agora, o fim do dia, e nada que mude de lugar debaixo do dedo
+#   mapa      (v47) os sete dias no alto da Semana e o fio na faixa de cada dia: a forma, o toque num dia, e levar um compromisso até ele
+#   listas    (v47) abertas na aba: riscar ali não tira nada do lugar, o riscado sai quando se sai da aba, arrastar apaga (e volta), "mais 4" abre a folha
+#   busca     (v47) antes da primeira letra, os nomes e os lugares que mais voltam: um toque busca, e nada disso fica guardado
 #   tamanhos  sete telas (de 360 a 430 de largura, e deitado), as quatro abas e a letra maior: nada sai pelo lado e todo botão tem alvo de toque
-# Uma parte só: python testes/tela/celular.py gestos | varios | hoje | tamanhos (tamanhos:1/3 roda um terço)
+# Uma parte só: python testes/tela/celular.py gestos | varios | hoje | mapa | listas | busca | tamanhos (tamanhos:1/3 roda um terço)
 import json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
@@ -11,7 +14,7 @@ from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
 HOJE = date(2026, 12, 16)  # uma quarta-feira, às 10:20
-partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'hoje', 'tamanhos']]
+partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'hoje', 'mapa', 'listas', 'busca', 'tamanhos']]
 certas = erradas = 0
 
 
@@ -163,6 +166,112 @@ with sync_playwright() as p:
             ver('às 18:30 aparece "Fechar o dia"', pg.locator('.fecha-dia').count() == 1); pg.locator('.fecha-dia').scroll_into_view_if_needed(); passa(pg); pg.locator('.fecha-dia').tap(); passa(pg, 700)
             ver('ele abre a conversa e não muda nada', pg.locator('#fala').is_visible() and pg.evaluate("() => localStorage.getItem('agenda.v1')") == antes); pg.context.close()
             pg = abrir(412, 915, 'linha', hora='17:30', **agenda(CEDO)); ver('antes das 18:00, não', pg.locator('.fecha-dia').count() == 0); pg.context.close()
+        elif parte == 'mapa':
+            pg = abrir(412, 915, 'semana'); antes = pg.evaluate(DADOS)
+            R = "(s) => { const r = document.querySelector(s).getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom]; }"
+            no_dia = lambda n, s='.mapa-dia': f'{s}[data-data="{dia(n)}"]'
+            atual = lambda: pg.evaluate("() => document.querySelector('.mapa-dia[aria-current]').dataset.data")
+            ver('os sete dias, de hoje em diante', pg.evaluate("() => [...document.querySelectorAll('.mapa-dia')].map((b) => b.dataset.data)") == [dia(n) for n in range(7)])
+            ver('cada um diz a quem ouve a tela o que há nele', pg.locator(no_dia(0)).get_attribute('aria-label') == 'Quarta, 16 de dezembro, hoje: 2 compromissos. Ir até o dia', pg.locator(no_dia(0)).get_attribute('aria-label'))
+            # a posição diz a hora: das 6 às 2 da manhã seguinte (o baile acaba às 2), 20 horas de alto a baixo
+            LUGAR = "(id) => { const t = estado.tarefas.find((x) => x.id === id), c = document.querySelector('.mapa-col[data-data=\"' + t.data + '\"]'), r = c.getBoundingClientRect(), i = Nucleo.mapaDaSemana(Nucleo.semana(estado.tarefas, semanaInicio, 7)).dias.find((d) => d.data === t.data).trechos.findIndex((x) => x.t.id === id), b = c.querySelectorAll('.mapa-b')[i].getBoundingClientRect(); return [(b.top - r.top) / r.height * 20 + 6, (b.bottom - r.top) / r.height * 20 + 6]; }"
+            for quem, de, ate in (('torra', 9.5, 10.75), ('dente', 14, 14.75), ('baile', 22, 26)):
+                v = pg.evaluate(LUGAR, quem); ver(f'o bloco de "{quem}" está na hora dele', abs(v[0] - de) < .12 and abs(v[1] - ate) < .3, [v, de, ate])
+            ver('o que não tem hora é um ponto embaixo do dia, como no Mês', pg.locator(no_dia(1, '.mapa-sem') + ' .pts i').count() == 2, pg.locator(no_dia(1, '.mapa-sem') + ' .pts i').count())  # a sacaria e a viagem
+            fio = lambda: pg.evaluate("() => { const c = document.querySelector('.mapa-col.hoje').getBoundingClientRect(), a = document.querySelector('.mapa-agora').getBoundingClientRect(); return ((a.top + a.height / 2 - c.top) / c.height * 20 + 6) * 60; }")
+            ver('a linha de agora está às 10:20', abs(fio() - 620) < 6, fio()); um = fio(); pg.clock.run_for(30 * 60000); pg.wait_for_timeout(60); ver('e anda com o relógio', abs(fio() - um - 30) < 6, [um, fio()])
+            # o toque num dia leva até ele; o risco diz onde se está
+            pg.locator(no_dia(2)).tap(); passa(pg, 500)
+            c, m = pg.evaluate(R, no_dia(2, '.col')), pg.evaluate(R, '.mapa-dias'); fim = pg.evaluate("() => { const c = document.getElementById('corpo'); return c.scrollHeight - c.clientHeight - c.scrollTop; }")
+            ver('o toque num dia leva até ele, logo abaixo dos dias presos', (abs(c[1] - m[3]) <= 1 or fim <= 1) and c[1] >= m[3] - 1 and atual() == dia(2), [c, m, fim, atual()])
+            ver('os dias continuam no alto', abs(m[1] - pg.evaluate(R, '.wkbar')[3]) <= 1, [m, pg.evaluate(R, '.wkbar')])
+            pg.locator(no_dia(6)).tap(); passa(pg, 500); ver('um dos últimos, que não chega ao alto, leva o risco assim mesmo', atual() == dia(6), atual())
+            desliza(pg, 200, 420, 0, 260, para=200); passa(pg); ver('rolando com o dedo, o risco volta a dizer o dia do alto', atual() != dia(6), atual())
+            pg.evaluate("() => { document.getElementById('corpo').scrollTop = 0; }"); passa(pg)
+            c = pg.evaluate(R, no_dia(3, '.mapa-col')); pg.touchscreen.tap((c[0] + c[2]) / 2, (c[1] + c[3]) / 2); passa(pg, 500); ver('tocar na coluna do dia é o mesmo que no nome dele', atual() == dia(3), atual())
+            ver('nada disso mudou a agenda', pg.evaluate(DADOS) == antes)
+            # segurar um compromisso e levá-lo até um dia do alto, sem rolar
+            pg.evaluate("() => { document.getElementById('corpo').scrollTop = 0; }"); passa(pg)
+            o, d = pg.evaluate(R, '.mini[data-id="dente"]'), pg.evaluate(R, no_dia(5)); x, y = (o[0] + o[2]) / 2, (o[1] + o[3]) / 2; X, Y = (d[0] + d[2]) / 2, (d[1] + d[3]) / 2
+            toque = lambda tipo, *onde: pg.dedo.send('Input.dispatchTouchEvent', {'type': tipo, 'touchPoints': [{'x': a, 'y': b} for a, b in onde]})
+            toque('touchStart', (x, y)); pg.clock.run_for(600); pg.wait_for_timeout(30)
+            for i in range(1, 9): toque('touchMove', (x + (X - x) * i / 8, y + (Y - y) * i / 8)); pg.wait_for_timeout(8)
+            ver('o dia do alto acende debaixo do dedo', pg.locator(no_dia(5)).evaluate("(b) => b.classList.contains('alvo')") and pg.locator('.mapa-dia.alvo').count() == 1)
+            toque('touchEnd'); passa(pg, 700)
+            foi = pg.evaluate("() => { const t = estado.tarefas.find((x) => x.id === 'dente'); return [t.data, t.hora, t.fim]; }")
+            ver('solto ali, ele muda de dia e guarda a hora', foi == [dia(5), '14:00', '14:45'], foi)
+            pg.locator('.toast button', has_text='Desfazer').tap(); passa(pg, 700); ver('e o "Desfazer" o traz de volta', pg.evaluate("() => estado.tarefas.find((x) => x.id === 'dente').data") == dia(0))
+            ver('mapa: sem erro na página', not pg.erros, pg.erros); pg.context.close()
+            # o fio na faixa de cada dia
+            pg = abrir(412, 915, 'linha'); FIO = "(d) => { const f = document.querySelector('section.dia[data-data=\"' + d + '\"] .fio-dia'), r = f.getBoundingClientRect(); return [...f.querySelectorAll('i')].map((i) => { const q = i.getBoundingClientRect(); return [Math.round((q.left - r.left) / r.width * 1440), Math.round((q.right - r.left) / r.width * 1440)]; }); }"
+            v = pg.evaluate(FIO, dia(0)); ver('o fio de hoje tem a torra e o dentista, no lugar da hora', len(v) == 2 and all(abs(a - b) <= 6 for a, b in zip(v[0] + v[1], [570, 645, 840, 885])), v)
+            v = pg.evaluate(FIO, dia(2)); w = pg.evaluate(FIO, dia(3)); ver('o baile vai até o fim do fio da sexta e continua no começo do de sábado', len(v) == 1 and abs(v[0][0] - 1320) <= 6 and abs(v[0][1] - 1440) <= 6 and len(w) == 1 and abs(w[0][0]) <= 2 and abs(w[0][1] - 120) <= 6, [v, w])
+            anel = lambda: pg.evaluate("() => { const f = document.querySelector('.day.hoje .fio-dia'), r = f.getBoundingClientRect(), q = f.querySelector('b').getBoundingClientRect(); return (q.left + q.width / 2 - r.left) / r.width * 1440; }")
+            ver('o anel está na hora de agora, e só em hoje', abs(anel() - 620) <= 5 and pg.locator('.fio-dia b').count() == 1, [anel(), pg.locator('.fio-dia b').count()]); um = anel(); pg.clock.run_for(30 * 60000); pg.wait_for_timeout(60); ver('e anda com o relógio', abs(anel() - um - 30) <= 3, [um, anel()])
+            pg.locator('.task[data-id="torra"] .ck').tap(); passa(pg, 600); ver('o feito recua também no fio', pg.locator('.day.hoje .fio-dia i.feito').count() == 1, pg.locator('.day.hoje .fio-dia i.feito').count())
+            # com a letra do aparelho maior, "dom" e "seg", ou 19 e 20, não se emendam
+            pg.locator('.tabs [data-aba=semana]').tap(); passa(pg, 500)
+            VAO = "() => { const vao = (sel) => { const v = [...document.querySelectorAll(sel)].map((e) => { const g = document.createRange(); g.selectNodeContents(e); const r = e.getBoundingClientRect(), t = g.getClientRects()[0]; return [Math.max(r.left, t.left), Math.min(r.right, t.right)]; }); return Math.round(Math.min(...v.slice(1).map((x, i) => x[0] - v[i][1]))); }; return [vao('.mapa-dia small'), vao('.mapa-dia span')]; }"
+            v = [(pg.evaluate("(s) => { document.documentElement.style.fontSize = 16 * s + 'px'; }", s), passa(pg, 400), pg.evaluate(VAO))[2] for s in (1.5, 2, 3)]; ver('com a letra maior, os nomes e os números dos dias não se emendam', all(min(x) >= 2 for x in v), v)
+            pg.evaluate("() => { document.documentElement.style.fontSize = ''; }"); passa(pg, 300)
+            # o dedo que bate duas vezes no mapa: a lista sobe até o dia, e o segundo toque não pode cair num compromisso dela
+            pg.locator('.tabs [data-aba=semana]').tap(); passa(pg, 600); antes = pg.evaluate(DADOS); nada = []
+            for k in range(7):
+                pg.evaluate("() => { document.getElementById('corpo').scrollTop = 0; }"); passa(pg, 500)
+                c = pg.locator('.mapa-col').nth(k).bounding_box(); onde = (c['x'] + c['width'] / 2, c['y'] + 70); pg.touchscreen.tap(*onde); pg.touchscreen.tap(*onde); passa(pg, 700)
+                nada.append(not pg.evaluate(ABERTA) and pg.evaluate(DADOS) == antes)
+            ver('dois toques seguidos numa coluna do mapa só levam ao dia', all(nada), nada)
+            ver('o fio é só para os olhos', pg.locator('.fio-dia:not([aria-hidden=true], [aria-hidden=true] *)').count() == 0 and not pg.erros, pg.erros); pg.context.close()
+        elif parte == 'listas':
+            def lista(i, nome, itens, feitos=0): return {'id': i, 'nome': nome, 'itens': [{'id': f'{i}{k}', 'texto': x, 'feito': k < feitos} for k, x in enumerate(itens)], 'vinculos': [], 'criadaEm': 1, 'mudadaEm': 1}
+            nomes = lambda n: [f'Coisa {k + 1}' for k in range(n)]
+            guarda = lambda *ls: {'agenda.listas': json.dumps({'versao': 1, 'historico': {}, 'listas': list(ls)})}
+            VE = "() => [...document.querySelectorAll('.lista')].map((s) => [s.dataset.lista, s.querySelectorAll('.li-item').length, (s.querySelector('.li-dentro .bt-texto') || {}).textContent || ''])"
+            Y = "() => [...document.querySelectorAll('.lista .li-item')].map((x) => [x.dataset.item, Math.round(x.getBoundingClientRect().top)])"
+            faltam = lambda pg, l: pg.evaluate("(l) => JSON.parse(localStorage.getItem('agenda.listas')).listas.find((x) => x.id === l)?.itens.filter((i) => !i.feito).length ?? null", l)
+            for ls, quer in (([lista('A', 'Bazar', nomes(16))], [['A', 12, 'mais 4']]), ([lista('A', 'Bazar', nomes(13))], [['A', 13, '']]), ([lista('A', 'Bazar', nomes(16)), lista('B', 'Oficina', nomes(3))], [['A', 8, 'mais 8'], ['B', 3, '']]),
+                             ([lista('A', 'Bazar', nomes(16)), lista('B', 'Oficina', nomes(6)), lista('C', 'Mala', nomes(7), 2), lista('D', 'Pronta', nomes(3), 3), lista('E', 'Vazia', [])], [['A', 5, 'mais 11'], ['B', 6, ''], ['C', 5, ''], ['E', 0, ''], ['D', 0, '']])):
+                pg = abrir(412, 915, 'listas', **guarda(*ls)); v = pg.evaluate(VE); ver(f'{len(ls)} lista(s): os itens que faltam à vista, menos com mais listas, e nunca "mais 1"', sorted(v) == sorted(quer) and not pg.erros, [v, pg.erros]); pg.context.close()
+            pg = abrir(412, 915, 'listas', **guarda(lista('A', 'Bazar', nomes(16)), lista('B', 'Oficina', nomes(3)))); y = pg.evaluate(Y)
+            for k in (1, 2, 3): pg.locator('.lista[data-lista=A] .li-item').nth(k).tap(); passa(pg, 250)
+            passa(pg, 2000); ver('riscar três na aba grava os três e não tira nenhuma linha do lugar', pg.evaluate(Y) == y and faltam(pg, 'A') == 13, [faltam(pg, 'A')])
+            ver('o alto da lista acompanha', pg.locator('.lista[data-lista=A] .li-and').inner_text() == 'Faltam 13 de 16', pg.locator('.lista[data-lista=A] .li-and').inner_text())
+            pg.locator('.lista[data-lista=A] .li-item').nth(2).tap(); passa(pg, 1500); ver('tocar de novo desfaz, ali mesmo', faltam(pg, 'A') == 14 and pg.evaluate(Y) == y, faltam(pg, 'A'))
+            pg.locator('.tabs [data-aba=mes]').tap(); passa(pg); pg.locator('.tabs [data-aba=listas]').tap(); passa(pg)
+            ver('na volta à aba, os riscados saíram e vieram os seguintes', pg.evaluate("() => [...document.querySelectorAll('.lista[data-lista=A] .li-item')].every((x) => x.getAttribute('aria-checked') === 'false')") and pg.evaluate(VE)[0][1:] == [8, 'mais 6'], pg.evaluate(VE))
+            c = pg.locator('.lista[data-lista=B] .li-item').first.bounding_box(); desliza(pg, 330, c['y'] + 20, -260, 3); passa(pg, 700); ver('arrastar um item para a esquerda tira ele da lista', faltam(pg, 'B') == 2, faltam(pg, 'B'))
+            pg.locator('.toast button', has_text='Desfazer').tap(); passa(pg, 700); ver('e "Desfazer" o traz de volta', faltam(pg, 'B') == 3 and len(pg.evaluate(Y)) == 11, faltam(pg, 'B'))
+            c = pg.locator('.lista[data-lista=B] .li-cab').bounding_box(); desliza(pg, 330, c['y'] + 30, -260, 3); passa(pg, 700); ver('arrastar o nome apaga a lista inteira', faltam(pg, 'B') is None and pg.locator('.lista').count() == 1, faltam(pg, 'B'))
+            pg.locator('.toast button', has_text='Desfazer').tap(); passa(pg, 700); ver('que também volta', faltam(pg, 'B') == 3 and pg.locator('.lista').count() == 2, pg.locator('.lista').count())
+            pg.locator('.lista[data-lista=A] .li-item').first.tap(); passa(pg, 300); pg.locator('.lista[data-lista=A] .li-dentro .bt-texto').tap(); passa(pg, 700)
+            ver('"mais 6" abre a folha, com o que falta e os prontos', pg.locator('#lista.aberta').count() == 1 and pg.locator('#lista .li-item[aria-checked=false]').count() == 13 and pg.locator('#lista .li-prontos').inner_text().startswith('Prontos · 3'), [pg.locator('#lista .li-item').count()])
+            pg.keyboard.press('Escape'); passa(pg, 700); ver('fechada a folha, a aba mostra só o que falta', pg.locator('.lista .li-item[aria-checked=true]').count() == 0 and not pg.erros, pg.erros); pg.context.close()
+            # três vezes o dedo no mesmo lugar: risca e desfaz o mesmo item, e nunca o de baixo
+            pg = abrir(412, 915, 'listas', **guarda(lista('A', 'Bazar', nomes(4)))); c = pg.locator('.li-item').nth(1).bounding_box()
+            for _ in range(3): pg.touchscreen.tap(c['x'] + 60, c['y'] + 20); passa(pg, 900)
+            ver('três toques no mesmo lugar são sempre o mesmo item', pg.evaluate("() => JSON.parse(localStorage.getItem('agenda.listas')).listas[0].itens.map((i) => i.feito)") == [False, True, False, False]); pg.context.close()
+        elif parte == 'busca':
+            ATALHOS = "() => [...document.querySelectorAll('#bu-atalhos .lbl')].map((l) => [l.textContent, [...l.nextElementSibling.children].map((c) => c.textContent)])"
+            ESTA = "() => ({ atalhos: !document.getElementById('bu-atalhos').hidden, lista: !document.getElementById('bu-lista').hidden, dito: document.getElementById('bu-status').textContent, q: document.getElementById('bu-q').value, foco: document.activeElement.id || document.activeElement.className })"
+            CASOS = [t('a1', 'Torra do Catuaí', -20, '09:00', cat='torrefacao'), t('a2', 'Torra do Bourbon', 3, '09:00', cat='torrefacao'), t('a3', 'Torra do Bourbon', 9, '09:00', cat='torrefacao'), t('b1', 'Ensaio com a banda', -5, '19:00', onde='Casa do Rui', cat='forro'), t('b2', 'Ensaio com a banda', 2, '19:00', onde='Casa do Rui', cat='forro'),
+                     t('c1', 'Dentista', 4, '14:00', onde='Clínica'), t('d1', 'Vacina', -300, '08:00'), t('d2', 'Vacina', -260, '08:00')] + viagem('v', 'Viagem para a serra', 20, 4)
+            abre = lambda tarefas, **pref: (lambda pg: (pg.locator('#bt-buscar').tap(), passa(pg, 700), pg)[2])(abrir(412, 915, 'linha', **{'agenda.v1': json.dumps({'versao': 1, 'tarefas': tarefas}), **pref}))
+            pg = abre(CASOS); antes = pg.evaluate("() => JSON.stringify({ ...localStorage })")
+            ver('antes da primeira letra: o que volta, o que mais volta primeiro; nem o que houve uma vez, nem o de quase um ano atrás, nem a viagem de quatro dias', pg.evaluate(ATALHOS) == [['Mais marcados', ['Torra', 'Ensaio com a banda']], ['Lugares', ['Clínica', 'Casa do Rui']]] or pg.evaluate(ATALHOS) == [['Mais marcados', ['Torra', 'Ensaio com a banda']], ['Lugares', ['Casa do Rui', 'Clínica']]], pg.evaluate(ATALHOS))
+            e = pg.evaluate(ESTA); ver('o campo espera a primeira letra, e o convite dá lugar aos atalhos', e['atalhos'] and not e['lista'] and e['dito'] == '' and e['foco'] == 'bu-q', e)
+            ver('cada atalho tem alvo de toque', pg.evaluate("() => [...document.querySelectorAll('#bu-atalhos .chip')].every((c) => c.getBoundingClientRect().height >= 44)"))
+            pg.locator('#bu-atalhos .chip', has_text='Torra').tap(); passa(pg, 500); e = pg.evaluate(ESTA)
+            ver('um toque busca: o nome no campo, os achados à vista, e o teclado baixa', e == {'atalhos': False, 'lista': True, 'dito': '3 compromissos', 'q': 'Torra', 'foco': 'bu-lista'} and pg.locator('#bu-lista .bu-item').count() == 3, e)
+            pg.locator('#bu-limpar').tap(); passa(pg, 400); c = pg.locator('#bu-atalhos .chip').first.bounding_box(); onde = (c['x'] + 30, c['y'] + 22); pg.touchscreen.tap(*onde); pg.touchscreen.tap(*onde); passa(pg, 700)
+            ver('dois toques seguidos num atalho buscam, e não abrem o achado que veio parar ali', pg.locator('.ficha.aberta').count() == 0 and pg.evaluate(ESTA)['q'] == 'Torra', pg.evaluate(ESTA))
+            pg.locator('#bu-limpar').tap(); passa(pg, 400); e = pg.evaluate(ESTA); ver('limpar traz os atalhos de volta, com o campo pronto', e['atalhos'] and not e['lista'] and e['foco'] == 'bu-q', e)
+            pg.keyboard.type('t'); passa(pg, 500); e = pg.evaluate(ESTA); ver('uma letra só: o convite de antes', not e['atalhos'] and e['dito'].startswith('Digite ao menos 2 letras'), e)
+            pg.keyboard.press('Backspace'); passa(pg, 500); ver('apagada, os atalhos voltam', pg.evaluate(ESTA)['atalhos'])
+            pg.locator('#bu-cats .chip', has_text='Forró').tap(); passa(pg, 500); e = pg.evaluate(ESTA); ver('uma categoria escolhida mostra os compromissos dela', not e['atalhos'] and e['lista'] and pg.locator('#bu-lista .bu-item').count() >= 2, e)
+            pg.locator('#bu-cats .chip', has_text='Forró').tap(); passa(pg, 500); ver('e solta, os atalhos voltam', pg.evaluate(ESTA)['atalhos'])
+            pg.keyboard.press('Escape'); passa(pg, 700); pg.locator('#bt-buscar').tap(); passa(pg, 700); e = pg.evaluate(ESTA); ver('fechada e aberta de novo, começa dos atalhos', e['atalhos'] and e['q'] == '', e)
+            ver('nada disso ficou guardado', pg.evaluate("() => JSON.stringify({ ...localStorage })") == antes and not pg.erros, pg.erros); pg.context.close()
+            pg = abre([t('u', 'Dentista', 4, '14:00')]); e = pg.evaluate(ESTA); ver('sem nada que volte, o convite de antes', e['dito'].startswith('Digite ao menos 2 letras') and not pg.evaluate(ATALHOS) and not pg.erros, [e, pg.erros]); pg.context.close()
         elif parte == 'tamanhos':
             # cada botão à vista: um quadrado de 24 px no meio dele responde por ele (WCAG 2.5.8), e os do polegar, um de 44
             MEDE = """() => {

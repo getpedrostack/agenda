@@ -7,13 +7,14 @@
 #   colunas    a largura das duas colunas: com o mouse, com as teclas, de volta à de fábrica, guardada, e nunca no lugar da agenda
 #   varios     o que dura vários dias é uma faixa só, na mesma linha em todas as colunas
 #   hoje       o que vem, o tempo livre, os atrasados e o Planejar estão à vista em toda janela, uma vez só, e nada se encosta na barra
+#   aolado     (v47) com a Agenda na tela, a coluna do dia não repete a lista: mostra o mapa da semana e os vãos livres do dia
 # Precisa do Playwright: python testes/tela/computador.py [parte] [pasta do app]
 import json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros', 'colunas', 'varios', 'hoje']
+PARTES = ['geometria', 'casca', 'mouse', 'teclado', 'filtros', 'colunas', 'varios', 'hoje', 'aolado']
 args = sys.argv[1:]
 parte, _, fatia = (args.pop(0) if args and args[0].split(':')[0] in PARTES else '').partition(':')
 RAIZ = Path(args[0]) if args else Path(__file__).resolve().parents[2]
@@ -353,6 +354,36 @@ def varios(b):
     a.tecla('Escape')
     ok('varios: sem erro na página', not a.erros, str(a.erros)[:300])
     a.fecha()
+
+
+def aolado(b):
+    a = App(b, 1440, 900); a.js("() => { abrirColuna('painel', true); verVista('linha'); }"); a.passa(500)
+    VE = """() => { const r = document.getElementById('resumo'), dias = [...r.querySelectorAll('.mapa-dia')]; return { linhas: r.querySelectorAll('.mini').length, dias: dias.map((d) => d.dataset.data), marcado: dias.filter((d) => d.getAttribute('aria-current')).map((d) => d.dataset.data),
+      blocos: [...r.querySelectorAll('.mapa-col')].map((c) => c.querySelectorAll('.mapa-b').length), vaos: [...r.querySelectorAll('.rs-vao')].map((v) => v.innerText.replace(/\\s+/g, ' ')), titulo: r.querySelector('h2').innerText.replace(/\\s+/g, ' ') }; }"""
+    m = a.js(VE); com_hora = [sum(1 for t in a.tarefas() if t['data'] == d and t['hora']) for d in m['dias']]
+    ok('ao lado: a coluna não repete a lista do dia', m['linhas'] == 0 and a.p.locator('#corpo .task').count() > 5, str(m))
+    ok('ao lado: o mapa tem os sete dias, com hoje marcado e um bloco para cada compromisso com hora', len(m['dias']) == 7 and m['marcado'] == [dia(0)] and m['blocos'] == com_hora and sum(com_hora) > 10, str([m, com_hora]))
+    livres = a.js("() => Nucleo.resumoDoDia(estado.tarefas, diaAtual, { hoje: diaAtual, agora: horaAgora(), de: mesa.de, ate: mesa.ate }).livres.map(([de]) => de)")
+    ok('ao lado: os vãos livres são os do dia', [v[:5] for v in m['vaos']] == livres and len(livres) > 1, str([m['vaos'], livres]))
+    LUGAR = "() => { const r = document.querySelector('#resumo .mapa-dias').getBoundingClientRect(); return [Math.round(r.left), Math.round(r.top)]; }"; antes = a.js(LUGAR)
+    a.p.click(f'#resumo .mapa-dia[data-data="{dia(3)}"]'); a.passa(700); m = a.js(VE); ok('ao lado: trocar de dia não tira o mapa do lugar', a.js(LUGAR) == antes, str([antes, a.js(LUGAR)]))
+    ok('ao lado: um dia do mapa leva a Agenda até ele, e a coluna passa a falar dele', m['marcado'] == [dia(3)] and m['titulo'].startswith('Sábado') and a.js("(d) => { const c = document.getElementById('corpo').getBoundingClientRect(), r = document.querySelector(`#corpo .dia[data-data=\"${d}\"]`).getBoundingClientRect(); return r.top >= c.top - 2 && r.top < c.top + c.height / 2; }", dia(3)), str(m))
+    ok('ao lado: e o teclado continua naquele dia', a.js("() => (document.activeElement.dataset.f || '')") == 'mapa:' + dia(3), a.js("() => document.activeElement.outerHTML.slice(0, 120)"))
+    a.p.click('#resumo [data-f="dia-1"]'); a.passa(700); m = a.js(VE)
+    ok('ao lado: a seta da coluna também leva a Agenda, e o foco fica nela', m['marcado'] == [dia(2)] and a.js("(d) => { const c = document.getElementById('corpo').getBoundingClientRect(), r = document.querySelector(`#corpo .dia[data-data=\"${d}\"]`).getBoundingClientRect(); return r.top >= c.top - 2 && r.top < c.top + c.height / 2; }", dia(2)) and a.js("() => document.activeElement.dataset.f") == 'dia-1', str(m))
+    a.js("() => verDia(diaAtual)"); a.passa(500); a.p.locator('#resumo .rs-vao').last.click(); a.passa(600)
+    ok('ao lado: um vão livre abre o compromisso naquela hora', a.js("() => document.getElementById('f-ini').value || folha.hora") == livres[-1], a.js("() => document.getElementById('f-ini').value")); a.tecla('Escape')
+    a.js("() => mostrarCategorias(['torra'])"); a.passa(500)
+    t = a.js("() => [...document.querySelectorAll('#resumo .mapa-b')].map((e) => e.title)"); ok('ao lado: o que o filtro esconde continua ocupando o mapa, sem dizer o que é', sum(com_hora) == len(t) and t.count('Ocupado (categoria escondida)') > 3 and not any('Torra' in x or 'Degustação' in x for x in t), str(t)[:300])
+    PTS = "() => [...document.querySelectorAll('#resumo .mapa-sem .pts i')].map((e) => !!e.style.getPropertyValue('--c'))"; a.js("() => repintarCores()"); escondidos = a.js(PTS); a.js("() => mostrarCategorias([])"); a.passa(400); todos = a.js(PTS)
+    ok('ao lado: nem a cor do ponto do que não tem hora', len(todos) == len(escondidos) > 0 and all(todos) and not all(escondidos), str([todos, escondidos])); a.js("() => verVista('semana', 7)"); a.passa(500); m = a.js(VE)
+    ok('ao lado: nas outras vistas, a coluna é a lista do dia', m['linhas'] == 9 and not m['dias'], str(m))
+    # a letra do navegador a 200%: a hora não fica por cima do nome (até a v46 ficava), e os dias do mapa não se emendam
+    LADO = """([hora, nome]) => { const caixa = (e) => { const g = document.createRange(); g.selectNodeContents(e.firstChild); return g.getBoundingClientRect(); }; /* o texto à vista: o resto é para o leitor de tela */
+      return Math.round(Math.min(...[...document.querySelectorAll('#resumo ' + hora)].map((h) => caixa(h.parentElement.querySelector(nome)).left - caixa(h).right))); }"""
+    VAO = "() => { const vao = (sel) => { const v = [...document.querySelectorAll(sel)].map((e) => { const g = document.createRange(); g.selectNodeContents(e); const r = e.getBoundingClientRect(), t = g.getClientRects()[0]; return [Math.max(r.left, t.left), Math.min(r.right, t.right)]; }); return Math.round(Math.min(...v.slice(1).map((x, i) => x[0] - v[i][1]))); }; return [vao('#resumo .mapa-dia small'), vao('#resumo .mapa-dia span')]; }"
+    a.js("() => { document.documentElement.style.fontSize = '32px'; }"); a.passa(500); m = a.js(LADO, ['.mini .t', '.ti']); ok('ao lado: com a letra a 200%, a hora não fica por cima do nome', m >= 2, str(m))
+    a.js("() => verVista('linha')"); a.passa(600); m = [a.js(LADO, ['.rs-vao>b', 'span']), *a.js(VAO)]; ok('ao lado: nem por cima do tempo livre, e os dias do mapa não se emendam', min(m) >= 2, str(m)); a.fecha()
 
 
 def hoje(b):

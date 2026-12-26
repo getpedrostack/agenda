@@ -99,6 +99,9 @@ test('gruposDaLista: por corredor numa lista de compras; numa lista comum, um gr
   assert.deepEqual(plano(N.gruposDaLista(mala).map((g) => [g.nome, g.itens.length])), [['', 5]]);
   l.itens.forEach((i) => { i.feito = true; });
   assert.deepEqual(plano(N.gruposDaLista(l)), [{ nome: '', itens: [] }]);
+  const feira = com('Feira', 'banana', 'arroz', 'tomate').l; feira.itens[1].feito = true;
+  assert.deepEqual(plano(N.gruposDaLista(feira)[0].itens.map((i) => i.texto)), ['Banana', 'Tomate']);
+  assert.deepEqual(plano(N.gruposDaLista(feira, new Set([feira.itens[1].id]))[0].itens.map((i) => [i.texto, i.feito])), [['Banana', false], ['Arroz', true], ['Tomate', false]], 'v47: o que acabou de ser riscado na aba fica no lugar dele');
   assert.deepEqual(plano(N.gruposDaLista(com('Feira', 'banana', 'arroz').l).map((g) => g.nome)), [''], 'com poucos itens, sem títulos');
 });
 

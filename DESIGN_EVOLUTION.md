@@ -206,6 +206,74 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v47, 26/12/2026: décima primeira rodada, dar forma ao tempo
+
+**De onde partiu.** Quem usa pediu para voltar ao desenho e à experiência do app inteiro, comparando com outros aplicativos. Olhando as telas da v46 com a mesma agenda inventada de sempre, o padrão era um só: o app **dizia** o
+tempo, com capricho, e quase nunca o **mostrava**. "8 de 9 pendentes, 5 h 45 livres" é uma conta; onde está o cheio e onde está o vazio, só lendo linha por linha. Para voltar atrás: etiqueta `v46-antes-da-decima-primeira-rodada`.
+
+| Na v46 | O que mudou | Por quê |
+|---|---|---|
+| Na lista, um dia só se distinguia do outro lendo | A divisa embaixo do nome do dia é o fio das 24 horas dele: cada compromisso no lugar da hora, na cor da categoria; em hoje, o anel de agora (`fioDoDia`) | O traço já existia e separava; agora também informa. Nenhuma linha a mais na tela |
+| A Semana do celular mostrava menos de dois dos sete dias | Um mapa dos sete no alto (`mapaDaSemana`), com a lista embaixo. Tocar num dia leva até ele, e um compromisso levado até o mapa muda de dia | A pergunta de quem abre a Semana é "como está a semana?", e ela não cabia na tela |
+| Escolhia-se a hora sem ver o dia | O mesmo fio na folha, embaixo de "Hora", com o que se está marcando tracejado; em cima de outro, em âmbar | As horas livres já vinham prontas; faltava ver em volta de quê |
+| As Listas do celular eram três linhas e uma tela vazia; riscar um item pedia abrir, riscar e fechar | O que falta em cada lista fica à vista, e um toque risca ali. O riscado não sai do lugar até sair da aba | Riscar é o que mais se faz com uma lista |
+| A Busca abria em branco | Seis nomes que se repetem e três lugares, da própria agenda, a um toque | O teclado do celular é a parte lenta de procurar |
+| No computador, a coluna do dia repetia a Agenda ao lado: nove dos dez compromissos à vista estavam duas vezes na tela | No lugar, a semana em mapa, o que acontece agora e o que está livre. As setas e os dias do mapa levam a lista junto | Duas colunas para dizer a mesma coisa |
+| No alto contraste do sistema, o contorno do campo do título cortava o "r" de "Colar" | O contorno passa por fora | Já era de antes; achado olhando as imagens |
+| No computador com a letra do navegador em 200 %, a coluna do dia escrevia a hora por cima do nome | A coluna da hora cresce com a letra, como no resto do app | Também de antes: a largura era fixa, e nenhuma cena olhava essa coluna com a letra grande. Agora uma olha |
+
+**O mesmo dia, nas duas versões.** Contado pelo roteiro, com a mesma agenda, sem rolar a tela:
+
+| | v46 | v47 |
+|---|---|---|
+| Dias da semana à vista, no celular de 412 × 915 | 1,8 | 7 no mapa, e 1 na lista |
+| Dias da semana à vista, no celular de 360 × 740 | 1,2 | 7 no mapa, e 0,7 na lista |
+| Itens de lista por riscar à vista, de 10 (412 × 915; 360 × 740) | 0; 0 | 10; 7 |
+| Toques para riscar um item e voltar à aba | 3 | 1 |
+| O que o dia já tem, à vista ao escolher a hora | nada | os 8 compromissos com hora |
+| Chegar aos compromissos de um nome que se repete | escrever o nome | 1 toque |
+| Compromissos escritos duas vezes na Agenda do computador, de 10 à vista | 9 | 1, o que está acontecendo |
+
+O mapa tem um preço, e está na tabela: a lista da Semana começa mais embaixo. Os sete dias ficam presos no alto enquanto ela rola, e qualquer um está a um toque.
+
+**Benchmarking, 26/12/2026**, em páginas dos próprios aplicativos, menos onde está dito.
+
+| Quem | O que faz | Aqui |
+|---|---|---|
+| Fantastical | Uma régua de dias no alto, com barras do que cada um tem, por cima da lista | Feito, com as horas: o mapa diz também **quando** |
+| Timepage (página da loja e uma resenha) | A cor do dia no mês conforme a carga | Só analisado. O Mês já tem pontos e nomes, e uma cor a mais disputaria com a da categoria |
+| Google Agenda | A grade do dia continua à vista enquanto se marca | Feito, no tamanho de uma linha: o fio na folha |
+| Todoist | Faixa de dias que leva a lista até eles | Feito: os dias do mapa |
+| Google Keep | No widget do Android, risca-se sem abrir a nota | Feito, na aba Listas |
+| Structured | Um símbolo por tarefa | Largado nesta rodada (abaixo) |
+| Busca (artigo da UX Magazine) | Oferecer algo antes da primeira letra | Feito, só com o que é da pessoa, e sem guardar o que ela busca |
+
+**Escolhas, e por quê**
+
+- **Um desenho, três lugares.** O fio (um dia, deitado) e o mapa (sete dias, em pé) saem das mesmas regras do núcleo. O fio usa a forma que já dizia "tempo" e "divisa entre dias": o vocabulário não ganhou nada de novo.
+- **O desenho nunca é a única pista.** O fio não se toca, não tem letra e o leitor de tela pula; tudo o que ele mostra está escrito embaixo dele. No mapa, os dias são botões com nome.
+- **Nada de duração inventada.** Sem término dito, é um ponto. O que não rolou não ocupou o dia, e não entra.
+- **O app se adapta sem perguntar.** As horas do mapa abrem para quem começa antes das 6 ou passa da meia-noite, os nomes da Busca são os da pessoa, e as listas mostram menos de cada uma quando são muitas. Nenhuma preferência nova.
+
+**Peso.** Com 900 compromissos, no processador desta máquina: um fio, 0,04 ms; o mapa, 0,16 ms; os nomes da Busca, 3,3 ms, uma vez a cada abertura. Com 4.000, 0,12, 0,42 e 11,6 ms.
+
+**Expectativas de teste mudadas:** nenhuma. `testes/design.test.mjs` ganhou `--y` e `--agora-em` na lista das variáveis que a página escreve (a hora de agora, no mapa e no fio), que não são medidas do sistema.
+
+**Achado na contestação desta rodada (revisão interna).** Tudo isto era da própria rodada, e nada foi publicado assim:
+
+- dois toques seguidos numa coluna do mapa, ou num atalho da Busca, abriam o compromisso que subia para baixo do dedo. A proteção da v38 só conhecia botões; agora conhece o mapa, e as duas cenas viraram teste;
+- na Agenda do computador, a seta da coluna trocava o dia sem mover a lista, e os compromissos daquele dia não apareciam em lugar nenhum;
+- escolher um dia do mapa pelo teclado perdia o foco; e, ao sair de hoje, o cartão "Agora" sumia e o mapa subia debaixo do mouse;
+- no alto contraste do sistema, os traços do fio e do mapa sumiam;
+- com a letra em 200 %, "dom" emendava em "seg", e os números viravam "16171819": agora o nome fica na primeira letra, como no mês pequeno, e o número desce um tamanho;
+- riscar um item redesenhava o alto da lista, e o arrastar para apagar parava de funcionar nela até trocar de aba.
+
+**Estudado e largado.** Um símbolo por categoria: ajudaria quem não distingue as cores, mas pede um campo novo nos dois aparelhos e mais um desenho em cada linha; o nome escrito já faz esse papel. O fio na ficha: ali a hora já
+está decidida. Pontos do Mês em barras: ficavam menores do que se consegue ver. As barras da Rotina ficaram como estavam.
+
+**Limites aceitos.** Com três listas ou mais, o celular mostra cinco itens de cada; o resto está em "mais 4". No fio, dois compromissos de poucos minutos, colados, quase se tocam: a lista embaixo separa. Com a letra do sistema em 300 %, o
+nome da última aba do celular continua cortado, como na v46.
+
 ## v45, 26/12/2026: a virada do ano
 
 **De onde partiu.** Com a v44 no ar, o app foi aberto com o relógio de verdade, a cinco dias do fim do ano. Quem marca alguma coisa nessa época fala de janeiro, do carnaval, do ano que vem, e era aí que a data

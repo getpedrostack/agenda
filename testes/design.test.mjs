@@ -65,6 +65,7 @@ test('todo token usado existe, e todo token da escala é usado', () => {
     // v33, a grade do computador: os tons da categoria (Nucleo.corSuave), quantos dias, o lugar de cada bloco (Nucleo.disporBlocos) e o período de costume
     '--c-suave', '--c-realce', '--dias', '--x', '--rx', '--l', '--rl', '--real', '--uso-de', '--uso-ate',
     '--f', // v35, a Rotina: a parte de uma barra que foi marcada como feita
+    '--y', '--agora-em', // v47, a forma do tempo: a hora de cada bloco no mapa da semana, e a de agora no fio do dia
     '--pula']); // v36, o caminho até o compromisso: quanto depois da hora de sair começa o trecho livre dele (Nucleo.caminhoLivre)
   for (const m of CSS.matchAll(/var\((--[\w-]+)/g)) assert.ok(m[1] in TOKENS || doScript.has(m[1]), m[1] + ' não existe');
   const lidoPeloScript = (t) => UI.includes("px('" + t + "')"); // as medidas da grade de horas, que o script lê para dividir a tela

@@ -587,3 +587,36 @@ test('com a busca aberta, a agenda por baixo espera ela fechar; a meia-noite ref
   assert.match(UI, /function acompanharDiaBusca\(\) \{\n\s*if \(busca && busca\.dia !== hojeIso\(\)\) acompanharBusca\(\);\n\}/);
   assert.match(trechoUI('function desenharBusca(', 'function blocosDaBusca('), /busca\.dia = hoje;/);
 });
+
+// ---------- v47: antes da primeira letra ----------
+const voltam = (ts, n, fora) => plano(N.nomesQueVoltam(ts, HOJE, n, fora));
+test('nomesQueVoltam: o começo que os nomes têm em comum, os que mais voltam primeiro, escritos como da última vez', () => {
+  const ts = [t('Torra do Catuaí, lote 25', '2026-12-17'), t('Torra do Bourbon Amarelo, lote 24', '2026-12-16'), t('torra do Mundo Novo', '2026-11-02'),
+    t('consulta com a dentista', '2026-08-03'), t('Consulta com a dentista', '2026-12-29'), t('Reunião com a cooperativa', '2026-12-10'), t('Reunião com cafeteria', '2026-12-21'),
+    t('Levar o carro à oficina', '2026-12-11')];
+  assert.deepEqual(voltam(ts), ['Torra', 'Consulta com a dentista', 'Reunião'], 'uma vez só não entra; no empate, o mais recente');
+  assert.deepEqual(voltam(ts, 1), ['Torra']);
+});
+test('nomesQueVoltam: a série conta uma vez; a lixeira, o que passou de 180 dias e o que a pessoa tirou das sugestões não contam', () => {
+  const regra = { freq: 'dia', intervalo: 1, inicio: '2026-12-14', fim: { tipo: 'nunca' } };
+  const serie = [0, 1, 2, 3].map((k) => t('Musculação', '2026-12-' + (14 + k), '06:30', { serie: { id: 's1', regra, indice: k } }));
+  assert.deepEqual(voltam(serie), []);
+  assert.deepEqual(voltam([...serie, t('Musculação', '2026-12-20')]), ['Musculação']);
+  assert.deepEqual(voltam([t('Ensaio', '2026-12-20'), t('Ensaio', '2026-12-10', null, { apagadoEm: 5 })]), []);
+  assert.deepEqual(voltam([t('Ensaio', '2026-05-01'), t('Ensaio', '2026-05-08')]), []);
+  assert.deepEqual(voltam([t('Ensaio', '2026-12-01'), t('Ensaio', '2026-12-08')], 6, ['ensaio']), []);
+});
+test('nomesQueVoltam: artigo na frente não conta, a ligação do fim sai, e um nome comprido para numa palavra inteira', () => {
+  assert.deepEqual(voltam([t('A reunião do bairro', '2026-12-01'), t('Reunião da escola', '2026-12-02')]), ['Reunião']);
+  assert.deepEqual(voltam([t('Entregar café em Boa Viagem', '2026-12-01'), t('Entregar café na Torre', '2026-12-02')]), ['Entregar café']);
+  const longo = 'Passagem de som e montagem do palco com a banda inteira';
+  assert.deepEqual(voltam([t(longo, '2026-12-01'), t(longo, '2026-12-02')]), ['Passagem de som e montagem']);
+  assert.deepEqual(voltam([t('Pé', '2026-12-01'), t('Pé', '2026-12-02'), t('—', '2026-12-02'), t('—', '2026-12-03')]), ['Pé']);
+});
+test('nomesQueVoltam: o que ele oferece, a busca acha, em todos do grupo', () => {
+  const r = sorteio(47), palavras = ['Torra', 'do', 'Catuaí,', 'lote', '25', 'Ensaio', 'com', 'o', 'trio', 'pé-de-serra', 'Consulta', '(retorno)', 'Boa', 'Viagem', 'Reunião:', 'café', 'São', 'João'];
+  for (let k = 0; k < 300; k++) {
+    const ts = Array.from({ length: 12 }, () => t(Array.from({ length: 1 + Math.floor(r() * 5) }, () => palavras[Math.floor(r() * palavras.length)]).join(' '), '2026-12-' + String(1 + Math.floor(r() * 28)).padStart(2, '0')));
+    for (const nome of voltam(ts)) assert.ok(busca(ts, nome).total >= 2, nome + ' em ' + ts.map((x) => x.titulo).join(' | '));
+  }
+});

@@ -19,7 +19,7 @@ sem mouse) usa a mesa com alvos de 44 px, e o que o mouse revelaria fica à vist
 | Barra do alto | 56 px (`--topo`) | Coluna da esquerda, Hoje, anterior, próximo, o período, o filtro ativo; à direita, as visualizações, o campo de falar ou escrever, Criar, pesquisar, Exibição, Ajustes e a coluna do dia |
 | Coluna da esquerda | 248 px (`--lado`), de 216 a 400 | O mês pequeno, as categorias com o tempo que cada uma leva no período, o caminho para a "Rotina da semana", as combinações guardadas e, na primeira vez, uma dica do que o mouse faz na grade, que fechada não volta. O aviso com "Desfazer" aparece no pé dela |
 | Agenda | todo o resto | A visualização escolhida, de uma borda à outra |
-| Coluna do dia | 328 px (`--resumo`), de 280 a 520 | O resumo do dia; por cima dele, a ficha do compromisso escolhido ou "Encontrar horário" |
+| Coluna do dia | 328 px (`--resumo`), de 280 a 520 | O resumo do dia ou, ao lado da Agenda, a semana dele e o que está livre (v47); por cima, a ficha do compromisso escolhido ou "Encontrar horário" |
 
 Os botões da barra não saem do lugar ao trocar de visualização, em nenhuma largura (`testes/tela/computador.py` mede).
 
@@ -60,7 +60,11 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
   Uma viagem é uma faixa que atravessa os dias, com o nome uma vez por semana; clicar ou arrastar vale para o dia embaixo do mouse, e só para ele.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque. Os números dos dias e as horas ficam no mesmo eixo (v38).
-- **Listas**: todas abertas, em colunas, cada uma na coluna mais curta (`repartirListas`), para riscar sem entrar em nenhuma. Riscar não muda lista nenhuma de coluna.
+  Embaixo do nome de cada dia, o fio das 24 horas dele (v47, `DESIGN_SYSTEM.md`): passando os olhos pela página, vê-se qual está cheio e onde está o vazio.
+  **Ao lado dela, a coluna do dia não repete a lista** (v47): os nove compromissos de hoje apareciam duas vezes, lado a lado. No lugar vêm o mapa da semana, com o dia marcado, o cartão de agora e os vãos livres
+  daquele dia, em que um clique marca. Um dia do mapa, ou as setas do alto da coluna, levam a Agenda até ele: sem a lista na coluna, trocar o dia só nela deixava os compromissos dele em lugar nenhum. O mapa fica logo abaixo do
+  nome do dia, antes do cartão de agora, que só hoje tem: assim ele não sai de debaixo do mouse. Uma categoria escondida aparece no mapa sem cor, como "Ocupado (categoria escondida)".
+- **Listas**: todas abertas, em colunas, cada uma na coluna mais curta (`repartirListas`), para riscar sem entrar em nenhuma. Riscar não muda lista nenhuma de coluna. A lista de um compromisso diz o dia dele embaixo do nome (v47), como no celular.
 
 ## A grade de horas
 
@@ -189,6 +193,7 @@ Lidas em dezembro de 2026, nas páginas oficiais. Nenhuma identidade foi copiada
 | Remarcar sozinho | Motion, Reclaim | encaixar tudo | **Não**: nada muda sem a pessoa |
 | Horas e respiro por tipo de coisa | Reclaim | o app propõe a hora errada para a coisa certa | **Sim** (v38), dentro da própria categoria; "preferir" pesa, "nunca fora disso" limita |
 | Dizer que não cabe antes do prazo | Motion | o atraso se descobre depois | **Sim** (v38), no próprio botão da proposta |
+| O dia e a semana desenhados na medida do tempo, ao lado da lista | Fantastical, Timepage | a lista diz quanto, e não onde | **Sim** (v47): o fio em cada dia e o mapa na coluna |
 | Pontos, fotos de contato, clima, reuniões por vídeo | vários | | **Não**: não é esta agenda |
 
 Sistemas de desenho: a base de 4 px (Fluent 2), a coluna que se esconde e o painel que segue o que foi escolhido (Apple), a densidade em passos de 4 px que não vale para avisos (Material 3).
@@ -203,5 +208,5 @@ Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Ca
 
 ## Como conferir
 
-`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado`, `filtros`, `colunas` e `varios`; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, num tema claro e num escuro,
+`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado`, `filtros`, `colunas`, `varios`, `hoje` e `aolado`, a coluna ao lado da Agenda; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, num tema claro e num escuro,
 nas seis visualizações, com a semana de costume e com a lotada; uma janela de 900 px; e 1366 com 200 % de zoom.
