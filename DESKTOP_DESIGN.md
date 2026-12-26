@@ -87,6 +87,7 @@ trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados 
 | Uma linha, com largura | a hora e o nome |
 | Duas linhas ou mais | o horário e o nome, em quantas linhas couberem. Se o nome só cabe tomando a linha do horário, toma: **o nome vale mais do que a hora, que a régua já diz** |
 | Sobrando altura | também o lugar e, com o caminho coberto por outro, a hora de sair antes dele |
+| No Dia, com 640 px ou mais só dele | na metade direita (`.fatos`, v44): a categoria, a duração, a hora de sair se o caminho está coberto, o lugar e, embaixo, a anotação. Eram blocos de 1.100 px com o texto todo numa ponta |
 | Mouse parado | a dica: nome inteiro, horário e duração, categoria e lugar |
 | Escolhido | a ficha: tudo, com as ações |
 
@@ -151,7 +152,9 @@ dois que coincidem conta uma vez, e o caminho até um lugar ocupa o dia como o p
 
 **Planejar** (v36) toma o lugar do dia nessa mesma coluna, pelo botão do pé dela ("Planejar os 6 que esperam"), pela tecla P ou pelos comandos. Fica aberto enquanto se mexe na agenda ao lado: o que é arrastado, marcado ou
 apagado ali muda a lista na hora. O botão que abre está sempre à vista e **uma vez só**: no pé da coluna do dia; com ela fechada, na da esquerda; com as duas fechadas, na faixa de hoje (v38). "Marcar os N em destaque" fica preso
-no pé da coluna: com seis à espera, ele ficava fora da tela. As horas, os dias e o respiro de cada categoria estão na engrenagem ao lado do nome. As regras de quem entra e de que horas são propostas estão no núcleo (`esperandoHorario`, `planoDoTempo`), com teste.
+no pé da coluna: com seis à espera, ele ficava fora da tela. **O horário em destaque de cada um aparece também na grade** (`.proposta`, v44), no lugar em que ficaria, tracejado na cor da categoria: escolher uma hora sem ver
+o que há em volta dela era comparar dois lugares da tela de cabeça. Com o mouse ou o foco num dos dois horários da coluna, é esse que a grade mostra, aceso. Um clique marca, com o mesmo "Desfazer"; o Tab e o leitor de tela passam direto, porque os
+botões da coluna já dizem tudo. O que se arrasta da coluna e se desfaz volta para ela, e a grade fica na semana em que estava. As horas, os dias e o respiro de cada categoria estão na engrenagem ao lado do nome. As regras de quem entra e de que horas são propostas estão no núcleo (`esperandoHorario`, `planoDoTempo`), com teste.
 
 ## Um computador vazio
 

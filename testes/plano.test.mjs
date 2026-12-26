@@ -242,9 +242,23 @@ const comPlano = (mapa) => CATS.map((c) => (mapa[c.id] ? Object.assign({}, c, { 
 
 test('plano: que dia serve, pelo nome: conta é dia útil, compra é até sábado, baile e viagem são qualquer dia', () => {
   const tipos = { util: ['Pagar conta de luz', 'Cartório', 'Renovar a CNH', 'Ligar para o contador', 'Orçamento da caldeira', 'Reunião com o fornecedor', 'Consulta com o dentista', 'Exame de sangue'],
-    loja: ['Comprar filtro', 'Mercado', 'Cortar o cabelo no barbeiro', 'Peça do moedor'], livre: ['Baile na casa de Lia', 'Viagem para Garanhuns', 'Treino de perna', 'Estudar sanfona', 'Almoço com a família', 'Aniversário de Bento'],
-    '': ['Trocar a lâmpada', 'Sacaria', 'Torra do Catuaí'] };
+    loja: ['Comprar filtro', 'Mercado', 'Cortar o cabelo no barbeiro', 'Peça do moedor', 'Passar na farmácia', 'Compras no mercado'], livre: ['Baile na casa de Lia', 'Viagem para Garanhuns', 'Treino de perna', 'Estudar sanfona', 'Almoço com a família', 'Aniversário de Bento'],
+    '': ['Trocar a lâmpada', 'Sacaria', 'Torra do Catuaí', 'Apresentação no Mercado'] };
   for (const [tipo, nomes] of Object.entries(tipos)) for (const nome of nomes) assert.equal(N.tipoDeDia(nome), tipo, nome);
+});
+
+test('plano: uma compra não é proposta com as lojas fechadas; muda de dia, e diz por quê', () => {
+  const opc = { cats: CATS, hoje: '2026-12-16', agora: '10:00' }, semHora = (t) => tar(t, '2026-12-16', null, null, { feito: false }), cheio = tar('Curso', '2026-12-16', '10:30', '19:30', { feito: false });
+  const de = (t, ts) => N.planoDoTempo([...ts, semHora(t)], [], opc).itens.find((x) => x.titulo === t).propostas;
+  const [a, b] = de('Comprar filtro', [cheio]);
+  assert.equal(a.data, '2026-12-17'); assert.equal(a.porque, 'hoje não coube');
+  assert.equal(a.motivos[0], 'Hoje não sobrou um horário com o comércio aberto.');
+  for (const p of [a, b]) assert.ok(p.hora >= '08:00' && p.hora <= '19:00', p.hora);
+  assert.equal(de('Arrumar a estante', [cheio])[0].data, '2026-12-16', 'o que não é compra fica no dia escolhido');
+  assert.equal(de('Comprar filtro', [])[0].data, '2026-12-16', 'cabendo com a loja aberta, também');
+  // quem sempre compra às 21h, ou escolheu essa hora para a categoria, sabe o que faz
+  const sempre = [1, 2, 3].map((k) => tar('Comprar filtro', N.somaDias('2026-12-16', -7 * k), '21:00', '21:30'));
+  assert.deepEqual([de('Comprar filtro', [cheio, ...sempre])[0].data, de('Comprar filtro', [cheio, ...sempre])[0].hora], ['2026-12-16', '21:00']);
 });
 
 test('plano: o Natal não serve para pagar uma conta, e serve para um baile, um treino e uma viagem', () => {
@@ -349,6 +363,31 @@ test('plano: o prazo e a pressa ditos no nome', () => {
   assert.ok(tarde.propostas.length && tarde.propostas.every((p) => p.data > dia(3) && p.porque === 'depois do prazo'), JSON.stringify(tarde.propostas));
 });
 
+test('plano: "até sexta" não é "na sexta": o dia vira limite, e a proposta vem antes dele (v44)', () => {
+  const ag = { agora: new Date(2026, 11, 16, 10, 20), tarefas: [], listas: [], cats: CATS }, pede = (f) => N.entenderPedido(f, ag);
+  for (const [f, titulo, data, nota] of [['mandar o orçamento até segunda', 'Mandar orçamento', '2026-12-21', 'Até segunda, 21/12'], ['tenho que pagar o boleto até dia 28', 'Pagar boleto', '2026-12-28', 'Até segunda, 28/12'],
+    ['renovar a carteira, o prazo é sexta', 'Renovar carteira', '2026-12-18', 'Até sexta, 18/12'], ['terminar a planilha no máximo até segunda', 'Terminar planilha', '2026-12-21', 'Até segunda, 21/12']]) {
+    const p = pede(f);
+    assert.deepEqual([p.titulo, p.data, p.hora, p.nota], [titulo, data, null, nota], f);
+    assert.equal(N.prazoDe({ titulo: p.titulo, nota: p.nota }, HOJE), data, 'o que o secretário escreve, o Planejar lê');
+  }
+  assert.equal(pede('mandar o orçamento na segunda').nota, undefined, 'dito "na segunda", o dia é aquele');
+  assert.equal(pede('entregar as amostras até sexta às 15h').nota, undefined, 'com a hora dita, não há o que planejar');
+  const m = N.aplicarMudancas(pede('mandar o orçamento até sexta'), N.lerResposta('não, até segunda', { fase: 'confirmacao', rascunho: pede('mandar o orçamento até sexta'), tarefas: [], listas: [], cats: CATS, agora: ag.agora }).mudancas, ag.agora);
+  assert.deepEqual([m.data, m.nota], ['2026-12-21', 'Até segunda, 21/12'], 'a correção leva o prazo escrito junto');
+  // na agenda: com prazo, propõe antes do último dia; sem prazo, o dia escolhido fica
+  const cheia = [tar('Feira', dia(5), '07:00', '11:30')], com = tar('Mandar orçamento', dia(5), null, null, { nota: 'Até segunda, 21/12' }), sem = tar('Mandar orçamento', dia(5));
+  const [a] = N.planoDoTempo([...cheia, com], [], OPC).itens, [b] = N.planoDoTempo([...cheia, sem], [], OPC).itens;
+  assert.ok(a.propostas.length === 2 && a.propostas.every((p) => p.data < dia(5)), JSON.stringify(a.propostas.map((p) => p.data)));
+  assert.ok(b.propostas.every((p) => p.data === dia(5)), JSON.stringify(b.propostas.map((p) => p.data)));
+  assert.equal(N.textoDaEspera(a, HOJE), 'Até seg 21'); assert.equal(N.textoDaEspera(b, HOJE), 'Seg 21, sem hora');
+  assert.ok(a.propostas[0].motivos.some((x) => x.startsWith('Dentro do prazo')));
+  // passado para outro dia, o dia novo é escolha, e o prazo continua sendo o que foi dito
+  const [c] = N.planoDoTempo([tar('Mandar orçamento', dia(1), null, null, { nota: 'Até segunda, 21/12' })], [], OPC).itens;
+  assert.ok(c.propostas.every((p) => p.data === dia(1)));
+  assert.equal(N.prazoDe({ titulo: 'Boleto', nota: 'Pagar no banco. Vence dia 20' }, HOJE), '2026-12-20');
+  assert.equal(N.prazoDe({ titulo: 'Loja', nota: 'Fica aberta até dia 20' }, HOJE), null, 'só a frase que começa pelo prazo');
+});
 test('plano: depois de uma noite que entrou pela madrugada, a manhã espera', () => {
   const baile = tar('Baile', HOJE, '21:00', '02:00', { cat: 'forro' });
   const p = N.planoDoTempo([baile, tar('Arrumar a estante', dia(1))], [], OPC).itens[0].propostas[0];

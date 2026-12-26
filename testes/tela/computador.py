@@ -390,6 +390,13 @@ def hoje(b):
         if larg == 1440:
             a.js("() => { abrirPlano(); abrirColuna('painel', false); verVista('semana', 1); }"); a.passa(); a.p.click('.colh-estado .dia-atr'); a.passa()  # mesmo que a coluna tenha fechado no Planejar
             ok('hoje: "Atrasados 2" abre a coluna do dia neles', a.js("() => { const g = document.getElementById('rs-atrasados'), r = g && g.getBoundingClientRect(); return !!r && r.top >= 0 && r.bottom <= innerHeight; }"))
+            # v44: no Dia, o bloco largo diz também a categoria, a duração e o lugar; dividido, ou na Semana, só o nome
+            FATOS = "() => [...document.querySelectorAll('.bloco')].map((b) => { const f = b.querySelector('.fatos'), l = b.querySelector('.ti').getBoundingClientRect(), r = f && f.getBoundingClientRect(); return [b.querySelector('.ti').textContent, r && r.width ? f.innerText.replace(/\\s+/g, ' ') : '', !r || !r.width || (l.right <= r.left && r.right <= b.getBoundingClientRect().right - 32 && r.bottom <= b.getBoundingClientRect().bottom + 1 && b.contains(document.elementFromPoint(r.left + 8, r.top + 8)))]; })"
+            a.js("() => { abrirColuna('painel', false); verVista('semana', 1); }"); a.passa(); f = a.js(FATOS)
+            ok('hoje: no Dia, cada bloco diz a categoria, a duração e o lugar, sem encostar no nome nem no círculo', all(x[2] for x in f) and ['Consulta', 'Saúde · 45 min · Clínica', True] in f and all(x[1] for x in f), str(f))
+            a.js("() => { abrirColuna('lado', true); abrirColuna('painel', true); verDia(Nucleo.somaDias(diaAtual, 1)); }"); a.passa(); f = a.js(FATOS)
+            ok('hoje: os que dividem a largura ficam só com o nome', all(x[2] for x in f) and [x[1] for x in f if x[0].startswith('Receber') or x[0].startswith('Visita')] == ['', ''] and f[0][1] == 'Torrefação · 2 h', str(f))
+            a.js("() => { verDia(diaAtual); verVista('semana', 7); }"); a.passa(); ok('hoje: na Semana, não', not a.js("() => document.querySelectorAll('.fatos').length"))
             a.js("() => { abrirColuna('painel', false); verVista('linha'); }"); a.passa()
             ok('hoje: na Agenda, o nome do dia e a hora de agora começam onde começam os títulos e as horas', a.js("() => { const x = (s) => Math.round(document.querySelector(s).getBoundingClientRect().left); return Math.abs(x('.day.hoje .dlbl') - x('.task .tt')) <= 1 && Math.abs(x('.day.hoje .dnum') - x('.task .t')) <= 2; }"), str(a.js("() => ['.day.hoje .dlbl', '.task .tt', '.day.hoje .dnum', '.task .t'].map((s) => document.querySelector(s).getBoundingClientRect().left)")))
         a.fecha()

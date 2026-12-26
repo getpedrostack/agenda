@@ -62,6 +62,7 @@ test('a faixa da tela principal: só para o que cala os avisos e depende de um t
   assert.equal(f({ pede: outro, visto: 77 }), null, 'já entendido');
   assert.deepEqual(f({ pede: outro, visto: 76 }), { tipo: 'outro', botoes: ['Entendi'] }, 'parou de novo: é outra vez');
   assert.deepEqual(f({ instalar: true }), { tipo: 'instalar', botoes: ['Agora não', 'Instalar'] }, 'o principal fica por último, como nas outras caixas');
+  assert.deepEqual(f({ instalar: 'passos' }), { tipo: 'instalar', botoes: ['Agora não', 'Como instalar'] }, 'o Chrome não ofereceu: pelo menu dele');
   assert.deepEqual(f({ pede: parou, instalar: true }).tipo, 'pedir');
   for (const x of [{ sinc: { erro: 'cheio' } }, { avisos: { okEm: ha(3), erro: 'rede' } }, { copia: { tarefas: varios(30, 3), copiaEm: NaN, adiadoAte: 0 } }]) assert.equal(f({ pede: pede(x) }), null, 'o resto continua só no ponto dos Ajustes');
 });

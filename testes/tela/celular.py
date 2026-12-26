@@ -149,6 +149,15 @@ with sync_playwright() as p:
             pg.touchscreen.tap(*meio(pg.evaluate(CAIXA, '.mini .ck'))); passa(pg, 700); ver('um toque no círculo marca', feitos(pg) == 1, feitos(pg))
             duas('.mini.feito .ck'); ver('dois toques no mesmo círculo valem os dois', feitos(pg) == 1, feitos(pg))
             ver('sem erro na página', not pg.erros, pg.erros); pg.context.close()
+            # v44: o vão entre dois compromissos diz quanto há de livre, no lugar dele, e um toque marca ali
+            pg = abrir(412, 915, 'linha', **agenda(CEDO)); antes = pg.evaluate("() => localStorage.getItem('agenda.v1')"); v = pg.locator('.vao')
+            ver('entre a torra e o dentista, uma linha diz quanto há de livre', v.count() == 1 and v.inner_text().strip() == '3 h 15 livres' and v.get_attribute('aria-label') == 'Livre das 10:45 às 14:00: novo compromisso', [v.count(), v.first.get_attribute('aria-label')])
+            ver('ela vem logo antes do dentista, mais baixa do que um compromisso', pg.evaluate("() => { const v = document.querySelector('.vao'), d = v.nextElementSibling.querySelector('.task'); return d.dataset.id === 'dente' && v.offsetHeight < d.offsetHeight; }"))
+            ver('e tem 44 px para o dedo, sem tomar o círculo do vizinho', pg.evaluate("() => { const v = document.querySelector('.vao'), r = v.getBoundingClientRect(), no = (y, x = r.left + r.width / 2) => document.elementFromPoint(x, y).closest('button'), ck = v.nextElementSibling.querySelector('.ck'), c = ck.getBoundingClientRect(); return no(r.top - 5) === v && no(r.bottom + 5) === v && no(c.top + c.height / 2, c.left + c.width / 2) === ck; }"))
+            pg.touchscreen.tap(*meio(pg.evaluate(CAIXA, '.vao'))); passa(pg, 700)
+            ver('o toque abre o formulário naquela hora, e nada foi marcado', pg.evaluate("() => [document.getElementById('folha').classList.contains('aberta'), folha.data === diaAtual, folha.hora]") == [True, True, '10:45'] and pg.evaluate("() => localStorage.getItem('agenda.v1')") == antes, pg.evaluate("() => folha.hora"))
+            pg.evaluate("() => fecharPainel()"); passa(pg, 500); pg.clock.run_for(26 * 60000); passa(pg)
+            ver('começado o vão, a linha sai: a do próximo diz quanto falta', pg.locator('.vao').count() == 0 and not pg.erros, [pg.locator('.vao').count(), pg.erros]); pg.context.close()
             # a partir das 18:00, o que ficou de hoje chama para fechar o dia; ela só abre a conversa
             pg = abrir(412, 915, 'linha', hora='18:30', **agenda(CEDO)); antes = pg.evaluate("() => localStorage.getItem('agenda.v1')")
             ver('às 18:30 aparece "Fechar o dia"', pg.locator('.fecha-dia').count() == 1); pg.locator('.fecha-dia').scroll_into_view_if_needed(); passa(pg); pg.locator('.fecha-dia').tap(); passa(pg, 700)

@@ -114,6 +114,18 @@ with sync_playwright() as p:
         pg.mouse.move(de['x'] + 60, de['y'] + 12); pg.mouse.down(); pg.mouse.move(de['x'] - 100, de['y'] + 60, steps=5); passa(pg, 100); pg.mouse.move(col['x'] + col['width'] / 2, 520, steps=8); passa(pg, 150); pg.mouse.up(); passa(pg, 600)
         ver('arrastado da coluna para a grade, ganha o dia e a hora de onde caiu', porque(pg, 'Enviar orçamento').startswith('Marcado para sábado'), porque(pg, 'Enviar orçamento'))
         tecla('Control+z'); clica(pg, linha(pg, 'Comprar sacas').locator('.pl-outro')); ver('o calendário abre a folha pequena, e o plano continua ao lado', pg.evaluate(ABERTA, 'folha') and pg.evaluate(TOTAL) == '5 esperam um horário'); tecla('Escape')
+        # v44: o que o Planejar propõe aparece também na grade, no lugar em que ficaria; é um desenho até alguém clicar
+        FANT = '() => [...document.querySelectorAll(".col-horas > .proposta")].map((x) => [x.querySelector("b").textContent, x.closest(".col").dataset.data, Math.round((Number(x.style.getPropertyValue("--de")) + Number(x.closest(".week").dataset.de)) * 60)].join(" ")).sort()'
+        PLANO = '(i) => plano.linhas.filter((x) => !x.ficou && x.propostas[i] && naVista(x.propostas[i].data)).map((x) => [x.titulo, x.propostas[i].data, minDe(x.propostas[i].hora)].join(" ")).sort()'
+        ver('cada horário em destaque está na grade, no dia e na hora dele', pg.evaluate(FANT) == pg.evaluate(PLANO, 0) and len(pg.evaluate(FANT)) >= 4, [pg.evaluate(FANT), pg.evaluate(PLANO, 0)])
+        ver('nenhum em cima de um compromisso', pg.evaluate('() => [...document.querySelectorAll(".col-horas > .proposta")].every((x) => { const a = x.getBoundingClientRect(); return [...x.parentElement.querySelectorAll(".bloco")].every((b) => { const r = b.getBoundingClientRect(); return Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) <= 1; }); })'))
+        linha(pg, 'Comprar sacas').locator('.pl-hora').nth(1).hover(); passa(pg, 100); la = [x for x in pg.evaluate(PLANO, 1) if x.startswith('Comprar sacas')]
+        ver('com o mouse no segundo horário, o desenho vai para lá, aceso', la and la[0] in pg.evaluate(FANT) and pg.locator('.proposta.olhada b').all_inner_texts() == ['Comprar sacas'], [la, pg.evaluate(FANT)])
+        pg.mouse.move(700, 20); passa(pg, 100); ver('e volta quando ele sai', pg.evaluate(FANT) == pg.evaluate(PLANO, 0) and not pg.locator('.proposta.olhada').count())
+        linha(pg, 'Comprar sacas').locator('.pl-hora').nth(1).focus(); passa(pg, 100); ver('o foco do teclado faz o mesmo', pg.locator('.proposta.olhada').count() == 1); pg.evaluate('() => document.activeElement.blur()'); passa(pg, 100)
+        ver('só para os olhos e o mouse: nem o Tab nem o leitor de tela passam por eles', pg.evaluate('() => [...document.querySelectorAll(".proposta")].every((x) => x.tabIndex === -1 && x.getAttribute("aria-hidden") === "true")') and pg.evaluate(DADOS) == era)
+        n = pg.locator('.proposta').count(); clica(pg, pg.locator('.proposta', has_text='Comprar sacas')); ver('um clique no desenho marca ali', porque(pg, 'Comprar sacas').startswith('Marcado para') and pg.locator('.proposta').count() == n - 1, porque(pg, 'Comprar sacas'))
+        tecla('Control+z'); ver('e Ctrl+Z desmarca, e ele volta', pg.evaluate(DADOS) == era and pg.locator('.proposta').count() == n, pg.locator('.proposta').count())
         # v38: numa janela baixa a lista não cabe, e o botão que marca todos continua no pé da coluna, sem tapar a última linha nem a que o Tab alcança
         pg.set_viewport_size({'width': 1280, 'height': 600}); passa(pg, 500)
         PE = '() => { const c = document.getElementById("resumo"), p = c.querySelector(".rs-pe.preso").getBoundingClientRect(), k = c.getBoundingClientRect(); return { cabe: c.scrollHeight <= c.clientHeight, noPe: Math.abs(p.bottom - k.bottom) <= 1 && p.top > k.top, ult: [...c.querySelectorAll(".pl-item")].at(-1).getBoundingClientRect().bottom <= p.top + 1, foco: document.activeElement.closest(".pl-item") ? document.activeElement.getBoundingClientRect().bottom <= p.top + 1 : null }; }'
@@ -125,7 +137,7 @@ with sync_playwright() as p:
             if a['foco'] is False: tapado.append(a)
         ver('o Tab nunca fica atrás dele', not tapado, tapado[:2])
         pg.set_viewport_size({'width': 1440, 'height': 900}); passa(pg, 500)
-        tecla('p'); ver('P fecha, e a coluna volta ao dia', not pg.locator('.pl-item').count()); ver('nada mais mudou', pg.evaluate(DADOS) == era)
+        tecla('p'); ver('P fecha, e a coluna volta ao dia', not pg.locator('.pl-item').count()); ver('e os desenhos saem da grade', not pg.locator('.proposta').count()); ver('nada mais mudou', pg.evaluate(DADOS) == era)
         fim(pg, 'computador')
 
     if 'caminho' in partes:
@@ -142,7 +154,7 @@ with sync_playwright() as p:
         LE = '''() => ["d1", "e1"].map((id) => { const b = document.querySelector(`.bloco[data-id="${id}"]`), s = b.querySelector(".sai").getBoundingClientRect(), a = b.getBoundingClientRect(), c = [...b.parentElement.querySelectorAll(".caminho")].filter((x) => Math.abs(x.getBoundingClientRect().bottom - a.top) < 3);
           return [c.length, c.length ? c[0].innerText.trim() : "", s.height > 0]; })'''
         ver('com o caminho livre, ele diz a hora; coberto por outro, quem diz é o bloco', pg.evaluate(LE) == [[1, 'Sair às 13:20', False], [0, '', True]], pg.evaluate(LE))
-        pg.evaluate('() => verVista("semana", 1)'); passa(pg); r = pg.locator('.bloco[data-id="e1"] .loc'); ver('no Dia, com altura, o bloco escreve a hora antes do lugar', r.inner_text() == 'Sair às 15:35 · Boa Vista' and r.is_visible(), r.inner_text())
+        pg.evaluate('() => verVista("semana", 1)'); passa(pg); r = pg.locator('.bloco[data-id="e1"] .fatos'); ver('no Dia, com largura, a hora de sair vem antes do lugar, na metade direita do bloco, e uma vez só (v44)', r.is_visible() and 'Sair às 15:35 · Boa Vista' in r.inner_text() and not pg.locator('.bloco[data-id="e1"] .loc').is_visible(), r.inner_text())
         fim(pg, 'caminho, computador')
 
     if 'mes' in partes:

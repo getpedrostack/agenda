@@ -26,8 +26,9 @@ Reproduzido na versão 28 antes de corrigir, com o telefone de mentira de `teste
 
 ## O que ele é, e o que não é
 
-**Não há inteligência artificial aqui.** A voz vira texto no serviço do navegador; do texto em diante, tudo são regras escritas à mão, no aparelho. Ele não aprende
-sozinho, não deduz e não conversa sobre o que não está na agenda. O que mudou na v38 foi o tipo de regra:
+**Não há um modelo de linguagem aqui.** A voz vira texto no serviço do navegador; do texto em diante, tudo acontece no aparelho, sem internet: regras escritas à mão e, desde a v44, um **segundo leitor**,
+pequeno, que só é ouvido quando as regras não reconhecem uma pergunta ("O segundo leitor", adiante). Ele não aprende sozinho, não inventa e não conversa sobre o que não está na agenda. O que mudou na v38 foi o
+tipo de regra:
 
 | | Até a v37 | Desde a v38 |
 |---|---|---|
@@ -51,7 +52,7 @@ microfone → texto (serviço de voz do navegador)
           → gravar          uma vez, com o número do rascunho
 ```
 
-Tudo depois do texto acontece no aparelho, com regras escritas em `index.html`. Não há modelo de linguagem. Nenhuma parte do caminho grava
+Tudo depois do texto acontece no aparelho, em `index.html`. Nenhuma parte do caminho grava
 direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com uma confirmação.
 
 | Parte | Onde | O que faz |
@@ -61,6 +62,7 @@ direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com
 | Os dias e as horas | `datasPorExtenso`, `correnteDeDias`, `variosQuandos` | Um leitor só, para o que se fala e para o que se escreve na folha (`lerEscrita`, `lerCompromisso`): a mesma frase vale o mesmo nos dois |
 | A repetição | `lerRepete` | Também um só para os dois. A que o app não sabe fazer ("de 8 em 8 horas") volta em `naoRepete`: ele diz "Não sei repetir…", e ela fica na observação |
 | O sentido | `sentidoDaPergunta`, `partesDaPergunta`, `IDEIAS`, `FAMILIAS`, `acharPeloSentido` | O que se pergunta, seja qual for a ordem das palavras. Devolve também se é certeza (`forte`) ou palpite |
+| O segundo leitor (v44) | `comPalpite`, `outroJeito`, `lerPeloModelo`, `perguntaRefeita`; `modelo/` | Só para o que as regras não reconheceram: refaz a frase como uma pergunta que elas sabem responder, ou pergunta "Qual destas?" |
 | A memória | `contextoDe`, no núcleo; `contextoDaFala`, na tela | O dia, os compromissos e o assunto da última resposta, por três minutos (`VALE_O_ASSUNTO_MS`) |
 | Os tempos | `temposDitos`, `comTempos`, `tempoDoMarcado`, `avisoDoMarcado` | O caminho, a folga, a duração e o aviso, ditos junto do pedido ou depois, de um compromisso que já existe |
 | O resto da ficha | `mudarDoMarcado`, `comMudancas`, `corrigirMudanca` | O lugar, a duração, a anotação, o nome e a categoria de um compromisso que já existe |
@@ -92,6 +94,7 @@ palavra custa 13 ms. O que um pedaço de fala diz sobre dias e horas fica guarda
 | categoria | `cat` quando foi dita; senão, a que `assuntoDe` achar, com a certeza dela. Só a de certeza baixa é dita em voz alta, para dar a chance de corrigir |
 | campos_pendentes | o que `oQueFalta` devolve |
 | campos_ambiguos | `ambiguo` (dois dias ditos, por exemplo); `semPeriodo` ("às sete": fica 07:00, com 19:00 a um toque); `vago` ("semana que vem") |
+| prazo (v44) | "até sexta": o dia é a sexta, sem hora, e a anotação começa por "Até sexta, 18/12". É dali que o Planejar lê (`prazoDe`) e propõe antes. "Na sexta" é na sexta |
 | confirmado | o estado da conversa; não é um dado do rascunho |
 
 O que ninguém disse não é inventado: "de manhã" fica "de manhã", sem hora; um dia que não existe (31 de abril) é perguntado; um caso só não
@@ -105,6 +108,34 @@ vira repetição.
 | "**toda** segunda e quarta", "às segund**as** e quart**as**", "2ª, 4ª e 6ª", "dia sim, dia não", "a cada 3 meses", "toda 1ª segunda do mês", "por 8 semanas" | Uma repetição |
 | "dia 10 ou dia 12", "quinta, dia 30" quando 30 é quarta, "31/02" | Uma pergunta: qual vale? |
 | "Almoço de Natal às 13h", "no fim de janeiro" | O dia é só provável: "Para qual dia?". Já "no dia de Natal" é uma data |
+
+## O segundo leitor (v44)
+
+Até a v43, a frase que nenhuma regra explicava virava um rascunho de compromisso: "o quão ocupado estou esta semana" propunha marcar "Quão ocupado estou". Cada jeito novo de perguntar pedia mais uma regra. Agora, quando
+a leitura das regras termina num rascunho sem ordem de marcar, num "não sei" ou numa busca vazia, a frase passa por mais dois passos, nesta ordem:
+
+1. **Dita de outro jeito** (`outroJeito`): as mesmas regras leem a frase sem o que atrapalhava: a correção no meio ("não, quer dizer…"), o chamado do começo ("homi, que horas…"), a escolha ("é de manhã ou de
+   tarde?"), o dia dito na frente.
+2. **O modelo** (`lerPeloModelo`): uma regressão de 29 assuntos (`dia`, `livre`, `cheio`, `cabe`, `saida`, `quando`…, mais `criar`, `ordem`, `conversa` e `fora`), com 3.600 pistas da frase. São 173 KB dentro da página, treinados
+   aqui (`modelo/`), sem custo e sem mandar nada para fora. **Ele só escolhe o assunto.** Com o assunto, `perguntaRefeita` escreve uma pergunta que as regras já respondem, com o dia, a hora e o nome que a pessoa disse, e a
+   resposta sai das regras, da agenda. Ele não responde, não grava e não muda nada.
+
+| Quando | O que acontece |
+|---|---|
+| Certeza alta (`CERTEZA.responde`, e `CERTEZA.pergunta` se era um rascunho) | Responde, e a tela diz como entendeu: "Entendi: Minha agenda está cheia esta semana?" |
+| Em dúvida | "Qual destas?", com até duas perguntas prontas |
+| Se podia ser um compromisso | Sempre com "Marcar na agenda" à mão |
+| Pouca certeza | Fica a leitura das regras, como na v43 |
+
+O que o segura:
+
+- **As palavras da pessoa têm de continuar na pergunta refeita.** O dia tem de ser o mesmo; o nome que uma busca vazia procurava não pode sumir. Trocar "a festa da Bia" por "o que eu tenho esta semana?" é responder outra coisa.
+- **Uma ordem não passa por ele**: "marca", "anota", "me avisa", "cancela" (`RE_MANDA_MARCAR`). Nem o que se vai fazer ("preciso ligar para a seguradora"), nem o que se conta ("tenho um jogo sábado", `RE_CONTA_QUE_TEM`).
+- **O que a agenda não sabe continua sem resposta**: o tempo que vai fazer, um preço, um telefone, se outra pessoa está livre (`RE_DE_OUTRO`).
+- No meio de uma confirmação ele não entra: ali só valem as regras.
+
+Para treinar de novo: acrescentar frases em `modelo/frases.mjs` e rodar `node modelo/treinar.mjs` (47 s, sempre o mesmo resultado; ele escreve os pesos no `index.html`). `node modelo/treinar.mjs medir` só mede. Mudou a frase
+canônica de um assunto ou `pistasDaFrase`? Treinar de novo.
 
 ## Perguntas
 
@@ -142,6 +173,9 @@ vira repetição.
 - **A hora e o nome não se perdem.** "Tenho alguma coisa amanhã às três?" responde por essa hora; "tenho encontro com a Bia?", sem Bia na agenda, diz que não achou. Mostrar o dia inteiro
   no lugar é resposta errada, e pior que não entender.
 - "Meus compromissos", "próximas reuniões", "mostrar o que eu tenho sexta": pedir para ver é uma consulta, com ou sem verbo.
+- **O dia que ele não conhece nunca vira hoje** (v44). "O que eu tenho no dia das crianças?" respondia por hoje, e "almoço no dia das mães ao meio-dia" propunha hoje às 12:00. As datas com nome estão em `DIAS_DITOS` (mães, pais,
+  namorados, crianças, mulher, professores…); de um "dia do meu aniversário" ele diz "Não sei quando é", e para marcar pergunta o dia (`RE_DIA_DE`).
+- "Na sexta daqui a duas semanas", "no fim de semana daqui a três semanas", "no outro fim de semana": o dia que cai mais perto de hoje mais tantas semanas. Até a v43 eram dois dias na mesma frase, e ele respondia por hoje.
 - Depois de uma resposta o microfone não reabre sozinho: a pergunta seguinte é um toque.
 
 ### A conversa que continua
@@ -152,6 +186,8 @@ vira repetição.
 | "quando é a reunião com o Cláudio?" | "que horas eu tenho que sair?" | sair para essa reunião |
 | "quando é a reunião com o Cláudio?" | "desmarca isso" | "Desmarcar Reunião com Cláudio?" |
 | "cabe um treino sexta?" | "marca nesse horário" | o treino, na hora que ele mostrou, a confirmar |
+| "quando é o próximo ensaio?" | "marca outro igual na segunda", "marca mais um na segunda" | o mesmo ensaio, com a hora e a duração dele, a confirmar |
+| "o que eu tenho na sexta daqui a duas semanas?" | "marca a revisão do carro nesse dia" | a revisão, naquela sexta |
 
 O assunto vale três minutos e some quando a pessoa começa outro: uma frase completa ("dentista terça às dez") não herda nada. Resposta que não achou nada não apaga o assunto. Fechar a folha
 não apaga; fechar o app, sim: nada disso é gravado.
@@ -371,12 +407,32 @@ Quem escreveu as frases escreveu também as regras: é uma medida otimista. O qu
 
 As três viraram teste (`testes/voz/passar.json`); o que ele ainda não entende está lá, em "fora", com o motivo.
 
-**As conversas no navegador**: 75 roteiros na v38, 89 na v42 e 98 na v43, todos certos, entre eles os cenários A a H do pedido.
+**O segundo leitor, na v44.** Cada conjunto foi lido uma vez só, antes de corrigir qualquer coisa por ele. O que falhou foi corrigido depois, e as frases viraram teste (`testes/voz/palpites.mjs`): os números não valem mais como
+prova de nada além de "não voltou atrás".
+
+| Conjunto | Quem escreveu | v43 | v44 |
+|---|---|---|---|
+| A, 56 perguntas, antes de existir o segundo leitor | quem escreveu as regras | 39 certas | |
+| B, 52 perguntas, com ele pronto | quem escreveu as regras | 39 certas | 43 certas, e 1 dúvida com a certa na frente |
+| MASSIVE, 110 consultas nunca lidas (train, da linha 5400 à 5725) | gente de fora, português de Portugal | 66 respondidas | 71 respondidas |
+| MASSIVE, 164 consultas nunca lidas (da linha 5725 em diante), com a v44 quase pronta | gente de fora, português de Portugal | 97 respondidas, 54 viravam rascunho | 105 respondidas, 9 dúvidas, 43 viravam rascunho |
+| MASSIVE, 60 pedidos de marcar | gente de fora | 54 rascunhos | 52 rascunhos, 2 dúvidas |
+| MASSIVE, outros 60 pedidos | gente de fora | 59 rascunhos | 59 rascunhos |
+
+"Respondida" conta só o que a frase virou. Lidas uma a uma, das 8 respostas novas do último conjunto, 6 estavam certas, 1 pela metade e 1 errada. **O ganho com gente de fora é pequeno: de 59% para 64%, mais 5% em que ele pergunta. Uma
+pergunta em quatro, dita por quem nunca viu o app, ainda vira rascunho.** Muitas dessas falam de coisa que a agenda não guarda (quem vai ao evento, os principais pontos da reunião).
+
+O que esse último conjunto mostrou e foi corrigido depois de medido: "tenho um jogo sábado" virava uma dúvida, "diz me" com espaço não era lido, e "no dia de…" que ele não conhecia respondia por hoje.
+
+**As conversas no navegador**: 75 roteiros na v38, 89 na v42 e 98 na v43 e na v44, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
 - Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
+- O segundo leitor conhece 29 assuntos. O que não é nenhum deles ("quem vai ao evento?", "qual o assunto da reunião?") continua virando rascunho ou "não sei", e nada é gravado sem o sim.
+- "O que eu faço pra dormir melhor", "que dias irei trabalhar à noite", "há alguma coisa no meu calendário": ainda são lidas errado. Estão anotadas em `DESIGN_EVOLUTION.md`, na entrada da v44.
+- "Marca outra reunião com ele na segunda" perde o "com ele"; "trabalhar meio dia na sexta" perde "dia"; "visita ao sítio" vira "Visitar sítio".
 - No meio de uma confirmação, "muda o dentista para as 16h" muda o que está na mesa, e não o dentista. O cartão mostra a mudança, e ele pergunta de novo.
 - A agenda de outra pessoa: ele diz que não sabe.
 - O tempo até um lugar é sempre o que a pessoa disse: não há mapa nem trânsito.
@@ -441,6 +497,10 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | "Desmarcar?", "não, passa pra terça" passa, e não cria um compromisso chamado "Passa" | `passar-falando.test.mjs`; cena R13 |
 | Pedido "depois das nove", a resposta "às dez" é 10:00, e não 22:00 | `passar-falando.test.mjs` |
 | Pelo sentido, só vale a palavra que abre o título: o baile não é a aula de forró | `passar-falando.test.mjs` |
+| O segundo leitor nunca grava, muda nem apaga: só devolve uma pergunta ou uma dúvida; e nenhum pedido de marcar das provas vira resposta | `palpite.test.mjs` |
+| Um dia que ele não conhece nunca vira hoje, nem numa pergunta nem num pedido com hora | `perguntas.test.mjs` |
+| "Tenho um jogo sábado" conta um compromisso, e não é uma dúvida | `perguntas.test.mjs` |
+| "Até sexta" fica escrito, e o Planejar propõe antes; "na sexta" é na sexta | `plano.test.mjs` |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
@@ -451,6 +511,8 @@ node --test testes/voz.test.mjs testes/conversa.test.mjs   as regras e a convers
 node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test.mjs testes/contado.test.mjs testes/pedidos.test.mjs   a pergunta pelo sentido, a memória, os tempos, tirar e mostrar
 node --test testes/alterar-falando.test.mjs                mudar o resto da ficha, o dia e a hora de quem muda, e o "não" que nunca é um sim
 node --test testes/passar-falando.test.mjs                passar para uma parte do dia, ou sem dizer tudo
+node --test testes/palpite.test.mjs                       o segundo leitor: o que ele responde, o que ele não toca, e que só lê
+node modelo/treinar.mjs medir                              o modelo, sem gravar nada
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
 python testes/tela/conversas.py                            as conversas num navegador, com microfone e voz de mentira
 python testes/tela/conversas.py 1/8                        só a primeira de 8 partes, para um computador ocupado

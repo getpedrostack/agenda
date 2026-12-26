@@ -130,6 +130,8 @@ test('o que passou leva o círculo de feito; o que falta, o botão que resolve',
   assert.deepEqual(acao('eu já fiz a torra do Catuaí?'), []);
   assert.deepEqual(acao('tem macarrão na lista?'), [['por', 'Pôr na lista Feira', 'fe']]);
   assert.deepEqual(acao('estou livre sexta às 15h?'), [['marcar', 'Marcar às 15:00', '2026-12-25']]);
+  const quebrada = responde('cabe uma hora livre hoje?', { tarefas: [tar('cur', 'Curso', '2026-12-23', '08:00', { fim: '13:05' })] });
+  assert.deepEqual([quebrada.acoes[0].rotulo, quebrada.acoes[0].hora, quebrada.acoes[0].fim], ['Marcar às 13:15', '13:15', '14:15'], 'livre desde as 13:05: a hora oferecida é redonda');
   assert.deepEqual(acao('quando é a viagem de sexta?'), [['marcar', 'Marcar', '2026-12-25']], 'o dia perguntado vai no botão');
   assert.deepEqual(responde('quando eu posso marcar uma reunião de 2 horas?').dias.map((d) => d.livres[0]), [['10:00', '19:00'], ['08:00', '19:00'], ['08:00', '12:30'], ['08:00', '20:00']]);
 });
@@ -145,6 +147,43 @@ test('a hora de agora conta: o de hoje que já passou não é o próximo, e o qu
   assert.equal(responde('quanto falta pra reunião geral?', agora).titulo, 'É agora, até 11:00.');
 });
 
+test('o dia que tem nome: é a data dele, e o que ele não conhece nunca vira hoje (v44)', () => {
+  const ag = { tarefas: [{ id: 'c', titulo: 'Consulta com o cardiologista', data: '2026-12-21', hora: '10:00', cat: 'pessoal' }], listas: [], cats: CATS, agora: new Date(2026, 11, 16, 10, 20), palpite: true };
+  const pede = (f) => N.entenderPedido(f, ag);
+  for (const [f, data] of [['o que eu tenho no dia das crianças', '2027-10-12'], ['o que eu tenho no dia das mães?', '2027-05-09'], ['tem alguma coisa no dia dos pais', '2027-08-08'], ['estou livre no dia dos namorados', '2027-06-12'], ['o que eu tenho no dia de finados', '2027-11-02'],
+    ['o que eu tenho na quarta de cinzas', '2027-02-10'], ['estou de folga no dia de todos os santos', '2027-11-01']]) { const p = pede(f); assert.deepEqual([p.tipo, p.de, p.ate], ['agenda', data, data], f); }
+  for (const f of ['o que eu tenho no dia do meu aniversário', 'o que eu tenho no dia do músico?', 'estou livre no dia do meu aniversário']) {
+    const p = pede(f), r = N.respostaDaPergunta(p, Object.assign({ comeco: 'dom', periodo: ['07:00', '22:00'] }, ag));
+    assert.equal(p.tipo, 'naoSei', f); assert.match(r.titulo, /^Não sei quando é o dia do (?:meu aniversário|músico)\.$/);
+  }
+  for (const [f, dia] of [['quando é o dia das mães?', 'Dia das Mães é domingo, 9 de maio de 2027.'], ['que dia cai o dia dos pais', 'Dia dos Pais é domingo, 8 de agosto de 2027.']]) assert.equal(N.respostaDaPergunta(pede(f), Object.assign({ comeco: 'dom', periodo: ['07:00', '22:00'] }, ag)).titulo, dia);
+  // marcar: a data de quem tem data; de quem não tem, ele pergunta em vez de marcar para hoje
+  for (const [f, titulo, data, hora] of [['almoço no dia das mães ao meio-dia', 'Almoço', '2027-05-09', '12:00'], ['marca churrasco no dia dos pais', 'Churrasco', '2027-08-08', null], ['reunião no dia da entrega às dez', 'Reunião no dia da entrega', null, '10:00'], ['comprar presente do dia das mães', 'Comprar presente do dia das mães', null, null]]) {
+    const p = pede(f); assert.deepEqual([p.tipo, p.titulo, p.data, p.hora], ['compromisso', titulo, data, hora], f);
+  }
+  assert.deepEqual([pede('passa a consulta pro dia das crianças').tipo, pede('passa a consulta pro dia das crianças').destinos[0].data], ['mover', '2027-10-12']);
+  assert.equal(pede('passa a consulta pro natal').tipo, 'mover', 'a festa também é um destino');
+  assert.equal(pede('tenho um jogo sábado').tipo, 'compromisso', 'quem conta o que vai haver está marcando');
+});
+test('o dia da semana e o fim de semana contados em semanas: até a v43, a pergunta respondia por hoje', () => {
+  const periodo = (f) => { const p = pede(f); return [p.tipo, p.de, p.ate]; };
+  for (const [f, de, ate] of [
+    ['o que eu tenho na sexta daqui a duas semanas', '2027-01-08', '2027-01-08'], ['daqui a duas semanas, na sexta, eu tenho o quê?', '2027-01-08', '2027-01-08'], ['o que tenho no fim de semana daqui a três semanas', '2027-01-16', '2027-01-17'],
+    ['daqui a duas semanas tenho alguma coisa no fim de semana?', '2027-01-09', '2027-01-10'], ['o que tenho no outro fim de semana', '2027-01-02', '2027-01-03'], ['como está o fim de semana depois do próximo', '2027-01-02', '2027-01-03'],
+    ['o que tem no fim de semana do dia 9 de janeiro', '2027-01-09', '2027-01-10'], ['o que tenho no fim de semana', '2026-12-26', '2026-12-27'], ['o que tenho no fim de semana que vem', '2026-12-26', '2026-12-27'], ['o que tenho daqui a três semanas', '2027-01-13', '2027-01-13'],
+  ]) assert.deepEqual(periodo(f), ['agenda', de, ate], f);
+  assert.equal(responde('o que eu tenho na terça daqui a três semanas').titulo, 'Terça, 12 de janeiro de 2027: 1 compromisso');
+  // e quem marca ou passa cai no mesmo dia; "pra" continua sendo mudança, e o fim de semana com data não é nome
+  const den = [tar('den', 'Dentista', '2026-12-29', '15:00')];
+  for (const [f, data] of [['passa o dentista pra sexta daqui a duas semanas', '2027-01-08'], ['passa o dentista pra semana que vem na quinta', '2026-12-31'], ['passa o dentista pro outro sábado', '2027-01-02']]) {
+    const p = pede(f, { tarefas: den });
+    assert.deepEqual([p.tipo, p.itens, p.destinos && p.destinos[0].data], ['mover', ['den'], data], f);
+  }
+  for (const [f, titulo, data] of [['churrasco no fim de semana daqui a três semanas', 'Churrasco', '2027-01-16'], ['marca churrasco no fim de semana do dia 9 de janeiro', 'Churrasco', '2027-01-09'], ['ensaio daqui a duas semanas na quinta às 19h', 'Ensaio', '2027-01-07']]) {
+    const p = pede(f);
+    assert.deepEqual([p.tipo, p.titulo, p.data], ['compromisso', titulo, data], f);
+  }
+});
 test('de uma série, todos os do período são contados; "não rolou" não é feito', () => {
   const serie = ['24', '26', '28', '30'].map((d) => tar('s' + d, 'Treino', '2026-12-' + d, '06:00', { serie: { id: 'x' } })), o = { tarefas: serie.concat(tar('n', 'Aula', '2026-12-22', '08:00', { estado: 'naoRolou' })) };
   const r = responde('quantos treinos eu tenho esse mês?', o);
@@ -190,7 +229,7 @@ const COM_INTERROGACAO = [
   ['a conta de luz venceu?', 'Pagar conta de luz foi domingo, 20 de dezembro.'], ['o show vai até que horas?', 'Show no Clube do Sol: quinta, 31 de dezembro, às 22:00.'], ['falta quanto tempo pro show?', 'Faltam 8 dias.'],
   // v38: "tá cheia?" pede uma resposta, e não só a lista; ela vem com os números de onde saiu
   ['essa semana tá cheia?', 'Não: nos próximos 7 dias, 6 compromissos e 7 h 30 ocupadas.'], ['tá muito corrido amanhã?', 'Não: amanhã está tranquilo, com 1 compromisso, 2 h ocupadas.'], ['tá tudo certo pra amanhã?', 'Amanhã: 1 compromisso'], ['hoje eu tenho que fazer mais o quê?', 'Hoje: 1 compromisso'],
-  ['sexta é dia 25?', 'Sexta, 25 de dezembro: 1 compromisso'], ['o que vem depois da reunião?', 'Segunda, 28 de dezembro: 1 compromisso'], ['o que eu preciso fazer amanhã?', 'Amanhã: 1 compromisso'],
+  ['sexta é dia 25?', 'Sexta, 25 de dezembro: 1 compromisso'], ['o que vem depois da reunião?', 'Depois de Reunião com Paulo: mais nada na segunda, dia 28.'] /* v44: diz o que há depois dela, e não só a lista do dia */, ['o que eu preciso fazer amanhã?', 'Amanhã: 1 compromisso'],
   ['posso ir ao cinema sábado às 20h?', 'Sim: sábado, 26 de dezembro, às 20:00, está livre.'], ['dá pra viajar sexta?', 'Sexta, 25 de dezembro: 2 espaços livres, o maior de 6 h 30.'], ['que dia eu tô mais tranquilo?', 'Sábado, 26 de dezembro, e domingo, 27 de dezembro: nada marcado.'],
   ['a gente ficou de almoçar com quem na sexta?', 'Almoço com a família: sexta, 25 de dezembro, às 12:30.'], // v38: "almoçar" acha o almoço; até a v37 a resposta era "não sei"
   ['o arroz acabou?', 'Sim: arroz está na lista Feira.'],

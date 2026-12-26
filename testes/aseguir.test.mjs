@@ -249,6 +249,34 @@ test('livreHoje: é o mesmo número do resumo do dia, e o filtro das categorias 
   }
 });
 
+// v44: "5 h 45 livres" dizia quanto, e não onde. A lista de hoje mostra os vãos que ainda vêm.
+test('vaosDeHoje: uma hora ou mais entre um compromisso e o seguinte, dos que ainda vêm, com o lugar e a hora redonda de marcar', () => {
+  const vaos = (l, agora, x = {}) => plano(N.vaosDeHoje(l, { hoje: HOJE, agora, ...x }));
+  const a = t('Torra', HOJE, '11:00', { fim: '12:15' }), b = t('Dentista', HOJE, '14:00', { fim: '14:45' }), c = t('Aula', HOJE, '19:00', { fim: '20:00' });
+  assert.deepEqual(vaos([c, a, b], '10:20'), [
+    { antes: b.id, de: '12:15', ate: '14:00', marcar: '12:15', texto: '1 h 45 livre', falado: 'Livre das 12:15 às 14:00' },
+    { antes: c.id, de: '14:45', ate: '19:00', marcar: '14:45', texto: '4 h 15 livres', falado: 'Livre das 14:45 às 19:00' }]);
+  assert.deepEqual(vaos([a, b, c], '12:14').map((v) => v.de), ['12:15', '14:45']);
+  assert.deepEqual(vaos([a, b, c], '12:15').map((v) => v.de), ['14:45']);                 // já começou: a linha do próximo diz quanto falta
+  assert.deepEqual(vaos([a, b, c], '20:30'), []);
+  assert.deepEqual(vaos([a], '08:00'), []);                                               // nem antes do primeiro, nem depois do último: isso a conta de cima já diz
+  assert.deepEqual(vaos([], '08:00'), []);
+  assert.deepEqual(vaos([t('x', HOJE, '09:00', { fim: '10:00' }), t('y', HOJE, '10:45')], '08:00'), []); // 45 min não é lugar para um compromisso
+  assert.equal(vaos([t('Remédio', HOJE, '13:00', { fim: '13:05' }), b, t('z', HOJE, '15:30')], '10:00', { min: 45 })[0].marcar, '13:15');
+});
+
+test('vaosDeHoje: o caminho até o próximo não é tempo livre; o que está feito não ocupa; o que coincide conta uma vez', () => {
+  const vaos = (l, agora = '08:00', x = {}) => plano(N.vaosDeHoje(l, { hoje: HOJE, agora, ...x }));
+  const a = t('Torra', HOJE, '09:00', { fim: '12:15' }), longe = t('Dentista', HOJE, '14:00', { fim: '14:45', ida: 40, onde: 'Rua do Futuro' });
+  assert.deepEqual(vaos([a, longe])[0], { antes: longe.id, de: '12:15', ate: '13:20', marcar: '12:15', texto: '1 h 05 livre, até sair às 13:20', falado: 'Livre das 12:15 às 13:20, a hora de sair' });
+  const feito = t('Almoço', HOJE, '13:00', { fim: '13:30', feito: true, estado: 'feito' }), perto = t('Banco', HOJE, '15:00');
+  assert.deepEqual(vaos([a, feito, perto]).map((v) => [v.antes, v.de, v.ate]), [[feito.id, '12:15', '15:00']]); // o vão fica no lugar dele, antes da linha do que já foi feito
+  assert.deepEqual(vaos([a, t('b', HOJE, '10:00', { fim: '13:00' }), perto]).map((v) => [v.de, v.ate]), [['13:00', '15:00']]);
+  assert.deepEqual(vaos([a, t('Baile', HOJE, '22:00'), ]).map((v) => [v.de, v.ate]), [['12:15', '22:00']]);
+  assert.deepEqual(vaos([a, t('Baile', HOJE, '23:00')]), []);                              // depois do dia de costume, o que há antes dele não é um vão entre dois
+  assert.deepEqual(vaos([a, perto], '08:00', { de: '13:00' }), []);                        // o dia de costume começa no meio do vão: não há compromisso colado nele
+});
+
 // ---------- o rótulo do topo, no HTML, no CSS e no relógio da tela ----------
 test('o alto da tela: o título é o h1, e o "a seguir" é um botão embaixo dele, sem aria-live', () => {
   const topo = HTML.match(/<header class="top">([\s\S]*?)<\/header>/)[1];

@@ -250,10 +250,11 @@ def avisos(b, publica, ctl):
     pc.pg.locator('#parou button').click(); ver('entendi: a faixa sai, e o ponto fica', faixa(pc) is None and pc.js('() => document.getElementById("bt-ajustes").classList.contains("pede")'))
     pc.abrir(); pc.sinc(); ver('e continua assim depois de recarregar', faixa(pc) is None and pc.js('() => pede && pede.tipo') == 'outro', [faixa(pc), pc.js('() => pede')])
     ctl(push=201); cel.pg.locator('#parou button').tap(); cel.pg.wait_for_function('() => !lerSincAvisos().erro && !avisosOcupado && !sincAvisos')
-    ver('um toque no celular religa, com os mesmos compromissos', faixa(cel) is None and iguais(cel, pc), faixa(cel))
+    ver('um toque no celular religa, com os mesmos compromissos, e a faixa passa a oferecer a instalação (v44)', faixa(cel) == ['Avisos ligados de novo', ['Agora não', 'Como instalar']] and iguais(cel, pc), faixa(cel))
     pc.js('() => { while (painel) fecharPainel(); abrirAjustes(); }'); pc.pg.locator('#aj-pede button', has_text='Conferir de novo').click(); pc.pg.wait_for_function('() => !pede || pede.tipo !== "outro"'); pc.fecha()
     ver('e o computador fica sabendo', visto(pc) == [False] and faixa(pc) is None, [visto(pc), faixa(pc)])
     cel.js('() => desligarAvisos()'); cel.pg.wait_for_function('() => !avisosOcupado'); roda(cel, pc); pc.mexe('a2', {'hora': '12:00'}); roda(pc, cel)
+    # a oferta de instalar ainda estava na tela do celular: desligados os avisos, ela diria "ligados de novo", e sai junto
     ver('quem desliga os avisos por querer não "parou de avisar"', faixa(pc) is None and faixa(cel) is None and not pc.js('() => pede && pede.tipo === "outro"'), pc.js('() => pede'))
     return cel, pc
 

@@ -41,10 +41,14 @@ quarta só existe quando a pessoa responde "Recebi a notificação". O app nunca
 - Só um gesto devolve a permissão. Nem o service worker, nem abrir o app.
 - Com a Agenda **instalada**, quem mostra o aviso é o aplicativo, sem esse botão. No Android 13 ou mais novo, a permissão passa a ser a do aplicativo, e o celular a pede mais uma vez na primeira abertura.
 
-**Inferido, e não provado:** que foi um toque nele, para fechar o aviso. Daqui não dá para ver. Desde o servidor 2.7.0, cada volta fica anotada com o jeito como a inscrição tinha caído (`VOLTA`, em `servidor/README.md`).
+**Confirmado por quem usa** (26/12/2026): foi um toque nele. Até então era só o que os dois achados de cima faziam supor. Desde o servidor 2.7.0, cada volta fica anotada com o jeito como a inscrição tinha caído (`VOLTA`, em `servidor/README.md`).
 
 O que mudou na v41: cada aviso traz **Já vi**, que fecha só aquele; a faixa e o "Ligar de novo" na tela principal; o outro aparelho confere de hora em hora se este continua no serviço; e, depois de religar,
 o Chrome do Android oferece instalar.
+
+Na v44, instalar deixou de depender do Chrome: ele só oferece (`beforeinstallprompt`) quando quer, e quem já disse "agora não" pode não ver a oferta de novo. Sem ela, a faixa diz **Como instalar**, e os Ajustes
+mostram os três passos pelo menu do navegador (`elComoInstalar`), com os nomes da [ajuda do Chrome](https://support.google.com/chrome/answer/9658361?hl=pt-BR&co=GENIE.Platform%3DAndroid), lida em 26/12/2026: "Instalar e criar atalho"; antes, "Adicionar à tela inicial".
+O nome no menu muda com a versão, e isso só um celular de verdade confirma.
 
 ## O que o app guarda sobre cada aviso
 
@@ -63,7 +67,8 @@ acendem o ponto âmbar dos Ajustes. Nada disso sai do aparelho; o relatório cop
 - A inscrição caía e só quem abrisse os Ajustes ficava sabendo. O que cala os avisos aparece na tela principal, com o botão que resolve, e nada é dito como religado antes de o servidor confirmar.
 - O teste com o app aberto não prova o da tela bloqueada, e a frase do resultado diz isso.
 
-Ideia guardada: **Adiar 10 min** no próprio aviso. O Chrome mostra até dois botões do site, e um já é o "Já vi". Pede um horário a mais no servidor, mandado pelo service worker.
+Ideia guardada: **Adiar 10 min** no próprio aviso. O Chrome mostra até dois botões do site, e um já é o "Já vi". Estudada na v44 e não feita: com a agenda dividida, o outro aparelho reescreve os horários e o espelho deste a cada
+mudança, e o horário adiado sumiria sem ninguém saber (adiar no celular e seguir mexendo no computador é o caso comum). Um "adiar" que às vezes não toca é pior do que nenhum. Precisa de um lugar próprio no servidor, que a lista dos outros não apague.
 
 ## O teste no celular, em três minutos
 

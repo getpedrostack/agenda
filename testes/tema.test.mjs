@@ -263,6 +263,18 @@ test('as superfícies sobem em degraus: no escuro, cada uma mais clara; no Papel
   for (const n of ['--fundo', '--sup-2', '--sup-3', '--texto']) assert.ok(quente(tok(PAP, n)), n + ' quente');
 });
 
+// v44: nos escuros, o fundo do fim de semana tinha de 1,02 a 1,05:1 com o do dia útil, e a semana parecia ter sete dias iguais.
+test('na grade, o fim de semana se distingue do dia útil; o que já foi feito, dele; e a linha da meia hora continua à vista nos dois', () => {
+  for (const t of IDS) {
+    const c = (a, b) => N.contraste(tok(TEMA[t], a), tok(TEMA[t], b));
+    assert.ok(c('--recuo', '--fundo') >= 1.05, t + ': fim de semana ' + c('--recuo', '--fundo').toFixed(3));
+    assert.ok(c('--bloco', '--recuo') >= 1.04, t + ': feito no fim de semana ' + c('--bloco', '--recuo').toFixed(3));
+    assert.ok(c('--linha', '--recuo') >= 1.08 && c('--linha-fina', '--fundo') >= 1.06, t + ': as linhas da grade');
+    if (N.VISUAIS[t].tom === 'escuro') assert.ok(c('--linha-fina', '--recuo') >= 1.04, t + ': a meia hora ' + c('--linha-fina', '--recuo').toFixed(3));
+    assert.ok(N.contraste(tok(TEMA[t], '--texto-3'), tok(TEMA[t], '--recuo')) >= 4.5, t + ': as horas');
+  }
+});
+
 // Os pares de cor que a tela usa: [texto ou marca, fundo, mínimo, onde].
 const FUNDOS = ['--fundo', '--sup-1', '--sup-2', '--painel']; // (v35: o das barras e das colunas)
 const PARES = [

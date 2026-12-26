@@ -90,6 +90,8 @@ Nenhum tema traz textura, desenho, símbolo ou letra própria. A referência de 
   traz também a palavra, o lugar ou o símbolo.
 - As quatro categorias de fábrica longe umas das outras, também para quem não distingue vermelho e verde.
 - As superfícies sobem em degraus: mais claras no escuro; no claro, o branco é o mais alto.
+- Na grade, o fim de semana (`--recuo`) se distingue do dia útil com 1,05:1 ou mais, e o que já foi feito (`--bloco`), do fim de semana com 1,04 (v44). Nos nove escuros ele tinha de 1,02 (Scandalli, o pior) a
+  1,05:1, e a semana parecia ter sete dias iguais; ficou entre 1,06 e 1,07, na mesma família de cor. No Scandalli e no Imperium, a linha da meia hora subiu junto.
 - Nenhum token de um tema sem valor nos outros, e nenhuma cor solta fora deles.
 
 E `testes/tela/aparencia.py contraste-celular`, `contraste-computador` e `contraste-folhas` medem na tela pronta o texto contra o que está de fato atrás dele.

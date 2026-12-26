@@ -206,6 +206,55 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v44, 26/12/2026: décima rodada, entender de outro jeito e ver onde cabe
+
+**De onde partiu.** Quem usa confirmou a causa dos avisos perdidos (o "Cancelar inscrição" do próprio aviso) e pediu uma rodada sobre cinco coisas: a conversa, os avisos, o Planejar, o acabamento e os dois aparelhos.
+Para voltar atrás: etiqueta `v43-antes-da-decima-rodada`.
+
+| Na v43 | O que mudou | Por quê |
+|---|---|---|
+| A frase que nenhuma regra explicava virava um rascunho: "o quão ocupado estou esta semana" propunha marcar "Quão ocupado estou" | Um segundo leitor, pequeno e no próprio aparelho, escolhe o assunto; a pergunta refeita passa pelas regras de sempre, e a tela diz "Entendi: …" (`ASSISTENTE_DE_VOZ.md`, "O segundo leitor") | Cada jeito novo de perguntar pedia mais uma regra |
+| "O que eu tenho no dia das crianças?", "na sexta daqui a duas semanas": respondia por hoje; "almoço no dia das mães ao meio-dia" propunha hoje às 12:00 | As datas com nome e as contadas em semanas valem; o dia que ele não conhece é dito ou perguntado, e nunca vira hoje | Uma resposta errada com cara de certa é pior que "não sei" |
+| "Mandar o orçamento até quarta" era na quarta, e o Planejar só oferecia a quarta | "Até quarta, 23/12" fica na anotação, e o Planejar propõe de hoje até lá | Prazo não é dia de fazer. Achado na comparação com o Todoist, que separa os dois |
+| "Marca outra na segunda", falando de um ensaio, criava "Outra" | É o mesmo ensaio, com a hora e a duração dele, a confirmar | |
+| "5 h 45 livres" dizia quanto, e não onde | A lista de hoje mostra os vãos, no lugar deles, com o fio tracejado; um toque marca ali | A pergunta de quem olha o dia é "onde cabe?" |
+| No computador, o que o Planejar propunha se lia numa lista, longe do dia | O horário em destaque aparece também na grade, tracejado, no lugar em que ficaria | Com o dia à vista se vê se é bom. O Morgen mostra o plano assim, como prévia |
+| No Dia do computador, blocos de 1.100 px com o texto todo numa ponta | A metade direita diz a categoria, a duração, a hora de sair, o lugar e a anotação (`.fatos`) | Área larga sem função |
+| Depois de "Ligar de novo", instalar a Agenda dependia de o Chrome oferecer | A faixa oferece "Como instalar", com os três passos do menu | Instalada, o aviso não traz o "Cancelar inscrição", que é a causa |
+| O Planejar propunha compra com o comércio fechado, e horas quebradas (10:50) | Compra só com a loja aberta; o quarto de hora redondo quando cabe | |
+| Desfazer um arrasto que veio do Planejar saltava para a semana passada | Fica na semana em que se está | |
+| Fim de semana e bloco já feito quase iguais ao fundo nos nove temas escuros: 1,02 a 1,05:1 | 1,06 a 1,07:1, sem mudar a cor de nenhum tema | A grade da Semana parecia um campo só |
+
+**Medida** (tudo em `ASSISTENTE_DE_VOZ.md`, "Quanto ele acerta"). Em 164 perguntas de gente de fora, lidas uma vez só com a versão quase pronta: 97 respondidas na v43, 105 na v44, e mais 9 em que ele pergunta "Qual destas?". É um
+ganho pequeno, e é o que há sem mandar o texto para fora do aparelho.
+
+**Benchmarking, só em páginas oficiais, 26/12/2026.** A tabela da v38 continua valendo; aqui, o que se foi conferir.
+
+| Quem | O que faz | Aqui |
+|---|---|---|
+| Morgen | O plano é uma prévia desenhada no calendário, que só vale depois do sim | Feito: o horário em destaque na grade |
+| Todoist | "Fazer na quinta" e "até sexta" são campos diferentes | Feito, sem campo novo: o prazo dito fica escrito |
+| Reclaim | Folga e viagem em volta dos compromissos | Já havia: a folga de cada categoria e o tempo até lá |
+| Sunsama | Avisa quando o dia planejado passa de um limite | Só analisado. Pede um limite que a pessoa não disse |
+| Structured | Replaneja o que ficou para trás | Já havia: os atrasados entram no Planejar |
+| Fantastical, Calendário da Apple | A hora de sair vem do mapa e do trânsito | Largado: mandaria os lugares para fora. O tempo é o que a pessoa diz |
+
+**Expectativas de teste mudadas, e por quê**
+
+- `testes/tela/avisos.py` e `testes/tela/aparelhos.py`: depois de "Ligar de novo", a faixa sumia; agora muda uma vez só, para oferecer a instalação, e diz nela o próximo aviso. É a mudança pedida, e não um defeito acomodado: a de
+  `aparelhos.py` achou um, corrigido (quem desligava os avisos em seguida ainda lia "Avisos ligados de novo").
+- `testes/perguntas.test.mjs`: "o que vem depois da reunião?" respondia o dia inteiro; agora diz o que vem depois dela.
+- `testes/tela/planejar.py`: a hora de sair e o lugar, no Dia, passaram da linha de baixo para a metade direita do bloco. O teste confere que estão lá, nessa ordem, e uma vez só.
+
+**Achado na contestação desta rodada (revisão interna).** As perguntas de fora mostraram três leituras ruins no próprio segundo leitor ("tenho um jogo sábado" virava uma dúvida) e uma antiga, a do dia que virava hoje. Uma função nova tinha
+o mesmo nome de outra, mais abaixo no arquivo, e a de baixo ganhava calada: agora um teste confere que nenhum nome se repete no núcleo.
+
+**Estudado e largado.** "Adiar 10 min" no próprio aviso: com a agenda dividida, o outro aparelho reescreve os horários deste, e o adiamento sumiria sem ninguém saber (`AVISOS.md`).
+
+**Ficou para depois.** Lido errado ainda: "o que eu faço pra dormir melhor", "que dias irei trabalhar à noite", "há alguma coisa no meu calendário", "existem quaisquer aniversários", "entre um de maio e trinta e um de dezembro que
+reuniões…", "ligar pro contador até as cinco" (muda o fim do que já existe). "Trabalhar até sexta" é tratado como prazo, e é um período. Aprender com o que a pessoa troca no Planejar, à vista e com volta, continua por fazer.
+Um modelo de linguagem do próprio navegador não foi estudado nesta rodada: antes de qualquer coisa, é preciso saber se ele existe no celular e se nada sai do aparelho.
+
 ## v43, 26/12/2026: passar sem dizer tudo
 
 **De onde partiu.** "Passa o dentista pra sexta de manhã" passava para sexta às 14:00, a hora de antes, sem dizer nada sobre a manhã. É assim que se fala com um secretário: o dia, uma parte do dia, às vezes só o

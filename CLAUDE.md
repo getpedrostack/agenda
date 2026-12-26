@@ -1,7 +1,8 @@
 # Agenda: instruções de desenvolvimento
 
 App de uma página, sem dependências: `index.html` (estilo, `<script id="nucleo">` com as regras puras e `<script id="ui">` com a
-tela), `sw.js` (offline e avisos) e `servidor/` (o Worker dos avisos e da cópia trancada que liga os aparelhos). Código, comentários e textos em português.
+tela), `sw.js` (offline e avisos), `servidor/` (o Worker dos avisos e da cópia trancada que liga os aparelhos) e `modelo/` (o treino do segundo leitor do secretário, que escreve os pesos no `index.html`; não é baixado por ninguém).
+Código, comentários e textos em português.
 
 ## Desenho
 
@@ -20,7 +21,8 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 ## Fala, microfone e títulos
 
 **Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `mudarDoMarcado`, `pedidoDeMover`, `destinoSemHora`, `passarDepoisDoMotivo`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
-o que não pode voltar a acontecer, e qual teste segura cada coisa. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
+o que não pode voltar a acontecer, e qual teste segura cada coisa. O segundo leitor (`comPalpite`, `outroJeito`, desde a v44) só escolhe o assunto de uma pergunta: ele nunca grava, e uma frase nova que ele leu errado se corrige
+nas regras ou em `modelo/frases.mjs`, com `node modelo/treinar.mjs`, nunca mexendo nos pesos. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
 (`passoDaConversa`), nunca a tela por conta própria. Uma frase nova que falhou entra em `testes/voz/` junto com a correção.
 
 ## Avisos
