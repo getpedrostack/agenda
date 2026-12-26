@@ -2,7 +2,7 @@
    A origem é compartilhada com os outros apps (Brew, Triângulo, Diário, PWR): este SW só mexe nos caches com o
    prefixo 'agenda-shell-' e só procura janelas dentro do escopo dele (…/agenda/). */
 const PREFIXO = 'agenda-shell-';
-const CACHE = PREFIXO + 'v45';
+const CACHE = PREFIXO + 'v46';
 const ASSETS = [
   './',
   './index.html',
@@ -320,7 +320,8 @@ const AvisosSW = (() => {
   }
   // O push chegou: lê o espelho e `mostrados`, mostra o que é devido agora, marca o que mostrou e poda os velhos.
   // amb: { banco: { lerEspelho, lerMostrados, marcar }, registro: { showNotification, getNotifications }, agora, local }. local: não
-  // foi um push, foi o app aberto que pediu: só os compromissos, e sem nada a mostrar não faz nada.
+  // foi um push, foi o app aberto que pediu: só os compromissos que já venceram, e sem nada a mostrar não faz nada. Os 90 s de antecedência são
+  // do push: com eles aqui, abrir a Agenda perto da hora fazia o aviso tocar cedo, e o push chegava sem nada novo.
   // Nunca rejeita (o Chrome trataria como falha). Devolve o que fez, para os testes e para o histórico (itens).
   const resumido = (i) => ({ chave: i.chave, quando: i.quando, tipo: i.tipo, titulo: i.titulo });
   async function tratarPush(amb) {
@@ -332,7 +333,7 @@ const AvisosSW = (() => {
     const lista = Array.isArray(registros) ? registros : [], vistos = lista.map((r) => r && r.valor);
     const mostrou = [];
     for (const i of aMostrar(espelho, vistos, agora)) {
-      if (local && i.tipo !== 'aviso') continue;
+      if (local && (i.tipo !== 'aviso' || i.quando > agora)) continue;
       const n = notificacaoDe(i, agora);
       try {
         await registro.showNotification(n.titulo, n.opcoes);

@@ -99,8 +99,8 @@ function pedirFalso(respostas = [200, 200]) {
 }
 
 // ---------- o arquivo ----------
-test('sw.js: CACHE agenda-shell-v45 (abre da cópia guardada), o badge nos ASSETS e um ouvinte de cada evento', () => {
-  assert.equal(valor('CACHE'), 'agenda-shell-v45');
+test('sw.js: CACHE agenda-shell-v46 (abre da cópia guardada), o badge nos ASSETS e um ouvinte de cada evento', () => {
+  assert.equal(valor('CACHE'), 'agenda-shell-v46');
   assert.equal(valor('PREFIXO'), 'agenda-shell-');
   const assets = plano(valor('ASSETS'));
   assert.ok(assets.includes('./badge-96.png'), 'o badge vai para o cache');
@@ -804,7 +804,7 @@ test('o ouvinte de message: { pergunta: "versao" } responde a versão pela porta
   ouvintes.message[0]({ data: { pergunta: 'versao' }, ports: [], source: fonte });
   ouvintes.message[0]({ data: { abrir: 'x' }, ports: [porta], source: fonte });
   ouvintes.message[0]({ data: null, ports: [porta] });
-  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v45' }], ['fonte', { versao: 'agenda-shell-v45' }]]);
+  assert.deepEqual(plano(respostas), [['porta', { versao: 'agenda-shell-v46' }], ['fonte', { versao: 'agenda-shell-v46' }]]);
 });
 
 test('tratarTrocaDeAssinatura: a atual que não é a velha fica e é usada (o navegador já trocou); a velha sai', async () => {
@@ -880,6 +880,19 @@ test('local (o app aberto pede): mostra o compromisso que o push não trouxe, um
   assert.deepEqual(r.mostrou, ['a@' + (AGORA - MIN)]);
   assert.deepEqual(plano(await S.tratarPush({ banco, registro: reg, agora: AGORA, local: true })), { mostrou: [], podou: [] });
   assert.equal(reg.chamadas.length, 1);
+});
+
+test('local: abrir a Agenda pouco antes da hora não adianta o aviso; quem o mostra é o push, na hora e com som', async () => {
+  const quando = AGORA + 60 * 1000, banco = bancoFalso({ esp: espelho([aviso('a', quando), aviso('b', quando + 30 * 1000)]) }), reg = registroFalso();
+  for (const falta of [90, 60, 20, 1]) assert.deepEqual(plano(await S.tratarPush({ banco, registro: reg, agora: quando - falta * 1000, local: true })), { mostrou: [], podou: [] }, falta + ' s antes');
+  assert.equal(reg.chamadas.length, 0);
+  // o push das 17:45 de 26/12/2026 chegou a um celular que já tinha mostrado o aviso: o recibo dizia "nada"
+  const veio = await S.tratarPush({ banco, registro: reg, agora: quando + 12 * 1000 });
+  assert.deepEqual(plano(S.reciboDe(veio, quando)).mostrou, 2, 'o push continua cobrindo os 90 s seguintes');
+  assert.ok(reg.chamadas.every((c) => c.opcoes.silent === false));
+  // na hora, sem o push, o app aberto mostra o que venceu, e só ele
+  const outro = bancoFalso({ esp: espelho([aviso('a', quando), aviso('b', quando + 30 * 1000)]) }), reg2 = registroFalso();
+  assert.deepEqual(plano(await S.tratarPush({ banco: outro, registro: reg2, agora: quando + 25 * 1000, local: true })).mostrou, ['a@' + quando]);
 });
 
 test('o histórico: o que cada push fez, sem crescer para sempre (7 dias, 60 anotações)', () => {

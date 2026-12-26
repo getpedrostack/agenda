@@ -28,7 +28,8 @@ nas regras ou em `modelo/frases.mjs`, com `node modelo/treinar.mjs`, nunca mexen
 ## Avisos
 
 **Leia `AVISOS.md` antes de mexer** em `planejarAvisos`, no `sw.js`, no teste ou no servidor. Aceito pelo Google não é chegou, e chegou não é visto: cada palavra
-na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py`.
+na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
+`python testes/tela/aviso_de_verdade.py`.
 
 ## Regras que não mudam
 
