@@ -226,7 +226,7 @@ with sync_playwright() as p:
             ver('o fio é só para os olhos', pg.locator('.fio-dia:not([aria-hidden=true], [aria-hidden=true] *)').count() == 0 and not pg.erros, pg.erros); pg.context.close()
             # v48: uma agenda como as de verdade, quase sem términos, no tamanho do celular em que o defeito apareceu. As cenas de cima têm término em tudo, e não o viam
             rala = [t(f'r{i}', x, n, h, cat=c) for i, (x, n, h, c) in enumerate([('Regar a horta', 0, '10:00', 'pessoal'), ('Buscar a encomenda', 0, '15:00', 'pessoal'), ('Ligar para a gráfica', 0, '16:00', 'torrefacao'), ('Etiquetar os pacotes', 0, '18:00', 'torrefacao'), ('Alongar', 0, '18:15', 'saude'), ('Ensaio', 2, '19:00', 'forro'), ('Fechar o caixa', 3, '23:40', 'torrefacao')])]
-            pg = abrir(393, 787, 'linha', hora='20:57', **{'agenda.v1': json.dumps({'versao': 1, 'tarefas': rala})}); antes = pg.evaluate(DADOS)
+            pg = abrir(393, 791, 'linha', hora='20:57', **{'agenda.v1': json.dumps({'versao': 1, 'tarefas': rala})}); antes = pg.evaluate(DADOS)
             MARCAS = "(s) => [...document.querySelectorAll(s)].map((e) => { const r = e.getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom].map((x) => Math.round(x * 100) / 100); })"
             juntas = lambda a, c: a[0] < c[2] - .1 and c[0] < a[2] - .1 and a[1] < c[3] - .1 and c[1] < a[3] - .1
             separadas = lambda xs: not any(juntas(x, y) for i, x in enumerate(xs) for y in xs[:i])

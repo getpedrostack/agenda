@@ -208,10 +208,10 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 
 ## v48, 26/12/2026: as proporções de um celular de verdade
 
-**De onde partiu.** Quem usa mandou a foto da Agenda da v47 no próprio celular e pediu para avaliar as proporções. A foto foi medida (a área do app tem 393 × 787 px, a 1,83 ponto por px) e a tela, refeita nesse tamanho com uma
-agenda inventada da mesma forma: poucos por dia, quase nenhum com término. A réplica bate com a foto em 1 ou 2 pontos. Para voltar atrás: etiqueta `v47-antes-das-proporcoes`.
+**De onde partiu.** Quem usa mandou a foto da Agenda da v47 no próprio celular e pediu para avaliar as proporções. A foto foi medida (a área do app tem 393 × 791 px, a 1,83 ponto por px; a primeira medida, usada na rodada, dava 787) e a tela, refeita nesse tamanho com uma
+agenda inventada da mesma forma: poucos por dia, quase nenhum com término. Na altura certa, a réplica bate com a foto em até 1 ponto. Para voltar atrás: etiqueta `v47-antes-das-proporcoes`.
 
-**O que estava no lugar.** O alto ocupa 11 % da tela, a lista 73 %, e o pé (a caixa de falar e as abas) 15 %. Margens de 20, uma linha a cada 44 para cima, texto sempre a partir do mesmo ponto, cinco tamanhos de letra, círculos e
+**O que estava no lugar.** O alto ocupa 11 % da tela, a lista 74 %, e o pé (a caixa de falar e as abas) 15 %. Margens de 20, uma linha a cada 44 para cima, texto sempre a partir do mesmo ponto, cinco tamanhos de letra, círculos e
 "+" na mesma vertical. Nada disso mudou.
 
 **O que não estava, e por quê.** O erro foi de método: o fio do dia e o mapa da Semana foram desenhados e testados com uma agenda em que tudo tinha término. Na de verdade, quase nada tem.
@@ -236,9 +236,9 @@ a tela); cortar o das 18:00 aos 15 minutos (sobravam 4 px). Sem chegar a desenha
 
 **Também de antes.** Na coluna do dia, no computador, "1 h livres" virou "1 h livre", como no resto do app.
 
-**Sinal, e não prova.** Na foto não há barra de endereço, nem em cima nem embaixo. A página nunca rola sozinha (é a lista que rola), então num site aberto no navegador a barra estaria à vista: é o que se vê num app instalado.
+**Dois sinais de app instalado.** Na foto não há barra de endereço, e a página nunca rola sozinha (é a lista que rola): num site aberto no navegador, a barra estaria à vista. E a barra de botões do Android está na cor do `manifest`, não na do tema.
 
-**Pendente.** Se as proporções novas ficaram boas na mão de quem usa: aqui elas foram vistas numa réplica.
+**Visto no celular.** Em 26/12/2026, quem usa abriu a v48 no próprio celular e respondeu: "Ficou bom".
 
 ## v47, 26/12/2026: décima primeira rodada, dar forma ao tempo
 
