@@ -4,6 +4,7 @@
 #   versao     um aparelho ainda na versão de antes: python testes/tela/aparelhos.py versao v34-antes-dos-temas (uma etiqueta ou um commit)
 #   caminho    o tempo até lá (v36), com o outro aparelho na versão que não sabe dele, e depois os dois sabendo
 #   avisos     o celular sai do serviço de avisos (v41): o computador descobre e diz, e a volta também aparece
+#   categoria  a categoria Trabalho (v49) chega a uma agenda que já existe: um aparelho atualiza, depois o outro; mudar o nome dela, usar e apagar
 # Uma parte só: python testes/tela/aparelhos.py tema
 import json, subprocess, sys, urllib.parse, urllib.request
 from datetime import date, timedelta
@@ -259,13 +260,41 @@ def avisos(b, publica, ctl):
     return cel, pc
 
 
+def categoria(b, publica, ctl):
+    antes, quatro = 'v48-antes-do-trabalho', CATS + [{'id': 'forro', 'nome': 'Forró', 'cor': '#c4659a'}, {'id': 'saude', 'nome': 'Saúde', 'cor': '#80dcb0'}]
+    cel, pc = Aparelho(b, publica, True, {**DADOS, 'cats': quatro}, versao=antes), Aparelho(b, publica, False, versao=antes)
+    ligar(cel, pc)
+    cats, nomes = lambda a: a.js("() => JSON.parse(localStorage['agenda.v1']).cats"), lambda a: a.js('() => estado.cats.map((c) => c.nome)')
+    ver('na versão de antes, os dois têm as quatro', cats(cel) == quatro and iguais(cel, pc), [nomes(cel), nomes(pc)])
+    era = cel.tarefas()
+    pc.versao = None; pc.abrir(); roda(pc, cel); nova = {'id': 'trabalho', 'nome': 'Trabalho', 'cor': '#5bb8bd'}
+    ver('o computador atualiza: Trabalho entra por último, e chega ao celular que ainda não atualizou', cats(pc) == cats(cel) == quatro + [nova], [nomes(pc), nomes(cel)])
+    ver('nenhum compromisso muda por isso, e não há o que desfazer', cel.tarefas() == pc.tarefas() == era and pc.js('() => passos.length') == 0 and not cel.erros, cel.erros)
+    pc.poe(t('w1', 'Embarque', 3, '06:00', cat='trabalho')); roda(pc, cel)
+    ver('a versão de antes mostra o compromisso na categoria nova', cel.js('() => catDe(estado.tarefas.find((t) => t.id === "w1")).nome') == 'Trabalho' and iguais(cel, pc))
+    cel.versao = None; cel.abrir(); roda(cel, pc)
+    ver('o celular atualiza depois: continua uma só', cats(cel) == cats(pc) == quatro + [nova] and iguais(cel, pc), [nomes(cel), nomes(pc)])
+    cel.js('() => abrirFolha(null)'); cel.pg.wait_for_selector('#f-cats .chip'); grade = lambda: cel.js('() => { const r = [...document.querySelectorAll("#f-cats .chip")].map((c) => c.getBoundingClientRect()); return [r.length, Math.round(r[r.length - 1].width), Math.round(r[1].right - r[0].left), Math.round(r[1].width)]; }')
+    g = grade(); ver('na folha, a quinta ocupa a fila inteira: a grade não tem buraco', g[0] == 5 and g[1] == g[2] > g[3] * 1.9, g); cel.fecha()
+    cel.js('() => { estado.cats = Nucleo.salvarCat(estado.cats, { id: "trabalho", nome: "Embarcado", cor: "#c35c51" }).cats; salvar(); render(); }'); roda(cel, pc)
+    for a in (cel, pc): a.abrir()
+    roda(cel, pc)
+    ver('o nome e a cor que a pessoa deu ficam, nos dois, ao abrir de novo', [cats(a)[4] for a in (cel, pc)] == [{'id': 'trabalho', 'nome': 'Embarcado', 'cor': '#c35c51'}] * 2 and len(cats(pc)) == 5, [nomes(cel), nomes(pc)])
+    pc.js('() => { const r = Nucleo.apagarCat(estado, "trabalho", "pessoal"); estado.cats = r.cats; estado.tarefas = r.tarefas; salvar(); render(); }'); roda(pc, cel)
+    for a in (cel, pc): a.abrir()
+    roda(cel, pc)
+    cel.js('() => abrirFolha(null)'); cel.pg.wait_for_selector('#f-cats .chip'); g = grade(); ver('e, com quatro de novo, a grade volta a ser de duas em duas', g[0] == 4 and g[1] == g[3], g); cel.fecha()
+    ver('apagada, sai dos dois e não volta sozinha; o compromisso fica', cats(cel) == cats(pc) == quatro and cel.vivas()['w1']['cat'] == 'pessoal' and iguais(cel, pc), [nomes(cel), nomes(pc)])
+    return cel, pc
+
+
 servidor = subprocess.Popen(['node', str(RAIZ / 'testes/tela/servidor_local.mjs')], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
 try:
     PORTA, publica = servidor.stdout.readline().split()
     ctl = lambda **x: json.loads(urllib.request.urlopen(urllib.request.Request(f'http://127.0.0.1:{PORTA}/_teste/ctl', data=json.dumps(x).encode()), timeout=10).read())
     with sync_playwright() as p:
         b = p.chromium.launch(args=['--disable-features=LocalNetworkAccessChecks'])  # a página vem de um route, sem endereço de rede, e o navegador barraria o pedido dela a este computador
-        for parte in ((tema, conflitos, versao, caminho, avisos) if PARTE == 'tudo' else (globals()[PARTE],)):
+        for parte in ((tema, conflitos, versao, caminho, avisos, categoria) if PARTE == 'tudo' else (globals()[PARTE],)):
             aparelhos = parte(b, publica, ctl)
             ver(f'{parte.__name__}: sem erro nas páginas', not aparelhos[0].erros + aparelhos[1].erros, aparelhos[0].erros + aparelhos[1].erros)
             guardado = json.dumps(ctl())

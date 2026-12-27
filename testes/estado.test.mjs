@@ -7,30 +7,31 @@ const plano = (x) => JSON.parse(JSON.stringify(x));
 const agora = new Date(2026, 10, 19, 22, 0);
 const tar = (id, extra = {}) => ({ id, titulo: id, data: '2026-11-19', hora: null, cat: 'pessoal', feito: false, criadoEm: 1, ...extra });
 
-test('CATS_PADRAO tem as 4 categorias', () => {
+test('CATS_PADRAO: as quatro de sempre e, por último, Trabalho', () => {
   assert.deepEqual(plano(N.CATS_PADRAO), [
     // v33 (pedido de 24/12/2026: azul, cobre, ameixa e verde): antes, três das quatro eram da mesma família de laranja
     { id: 'pessoal', nome: 'Pessoal', cor: '#7f9ff0' },
     { id: 'torrefacao', nome: 'Torrefação', cor: '#ba744d' },
     { id: 'forro', nome: 'Forró', cor: '#c4659a' },
     { id: 'saude', nome: 'Saúde', cor: '#80dcb0' },
+    { id: 'trabalho', nome: 'Trabalho', cor: '#5bb8bd' }, // v49 (pedido de 27/12/2026): são 5 em todos os testes daqui
   ]);
 });
 
 test('estadoInicial é novo a cada chamada', () => {
   const a = N.estadoInicial();
-  assert.equal(a.cats.length, 4);
+  assert.equal(a.cats.length, 5);
   assert.deepEqual(plano(a.tarefas), []);
   a.cats[0].nome = 'X';
   a.cats.pop();
   assert.equal(N.CATS_PADRAO[0].nome, 'Pessoal');
-  assert.equal(N.CATS_PADRAO.length, 4);
-  assert.equal(N.estadoInicial().cats.length, 4);
+  assert.equal(N.CATS_PADRAO.length, 5);
+  assert.equal(N.estadoInicial().cats.length, 5);
 });
 
 test('carregar(null) dá o inicial sem corrupção', () => {
   const r = N.carregar(null);
-  assert.equal(r.estado.cats.length, 4);
+  assert.equal(r.estado.cats.length, 5);
   assert.equal(r.corrompido, false);
 });
 
@@ -39,7 +40,7 @@ test('carregar com JSON inválido ou sem tarefas é corrompido e vazio', () => {
     const r = N.carregar(txt);
     assert.equal(r.corrompido, true, txt);
     assert.deepEqual(plano(r.estado.tarefas), [], txt);
-    assert.equal(r.estado.cats.length, 4, txt);
+    assert.equal(r.estado.cats.length, 5, txt);
   }
 });
 
@@ -47,7 +48,7 @@ test('carregar texto válido sem cats usa cópias de CATS_PADRAO', () => {
   const r = N.carregar(JSON.stringify({ tarefas: [tar('a')] }));
   assert.equal(r.corrompido, false);
   assert.equal(r.estado.tarefas.length, 1);
-  assert.equal(r.estado.cats.length, 4);
+  assert.equal(r.estado.cats.length, 5);
   r.estado.cats[0].nome = 'X';
   assert.equal(N.CATS_PADRAO[0].nome, 'Pessoal');
 });
@@ -56,7 +57,7 @@ test('carregar devolve objetos novos a cada chamada', () => {
   const a = N.carregar(null).estado;
   a.cats[0].cor = '#000';
   a.cats.pop();
-  assert.equal(N.carregar(null).estado.cats.length, 4);
+  assert.equal(N.carregar(null).estado.cats.length, 5);
   assert.equal(N.carregar(null).estado.cats[0].cor, '#7f9ff0');
 });
 
@@ -96,7 +97,7 @@ test('exportar gera nome com o dia local e JSON formatado', () => {
   assert.equal(obj.versao, 3);
   assert.equal(obj.exportadoEm, agora.toISOString());
   assert.equal(obj.tarefas.length, 1);
-  assert.equal(obj.cats.length, 4);
+  assert.equal(obj.cats.length, 5);
   assert.ok(r.conteudo.includes('\n  "app"'), 'indentação de 2 espaços');
 });
 
@@ -132,7 +133,7 @@ test('validarBackup aceita e devolve cópias; sem cats usa o padrão', () => {
   const r = N.validarBackup(orig);
   assert.equal(r.ok, true);
   assert.equal(r.tarefas.length, 1);
-  assert.equal(r.cats.length, 4);
+  assert.equal(r.cats.length, 5);
   r.tarefas[0].titulo = 'mudou';
   r.cats[0].nome = 'X';
   assert.equal(orig.tarefas[0].titulo, 'a');
@@ -187,7 +188,7 @@ test('carregar trata elementos inválidos como corrompido', () => {
     const r = N.carregar(JSON.stringify(o));
     assert.equal(r.corrompido, true, JSON.stringify(o));
     assert.deepEqual(plano(r.estado.tarefas), []);
-    assert.equal(r.estado.cats.length, 4);
+    assert.equal(r.estado.cats.length, 5);
   }
   assert.equal(N.carregar('[1]').corrompido, true);
 });
@@ -212,6 +213,6 @@ test('carregar com cats vazia ou cor inválida é corrompido', () => {
     const r = N.carregar(JSON.stringify({ tarefas: [tar('a')], cats }));
     assert.equal(r.corrompido, true, JSON.stringify(cats));
     assert.deepEqual(plano(r.estado.tarefas), []);
-    assert.equal(r.estado.cats.length, 4);
+    assert.equal(r.estado.cats.length, 5);
   }
 });

@@ -206,6 +206,38 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v49, 27/12/2026: uma categoria para o trabalho
+
+**De onde partiu.** Quem usa pediu a categoria Trabalho. As quatro de fábrica cobriam a casa, o café, a música e a saúde, e a profissão caía em Pessoal ou em Torrefação. Para voltar atrás: etiqueta `v48-antes-do-trabalho`.
+
+| Na v48 | O que mudou | Por quê |
+|---|---|---|
+| Uma categoria de fábrica nova só chegaria a uma agenda nova | Trabalho entra no fim da lista de quem já tem agenda, uma vez em cada aparelho (`comTrabalho`; a marca é `agenda.cats`) | O pedido é para a agenda que já existe. Nada do que havia muda de lugar, de cor ou de nome |
+| Dois aparelhos que põem a mesma coisa costumam ficar com duas | O id é fixo: em qualquer ordem, é uma só. Renomeada num, continua renomeada quando o outro a recebe | A segunda parte falhou no teste: a do app, mais nova, vencia a da pessoa (`juntarRegistro`) |
+| Na grade de duas colunas, cinco categorias deixavam um buraco | A última, em número ímpar, ocupa a fila inteira | "Grade não tem buraco" já era regra, e só valia para as grades prontas |
+| "Embarque", "parada de manutenção" e "inspeção no duto" caíam em Pessoal | O secretário aprendeu as palavras do petróleo e gás, com o cuidado do que é parecido: "botijão de gás", "óleo do carro" e "bomba da piscina" são da casa | Sem isso, a categoria existiria e ninguém a escolheria falando |
+| "Ensaio não destrutivo na tubulação" virava "Ensaio", em Forró | O "não" que é do nome fica no nome | O título parava em qualquer "não" |
+| "O que falta do trabalho hoje?" listava o dia inteiro | Responde só por aquela categoria | O assunto se perdia, em qualquer categoria, desde antes |
+
+**A cor, e por quê.** Petróleo claro, uma das quinze que a paleta já tinha. Comparada com as outras quatro nos doze temas, fica a 8,2 da mais parecida no pior deles (OKLab × 100; entre as quatro de antes, o pior par tem 8,4), e a 6,4 para quem
+não distingue vermelho e verde. A outra que passava, Mostarda, fica a 3,5 do âmbar de "precisa de você".
+
+**Escolhas, e por quê.**
+- O que já estava marcado não mudou de categoria. O app não sabe quais são do trabalho, e mexer na agenda de alguém por palpite é o que ele não faz. Dá para trocar na ficha, ou dizendo "passa a reunião para a categoria trabalho".
+- Entra sozinha, sem pergunta e sem aviso: foi pedida, e é uma opção a mais. Quem apagar não a vê voltar.
+- A proposta, o contrato e a planilha deixaram de ser prova de trabalho: agora só decidem quando não há outra pista. "Proposta de café para o restaurante" é Torrefação.
+
+**Expectativas de teste mudadas, e por quê.** Dezenove, em `estado`, `categorias` e `tema`: contavam quatro categorias de fábrica, e são cinco. As distâncias mínimas entre as cores continuam as mesmas, agora com a quinta dentro.
+
+**O que a revisão interna achou, antes de publicar.** A renomeada que perdia para a do outro aparelho; "não conformidade", que uma palavra escrita com o sinal errado nunca reconhecia; "o que ainda falta da lista de compras?", que mostrava o dia, e não a lista.
+
+**Limites aceitos.** Apagada num aparelho antes de o outro abrir a v49, ela volta uma vez, vazia. Quem já tem doze categorias não a recebe. Uma cópia antiga restaurada por cima ("Substituir") traz as categorias daquele dia, sem ela. No Original Coffee e no
+Ocean, a cor dela é quase a da linha do agora.
+
+**Evidências.** 1.263 testes de regra e 125 do servidor. Na tela, sem erro: 145 conferências no celular, 806 no computador, 230 de aparência, 276 de impressão, 69 de voltar atrás, 96 do Planejar, 54 da Rotina, os 420 minutos da régua, 64 dos avisos e as 7 do aviso de
+verdade, 72 com dois aparelhos (11 na cena nova, `categoria`) e as 100 conversas por voz. Das 8.372 frases dos testes, lidas pela v48 e pela v49 com as mesmas quatro categorias, 24 mudaram, nenhuma para pior. Quanto o secretário acerta de primeira está em
+`ASSISTENTE_DE_VOZ.md`. Olhadas em imagem, com agenda inventada: o Scandalli no tamanho de um celular de verdade e no computador, a folha com a letra grande, e o Original Coffee e o Ocean com o agora em cima de um compromisso do trabalho.
+
 ## v48, 26/12/2026: as proporções de um celular de verdade
 
 **De onde partiu.** Quem usa mandou a foto da Agenda da v47 no próprio celular e pediu para avaliar as proporções. A foto foi medida (a área do app tem 393 × 791 px, a 1,83 ponto por px; a primeira medida, usada na rodada, dava 787) e a tela, refeita nesse tamanho com uma

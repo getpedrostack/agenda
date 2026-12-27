@@ -10,7 +10,7 @@ const plano = (x) => JSON.parse(JSON.stringify(x));
 const HOJE = '2026-12-08'; // terça
 const AGORA = new Date(2026, 11, 8, 10, 0);
 const tar = (id, extra = {}) => ({ id, titulo: id, data: HOJE, hora: null, cat: 'pessoal', nota: '', fotos: [], feito: false, criadoEm: 1, ...extra });
-const cats4 = () => plano(N.CATS_PADRAO);
+const deFabrica = () => plano(N.CATS_PADRAO); // cinco desde a v49 (pedido de 27/12/2026): Trabalho, por último
 const HEX = /^#[0-9a-f]{6}$/;
 
 // ---------- cor: OKLab (só para medir a distância entre os tons) ----------
@@ -46,7 +46,7 @@ test('PALETA_CATS deriva da marca: os tons dela no tema em que são legíveis, e
   // petróleo claro, cobre, caramelo e pêssego aparecem como são no escuro; petróleo e café, no papel
   for (const c of ['#5bb8bd', '#ba744d', '#da9c5e', '#fad9b8']) assert.ok(esc.includes(c), c);
   for (const c of ['#104a53', '#5d3007']) assert.ok(pap.includes(c), c);
-  // as cores das 4 categorias de sempre são tons da paleta (ganham o tom papel dela)
+  // as cores das categorias de fábrica são tons da paleta (ganham o tom papel dela)
   for (const c of N.CATS_PADRAO) assert.ok(esc.includes(c.cor), c.nome);
   const nomes = N.PALETA_CATS.map((p) => p.nome);
   for (const n of ['Petróleo', 'Petróleo claro', 'Cobre', 'Caramelo', 'Pêssego', 'Café', 'Musgo', 'Oliva', 'Areia', 'Terracota', 'Verde-água', 'Mostarda', 'Vinho-café', 'Ameixa', 'Índigo']) {
@@ -187,7 +187,7 @@ test('normalizarNomeCat e chaveNomeCat: uma linha, sem pontas; a chave ignora ma
 });
 
 test('problemaNomeCat: de 1 a 24 caracteres, único sem contar maiúsculas e acentos', () => {
-  const cats = cats4();
+  const cats = deFabrica();
   assert.equal(N.problemaNomeCat('', cats), 'vazio');
   assert.equal(N.problemaNomeCat('   \n ', cats), 'vazio');
   assert.equal(N.problemaNomeCat(undefined, cats), 'vazio');
@@ -214,7 +214,7 @@ test('problemaNomeCat: de 1 a 24 caracteres, único sem contar maiúsculas e ace
 
 // ---------- ids e cor livre ----------
 test('novoIdCat: id novo que não existe, estável (só do instante e do sorteio) e sem laço infinito', () => {
-  const cats = cats4();
+  const cats = deFabrica();
   const id = N.novoIdCat(cats, 1700000000000, () => 0.5);
   assert.match(id, /^c[0-9a-z]+$/);
   assert.equal(N.novoIdCat(cats, 1700000000000, () => 0.5), id, 'mesmo instante e sorteio, mesmo id');
@@ -231,7 +231,7 @@ test('novoIdCat: id novo que não existe, estável (só do instante e do sorteio
 });
 
 test('corLivre: o primeiro tom da paleta que nenhuma categoria usa; todos em uso, o primeiro', () => {
-  assert.equal(N.corLivre(cats4()), N.PALETA_CATS.find((p) => !N.CATS_PADRAO.some((c) => c.cor === p.escuro)).escuro);
+  assert.equal(N.corLivre(deFabrica()), N.PALETA_CATS.find((p) => !N.CATS_PADRAO.some((c) => c.cor === p.escuro)).escuro);
   assert.equal(N.corLivre([]), N.PALETA_CATS[0].escuro);
   const todas = N.PALETA_CATS.map((p, i) => ({ id: 'c' + i, nome: 'n' + i, cor: p.escuro.toUpperCase() }));
   assert.equal(N.corLivre(todas), N.PALETA_CATS[0].escuro);
@@ -241,21 +241,21 @@ test('corLivre: o primeiro tom da paleta que nenhuma categoria usa; todos em uso
 
 // ---------- criar e mudar ----------
 test('salvarCat cria: nome normalizado, cor em minúsculas, id novo, no fim; a lista recebida não muda', () => {
-  const cats = cats4();
+  const cats = deFabrica();
   const antes = plano(cats);
   const r = N.salvarCat(cats, { nome: '  Aulas  de forró ', cor: '#5791AE' }, 1700000000000, () => 0.25);
   assert.ok(!r.erro);
-  assert.equal(r.cats.length, 5);
-  assert.deepEqual(plano(r.cats.slice(0, 4)), antes);
+  assert.equal(r.cats.length, antes.length + 1);
+  assert.deepEqual(plano(r.cats.slice(0, -1)), antes);
   assert.deepEqual(plano(r.cat), { id: r.cat.id, nome: 'Aulas de forró', cor: '#5791ae' });
-  assert.equal(r.cats[4], r.cat);
+  assert.equal(r.cats.at(-1), r.cat);
   assert.equal(r.cat.id, N.novoIdCat(cats, 1700000000000, () => 0.25));
   assert.deepEqual(plano(cats), antes, 'pura');
 });
 
 test('salvarCat: até 12 categorias; a 13ª dá "limite"', () => {
-  let cats = cats4();
-  for (let i = 0; i < 8; i++) {
+  let cats = deFabrica();
+  for (let i = 0, faltam = N.LIMITE_CATS - cats.length; i < faltam; i++) {
     const r = N.salvarCat(cats, { nome: 'Cat ' + i, cor: N.corLivre(cats) }, 1700000000000 + i);
     assert.ok(!r.erro, 'cria a ' + (cats.length + 1) + 'ª');
     cats = r.cats;
@@ -271,11 +271,11 @@ test('salvarCat: até 12 categorias; a 13ª dá "limite"', () => {
 });
 
 test('salvarCat muda: o mesmo id e o mesmo lugar, só o nome e a cor; campos desconhecidos ficam', () => {
-  const cats = cats4();
+  const cats = deFabrica();
   cats[2].extra = { de: 'versão futura' };
   const r = N.salvarCat(cats, { id: 'forro', nome: 'Forró pé de serra', cor: '#C35C51' });
   assert.ok(!r.erro);
-  assert.deepEqual(plano(r.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'forro', 'saude']);
+  assert.deepEqual(plano(r.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'forro', 'saude', 'trabalho']);
   assert.deepEqual(plano(r.cat), { id: 'forro', nome: 'Forró pé de serra', cor: '#c35c51', extra: { de: 'versão futura' } });
   assert.deepEqual(plano(r.cats.filter((c) => c.id !== 'forro')), plano(cats.filter((c) => c.id !== 'forro')));
   assert.equal(cats[2].nome, 'Forró', 'pura');
@@ -284,7 +284,7 @@ test('salvarCat muda: o mesmo id e o mesmo lugar, só o nome e a cor; campos des
 });
 
 test('salvarCat: os erros (nome, cor, categoria que sumiu) não mudam nada', () => {
-  const cats = cats4();
+  const cats = deFabrica();
   const sc = (...a) => plano(N.salvarCat(...a));
   assert.deepEqual(sc(cats, { nome: ' ', cor: '#5791ae' }), { erro: 'vazio' });
   assert.deepEqual(sc(cats, { nome: 'x'.repeat(25), cor: '#5791ae' }), { erro: 'longo' });
@@ -306,14 +306,14 @@ test('contarPorCat: cada compromisso (e cada ocorrência de série) conta; sem c
 const estadoComSerie = () => {
   const s = N.criarSerie({ titulo: 'Baile', data: HOJE, hora: '21:00', cat: 'forro', nota: '', fotos: [] }, { freq: 'semana', intervalo: 1, dias: [2], inicio: HOJE, fim: { tipo: 'vezes', n: 5 } }, HOJE, AGORA);
   const tarefas = [tar('a', { cat: 'forro', feito: true }), tar('b'), tar('c', { cat: 'forro', apagadoEm: 1765000000000 }), tar('d', { cat: 'saude' })].concat(s);
-  return { tarefas, cats: cats4() };
+  return { tarefas, cats: deFabrica() };
 };
 
 test('apagarCat: os compromissos dela (vivos, na lixeira e cada ocorrência de série) vão para o destino; o resto fica igual', () => {
   const e = estadoComSerie();
   const antes = plano(e);
   const r = N.apagarCat(e, 'forro', 'pessoal');
-  assert.deepEqual(plano(r.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'saude']);
+  assert.deepEqual(plano(r.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'saude', 'trabalho']);
   const movidos = e.tarefas.filter((t) => t.cat === 'forro').map((t) => t.id);
   assert.equal(movidos.length, 2 + 5);
   assert.deepEqual(plano(r.desfazer.ids), movidos);
@@ -340,7 +340,7 @@ test('apagarCat para "Sem categoria" (null) e apagar uma categoria sem uso', () 
   const s = N.apagarCat(e, 'torrefacao', null);
   assert.deepEqual(plano(s.desfazer.ids), []);
   assert.ok(s.tarefas.every((t, i) => t === e.tarefas[i]), 'sem uso: nenhum compromisso muda');
-  assert.deepEqual(plano(s.cats.map((c) => c.id)), ['pessoal', 'forro', 'saude']);
+  assert.deepEqual(plano(s.cats.map((c) => c.id)), ['pessoal', 'forro', 'saude', 'trabalho']);
 });
 
 test('apagarCat recusa: categoria que não existe, a única categoria, destino que não existe ou é ela mesma', () => {
@@ -351,8 +351,8 @@ test('apagarCat recusa: categoria que não existe, a única categoria, destino q
   const uma = { tarefas: [tar('a')], cats: [{ id: 'pessoal', nome: 'Pessoal', cor: '#5bb8bd' }] };
   assert.equal(N.apagarCat(uma, 'pessoal', null), null);
   // a lista que sobra nunca fica vazia (carregar a consideraria corrompida)
-  let est = { tarefas: [], cats: cats4() };
-  for (const id of ['pessoal', 'torrefacao', 'forro']) est = N.apagarCat(est, id, null);
+  let est = { tarefas: [], cats: deFabrica() };
+  for (const id of ['pessoal', 'torrefacao', 'forro', 'trabalho']) est = N.apagarCat(est, id, null);
   assert.deepEqual(plano(est.cats.map((c) => c.id)), ['saude']);
   assert.equal(N.apagarCat(est, 'saude', null), null);
   assert.equal(N.carregar(JSON.stringify({ tarefas: [], cats: est.cats })).corrompido, false);
@@ -382,17 +382,17 @@ test('desfazerApagarCat: um compromisso mudado depois fica como está; a categor
   const semC = N.desfazerApagarCat({ tarefas: r.tarefas.filter((t) => t.id !== 'c'), cats: r.cats }, r.desfazer);
   assert.ok(!semC.tarefas.some((t) => t.id === 'c'));
   // outra janela já devolveu a categoria: não duplica
-  const ja = N.desfazerApagarCat({ tarefas: r.tarefas, cats: cats4() }, r.desfazer);
+  const ja = N.desfazerApagarCat({ tarefas: r.tarefas, cats: deFabrica() }, r.desfazer);
   assert.equal(ja.cats.filter((c) => c.id === 'forro').length, 1);
-  assert.equal(ja.cats.length, 4);
+  assert.equal(ja.cats.length, deFabrica().length);
   // a lista mudou de tamanho: a categoria volta para o lugar possível
-  const poucas = N.desfazerApagarCat({ tarefas: [], cats: [cats4()[0]] }, r.desfazer);
+  const poucas = N.desfazerApagarCat({ tarefas: [], cats: [deFabrica()[0]] }, r.desfazer);
   assert.deepEqual(plano(poucas.cats.map((c) => c.id)), ['pessoal', 'forro']);
 });
 
 test('depois de apagar e mover, a série continua no destino: o completar gera as próximas nele', () => {
   const s = N.criarSerie({ titulo: 'Remédio', data: HOJE, hora: '08:00', cat: 'saude', nota: '', fotos: [] }, { freq: 'dia', intervalo: 1, inicio: HOJE, fim: { tipo: 'nunca' } }, HOJE, AGORA);
-  const r = N.apagarCat({ tarefas: s, cats: cats4() }, 'saude', 'pessoal');
+  const r = N.apagarCat({ tarefas: s, cats: deFabrica() }, 'saude', 'pessoal');
   assert.ok(r.tarefas.every((t) => t.cat === 'pessoal'));
   // um ano depois, o completar acrescenta ocorrências: na categoria nova
   const depois = N.completarSeries(r.tarefas, '2027-12-08', new Date(2027, 11, 8, 10), []);
@@ -429,10 +429,10 @@ const muitas = (n, pre = 'k') => Array.from({ length: n }, (_, i) => ({ id: pre 
 
 test('carregar: o formato { id, nome, cor } como sempre; categorias com id repetido ficam uma só (a primeira)', () => {
   const nova = { id: 'cloyw3v28i', nome: 'Aulas', cor: '#5791ae' };
-  const r = N.carregar(JSON.stringify({ tarefas: [tar('a', { cat: nova.id })], cats: cats4().concat([nova]) }));
+  const r = N.carregar(JSON.stringify({ tarefas: [tar('a', { cat: nova.id })], cats: deFabrica().concat([nova]) }));
   assert.equal(r.corrompido, false);
   assert.deepEqual(plano(r.estado.cats.at(-1)), nova);
-  const dup = N.carregar(JSON.stringify({ tarefas: [], cats: cats4().concat([{ id: 'forro', nome: 'Outro forró', cor: '#000000' }]) }));
+  const dup = N.carregar(JSON.stringify({ tarefas: [], cats: deFabrica().concat([{ id: 'forro', nome: 'Outro forró', cor: '#000000' }]) }));
   assert.equal(dup.corrompido, false);
   assert.deepEqual(plano(dup.estado.cats), plano(N.CATS_PADRAO));
   // mais de 30 (dado de fora) abre assim mesmo: nunca vira "corrompido" por isso
@@ -458,31 +458,31 @@ test('validarBackup: até 30 categorias; mais que isso é recusado; id repetido 
   assert.equal(r.cats.find((c) => c.id === 'k3').nome, 'Cat k3');
   // categoria inválida continua recusada antes da contagem
   assert.equal(N.validarBackup({ app: 'agenda', versao: 3, tarefas: [], cats: muitas(40).concat([{ id: 'x' }]), fotos: {} }).erro, 'Backup com categoria inválida.');
-  // sem cats (v1), as 4 de sempre
-  assert.equal(N.validarBackup({ app: 'agenda', versao: 1, tarefas: [] }).cats.length, 4);
+  // sem cats (v1), as de fábrica
+  assert.deepEqual(plano(N.validarBackup({ app: 'agenda', versao: 1, tarefas: [] }).cats), deFabrica());
 });
 
 test('exportar → validarBackup leva as categorias novas, a ordem e as cores; o app antigo continua lendo', () => {
-  let cats = cats4();
+  let cats = deFabrica();
   cats = N.salvarCat(cats, { nome: 'Aulas', cor: N.corLivre(cats) }, 1700000000000, () => 0.5).cats;
   cats = N.salvarCat(cats, { id: 'forro', nome: 'Forró pé de serra', cor: '#c35c51' }).cats;
-  const { tarefas } = N.apagarCat({ tarefas: [tar('a', { cat: 'torrefacao' }), tar('b', { cat: cats[4].id })], cats }, 'torrefacao', null);
+  const { tarefas } = N.apagarCat({ tarefas: [tar('a', { cat: 'torrefacao' }), tar('b', { cat: cats.at(-1).id })], cats }, 'torrefacao', null);
   cats = cats.filter((c) => c.id !== 'torrefacao');
   const arq = JSON.parse(N.exportar({ tarefas, cats }, AGORA).conteudo);
   assert.equal(arq.versao, 3);
   const v = N.validarBackup(arq);
   assert.equal(v.ok, true);
   assert.deepEqual(plano(v.cats), plano(cats));
-  assert.deepEqual(plano(v.tarefas.map((t) => t.cat)), [null, cats[3].id]);
+  assert.deepEqual(plano(v.tarefas.map((t) => t.cat)), [null, cats.find((c) => c.nome === 'Aulas').id]);
   assert.equal(N.carregar(JSON.stringify({ tarefas, cats })).corrompido, false);
 });
 
 test('juntar continua juntando as categorias pelo id; catsJuntadas é a mesma regra', () => {
-  const daqui = cats4().filter((c) => c.id !== 'forro').concat([{ id: 'c1', nome: 'Aulas', cor: '#5791ae' }]);
-  const doArquivo = cats4().concat([{ id: 'c1', nome: 'Aulas (velho)', cor: '#000000' }, { id: 'c2', nome: 'Entregas', cor: '#80dcb0' }]);
+  const daqui = deFabrica().filter((c) => c.id !== 'forro').concat([{ id: 'c1', nome: 'Aulas', cor: '#5791ae' }]);
+  const doArquivo = deFabrica().concat([{ id: 'c1', nome: 'Aulas (velho)', cor: '#000000' }, { id: 'c2', nome: 'Entregas', cor: '#80dcb0' }]);
   const j = N.juntar({ tarefas: [], cats: daqui }, { tarefas: [], cats: doArquivo });
   // as daqui ficam (na ordem e como estão); do arquivo, só as de id novo (a Forró apagada aqui volta, vazia)
-  assert.deepEqual(plano(j.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'saude', 'c1', 'forro', 'c2']);
+  assert.deepEqual(plano(j.cats.map((c) => c.id)), ['pessoal', 'torrefacao', 'saude', 'trabalho', 'c1', 'forro', 'c2']);
   assert.equal(j.cats.find((c) => c.id === 'c1').nome, 'Aulas');
   assert.deepEqual(plano(N.catsJuntadas(daqui, doArquivo)), plano(j.cats));
   assert.deepEqual(plano(N.catsJuntadas(daqui, undefined)), plano(daqui));

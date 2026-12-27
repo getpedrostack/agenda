@@ -562,6 +562,52 @@ test('trocar de versão: o que a pessoa fez no outro aparelho ainda vale mais do
   iguais(a, b);
 });
 
+// v49 (pedido de 27/12/2026): cada aparelho põe a categoria Trabalho ao abrir a versão nova, uma vez, por conta própria. O id é o mesmo nos dois.
+const abrirV49 = (x) => { x.trocarDeVersao(); const c = N.comTrabalho(x.cats); if (c) x.cats = c; x.salvar(true); };
+const comQuatro = async () => {
+  const d = dupla();
+  for (const x of [d.a, d.b]) x.cats = plano(N.CATS_PADRAO.slice(0, 4));
+  d.a.tarefas.push(tarefa('x'));
+  d.a.salvar();
+  for (const x of [d.a, d.b, d.a]) await x.sinc();
+  return d;
+};
+test('a categoria Trabalho chega aos dois aparelhos em qualquer ordem, e é uma só', async () => {
+  const cinco = plano(N.CATS_PADRAO), ids = (x) => x.cats.map((c) => c.id);
+  { // um de cada vez: o que ainda está na versão de antes recebe a do outro, e ao trocar de versão não põe outra
+    const { a, b } = await comQuatro();
+    abrirV49(a); await a.sinc(); await b.sinc();
+    assert.deepEqual(plano(b.cats), cinco);
+    abrirV49(b); await b.sinc(); await a.sinc();
+    assert.deepEqual([plano(a.cats), plano(b.cats), a.notas, b.notas], [cinco, cinco, {}, {}]);
+    iguais(a, b);
+    // apagada num, sai do outro
+    a.cats = a.cats.filter((c) => c.id !== 'trabalho'); a.salvar();
+    await a.sinc(); await b.sinc();
+    assert.deepEqual([ids(a), ids(b)], [ids({ cats: cinco.slice(0, 4) }), ids({ cats: cinco.slice(0, 4) })]);
+  }
+  { // os dois sem rede, ao mesmo tempo
+    const { a, b } = await comQuatro();
+    abrirV49(a); abrirV49(b);
+    await b.sinc(); await a.sinc(); await b.sinc();
+    assert.deepEqual([plano(a.cats), plano(b.cats)], [cinco, cinco]);
+    iguais(a, b);
+  }
+});
+
+test('a categoria Trabalho: o que a pessoa fez com ela vale mais do que a que o app põe no outro aparelho', async () => {
+  for (const antes of ['quem mudou', 'quem abriu']) {
+    const { a, b } = await comQuatro();
+    abrirV49(a);
+    a.cats = a.cats.map((c) => (c.id === 'trabalho' ? { ...c, nome: 'Embarcado', cor: '#c35c51' } : c)); a.salvar();
+    a.tarefas.push(tarefa('t', { titulo: 'Embarque', cat: 'trabalho' })); a.salvar();
+    abrirV49(b);
+    for (const x of antes === 'quem mudou' ? [a, b, a, b] : [b, a, b, a]) await x.sinc();
+    assert.deepEqual([b.cats.length, b.cats[4].nome, b.cats[4].cor, b.achar('t').cat], [5, 'Embarcado', '#c35c51', 'trabalho'], antes);
+    iguais(a, b);
+  }
+});
+
 test('o que chega igual ao combinado não é mudança de ninguém: a daqui fica, e a do app continua sendo do app', () => {
   const antes = FABRICA_V32(), novas = N.coresDeFabrica(antes);
   const eu = { tarefas: [], cats: novas, listas: N.listasVazias(), base: new Map([['cats', { v: 0, d: antes, em: T0 }]]), notas: { cats: { em: T0 + DIA, auto: true } } };

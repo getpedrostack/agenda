@@ -88,7 +88,8 @@ Nenhum tema traz textura, desenho, símbolo ou letra própria. A referência de 
 - Três níveis de texto que se distinguem, sobre qualquer fundo.
 - O que se toca, o agora, a atenção e o perigo longe uns dos outros. Para quem não distingue vermelho e verde, essa distância não é garantida, e por isso cada um
   traz também a palavra, o lugar ou o símbolo.
-- As quatro categorias de fábrica longe umas das outras, também para quem não distingue vermelho e verde.
+- As cinco categorias de fábrica (a quinta, Trabalho, é da v49) longe umas das outras, também para quem não distingue vermelho e verde. A cor de uma categoria pode chegar perto da do agora: Pessoal no
+  Obsidian e Trabalho no Original Coffee e no Ocean. Quem separa as duas é a forma: o agora é uma linha com a hora escrita; a categoria, uma barra ou um fundo, com o nome.
 - As superfícies sobem em degraus: mais claras no escuro; no claro, o branco é o mais alto.
 - Na grade, o fim de semana (`--recuo`) se distingue do dia útil com 1,05:1 ou mais, e o que já foi feito (`--bloco`), do fim de semana com 1,04 (v44). Nos nove escuros ele tinha de 1,02 (Scandalli, o pior) a
   1,05:1, e a semana parecia ter sete dias iguais; ficou entre 1,06 e 1,07, na mesma família de cor. No Scandalli e no Imperium, a linha da meia hora subiu junto.

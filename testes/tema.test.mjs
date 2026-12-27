@@ -420,8 +420,8 @@ const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 
 const VISAO = { comum: null, protanopia: [[0.152286, 1.052583, -0.204868], [0.114503, 0.786281, 0.099216], [-0.003882, -0.048116, 1.051998]], deuteranopia: [[0.367322, 0.860646, -0.227968], [0.280085, 0.672501, 0.047413], [-0.01182, 0.04294, 0.968881]] };
 const visto = (h, m) => (m ? hexDe(m.map((l) => des(l.reduce((s, k, i) => s + k * lin(rgb(h)[i]), 0)))) : h);
 
-test('em cada tema, a cor da categoria guarda o matiz, tem 3:1 com os quatro fundos, e as quatro de fábrica não se confundem, nem para quem não distingue vermelho e verde', () => {
-  const quatro = N.CATS_PADRAO.map((c) => c.cor);
+test('em cada tema, a cor da categoria guarda o matiz, tem 3:1 com os quatro fundos, e as de fábrica não se confundem, nem para quem não distingue vermelho e verde', () => {
+  const deFabrica = N.CATS_PADRAO.map((c) => c.cor);
   for (const t of IDS) {
     const fundos = FUNDOS.map((n) => tok(TEMA[t], n)), lado = N.VISUAIS[t].tom === 'claro' ? 'papel' : 'escuro';
     for (const p of N.PALETA_CATS) {
@@ -431,7 +431,7 @@ test('em cada tema, a cor da categoria guarda o matiz, tem 3:1 com os quatro fun
       if (C1 > 0.04) assert.ok(giro <= 6, `${t}: ${p.nome} girou ${giro.toFixed(1)}°`);
       assert.ok(C2 <= C1 + 0.004, `${t}: ${p.nome} nunca fica mais forte do que na paleta`);
     }
-    for (const [visao, m] of Object.entries(VISAO)) for (const [i, a] of quatro.entries()) for (const b of quatro.slice(i + 1)) {
+    for (const [visao, m] of Object.entries(VISAO)) for (const [i, a] of deFabrica.entries()) for (const b of deFabrica.slice(i + 1)) {
       const d = dist(visto(N.corNoTema(a, t), m), visto(N.corNoTema(b, t), m));
       assert.ok(d >= (m ? 0.06 : 0.08), `${t}, ${visao}: ${a} e ${b} = ${d.toFixed(3)}`);
     }

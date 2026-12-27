@@ -101,7 +101,7 @@ o nome** (v35): o nome quebra antes dele e, num bloco em que os dois não cabem 
 
 ## As cores das categorias
 
-Pessoal é índigo; Torrefação, cobre; Forró, ameixa; Saúde, verde-água. As quatro se distinguem entre si e do cobre de "agora", do âmbar de "precisa de você" e do vermelho de "apagar".
+Pessoal é índigo; Torrefação, cobre; Forró, ameixa; Saúde, verde-água; Trabalho, petróleo claro (v49). As cinco se distinguem entre si e do cobre de "agora", do âmbar de "precisa de você" e do vermelho de "apagar".
 A cor escolhida pela pessoa continua a dela: só muda quem ainda estava com a cor de fábrica de antes (`coresDeFabrica`), e muda também no celular.
 
 Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada um dos doze temas, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O feito, o que não rolou e os

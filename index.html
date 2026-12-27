@@ -363,6 +363,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 @container folha (min-width:14.01rem) and (max-width:19rem){#f-horas>.larga:nth-child(3n+2){grid-column:2/-1}#f-horas:has(>.larga:nth-child(3n))>:first-child{grid-column:span 2}}
 @container folha (max-width:14rem){#f-horas:has(>.larga:nth-child(2n))>:first-child{grid-column:1/-1}}
 .grade-2>.chip.larga{grid-column:1/-1} /* a que desliga ("Não repete", "Nunca"), sozinha; as outras, aos pares */
+:is(.cats,.fa-conf-cats)>.chip:last-child:nth-child(odd){grid-column:1/-1} /* v49: em número ímpar, a última categoria fecha a grade */
 @container folha (max-width:19rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(33.3% - 6px,6.4ch + 10px),1fr))}.grade>.chip.larga{grid-column:1/-1}}
 @container folha (max-width:14rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(50% - 5px,min(100%,6.4ch + 10px)),1fr))}.grade-2{grid-template-columns:minmax(0,1fr)}}
 .chip .i{color:var(--texto-2)}
@@ -3049,6 +3050,7 @@ Ela aparece aqui sozinha.</p></div>
     { id: 'torrefacao', nome: 'Torrefação', cor: '#ba744d' },
     { id: 'forro', nome: 'Forró', cor: '#c4659a' },
     { id: 'saude', nome: 'Saúde', cor: '#80dcb0' },
+    { id: 'trabalho', nome: 'Trabalho', cor: '#5bb8bd' }, // v49
   ];
   // v33: três das quatro cores de fábrica eram da mesma família (cobre, caramelo, pêssego), e na grade as áreas se confundiam. Agora
   // cada área tem a sua: índigo, cobre, ameixa e verde-água. `coresDeFabrica` troca só a que ainda está como veio e devolve as
@@ -3065,6 +3067,14 @@ Ela aparece aqui sozinha.</p></div>
       return Object.assign({}, c, { cor: nova });
     });
     return trocou ? novas : null;
+  }
+  // v49 (pedido de 27/12/2026): Trabalho nasceu depois das outras, e quem já tinha a agenda a recebe no fim da lista, sem que nada do que
+  // havia mude. Já existe uma com esse nome: é ela. A cor já está em uso: a primeira livre. null: nada a pôr.
+  const TRABALHO = CATS_PADRAO.find((c) => c.id === 'trabalho'), temTrabalho = (cats) => (cats || []).some((c) => c.id === TRABALHO.id);
+  function comTrabalho(cats) {
+    const lista = cats || [];
+    if (lista.length >= LIMITE_CATS || temTrabalho(lista) || lista.some((c) => chaveNomeCat(c.nome) === chaveNomeCat(TRABALHO.nome))) return null;
+    return lista.concat([Object.assign({}, TRABALHO, lista.some((c) => String(c.cor).toLowerCase() === TRABALHO.cor) ? { cor: corLivre(lista) } : {})]);
   }
   const copia = (x) => JSON.parse(JSON.stringify(x));
   const ehObj = (x) => x !== null && typeof x === 'object' && !Array.isArray(x);
@@ -8851,7 +8861,7 @@ Ela aparece aqui sozinha.</p></div>
   function feriadoDito(nome, hoje) {
     const este = Number(hoje.slice(0, 4)), qual = /(?:^| )(?:(?:d[eo]|em|n[oe]|para) )?(?:(ano que vem|proximo ano)|(20\d\d))$/.exec(dobrar(nome)), ano = !qual ? null : qual[1] ? este + 1 : Number(qual[2]);
     const q = palavrasDe(qual ? nome.slice(0, qual.index) : nome).filter((w, i, ws) => !PALAVRAS_VAZIAS.has(w) && w !== 'proximo' && !(w === 'feriado' && ws.some((x) => x !== w && x !== 'proximo' && !PALAVRAS_VAZIAS.has(x))));
-    if (!q.length) return null;
+    if (!q.length || (String(q) === 'trabalho' && !/(?<![a-z])(?:dia|feriado)(?![a-z])/.test(dobrar(nome)))) return null; // "tenho trabalho amanhã?" (v49) não pergunta pelo Dia do Trabalho
     const f = (ano ? feriados(ano) : feriados(este).concat(feriados(este + 1))).find((x) => (ano || x.data >= hoje) && (q.includes('feriado') && q.length === 1 ? x.tipo === 'feriado' : q.every((w) => palavrasDe(x.nome).includes(w))));
     return f ? { data: f.data, nome: f.nome } : /(?<![a-z])(?:dia d[aeo]s? |pascoa)/.test(dobrar(nome)) ? dataPeloNome(qual ? nome.slice(0, qual.index) : nome, hoje, ano) : null;
   }
@@ -9448,7 +9458,7 @@ Ela aparece aqui sozinha.</p></div>
     + ' aconteceu aparece apareceu consta fazendo faria teria haveria estaria estarei ficaria ficarei haver tomada resto restante demais so mesma').split(' '));
   // As palavras de um mesmo assunto: quem pergunta pela sanfona acha a aula de acordeão. A resposta mostra o título como está escrito.
   const FAMILIAS = ['sanfona acordeao acordeom safona', 'academia treino treinar malhar malhacao musculacao ginastica', 'show apresentacao apresentar tocar', 'baile forro', 'reuniao call encontro', 'medico medica doutor doutora consulta', 'dentista odontologista odonto', 'jantar janta', 'viagem viajar',
-    'carro oficina mecanico', 'missa igreja culto', 'estudo estudar', 'corrida correr', 'terapia terapeuta psicologo psicologa', 'fisioterapia fisio fisioterapeuta', 'mercado supermercado', 'aniversario niver', 'dermatologista dermato', 'cardiologista cardio', 'almoco almocar', 'barbeiro barbearia cabeleireiro'].map((l) => l.split(' '));
+    'carro oficina mecanico', 'missa igreja culto', 'estudo estudar', 'corrida correr', 'terapia terapeuta psicologo psicologa', 'fisioterapia fisio fisioterapeuta', 'mercado supermercado', 'aniversario niver', 'dermatologista dermato', 'cardiologista cardio', 'almoco almocar', 'barbeiro barbearia cabeleireiro', 'embarque embarcar', 'desembarque desembarcar'].map((l) => l.split(' '));
   // "torrei", "torrar", "torras" → "torr": o que as formas de uma palavra têm em comum
   const raizDita = (w) => { const s = singular(w); if (s.length < 5) return s; const r = s.replace(/(?:ando|endo|indo|aram|eram|iram|amos|emos|imos|ar|er|ir|ei|ou|eu|iu|a|e|o)$/, ''); return r.length < 4 ? s : r; };
   // O quanto a palavra dita está num nome: 1, ela mesma; 2, outra forma dela; 3, outra palavra do mesmo assunto; 0, não está
@@ -9551,6 +9561,9 @@ Ela aparece aqui sozinha.</p></div>
   const RE_RODEIO_SOLTO = /^(?:(?:(?:me |nos )?(?:diz|diga|fala|fale|conta|conte|mostra|mostre|responde|responda|explica|informa)(?: (?:ai|aqui|(?:pra|para) mim))?|(?:(?:eu )?(?:quero|queria|gostaria de|preciso) )?saber|(?:(?:voce|vc|tu) )?(?:sabe|sabia|pode|poderia|consegue)(?: me)? (?:dizer|falar|informar|mostrar)|sera que|por acaso|por favor|sabe|sabia|me lembra(?= (?:o que|que|qual|quando|onde|se|quem|quant)))(?:,? (?:se )?|$))+/;
   // "esta tarde", "nessa noite": é hoje
   const hojeNaParte = (t) => trocarDito(t, /(?<![a-z])n?(?:est|ess)a (manha|tarde|noite|madrugada)(?![a-z])/g, (m) => 'hoje ' + { manha: 'de manhã', tarde: 'à tarde', noite: 'à noite', madrugada: 'de madrugada' }[m[1]]);
+  // "o que falta do trabalho hoje?" (v49) pergunta por ele, como "o que tem do trabalho hoje?"; antes, o assunto se perdia e vinha o dia inteiro. "O que falta do dia" continua sendo o dia
+  const RE_FALTA_DE = new RegExp('^((?:e )?o que )(?:(?:ainda|me|eu) )*(?:faltam?|restam?)(?: ainda)?(?: (?:(?:pra|para) )?(?:fazer|resolver))?(?= d[aeo]s? (?!(?:meu |minha )?(?:dia|semana|mes|ano|manha|tarde|noite|hoje|amanha|fim|final|' + DA_SEMANA + ')(?![a-z])))');
+  const temDoAssunto = (t) => trocarDito(t, RE_FALTA_DE, (m) => m[1] + 'tem');
   // A frase sem as muletas e sem o chamado ("rapaz, …"), mas com o "dá pra" e o "me diz", que são o que diz que ela é uma pergunta
   function comoFoiDito(texto) {
     const t = semRepeticao(semMuletas(arrumarFala(String(texto === null || texto === undefined ? '' : texto).normalize('NFC').replace(/\s+/g, ' ').trim()))).replace(/[\s.!?…,;]+$/, ''), m = RE_CHAMADO.exec(dobrar(t));
@@ -10438,13 +10451,14 @@ Ela aparece aqui sozinha.</p></div>
   const RE_LIGA = /^(?:de|do|da|dos|das|com|para|pra|pro|pros|pras|em|no|na|nas|ao|aos|sobre|por|pelo|pela)$/, RE_ARTIGO = /^(?:o|a|os|as|um|uma|uns|umas|meu|minha|meus|minhas|seu|sua|seus|suas|nosso|nossa|aquel[ea]s?|ess[ea]s?|est[ea]s?)$/;
   const RE_SO_CONTA = /^(?:comeca|termina|precisa|pode|podem|posso|quero|vence|custa|traz|disse|quer|mudou|disseram|consegue|falei|pediu)$/;
   const contaNoMeio = (x) => !x.maius && !NAO_FATO.test(x.w) && (RE_FATO.test(x.w) || RE_SO_CONTA.test(x.w));
-  const tituloConta = (titulo) => { const ts = tokensDe(titulo); return cPalavras(titulo) > LIMITE_PALAVRAS || ts.some((x, i) => i > 0 && (contaNoMeio(x) || /^(?:que|porque|nao|eu|ele|ela)$/.test(x.w))) || (ts.length > 1 && contaNoMeio(ts[0]) && !ehVerbo(ts[0], 0)); };
+  const naoDoNome = (ts, i) => ts[i].w === 'nao' && !!ts[i + 1] && /^(?:destrutiv|conformidade|programad|planejad|invasiv)/.test(ts[i + 1].w); // "ensaio não destrutivo" (v49): o "não" é do nome, e não o começo de outra oração
+  const tituloConta = (titulo) => { const ts = tokensDe(titulo); return cPalavras(titulo) > LIMITE_PALAVRAS || ts.some((x, i) => i > 0 && (contaNoMeio(x) || (/^(?:que|porque|nao|eu|ele|ela)$/.test(x.w) && !naoDoNome(ts, i)))) || (ts.length > 1 && contaNoMeio(ts[0]) && !ehVerbo(ts[0], 0)); };
   // Até onde vai o que começa em i: o nome e os seus complementos, sem entrar noutra oração.
   function ateOnde(ts, i) {
     let fim = i + 1;
     for (let j = i + 1; j < ts.length && j - i < LIMITE_PALAVRAS + 1; j++) {
       const w = ts[j].w, antes = ts[j - 1].w;
-      if (PARA_NO_MEIO.test(w) || (contaNoMeio(ts[j]) && !RE_LIGA.test(antes))) break;
+      if ((PARA_NO_MEIO.test(w) && !naoDoNome(ts, j)) || (contaNoMeio(ts[j]) && !RE_LIGA.test(antes))) break;
       if (RE_ARTIGO.test(w) && !(ts[j].maius) && !RE_LIGA.test(antes) && !(j === i + 1 && ehVerbo(ts[i], 0))) break;
       if (ehVerbo(ts[j], j) && !/^(?:para|pra|de)$/.test(antes)) break;
       if (!RE_LIGA.test(w) && !RE_ARTIGO.test(w)) fim = j + 1;
@@ -10947,7 +10961,7 @@ Ela aparece aqui sozinha.</p></div>
     if (solta) return { tipo: solta === 'confirmar' ? 'sim' : solta === 'cancelar' || solta === 'rejeitar' ? 'fechar' : 'vazio' };
     const extra = {};
     const falado = trocarDito(trocarDito(normalizarFala(cru, agora, extra), / a as (?=\d)/g, ' às '), / mais (?:cedo|tarde),? (?=as \d)/g, ' para ');
-    let t = semCorrecao(falado, hoje), n = dobrar(t);
+    let t = temDoAssunto(semCorrecao(falado, hoje)), n = dobrar(t);
     if (/^(?:nada|nao|deixa(?: (?:pra|para) (?:la|depois))?|esquece|obrigad[oa]|valeu|tchau|so isso|e so isso|fechar|fecha)$/.test(n)) return { tipo: 'fechar' };
     if (/^(?:(?:me enganei|errei|opa|nao)[, ]+)?(?:pode )?(?:(?:desfaz|desfazer|desfaca|volta|volta atras)(?: isso)?|(?:desfaz|desfazer|desfaca) (?:(?:o|a) ultim[oa]|(?:a|essa) (?:mudanca|alteracao))(?: (?:coisa|mudanca|alteracao))?|(?:desfaz|desfazer|desfaca) o que (?:eu )?(?:fiz|acabei de fazer)|volta como (?:estava|era)(?: antes)?)$/.test(n)) return { tipo: 'desfazer' };
     if (/^(?:refaz|refazer|refaca)(?: isso)?$/.test(n)) return { tipo: 'desfazer', refazer: true };
@@ -10979,7 +10993,7 @@ Ela aparece aqui sozinha.</p></div>
     if (feito && (feito.destinos || feito.quando)) return feito;
     const noticia = semPergunta || m || confirmado || mudancaContada(t) ? null : noticiaDita(comoFoiDito(texto), { perguntou, tarefas, cats, agora });
     if (noticia) return noticia;
-    const sentido = semPergunta || m || confirmado ? null : sentidoDaPergunta(comoFoiDito(texto), { perguntou, tarefas, cats, agora, contexto });
+    const sentido = semPergunta || m || confirmado ? null : sentidoDaPergunta(temDoAssunto(comoFoiDito(texto)), { perguntou, tarefas, cats, agora, contexto });
     if (sentido && sentido.forte) return sentido.p;
     if (perguntou && RE_SE_CABE.test(dobrar(String(texto).trim()))) {
       const x = periodoDaPergunta(t, hoje, false), h = lerFrase(t, hoje).hora;
@@ -12382,8 +12396,8 @@ Ela aparece aqui sozinha.</p></div>
       t = unir(t, b);
       return true;
     };
-    const DA_VIDA = [[/^(?:casa|familia|particular|pessoal|minha vida|la de casa)$/, /pesso|casa|famil|particular/], [/^(?:trabalho|servico|torra|torrefacao|cafe|negocio|loja|empresa)$/, /torr|cafe|trabalh/], [/^(?:musica|sanfona|forro|zabumba|banda|trio|show)$/, /forr|music/], [/^(?:saude|medico|corpo|minha saude)$/, /saud|medic/]];
-    const catDita = (s0) => { const s = s0.replace(/,? (?:que|porque|pois|pq) (?:isso|ele|ela|[eé]|eh|eu) .*$/i, ''), v = /^(?:(?:isso|ele|ela)(?: ai)? )?(?:e |eh )?(?:coisa|assunto|parte) (?:de|da|do|la de) (.+)$/.exec(dobrar(s)), dv = v && DA_VIDA.find((x) => x[0].test(v[1])), cv = dv && cats.find((x) => dv[1].test(dobrar(String(x.nome || x.id)))); if (cv) return cv.id; const k = dobrar(s).replace(/^(?:(?:e|eh|em|como|pra|para|da|do|de|a|o|na|no|coisa|assunto|categoria|isso|coloca|bota|poe|muda|troca|passa|deixa|vai|fica|la) )+/, ''), c = cats.find((x) => dobrar(String(x.nome || x.id)) === k || singular(dobrar(String(x.nome || x.id))) === singular(k)); return c ? c.id : null; };
+    const DA_VIDA = [[/^(?:casa|familia|particular|pessoal|minha vida|la de casa)$/, /pesso|casa|famil|particular/], [/^(?:trabalho|servico|emprego|empresa|firma)$/, /trabalh|servic|empreg|empres/], [/^(?:trabalho|servico|torra|torrefacao|cafe|negocio|loja|empresa)$/, /torr|cafe|trabalh/], [/^(?:musica|sanfona|forro|zabumba|banda|trio|show)$/, /forr|music/], [/^(?:saude|medico|corpo|minha saude)$/, /saud|medic/]];
+    const catDita = (s0) => { const s = s0.replace(/,? (?:que|porque|pois|pq) (?:isso|ele|ela|[eé]|eh|eu) .*$/i, ''), v = /^(?:(?:isso|ele|ela)(?: ai)? )?(?:e |eh )?(?:coisa|assunto|parte) (?:de|da|do|la de) (.+)$/.exec(dobrar(s)) || /^(?:(?:isso|ele|ela)(?: ai)? )?(?:e|eh) (?:la )?d[ao] (servico|emprego|empresa|firma)$/.exec(dobrar(s)), cv = v && DA_VIDA.filter((x) => x[0].test(v[1])).map((d) => cats.find((x) => d[1].test(dobrar(String(x.nome || x.id))))).find(Boolean); if (cv) return cv.id; const k = dobrar(s).replace(/^(?:(?:e|eh|em|como|pra|para|da|do|de|a|o|na|no|coisa|assunto|categoria|isso|coloca|bota|poe|muda|troca|passa|deixa|vai|fica|la) )+/, ''), c = cats.find((x) => dobrar(String(x.nome || x.id)) === k || singular(dobrar(String(x.nome || x.id))) === singular(k)); return c ? c.id : null; };
     const CAMPO = '(?:(?:o |a )?(?:horario|hora|dia|data|titulo|nome|categoria|local|lugar|endereco|lembrete|aviso|nota|observacao)(?![a-z]))', EH = '(?:e|eh|sao|era|eram|foi|vai ser|sera|serao)';
     const LIGA_B = '(?:,? nao)?,? (?:(?:mas|sim|e sim|' + EH + ') )+';
     // "isso é coisa de casa, não é da minha saúde"
@@ -12998,23 +13012,31 @@ Ela aparece aqui sozinha.</p></div>
   const ASSUNTOS = [
     { nome: /torr|cafe|barist|roast/, fortes: 'torr* blend* lote lotes cupping degust* barist* cafeteria moagem moer espresso expresso coado cooperativa produtor* fornecedor* embalage* rotulo* estoque saca sacas cliente* artisan atilla bourbon catuai catucai caparao mundo_novo geisha roaster extracao extracoes sensorial cafe_verde cafes_verdes cafes_especiais perfil_de_torra original_coffee_roaster silo ciclone queimador resfriamento resfriador vigilancia_sanitaria anvisa barraca_de_cafe banca_de_cafe metodos_de_preparo metodo_de_preparo coador v60 aeropress prensa_francesa hario chemex latte', fracas: 'proposta* importador* transportadora cafe cafes cafezinho grao graos entreg* pedido* venda* vender orcamento* emporio armazem fazenda sitio amostra* pacote* quilo kg perfis arara moedor moinho nota_fiscal notas_fiscais as_notas mandar_notas enviar_notas frete galpao alvara cnpj sebrae empacot* embalar moido moida' },
     { nome: /forr|music|danc|band|trio|show|baile|sanfon/, fortes: 'forr* baile* ensai* trio sanfon* zabumb* triangulo acorde* safona scandalli xote baiao xaxado quadrilha* repertorio palco banda* passar_o_som passagem_de_som sao_joao arrasta_pe pe_de_serra pandeiro rabeca tocar tocata partitura* afina* sanfoneir* zabumbeir* baqueta* palheta* partitura* musicos edital_junino edital_de_cultura', fracas: 'musico instrumento* violao viola teclado guitarra estudio show shows toque arraial quermesse santo_antonio sao_pedro musica* musical danca dancar festival festivais som junin* apresentac* cantar fole correia baixos microfone cache live lives gravacao' },
-    { nome: /saud|medic|corpo|academ|trein|esport|clinic/, fortes: 'medic* dentist* consulta* exame* sangue jejum hospital clinica cardiolog* dermatolog* oftalmolog* ortoped* ginecolog* urolog* pediatra psicolog* fono fonoaudiolog* podolog* pneumolog* reumatolog* geriatra infectolog* alergista ortodont* psiquiatra terapia terapeuta fisioterap* fisio nutricionista nutrolog* endocrin* neurolog* gastro* otorrin* academia treino* treinar musculacao caminhada pilates yoga ioga natacao remedio* antibiotico* vitamina* comprimido* injecao vacina* cirurgia laboratorio ultrassom ressonancia tomografia mamografia glicemia acupuntura hyrox crossfit fisica farmacia suplemento* creatina whey check-up checkup personal colesterol', fracas: 'retorno pressao massagem corrida correr vista dente dentes dor joelho coluna receita avaliacao peso dieta bike pedal pedalar ciclismo nadar' },
-    { nome: /pesso|casa|famil|particular|lar/, fortes: 'condominio aniversario* familia oficina borracharia borracheiro cartorio passaporte cabelo cabeleireir* barbeiro barbearia manicure veterinari* racao cachorr* gato gata gatinho pet faxina ipva iptu casamento cafe_da_manha tomar_cafe detran cnh aeroporto', fracas: 'boleto* aluguel imposto* seguro conta banco pix mercado supermercado feira mae pai filho filha esposa marido namorad* amig* carro moto revisao lavar casa almoco almocar jantar viage* viajar passagem escola igreja missa culto documento* contador* advogad* sindic* gerente despachante corretor* presente* pneu* oleo suspensao tio tia primo prima avo irmao irma sobrinh* churrasco filme cinema praia internet luz agua vistoria licenciamento extintor mecanico eletricista encanador pedreiro pintor marceneiro chaveiro jardineiro diarista faxineira tecnico geladeira fogao gas' },
-    { nome: /trabalh|empres|escrit|servic|negoc|emprego/, fortes: 'relatorio* projeto* proposta* contrato* planilha* chefe equipe expediente', fracas: 'reuniao cliente* email prazo* entreg* apresentac* escritorio' },
+    { nome: /saud|medic|corpo|academ|trein|esport|clinic/, fortes: 'medico* medica medicament* medicac* medicin* dentist* consulta* exame* sangue jejum hospital clinica cardiolog* dermatolog* oftalmolog* ortoped* ginecolog* urolog* pediatra psicolog* fono fonoaudiolog* podolog* pneumolog* reumatolog* geriatra infectolog* alergista ortodont* psiquiatra terapia terapeuta fisioterap* fisio nutricionista nutrolog* endocrin* neurolog* gastro* otorrin* academia treino* treinar musculacao caminhada pilates yoga ioga natacao remedio* antibiotico* vitamina* comprimido* injecao vacina* cirurgia laboratorio ultrassom ressonancia tomografia mamografia glicemia acupuntura hyrox crossfit fisica farmacia suplemento* creatina whey check-up checkup personal colesterol treinamento_funcional ergometric*', fracas: 'retorno pressao massagem corrida correr vista dente dentes dor joelho coluna receita avaliacao peso dieta bike pedal pedalar ciclismo nadar' },
+    { nome: /pesso|casa|famil|particular|lar/, fortes: 'condominio aniversario* familia oficina borracharia borracheiro cartorio passaporte cabelo cabeleireir* barbeiro barbearia manicure veterinari* racao cachorr* gato gata gatinho pet faxina ipva iptu casamento cafe_da_manha tomar_cafe detran cnh aeroporto reconhecer_firma embarque_do_voo votar eleicao eleicoes', fracas: 'boleto* aluguel imposto* seguro conta banco pix mercado supermercado feira mae pai filho filha esposa marido namorad* amig* carro moto revisao lavar casa almoco almocar jantar viage* viajar passagem escola igreja missa culto documento* contador* advogad* sindic* gerente despachante corretor* presente* pneu* oleo suspensao tio tia primo prima avo irmao irma sobrinh* churrasco filme cinema praia internet luz agua vistoria licenciamento extintor mecanico eletricista encanador pedreiro pintor marceneiro chaveiro jardineiro diarista faxineira tecnico geladeira fogao gas predio bairro moradores vizinh* faculdade confraternizacao* festa_da_empresa festa_da_firma' },
+    // v49: com o vocabulário da indústria de petróleo e gás. "gás", "óleo", "bomba" e "tanque", sozinhos, são da casa e do carro; "ensaio" é o da banda. A proposta, o contrato e a planilha são de qualquer
+    // assunto, e decidem só quando não há outra pista.
+    { nome: /trabalh|empres|escrit|servic|negoc|emprego/, fortes: 'relatorio* projeto* chefe supervisor* encarregad* equipe expediente trabalhar turno* plantao plantoes sobreaviso cracha holerite* contracheque* folha_de_ponto cartao_de_ponto ponto_eletronico bater_ponto bater_o_ponto assinar_ponto assinar_o_ponto fechar_o_ponto horas_extras hora_extra banco_de_horas rh diretoria processo_seletivo entrevista_de_emprego avaliacao_de_desempenho a_trabalho de_trabalho a_servico licitac* auditoria* almoxarifado trocar_turma troca_de_turma passagem_de_servico ordem_de_servico ordens_de_servico boletim_diario'
+      + ' embarque* embarcar embarcad* desembarque* desembarcar plataforma* offshore onshore fpso sonda* petroleo petroleir* petroquimic* refinaria* refino oleoduto* gasoduto* duto* tubulac* subsea submarin* riser* manifold* pre_sal helicoptero* heliponto* heliporto salvatagem huet cbsp aso nr*'
+      + ' seguranca_do_trabalho tecnico_de_seguranca analise_de_risco dds dialogo_de_seguranca apr hazop cipa sipat epi epis espaco_confinado simulado_de_emergencia brigadista* brigada_de_incendio brigada_de_emergencia parada_de_manutencao parada_programada parada_nao_programada parada_geral parada_da_unidade parada_da_planta'
+      + ' mobilizacao desmobilizacao comission* descomission* hidrostatic* estanqueidade destrutivo destrutivos nao_conformidade nao_conformidades teste_de_pressao vaso_de_pressao vasos_de_pressao vibracao caldeira* caldeiraria turbina* trocador_de_calor solda soldagem soldador* corrosao manometro* linha_de_gas linhas_de_gas icamento liberacao_de_area liberacao_da_area analise_de_falha analise_de_falhas pigagem passagem_de_pig perfuracao coluna_de_producao coluna_de_revestimento cabeca_de_poco bop rov bombeio bomba_centrifuga selo_mecanico workover cimentacao flare vazao'
+      + ' geolog* sismic* estaleiro* rebocador* guindaste* anp crea oleo_e_gas gas_natural bacia_de_campos bacia_de_santos inspetor* boletim_de_medicao calibracao_de_instrumentos calibracao_dos_instrumentos procedimento_operacional',
+      fracas: 'reuniao cliente* email prazo* entreg* apresentac* escritorio proposta* contrato* planilha* videoconferencia* call empresa trabalho gerente gerencia coordenador* gestor* diretor* engenheir* engenharia inspec* laudo* valvula* compressor* poco navio* treinamento* integracao entrevista* curriculo visita_tecnica visitas_tecnicas cronograma* certificacao calibracao medicao medicoes contratada contratadas indicadores escala preventiva* corretiva* preditiva* rolamento* lubrificacao instrumentacao reservatorio*' },
     { nome: /estud|facul|escol|curso|aula/, fortes: 'prova* estudar estudo* faculdade seminario* trabalho_de_casa licao', fracas: 'aula* curso* escola' },
   ].map((g) => ({ nome: g.nome, termos: [...g.fortes.split(' ').map((w) => [w.replace(/[_-]/g, ' '), 3]), ...g.fracas.split(' ').map((w) => [w.replace(/[_-]/g, ' '), 1])] }));
+  const RE_E_EVENTO = new RegExp('^' + EVENTO + '$');
   const RE_SO_EXPLICA = /(?:^|[,.] ?| )(?:por causa|por conta|devido|antes d|depois d|apos |porque |pois |quando |enquanto |na volta|na ida)/;
   function assuntoDe(titulo, nota, { cats = [], tarefas = [], onde = '' } = {}) {
     if (!cats.length) return { cat: null, certeza: 'baixa' };
     const pessoal = cats.find((c) => /pesso/.test(dobrar(String(c.nome || c.id)))) || cats[0];
-    const limpo = (s) => (' ' + dobrar(String(s || '')).replace(/[^a-z0-9]+/g, ' ').trim() + ' ').replace(/ tocar (?=(?:o |a |um |uma )?(?:projeto|obra|negocio|reforma|loja|empresa|campainha|interfone|vida|trabalho) )/, ' seguir '), T = String(titulo || '').replace(/(?<=\p{Lu}\p{Ll}+) d[ao] (?:feira|banco|mercado|escola|igreja)(?= |$)/gu, ''), O = String(nota || ''); // "Osvaldina da feira" é quem ela é
+    const limpo = (s) => (' ' + dobrar(String(s || '')).replace(/[^a-z0-9]+/g, ' ').trim() + ' ').replace(/ tocar (?=(?:o |a |um |uma )?(?:projeto|obra|negocio|reforma|loja|empresa|campainha|interfone|vida|trabalho) )/, ' seguir '), T = String(titulo || '').replace(/(\p{Lu}\p{Ll}+) d[ao] (?:feira|banco|mercado|escola|igreja)(?= |$)/gu, (m, quem) => (RE_E_EVENTO.test(dobrar(quem)) ? m : quem)), O = String(nota || ''); // "Osvaldina da feira" é quem ela é
     // as partes da fala, com o peso de cada uma
     const parte = (s, peso) => { const n = dobrar(s), m = RE_SO_EXPLICA.exec(n); return m ? [[limpo(s.slice(0, m.index)), peso], [limpo(s.slice(m.index)), 0.2]] : [[limpo(s), peso]]; };
     const nota0 = new Map(cats.map((c) => [c.id, 0]));
     // tomar um café com alguém é encontro, e não torra; "café da manhã" também não é o do lote
     const social = /(?:^| )(?:tomar(?: um)? cafe(?:zinho)?|cafe(?:zinho)? com (?!o? ?(?:cliente|fornecedor|produtor))[a-z])/.test(dobrar(T)) && !/(?:torr|lote|sacas?|blend)/.test(dobrar(T + ' ' + O));
     // num café com alguém, é o assunto da conversa que diz de que parte da vida ela é
-    const com = / com (?!o som)/.exec(dobrar(T)), partes = [...parte(com ? T.slice(0, com.index) : T, 1), ...(com ? parte(T.slice(com.index), 0.5) : []), ...parte(O, social ? 1 : 0.3), [limpo(onde), 0.5]].filter(([s]) => s.trim());
+    const com = / com (?!o som)/.exec(dobrar(T)), partes = [...parte(com ? T.slice(0, com.index) : T, 1), ...(com ? parte(T.slice(com.index), 0.5).map((x) => [...x, true]) : []), ...parte(O, social ? 1 : 0.3), [limpo(onde), 0.5]].filter(([s]) => s.trim());
     // quem toca vai trabalhar com música, ainda que seja num casamento
     if (/^(?:tocar|ensaiar|cantar) /.test(limpo(T).trim() + ' ')) { const c = cats.find((x) => ASSUNTOS[1].nome.test(dobrar(String(x.nome || '') + ' ' + String(x.id || '')))); if (c) nota0.set(c.id, 2); }
     if (social) { const c = cats.find((x) => /pesso|casa|famil|particular/.test(dobrar(String(x.nome || x.id)))); if (c) nota0.set(c.id, 2); }
@@ -13026,13 +13048,13 @@ Ela aparece aqui sozinha.</p></div>
         const base = termo.replace(/\*$/, ''), prefixo = termo.endsWith('*');
         if (social && /^cafe/.test(termo)) continue;
         let melhor = 0;
-        for (const [texto0, vale] of partes) {
+        for (const [texto0, vale, quem] of partes) {
           if (vale <= melhor) continue;
           if (termo.includes(' ')) { if (texto0.includes(' ' + termo + ' ')) melhor = vale; continue; }
           const sem = /^cafe/.test(termo) ? texto0.replace(/ cafe da manha /g, ' ') : texto0;
           for (const w of sem.trim().split(' ')) {
             if (!(prefixo ? w.startsWith(base) : w === base || w === base + 's' || w === base + 'es')) continue;
-            melhor = new RegExp('^' + PROFISSIONAL).test(w) ? Math.max(vale, texto0 === partes[partes.length - 1][0] ? vale : 1) : vale;
+            melhor = quem && new RegExp('^' + PROFISSIONAL).test(w) ? 1 : vale; // "com o contador": quem atende conta inteiro
             break;
           }
         }
@@ -13939,7 +13961,7 @@ Ela aparece aqui sozinha.</p></div>
       const outro = fora && !p.passado && fora.data > p.ate && estadoDe(fora) === 'aberto' ? 'O próximo é ' + diaEHora(fora, hoje) + '.' : fora && p.passado ? 'O último foi ' + diaEHora(fora, hoje) + '.' : '';
       const noDia = !n && !outro && um && !p.passado ? ordenarDia((tarefas || []).filter((t) => t.data === p.de && !naLixeira(t) && estadoDe(t) === 'aberto')) : []; // a palavra não está em nada: mostra o dia, em vez de parar no "não achei"
       if (!n) { const titulo = quando + ': não achei ' + nome + '.'; return { titulo, fala: titulo + (outro ? ' ' + outro : ''), nota: outro || (noDia.length ? 'O que há nesse dia:' : ''), dias: outro ? [{ data: fora.data, rotulo: '', itens: [fora], livres: [], comDia: true }] : noDia.length ? [{ data: p.de, rotulo: '', itens: noDia, livres: [] }] : [], acoes: outro || p.passado ? [] : [{ tipo: 'marcar', rotulo: 'Marcar', titulo: inicial(p.nome), data: um ? p.de : hoje, hora: null }] }; }
-      const primeiros = todos.slice(0, 8), titulo = quando + ': ' + (n === 1 ? numaLinha(todos[0].titulo) + ', ' + diaEHora(todos[0], hoje) : n + ' com ' + nome + ' no nome') + '.';
+      const primeiros = todos.slice(0, 8), titulo = quando + ': ' + (n === 1 ? numaLinha(todos[0].titulo) + ', ' + diaEHora(todos[0], hoje) : n + (todos.every(temONome(p.nome)) ? ' com ' + nome + ' no nome' : ' ligados a ' + nome)) + '.';
       return { titulo, fala: n === 1 ? titulo : titulo + ' ' + primeiros.slice(0, 3).map((t) => inicial(diaEHora(t, hoje))).join('. ') + '.', nota: n > 8 ? 'Mostro os 8 primeiros.' : '', dias: emLista(primeiros) };
     }
     if (!n) return { titulo: quando + ': nada marcado', fala: naFrase(quando) + (p.passado ? ' você não teve nada marcado.' : ' você não tem nada marcado.'), dias: [] };
@@ -14540,7 +14562,8 @@ Ela aparece aqui sozinha.</p></div>
     // tirado lá e mexido aqui: fica, sozinho (a série dele pode ter acabado)
     if (!r.d) return { d: apagado(a) ? null : ehObj(a.serie) ? semCampo(a, 'serie') : a };
     const aGanha = !!n && n.em > r.em;
-    if (k === 'cats') return { d: juntarPorId(bd, a, r.d, aGanha) };
+    // v49: a Trabalho que o app pôs nos dois aparelhos conta como combinada: vale a de quem mexeu nela, ainda que o outro a tenha recebido depois
+    if (k === 'cats') return { d: juntarPorId(!temTrabalho(bd) && temTrabalho(a) && temTrabalho(r.d) ? (bd || []).concat(TRABALHO) : bd, a, r.d, aGanha) };
     if (k === 'lh') return { d: juntarHistorico(bd, a, r.d) };
     if (k === 'ls') return { d: juntarSugestoes(bd, a, r.d) };
     if (k.startsWith('l:')) return { d: juntarLista(bd, a, r.d, aGanha) };
@@ -14929,7 +14952,7 @@ Ela aparece aqui sozinha.</p></div>
     ROTULO_SEM_HORA, relativoDaHora, linhasDoDia,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
-    ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica,
+    ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica, comTrabalho,
     VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, aparenciaQueVai, comOsAparelhos, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, COLUNAS, larguraDaColuna, diaDeVarios, textoDeVarios, faixasDeVarios, semanaDoMes, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, rotinaDaSemana, textoDaRotina, tempoDito, flexaoDoTempo, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
@@ -25696,7 +25719,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v48';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v49';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -28535,6 +28558,17 @@ function trocarCoresDeFabrica() {
   }
   gravarArmazenado(CHAVE_CORES, '34');
 }
+// v49: a categoria Trabalho chega uma vez a cada aparelho (Nucleo.comTrabalho). Quem a apagar depois disso não a vê voltar.
+const CHAVE_CATS = 'agenda.cats';
+function porTrabalho() {
+  if (lerArmazenado(CHAVE_CATS) || leituraFalhou || textoCorrompido !== null || lerArmazenado(CHAVE) !== textoConhecido) return;
+  const antes = estado.cats, novas = Nucleo.comTrabalho(antes);
+  if (novas) {
+    estado.cats = novas;
+    if (!salvar()) { estado.cats = antes; return; }
+  }
+  gravarArmazenado(CHAVE_CATS, '49');
+}
 function completarEGravar() {
   if (completarSeriesAgora() && !salvar()) console.warn('Agenda: ocorrências novas das séries ainda não foram gravadas.');
 }
@@ -30477,6 +30511,7 @@ async function limpezaDeFotosNoInicio() {
 iniciarSinc(); // antes do que o app faz sozinho
 porContaPropria(() => {
   trocarCoresDeFabrica(); // v33 e v34
+  porTrabalho(); // v49
   completarEGravar();
   limparLixeira(); // C10: o que está nos Apagados há mais de 30 dias sai de vez
   recomecarListasDoDia();

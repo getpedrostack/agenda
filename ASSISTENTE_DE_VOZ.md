@@ -3,7 +3,8 @@
 Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29); em 24/12/2026 entraram as perguntas, as repetições e os
 vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
 memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
-categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Ler antes de mexer em qualquer coisa que envolva fala,
+categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Em 27/12/2026 (v49), aprendeu
+as palavras do trabalho em petróleo e gás. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -68,7 +69,7 @@ direto: só o efeito `gravar` da conversa chega a `marcar`, e ele só existe com
 | O resto da ficha | `mudarDoMarcado`, `comMudancas`, `corrigirMudanca` | O lugar, a duração, a anotação, o nome e a categoria de um compromisso que já existe |
 | O que sai da agenda | `pedidoDeTirar`, `alvosDitos`, `noticiaDita` | "Cancelar a próxima consulta", "tira o ensaio de quinta", "cancelaram a reunião": acha qual é e pergunta |
 | A pergunta | `perguntaDita`, `pedidoDePergunta`, `respostaDaPergunta` | Decide se é pergunta **antes** de procurar um compromisso nela. A resposta sai pronta do núcleo (título, linhas, nota e fala), e a tela só desenha |
-| A categoria | `assuntoDe` | Pelo assunto da frase, não por uma palavra solta: "tomar café com alguém" é Pessoal, "entregar café" é Torrefação |
+| A categoria | `assuntoDe`, `ASSUNTOS` | Pelo assunto da frase, não por uma palavra solta: "tomar café com alguém" é Pessoal, "entregar café" é Torrefação; "trocar o botijão de gás" é Pessoal, "inspeção na linha de gás" é Trabalho (v49). O que a pessoa já marcou vale mais do que o palpite: corrigido uma vez, o mesmo nome vai para o lugar certo |
 | A resposta | `lerResposta`, `lerRespostaDeVarios` | Lê a frase inteira: um "pode marcar, mas às quatro" é uma correção |
 | O que falta | `oQueFalta`, `proximaPergunta` | Uma pergunta por vez, curta |
 | A conversa | `passoDaConversa` | A máquina de estados. Sem tela, sem microfone, sem relógio: por isso dá para testar 20 mil passos em segundos |
@@ -176,6 +177,9 @@ canônica de um assunto ou `pistasDaFrase`? Treinar de novo.
 - **O dia que ele não conhece nunca vira hoje** (v44). "O que eu tenho no dia das crianças?" respondia por hoje, e "almoço no dia das mães ao meio-dia" propunha hoje às 12:00. As datas com nome estão em `DIAS_DITOS` (mães, pais,
   namorados, crianças, mulher, professores…); de um "dia do meu aniversário" ele diz "Não sei quando é", e para marcar pergunta o dia (`RE_DIA_DE`).
 - "Na sexta daqui a duas semanas", "no fim de semana daqui a três semanas", "no outro fim de semana": o dia que cai mais perto de hoje mais tantas semanas. Até a v43 eram dois dias na mesma frase, e ele respondia por hoje.
+- **"O que falta do trabalho hoje?" responde só por ele** (v49), como "o que tem do trabalho hoje?". Antes o assunto se perdia, em qualquer categoria, e vinha o dia inteiro. "O que falta do dia", "da tarde" ou "da lista" continua sendo o dia, a tarde e a
+  lista (`temDoAssunto`).
+- "Tenho trabalho amanhã?" pergunta pela agenda; o feriado é o "dia do trabalho" (`feriadoDito`).
 - Depois de uma resposta o microfone não reabre sozinho: a pergunta seguinte é um toque.
 
 ### A conversa que continua
@@ -455,12 +459,23 @@ O que esse último conjunto mostrou e foi corrigido depois de medido: "tenho um 
 
 A segunda foi pior do que a primeira, e isso diz o tamanho do que falta: **fora do que já foi visto, ele acerta uma data complicada em cerca de duas de cada três vezes.** O que falhou foi corrigido depois, e as 70 viraram teste.
 
+**A categoria Trabalho, na v49.** Três listas em 27/12/2026, com trabalho, café, forró, saúde e casa misturados. As três são da mesma mão que escreveu as regras: o número vale para esta vida, e não para outra.
+
+| | Certas na primeira medida |
+|---|---|
+| 1ª, 50 frases, antes de ensinar qualquer palavra | 28 |
+| 2ª, 54 frases, escritas para tentar derrubar o que já tinha sido ensinado | 45 |
+| 3ª, 53 frases do dia a dia, com o que falhou na segunda já corrigido | 44 |
+
+**De cada cinco, ele acerta quatro.** As que falham vão, na maioria, para Pessoal, e a conferência mostra a categoria antes do sim: "é do trabalho" troca. O que falhou foi corrigido depois, e as três listas viraram teste (`testes/voz/trabalho.mjs`).
+
 **As conversas no navegador**: 75 roteiros na v38, 89 na v42, 98 na v43 e na v44 e 100 na v45, todos certos, entre eles os cenários A a H do pedido.
 
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
-- Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café e do forró, que está nas regras.
+- Não há pessoas nem lugares aprendidos. O que ajuda é o vocabulário do café, do forró e, desde a v49, do petróleo e gás, que está nas regras. O nome de um campo ou de uma base, sozinho, ele não conhece: vai para Pessoal até a primeira correção.
+- "O que está atrasado no trabalho?", "como está meu trabalho hoje?", "o que ficou do trabalho?": ainda respondem por tudo, e não só por essa categoria.
 - O segundo leitor conhece 29 assuntos. O que não é nenhum deles ("quem vai ao evento?", "qual o assunto da reunião?") continua virando rascunho ou "não sei", e nada é gravado sem o sim.
 - "O que eu faço pra dormir melhor", "que dias irei trabalhar à noite", "há alguma coisa no meu calendário": ainda são lidas errado. Estão anotadas em `DESIGN_EVOLUTION.md`, na entrada da v44.
 - Contar a partir de outro compromisso ("dois dias antes do ensaio"): ele não faz. "Põe uma visita depois do carnaval", sem o "pra", só anota; "pra depois do carnaval" pergunta o dia.
@@ -538,6 +553,9 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | Perguntar, marcar e passar leem a mesma data | `virada.test.mjs` |
 | Uma série nunca acaba antes de começar, nem começa num dia que não é dela | `virada.test.mjs`, em oito datas do ano; `conversas.py`, cena Z6 |
 | Tocar num dia oferecido não passa nem marca nada sem o sim | `conversas.py`, cena R14 |
+| O que é do trabalho cai em Trabalho, e o que é do café, do forró, da saúde e da casa não muda de lugar, com ou sem essa categoria na agenda | `trabalho.test.mjs`, com `voz/trabalho.mjs` |
+| "Ensaio não destrutivo" não é o ensaio da banda, e "não conformidade" não perde o "não" | `trabalho.test.mjs` |
+| O que se pergunta de uma categoria responde só por ela; o dia, a tarde e a lista não são categoria | `trabalho.test.mjs` |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 
