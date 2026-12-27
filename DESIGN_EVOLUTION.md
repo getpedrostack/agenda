@@ -206,6 +206,40 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v48, 26/12/2026: as proporções de um celular de verdade
+
+**De onde partiu.** Quem usa mandou a foto da Agenda da v47 no próprio celular e pediu para avaliar as proporções. A foto foi medida (a área do app tem 393 × 787 px, a 1,83 ponto por px) e a tela, refeita nesse tamanho com uma
+agenda inventada da mesma forma: poucos por dia, quase nenhum com término. A réplica bate com a foto em 1 ou 2 pontos. Para voltar atrás: etiqueta `v47-antes-das-proporcoes`.
+
+**O que estava no lugar.** O alto ocupa 11 % da tela, a lista 73 %, e o pé (a caixa de falar e as abas) 15 %. Margens de 20, uma linha a cada 44 para cima, texto sempre a partir do mesmo ponto, cinco tamanhos de letra, círculos e
+"+" na mesma vertical. Nada disso mudou.
+
+**O que não estava, e por quê.** O erro foi de método: o fio do dia e o mapa da Semana foram desenhados e testados com uma agenda em que tudo tinha término. Na de verdade, quase nada tem.
+
+| | v47 | v48 |
+|---|---|---|
+| Um compromisso sem término, no fio do dia | 3 × 5 px, menos de um milímetro | 17 × 7 px |
+| O das 18:00 e o das 18:15 | dois ciscos encostados | duas faixas de 17 × 3, cada uma começando na hora dela |
+| O que o fio mostrava antes das 10:00, vazio | 42 % da largura | 27 % |
+| O mesmo compromisso, no mapa da Semana | um fio de 3 px | um bloco de 7 px; os colados, lado a lado |
+| Contraste do corpo do bloco no mapa, nos doze temas | de 1,4 a 2,2 para 1 | de 3,0 a 4,1 para 1 |
+| Respiro em cima e embaixo do dia livre, depois de "Fechar o dia" | 20 e 0 px | 12 e 12 px |
+| "Outra hora…" com só três horas livres, à noite | sozinha, com um buraco ao lado | fecha a fileira |
+
+**A regra já existia.** A grade de horas do computador conta uma hora para quem não tem término e desfaz o fim do bloco, para não prometer nada. A v47 escreveu outra ("sem término dito, é um ponto") achando que inventava menos; o que
+ela fazia era esconder. O teste que segurava o ponto mudou, com o motivo escrito nele (`testes/forma.test.mjs`), e `celular.py mapa` ganhou a agenda rala, no tamanho em que o defeito apareceu.
+
+**Tentado e largado**, olhando seis versões na mesma tela: um risco em pé de 11 px (vira código de barras e disputa com o nome do dia); o traço de 5 (a cor não se lia); a cor cheia no mapa (numa semana carregada, ele toma
+a tela); cortar o das 18:00 aos 15 minutos (sobravam 4 px). Sem chegar a desenhar: uma janela diferente por dia, só do que ele tem (dois dias empilhados ficariam em escalas diferentes).
+
+**Limites aceitos.** O que cai de madrugada, sem término, tem 3 px de largura no canto do fio; o das 23:45, o que falta até a meia-noite. O mapa continua com um quarto da tela da Semana: menor que isso, uma hora não se vê.
+
+**Também de antes.** Na coluna do dia, no computador, "1 h livres" virou "1 h livre", como no resto do app.
+
+**Sinal, e não prova.** Na foto não há barra de endereço, nem em cima nem embaixo. A página nunca rola sozinha (é a lista que rola), então num site aberto no navegador a barra estaria à vista: é o que se vê num app instalado.
+
+**Pendente.** Se as proporções novas ficaram boas na mão de quem usa: aqui elas foram vistas numa réplica.
+
 ## v47, 26/12/2026: décima primeira rodada, dar forma ao tempo
 
 **De onde partiu.** Quem usa pediu para voltar ao desenho e à experiência do app inteiro, comparando com outros aplicativos. Olhando as telas da v46 com a mesma agenda inventada de sempre, o padrão era um só: o app **dizia** o

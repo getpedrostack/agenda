@@ -70,7 +70,7 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
   atalho, rode; uma parte só: `computador.py mouse`, `computador.py hoje`, `computador.py aolado` (a coluna ao lado da Agenda), `computador.py geometria:1/6`.
 - Para medir se o app entende um jeito novo de falar ou de escrever, escreva as frases **antes** de olhar o código e meça uma vez só: depois de
   corrigido o que falhou, elas viram teste, e não medida.
-- Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`.
+- Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`. Olhe também com uma agenda rala e quase sem términos: é como as de verdade são, e foi o que a v47 não viu.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.
 - Desde a v31, o app abre da cópia guardada e a versão nova entra por trás (`documento`, no `sw.js`; `trocarDeVersao`, na página). Duas
   consequências: o `sw.js` novo convive por um tempo com a página velha, e não pode quebrar o que ela lhe pede; e quem confere uma publicação

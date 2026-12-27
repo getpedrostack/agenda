@@ -8,6 +8,7 @@ const plano = (x) => JSON.parse(JSON.stringify(x));
 const D = '2026-12-16', ONTEM = '2026-12-15', AMANHA = '2026-12-17';
 const t = (id, hora, fim, extra = {}) => ({ id, titulo: id, data: D, hora, ...(fim ? { fim } : {}), cat: 'pessoal', feito: false, criadoEm: 0, ...extra });
 const fio = (ts, dia = D) => plano(N.fioDoDia(ts, dia)).map((x) => [x.t.id, x.de, x.ate, x.faixa, x.faixas, !!x.resto]);
+const semFim = (ts) => plano(N.fioDoDia(ts, D)).map((x) => x.semFim);
 const mapa = (ts, agora = null, n = 7) => plano(N.mapaDaSemana(N.semana(ts, D, n), agora));
 
 test('fio: cada compromisso no lugar da hora dele, na ordem do dia', () => {
@@ -15,8 +16,26 @@ test('fio: cada compromisso no lugar da hora dele, na ordem do dia', () => {
   assert.deepEqual(fio([]), []);
   assert.deepEqual(fio(null), []);
 });
-test('fio: sem término, uma marca e nenhuma duração inventada', () => {
-  assert.deepEqual(fio([t('a', '08:00')]), [['a', 480, 480, 0, 1, false]]);
+// v48: até a v47 o esperado aqui era uma marca sem comprimento (480 a 480). Num celular de verdade, com uma agenda quase sem términos, ela tinha menos de um
+// milímetro, e a cor não se lia. Passa a valer a regra que a grade de horas já seguia: a hora que o app conta por dentro, e semFim, para a tela desfazê-la no fim.
+test('fio: sem término, a hora que o app conta por dentro, e a tela sabe que ninguém disse o fim', () => {
+  assert.deepEqual(fio([t('a', '08:00')]), [['a', 480, 480 + N.DURACAO_PADRAO, 0, 1, false]]);
+  assert.deepEqual(semFim([t('a', '08:00'), t('b', '14:00', '15:00')]), [true, false]);
+  assert.deepEqual(fio([t('a', '23:50')]), [['a', 1430, 1440, 0, 1, false]]); // e nunca passa da meia-noite por conta própria
+});
+test('fio: sem término, ele para onde outro começa; colados, ficam em faixas', () => {
+  const lugar = (...xs) => fio(xs).map((x) => x.slice(0, 5));
+  assert.deepEqual(lugar(t('a', '15:00'), t('b', '15:40')), [['a', 900, 940, 0, 1], ['b', 940, 1000, 0, 1]]);
+  assert.deepEqual(lugar(t('a', '15:00'), t('b', '15:30')), [['a', 900, 930, 0, 1], ['b', 930, 990, 0, 1]]); // meia hora ainda se vê
+  assert.deepEqual(lugar(t('a', '18:00'), t('b', '18:15')), [['a', 1080, 1140, 0, 2], ['b', 1095, 1155, 1, 2]]); // um quarto de hora, não: lado a lado, inteiros
+  assert.deepEqual(lugar(t('a', '18:00', '19:00'), t('b', '18:30')), [['a', 1080, 1140, 0, 2], ['b', 1110, 1170, 1, 2]]); // o término dito não se corta
+});
+test('fio: a madrugada toma pouco lugar, e das 6 às 24 as horas são todas do mesmo tamanho', () => {
+  const x = (h) => N.lugarNoFio(h * 60), perto = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' e ' + b);
+  assert.deepEqual([x(0), x(24)], [0, 1]);
+  assert.ok(x(6) > 0 && x(6) < 1 / 12, 'a madrugada'); // um quarto do dia, em menos de um terço do lugar que ela teria
+  for (let h = 6; h < 24; h++) perto(x(h + 1) - x(h), x(7) - x(6));
+  for (let m = 0; m < 1440; m++) assert.ok(N.lugarNoFio(m + 1) > N.lugarNoFio(m), 'a ordem do dia, no minuto ' + m);
 });
 test('fio: sem hora, na lixeira ou não rolou, não entra; o feito entra', () => {
   assert.deepEqual(fio([t('sem', null), t('lixo', '08:00', '09:00', { apagadoEm: 5 }), t('nr', '10:00', '11:00', { estado: 'naoRolou' }), t('ok', '12:00', '13:00', { feito: true })]).map((x) => x[0]), ['ok']);
@@ -52,6 +71,13 @@ test('mapa: abre para o que começa cedo, para o que passa da meia-noite e para 
   assert.equal(mapa([t('a', '22:00', '20:00')]).ate, 1800); // quase um dia inteiro: até as 6 da manhã seguinte, e não mais
   assert.equal(mapa([], 3 * 60 + 20).de, 180);
   assert.equal(mapa([], 9 * 60).de, 360);
+});
+test('mapa: sem término, a hora de costume; os colados ficam lado a lado, e ela não abre a madrugada', () => {
+  const de = (...xs) => mapa(xs), lugar = (m) => m.dias[0].trechos.map((x) => [x.t.id, x.de, x.ate, x.faixa, x.faixas, x.semFim]);
+  assert.deepEqual(lugar(de(t('a', '15:00'), t('b', '16:00'))), [['a', 900, 960, 0, 1, true], ['b', 960, 1020, 0, 1, true]]);
+  assert.deepEqual(lugar(de(t('a', '18:00'), t('b', '18:15'))), [['a', 1080, 1140, 0, 2, true], ['b', 1095, 1155, 1, 2, true]]);
+  const tarde = de(t('a', '23:30'));
+  assert.deepEqual([tarde.ate, lugar(tarde)[0].slice(1, 3)], [1440, [1410, 1440]]);
 });
 test('mapa: o que não tem hora vai à parte, e o que não rolou não ocupa o dia', () => {
   const m = mapa([t('sem', null), t('nr', '10:00', '11:00', { estado: 'naoRolou' }), t('ok', '12:00', '13:00', { feito: true })]);

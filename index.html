@@ -358,6 +358,10 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .grade .chip{padding:var(--e2) var(--e1)}
 .chip[aria-pressed="true"],.chip.on{background:var(--acao-suave);color:var(--acao);font:var(--t-botao);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
 .grade>.chip.larga{grid-column:span 2}
+/* v48: as horas livres são até 5, e à noite menos: "Outra hora…" fecha a fileira que sobrar, em 4, 3 ou 2 colunas. Quando ela não cabe no que sobra, "Sem hora" toma dois lugares */
+@container folha (min-width:19.01rem){#f-horas>.larga:is(:nth-child(4n),:nth-child(4n+1)){grid-column:1/-1}#f-horas>.larga:nth-child(4n+2){grid-column:2/-1}#f-horas:has(>.larga:nth-child(4n))>:first-child{grid-column:span 2}}
+@container folha (min-width:14.01rem) and (max-width:19rem){#f-horas>.larga:nth-child(3n+2){grid-column:2/-1}#f-horas:has(>.larga:nth-child(3n))>:first-child{grid-column:span 2}}
+@container folha (max-width:14rem){#f-horas:has(>.larga:nth-child(2n))>:first-child{grid-column:1/-1}}
 .grade-2>.chip.larga{grid-column:1/-1} /* a que desliga ("Não repete", "Nunca"), sozinha; as outras, aos pares */
 @container folha (max-width:19rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(33.3% - 6px,6.4ch + 10px),1fr))}.grade>.chip.larga{grid-column:1/-1}}
 @container folha (max-width:14rem){.grade{grid-template-columns:repeat(auto-fill,minmax(max(50% - 5px,min(100%,6.4ch + 10px)),1fr))}.grade-2{grid-template-columns:minmax(0,1fr)}}
@@ -437,12 +441,15 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 /* ---------- 5. a agenda ---------- */
 /* O dia: o número na coluna das horas; no eixo dos textos, o nome e, embaixo, o feriado e a contagem. */
 .day{position:sticky;top:0;z-index:var(--z-fixo);display:grid;grid-template-columns:var(--eixo) minmax(0,1fr) auto;align-items:center;min-height:var(--linha-alta);padding:var(--e1) 0 var(--e3);background:var(--fundo)}
-/* O fio do dia (v47): a divisa embaixo do nome do dia é o próprio dia, da meia-noite à meia-noite, com o meio-dia no meio. Cada trecho é um compromisso no
-   lugar da hora dele, na cor da categoria; o que coincide se divide em dois; o anel é a hora de agora. O que ele mostra está escrito nas linhas. */
-.fio-dia{position:absolute;z-index:1;left:0;right:0;bottom:0;height:calc(2*var(--e0) + var(--fio));background:linear-gradient(var(--linha) 0 0) center/100% var(--fio) no-repeat;pointer-events:none}
-.fio-dia i{position:absolute;top:0;left:calc(var(--de)*100%);width:max(var(--barra),calc(var(--dura)*100%));height:100%;border-radius:var(--r0);background:var(--c,var(--contorno))}
-.fio-dia i.junto{top:calc(var(--faixa)*(var(--e0) + var(--fio)));height:var(--e0)}
+/* O fio do dia (v47): a divisa embaixo do nome do dia é o próprio dia, com a madrugada encolhida no canto (Nucleo.lugarNoFio). Cada trecho é um compromisso no
+   lugar da hora dele, na cor da categoria; sem término dito, ele se desfaz no fim, como na grade; o que coincide se divide em dois, cada um da grossura da
+   barra da categoria; o anel é a hora de agora. O que ele mostra está escrito nas linhas. */
+.fio-dia{position:absolute;z-index:1;left:0;right:0;bottom:0;height:calc(2*var(--barra) + var(--fio));background:linear-gradient(var(--linha) 0 0) center/100% var(--fio) no-repeat;pointer-events:none}
+.fio-dia i{position:absolute;top:0;left:calc(var(--de)*100%);width:max(var(--barra),calc(var(--dura)*100% - var(--fio)));height:100%;border-radius:var(--r0);background:var(--c,var(--contorno))}
+.fio-dia i.junto{top:calc(var(--faixa)*(var(--barra) + var(--fio)));height:var(--barra)}
 .fio-dia i.feito{background:var(--c-esm,var(--contorno))}
+.fio-dia i.sem-fim{background:linear-gradient(90deg,var(--c,var(--contorno)) max(60%,100% - var(--e2)),transparent)}
+.fio-dia i.sem-fim.feito{background:linear-gradient(90deg,var(--c-esm,var(--contorno)) max(60%,100% - var(--e2)),transparent)}
 .fio-dia b{position:absolute;top:50%;left:calc(var(--agora-em)*100%);width:9px;height:9px;transform:translate(-50%,-50%);border-radius:var(--rc);border:2px solid var(--agora);background:var(--fundo)}
 /* presa no alto, as linhas somem por baixo dela aos poucos (parada, o degradê cai sobre o fundo e não se vê) */
 .day::after,.dock::before{content:"";position:absolute;left:0;right:0;height:var(--e2);pointer-events:none}
@@ -566,12 +573,13 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .dr-dia{color:var(--texto-2);font-weight:500;white-space:nowrap}
 .dr-linha{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .dr-n{margin:0 var(--e2);font:var(--t-meta)}
-.vazio{font-weight:400}
+.vazio{margin-bottom:var(--e3);font-weight:400} /* v48: termina como os outros dias (.tarefas). Sem isso, o dia livre parecia o começo do seguinte */
 .atr-dia{color:var(--atencao)}
 .mes-div{padding:var(--e8) 0 var(--e2);font:var(--t-folha);letter-spacing:var(--junto)}
 .corpo>.mes-div:first-child,.anteriores+.mes-div{display:none} /* o alto da tela já diz o mês */
 .gap{display:block;width:100%;min-height:var(--toque);padding:0 var(--e3);font:var(--t-botao);color:var(--acao);text-align:center;border-radius:var(--r3)}
 .gap.nova-dia{display:flex;align-items:center;width:calc(100% + var(--e6));margin:0 calc(-1*var(--e3)) var(--e2);font:var(--t-hora);text-align:left}
+.gap.fecha-dia{margin-bottom:0} /* é a última linha do dia, e o respiro do fim já é da lista */
 .gap.nova-dia .i{width:var(--eixo);padding-right:calc(var(--eixo) - var(--i-m))}
 section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120px);margin:0 calc(-1*var(--m-dir)) 0 calc(-1*var(--m-esq));padding:0 var(--m-dir) 0 var(--m-esq)}
 /* sem nada marcado, ou sem nada achado: o ícone, a frase e o que fazer */
@@ -623,8 +631,10 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mapa-col.hoje{background:var(--sup-1)}
 .mapa-h{position:absolute;grid-area:2/1;top:calc(var(--y)*100%);left:0;color:var(--texto-3);transform:translateY(-50%)}
 .mapa-l{position:absolute;grid-area:2/2/3/-1;top:calc(var(--y)*100%);left:0;right:0;height:var(--fio);background:var(--linha)}
-.mapa-b{position:absolute;z-index:1;top:calc(var(--y)*100%);left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--barra),calc(var(--dura)*100% - var(--fio)));border-radius:var(--r0);border-left:var(--barra) solid var(--c,var(--contorno));background:var(--c-realce,var(--sup-3))}
+.mapa-b{position:absolute;z-index:1;top:calc(var(--y)*100%);left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--barra),calc(var(--dura)*100% - var(--fio)));border-radius:var(--r0);border-left:var(--barra) solid var(--c,var(--contorno));background:var(--c-esm,var(--sup-3))} /* v48: o tom claro da grade (--c-realce) é para receber texto, e aqui não há: num celular ele quase não se via */
 .mapa-b.feito{border-left-color:var(--c-esm,var(--contorno));background:var(--sup-2)}
+.mapa-b.sem-fim{background:linear-gradient(var(--c-esm,var(--sup-3)) 60%,transparent)}
+.mapa-b.sem-fim.feito{background:linear-gradient(var(--sup-2) 60%,transparent)}
 .mapa-agora{position:absolute;z-index:1;top:calc(var(--y)*100%);left:0;right:0;height:var(--traco);transform:translateY(-50%);background:var(--agora)}
 .col{position:relative;display:grid;grid-template-columns:max(52px,5.7ch) minmax(0,1fr);padding:var(--e1) 0;border-top:var(--fio) solid var(--linha)}
 .colh{position:relative;display:grid;align-content:start;padding:var(--e2) 0 var(--e1);min-height:var(--linha-alta)}
@@ -758,11 +768,12 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .leitura.so-aviso .leitura-txt::before{background:var(--atencao)}
 .leitura .chip{flex:none;max-width:100%;font:var(--t-rotulo)}
 /* O fio do dia escolhido, em cima das horas (v47): o que já está marcado e, tracejado em volta do lugar dele, o que se está marcando. */
-.fio-hora{display:grid;grid-template-columns:1fr 2fr 2fr 2fr 1fr;row-gap:var(--e2);padding:var(--e2) 0 var(--e3);font:var(--t-legenda);color:var(--texto-3);text-align:center}
-.fio-hora span:first-of-type{grid-column-start:2}
-.fio-hora .fio-dia{position:relative;grid-column:1/-1}
+.fio-hora{display:grid;row-gap:var(--e2);padding:var(--e2) 0 var(--e3);font:var(--t-legenda);color:var(--texto-3)}
+.fio-hora span{grid-area:2/1;justify-self:start;margin-left:calc(var(--de)*100%);transform:translateX(-50%)}
+.fio-hora .fio-dia{position:relative}
 .fio-hora .fio-dia b{background:var(--sup-1)}
 .fio-hora .fio-dia .novo{top:50%;width:max(var(--e2),calc(var(--dura)*100%));height:var(--e4);margin-top:calc(-1*var(--e2));border:var(--traco) dashed var(--acao);border-radius:var(--r1);background:none}
+.fio-hora .fio-dia .novo.sem-fim{border-right:0;border-top-right-radius:0;border-bottom-right-radius:0} /* ninguém disse quando acaba: fica aberto */
 .f-hora:has(>.f-conflito:not([hidden])) .novo{border-color:var(--atencao)}
 .f-dura{padding-top:var(--e4)}
 .f-conflito{padding-top:var(--e3);font:var(--t-apoio);color:var(--atencao);overflow-wrap:anywhere}
@@ -13221,11 +13232,14 @@ Ela aparece aqui sozinha.</p></div>
   }
   // ---- v47: a forma do tempo ----
   // O que está marcado, desenhado no lugar da hora dele, em duas medidas: o fio (um dia, da meia-noite à meia-noite, na faixa de cada dia) e o mapa
-  // (os sete dias da Semana, no celular). Os dois só mostram o que já está escrito nas linhas. O que não rolou não ocupou o dia, e não entra. Sem
-  // término, ate é igual a de: a tela põe ali uma marca, e não uma duração que ninguém disse. O que coincide fica em faixas, como na grade.
-  const MARCA_MIN = 15; // os que começam a menos disto um do outro, sem término, ficam lado a lado: um não esconde o outro
-  function emFaixas(trechos) {
+  // (os sete dias da Semana, no celular). Os dois só mostram o que já está escrito nas linhas. O que não rolou não ocupou o dia, e não entra. O que
+  // coincide fica em faixas, como na grade.
+  // v48: sem término dito, a regra também é a da grade: a hora que o app conta por dentro (DURACAO_PADRAO), com `semFim`, que a tela desfaz no fim para
+  // não prometer um término. Ela para onde outro começa; se ele vem antes de `cabe` minutos, o menor pedaço que se vê em cada desenho, ficam em faixas.
+  const MARCA_MIN = 15, CABE_NO_FIO = 30, CABE_NO_MAPA = 45;
+  function emFaixas(trechos, cabe) {
     const fimDe = (x) => Math.max(x.ate, x.de + MARCA_MIN), lista = trechos.sort((a, b) => a.de - b.de || b.ate - a.ate);
+    for (const x of lista) if (x.semFim) { const outro = lista.find((y) => y.de >= x.de + cabe); if (outro) x.ate = Math.min(x.ate, outro.de); }
     let grupo = [], fins = [], ate = -1;
     const fechar = () => { for (const x of grupo) x.faixas = fins.length; grupo = []; fins = []; };
     for (const x of lista) {
@@ -13240,17 +13254,21 @@ Ela aparece aqui sozinha.</p></div>
     return lista;
   }
   const comForma = (t) => ehObj(t) && !naLixeira(t) && estadoDe(t) !== 'naoRolou' && minutosDe(t.hora) !== null;
-  // O fio de um dia: { t, de, ate, faixa, faixas }, em minutos dele (0 a 1440). O que passa da meia-noite vai até o fim do fio e continua, `resto`,
-  // no começo do fio do dia seguinte.
+  // v48: o lugar de um minuto no fio, de 0 a 1. A madrugada, quase sempre vazia, toma só NOITE_NO_FIO dele; das 6 às 24, as horas têm todas o mesmo
+  // tamanho, em qualquer dia. O que cai antes das 6 continua à vista, no canto.
+  const NOITE_NO_FIO = .06;
+  const lugarNoFio = (min) => (min < 360 ? (min / 360) * NOITE_NO_FIO : NOITE_NO_FIO + ((min - 360) / 1080) * (1 - NOITE_NO_FIO));
+  // O fio de um dia: { t, de, ate, semFim, faixa, faixas }, em minutos dele (0 a 1440). O que passa da meia-noite vai até o fim do fio e continua,
+  // `resto`, no começo do fio do dia seguinte.
   function fioDoDia(tarefas, iso) {
     const ontem = somaDias(iso, -1), out = [];
     for (const t of tarefas || []) {
       if (!t || (t.data !== iso && t.data !== ontem) || !comForma(t)) continue;
-      const de = minutosDe(t.hora), ate = de + (duracaoDe(t) || 0);
-      if (t.data === iso) out.push({ t, de, ate: Math.min(ate, 1440) });
-      else if (ate > 1440) out.push({ t, de: 0, ate: ate - 1440, resto: true });
+      const de = minutosDe(t.hora), ate = de + duracaoUsada(t), semFim = duracaoDe(t) === null;
+      if (t.data === iso) out.push({ t, de, ate: Math.min(ate, 1440), semFim });
+      else if (ate > 1440 && !semFim) out.push({ t, de: 0, ate: ate - 1440, semFim, resto: true });
     }
-    return emFaixas(out);
+    return emFaixas(out, CABE_NO_FIO);
   }
   // O mapa da semana: { de, ate, dias: [{ data, semHora, trechos }] }, em minutos. Cada compromisso fica inteiro na coluna do dia em que começa, como
   // na lista embaixo dele: a festa que acaba às 2 desce além da meia-noite. Vai das 6 às 24 e abre para o que sai disso (antes das 6, a hora cheia do
@@ -13258,7 +13276,7 @@ Ela aparece aqui sozinha.</p></div>
   function mapaDaSemana(dias, agora = null) {
     let de = 360, ate = 1440;
     const out = dias.map((d) => {
-      const trechos = emFaixas(d.tarefas.filter(comForma).map((t) => { const m = minutosDe(t.hora); return { t, de: m, ate: Math.min(m + (duracaoDe(t) || 0), 1800) }; }));
+      const trechos = emFaixas(d.tarefas.filter(comForma).map((t) => { const m = minutosDe(t.hora), semFim = duracaoDe(t) === null; return { t, de: m, ate: Math.min(m + duracaoUsada(t), semFim ? 1440 : 1800), semFim }; }), CABE_NO_MAPA);
       for (const x of trechos) { de = Math.min(de, Math.floor(x.de / 60) * 60); ate = Math.max(ate, Math.ceil(x.ate / 60) * 60); }
       return { data: d.data, semHora: d.tarefas.filter((t) => minutosDe(t.hora) === null && !naLixeira(t)), trechos };
     });
@@ -14893,7 +14911,7 @@ Ela aparece aqui sozinha.</p></div>
     return { tarefas, listas: Object.assign({}, novo.listas, { apagadas }) };
   }
 
-  globalThis.Nucleo = { destinoSemHora, destinoDe, horasDaFaixa, rascunhoDaHora, perguntaDaHora, perguntaDoDia, porExtenso, comMudancas, quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, prazoDe, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, nomesQueVoltam, textoDoCompromisso, oQuePede, quemParouDeAvisar, faixaDosAvisos, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, fioDoDia, mapaDaSemana, pontosDoDia, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
+  globalThis.Nucleo = { destinoSemHora, destinoDe, horasDaFaixa, rascunhoDaHora, perguntaDaHora, perguntaDoDia, porExtenso, comMudancas, quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, prazoDe, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, nomesQueVoltam, textoDoCompromisso, oQuePede, quemParouDeAvisar, faixaDosAvisos, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, fioDoDia, lugarNoFio, mapaDaSemana, pontosDoDia, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
     assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, dataDaLinha, diasParaOferecer, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
@@ -16388,15 +16406,20 @@ function elFaixaDia(iso, tarefas, ehHoje, resumo = null) {
 }
 // v47: o fio do dia (Nucleo.fioDoDia). Só para os olhos: o leitor de tela já ouve cada compromisso com a hora dele. A hora de agora vai numa variável da faixa: o relógio
 // a anda sem refazer nada (atualizarFaixaHoje).
-const agoraNoFio = () => (minutosAgora() / 1440).toFixed(4);
+const agoraNoFio = () => Nucleo.lugarNoFio(minutosAgora()).toFixed(4);
+// v48: o lugar de um trecho no fio, da mesma conta para o dia e para a folha
+function porNoFio(i, de, ate) {
+  const x = Nucleo.lugarNoFio(de);
+  i.style.setProperty('--de', x.toFixed(4));
+  i.style.setProperty('--dura', (Nucleo.lugarNoFio(ate) - x).toFixed(4));
+}
 function elFio(iso, tarefas = tarefasNaTela()) {
   const fio = el('div', 'fio-dia');
   fio.setAttribute('aria-hidden', 'true');
   for (const x of Nucleo.fioDoDia(tarefas, iso)) {
-    const i = el('i', (x.faixas > 1 ? 'junto' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : ''));
+    const i = el('i', (x.faixas > 1 ? 'junto' : '') + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : ''));
     pintarCat(i, catDe(x.t));
-    i.style.setProperty('--de', (x.de / 1440).toFixed(4));
-    i.style.setProperty('--dura', ((x.ate - x.de) / 1440).toFixed(4));
+    porNoFio(i, x.de, x.ate);
     if (x.faixas > 1) i.style.setProperty('--faixa', Math.min(x.faixa, 1));
     fio.append(i);
   }
@@ -17176,7 +17199,7 @@ function elMapa(dias, aoTocar = irAteODia) {
       horas.append(sem);
     }
     for (const x of d.trechos) {
-      const e = el('i', 'mapa-b' + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : '')), oculto = escondida(x.t);
+      const e = el('i', 'mapa-b' + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : '')), oculto = escondida(x.t);
       if (!oculto) pintarCat(e, catDe(x.t));
       if (naMesa()) e.title = oculto ? 'Ocupado (categoria escondida)' : dicaDe(x.t);
       for (const [k, v] of [['--y', y(x.de)], ['--dura', ((x.ate - x.de) / alto).toFixed(4)], ['--faixa', x.faixa], ['--faixas', x.faixas]]) e.style.setProperty(k, v);
@@ -21348,13 +21371,13 @@ $outraIdaBt.addEventListener('click', () => {
 });
 // Como um secretário: avisa, sem impedir, que já existe algo nesse horário (ou a menos de 1 h).
 const $conflito = document.getElementById('f-conflito'), $livres = document.getElementById('f-livres'), $fioDaFolha = document.getElementById('f-fio');
+for (const s of $fioDaFolha.querySelectorAll('span')) s.style.setProperty('--de', Nucleo.lugarNoFio(parseInt(s.textContent, 10) * 60).toFixed(4)); // 6h, 12h e 18h, cada uma no lugar dela
 // v47: o fio do dia escolhido, com o que já está marcado nele e o lugar do que se está marcando. Só mostra: quem escolhe são os botões.
 function desenharFioDaFolha(vezes) {
   const fio = elFio(folha.data, estado.tarefas.filter((t) => t.id !== folha.id));
   for (const v of (vezes || [{ data: folha.data, hora: folha.hora, termina: fimDaFolha() }]).filter((v) => v.hora && v.data === folha.data)) {
-    const i = el('i', 'novo'), de = minutosDaHora(v.hora), ate = v.termina ? minutosDaHora(v.termina) : de;
-    i.style.setProperty('--de', (de / 1440).toFixed(4));
-    i.style.setProperty('--dura', (((ate < de ? 1440 : ate) - de) / 1440).toFixed(4));
+    const i = el('i', 'novo' + (v.termina ? '' : ' sem-fim')), de = minutosDaHora(v.hora), ate = v.termina ? minutosDaHora(v.termina) : de + Nucleo.DURACAO_PADRAO;
+    porNoFio(i, de, ate < de ? 1440 : Math.min(ate, 1440));
     fio.append(i);
   }
   $fioDaFolha.style.setProperty('--agora-em', agoraNoFio());
@@ -25673,7 +25696,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v47';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v48';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -29281,7 +29304,7 @@ function elODia(iso) {
   const linhas = r.doDia.filter((t) => t.hora).map((t) => ({ h: t.hora, e: () => (escondida(t) ? elVao(t.hora, 'Ocupado (categoria escondida)', null) : elNoResumo(t, classe[t.id])) }));
   for (const o of Nucleo.ocupadosEm(estado.tarefas, iso)) if (o.t.data < iso && o.ate > 0 && o.t.fim) linhas.push({ h: '00:00', e: () => (escondida(o.t) ? elVao('00:00', 'Ocupado (categoria escondida)', null) : elNoResumo(o.t, '', true)) });
   for (const o of Nucleo.ocupadosEm(estado.tarefas, iso)) if (o.sai < o.de && o.sai >= 0 && o.sai < 1440 && aindaSai(o.t)) linhas.push({ h: Nucleo.relogio(o.sai), vao: true, e: () => elSaida(o, escondida(o.t)) });
-  for (const [de, ate] of r.livres) linhas.push({ h: de, vao: true, e: () => elVao(de, Nucleo.textoDuracao(minDe(ate) - minDe(de)) + ' livres', () => criarEm(iso, de)) });
+  for (const [de, ate] of r.livres) linhas.push({ h: de, vao: true, e: () => elVao(de, Nucleo.horasLivres(minDe(ate) - minDe(de)), () => criarEm(iso, de)) });
   linhas.sort((a, b) => (a.h < b.h ? -1 : a.h > b.h ? 1 : (a.vao ? 1 : 0) - (b.vao ? 1 : 0)));
   if (linhas.length) out.push(...linhas.map((l) => l.e())); else out.push(el('p', 'rs-nada', iso < diaAtual ? 'Nada marcado neste dia.' : 'Nada com hora.'));
   const semHora = r.doDia.filter((t) => !t.hora && !escondida(t));
@@ -29310,7 +29333,7 @@ function aoLadoDaAgenda(iso, r) {
   const mapa = elMapa(Nucleo.semana(estado.tarefas, inicioDoMapa(iso), 7), irAoDia), dia = mapa[0].querySelector('[data-data="' + iso + '"]');
   mapa[0].querySelectorAll('button').forEach((b) => { b.dataset.f = 'mapa:' + b.dataset.data; });
   if (dia) dia.setAttribute('aria-current', 'true');
-  const vaos = r.livres.map(([de, ate]) => elVao(de, Nucleo.textoDuracao(minDe(ate) - minDe(de)) + ' livres', () => criarEm(iso, de)));
+  const vaos = r.livres.map(([de, ate]) => elVao(de, Nucleo.horasLivres(minDe(ate) - minDe(de)), () => criarEm(iso, de)));
   return { mapa, livres: vaos.length ? [el('h3', 'rs-grupo', 'Livre neste dia'), ...vaos] : [] };
 }
 const inicioDoMapa = (iso) => Nucleo.inicioDaVista(iso, { n: 7, comeco: mesa.comeco, hoje: diaAtual }); // os sete dias que a Semana mostraria
@@ -29362,7 +29385,7 @@ function elVao(hora, texto, acao) {
   b.append(el('b', '', hora), el('span', '', texto));
   if (!acao) return b;
   b.type = 'button';
-  b.setAttribute('aria-label', 'Livre às ' + hora + ', ' + texto.replace(' livres', '') + ': novo compromisso');
+  b.setAttribute('aria-label', 'Livre às ' + hora + ', ' + texto.replace(/ livres?$/, '') + ': novo compromisso');
   b.append(icone('mais', 'p'));
   b.addEventListener('click', acao);
   return b;
