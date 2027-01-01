@@ -1,7 +1,8 @@
 # papel.py: o que sai impresso (Ctrl+P) em cada aba, num navegador de verdade. Precisa do Playwright: python testes/tela/papel.py
 # Confere, com dados inventados: nenhum nome fica de fora nem cortado, a tela (botões, abas, microfone) não vai para o papel, o mês cabe
-# numa folha deitada, e, impresso ou cancelado, o app volta como estava.
+# numa folha deitada, o ano também (v50), e, impresso ou cancelado, o app volta como estava.
 import json, re, sys, time, urllib.parse
+from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -60,7 +61,7 @@ with sync_playwright() as p:
             # a mesma folha, medida: a largura é a do papel
             pg.emulate_media(media='print')
             pg.evaluate('dispatchEvent(new Event("beforeprint"))')
-            pg.evaluate('(l) => { document.getElementById("impresso").style.width = l + "px"; }', 1047 if aba == 'mes' else 718)
+            pg.evaluate('(l) => { document.getElementById("impresso").style.width = l + "px"; }', 1047 if aba in ('mes', 'ano') else 718)
             r = pg.evaluate('''() => { const im = document.getElementById('impresso'), cs = getComputedStyle(im);
               return { texto: im.innerText, titulo: document.title, tela: [...document.body.children].filter((e) => e !== im && e.getBoundingClientRect().height > 0).map((e) => e.id || e.tagName),
                 cortado: [...im.querySelectorAll('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).display !== 'inline').map((e) => e.textContent.slice(0, 40)), cor: cs.color }; }''')
@@ -85,6 +86,15 @@ with sync_playwright() as p:
         aba('semana'); tx = imprime('semana', nomes[1:-1] + ['23 a 29 de dezembro de 2026', 'Sexta 25', 'Natal', 'Livre'])
         ver(f'{largura} semana: os sete dias', all(d in tx for d in ('Quarta 23', 'Quinta 24', 'Sexta 25', 'Sábado 26', 'Domingo 27', 'Segunda 28', 'Terça 29')))
         aba('mes'); imprime('mes', nomes[:-1] + ['Dezembro de 2026', 'Natal'])
+        # o ano (v50): no computador é uma aba; no celular, um degrau acima do Mês. Os doze meses e os feriados, numa folha deitada só, para a parede
+        if largura > 1000: aba('ano')
+        else: pg.evaluate('irAoAno()'); pg.clock.run_for(600)
+        tx = imprime('ano', ['2026', 'Janeiro', 'Dezembro', 'Natal', 'Carnaval', 'Corpus Christi'])
+        ano = pg.evaluate('''() => { dispatchEvent(new Event('beforeprint')); const im = document.getElementById('impresso'), ads = [...im.querySelectorAll('.im-ad')];
+          const r = { meses: im.querySelectorAll('.im-meses section').length, dias: ads.map((e) => e.innerText.trim()).join(' '), cores: ads.filter((e) => e.querySelector('b')).length, feriados: im.querySelectorAll('.im-feriados li').length }; dispatchEvent(new Event('afterprint')); return r; }''')
+        ver(f'{largura} ano: os 365 dias, na ordem', ano['meses'] == 12 and ano['dias'] == ' '.join(str((date(2026, 1, 1) + timedelta(n)).day) for n in range(365)), ano['dias'][:120])
+        ver(f'{largura} ano: cor só nos dias em que há algo', ano['cores'] == len({t['data'] for t in TAREFAS if t['data'][:4] == '2026'}), ano['cores'])
+        ver(f'{largura} ano: o ano inteiro de feriados, com os que já passaram', ano['feriados'] >= 12 and 'Tiradentes' in tx, ano['feriados'])
         aba('listas'); imprime('listas', ['Mala da viagem', 'Oficina', 'Trocar o óleo'] + [f'Peça {n}' for n in range(30)])
         pg.locator('.lista[data-lista=l2] .li-cab').first.click(); pg.clock.run_for(400)
         tx = imprime('uma lista aberta', ['Oficina', 'Trocar o óleo']); ver(f'{largura} uma lista: só ela', 'Mala' not in tx, tx)

@@ -221,6 +221,7 @@ test('o que se repete igual todo mês se diz de uma vez', () => {
   assert.equal(nota(conta([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12])), 'Um por mês, de janeiro a dezembro. Mostro os 8 primeiros.');
   assert.equal(nota(conta([3, 4, 5, 6, 7], 2)), '2 por mês, de março a julho. Mostro os 8 primeiros.');
   assert.match(nota(conta([1, 2, 3, 4, 5, 6, 7, 8, 10, 11])), /^Por mês: janeiro, 1; /); // falta setembro: não é todo mês
+  assert.equal(nota(Array.from({ length: 9 }, (_, k) => t('f' + k, 'Aula', '2027-02-0' + (1 + k), null))), 'Todos em fevereiro. Mostro os 8 primeiros.', 'num mês só, não há o que repartir');
 });
 
 test('o mês mais cheio só é dito quando há um', () => {

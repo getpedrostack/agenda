@@ -173,13 +173,14 @@ test('faixaDoDia: hoje diz quantos de quantos estão pendentes, com e sem hora (
   assert.deepEqual(plano(N.faixaDoDia(HOJE, lista, HOJE)), { etiqueta: 'hoje', contagem: '4 de 7 pendentes', destaque: '4' });
   const um = [t('a', HOJE, '09:00', { feito: true }), t('b', HOJE, '21:00')];
   assert.deepEqual(plano(N.faixaDoDia(HOJE, um, HOJE)), { etiqueta: 'hoje', contagem: '1 de 2 pendente', destaque: '1' });
-  assert.deepEqual(plano(N.faixaDoDia(HOJE, [t('só', HOJE)], HOJE)), { etiqueta: 'hoje', contagem: '1 de 1 pendente', destaque: '1' });
-  // nenhum resolvido ainda: todos pendentes
-  assert.equal(N.faixaDoDia(HOJE, [t('a', HOJE), t('b', HOJE, '08:00')], HOJE).contagem, '2 de 2 pendentes');
+  // v50: nenhum resolvido ainda, só o número. Até a v49 era "1 de 1 pendente" e "2 de 2 pendentes": dizia duas vezes a mesma coisa, todo dia de manhã,
+  // e num feriado, com a letra grande, passava por cima do tempo livre. O "de" volta com o primeiro resolvido, quando ele passa a dizer algo.
+  assert.deepEqual(plano(N.faixaDoDia(HOJE, [t('só', HOJE)], HOJE)), { etiqueta: 'hoje', contagem: '1 pendente', destaque: '1' });
+  assert.equal(N.faixaDoDia(HOJE, [t('a', HOJE), t('b', HOJE, '08:00')], HOJE).contagem, '2 pendentes');
   // o destaque é sempre o começo da contagem (a tela põe ele em negrito e o resto depois)
   for (const x of [lista, um, [t('só', HOJE)]]) {
     const fx = N.faixaDoDia(HOJE, x, HOJE);
-    assert.ok(fx.contagem.startsWith(fx.destaque + ' de '), fx.contagem);
+    assert.ok(fx.contagem.startsWith(fx.destaque + ' '), fx.contagem);
   }
 });
 
@@ -209,7 +210,7 @@ test('faixaDoDia: os outros dias (o diário do passado, o futuro) ficam como era
 
 test('faixaDoDia: conta só os do dia pedido, fora da lixeira; a virada do mês acerta o "amanhã"', () => {
   const lista = [t('a', HOJE), t('b', HOJE, '09:00', { apagadoEm: 1765500000000 }), t('c', AMANHA), t('d', '2026-12-11'), null, 'x'];
-  assert.equal(N.faixaDoDia(HOJE, lista, HOJE).contagem, '1 de 1 pendente');
+  assert.equal(N.faixaDoDia(HOJE, lista, HOJE).contagem, '1 pendente'); // v50: era "1 de 1 pendente" (ver acima)
   assert.equal(N.faixaDoDia(AMANHA, lista, HOJE).etiqueta, 'amanhã');
   assert.equal(N.faixaDoDia('2027-01-01', [], '2026-12-31').etiqueta, 'amanhã');
   assert.equal(N.faixaDoDia('2026-12-31', [], '2027-01-01').etiqueta, null); // ontem não ganha etiqueta

@@ -49,16 +49,21 @@ dias ou ir e voltar de visualização não rolam a grade; ela só anda quando o 
 
 ## As visualizações
 
-**Dia, 3 dias, Semana, Mês, Agenda, Listas.** Quem nunca escolheu abre na Semana; depois, onde estava. Trocar de visualização guarda o dia de referência, os
+**Dia, 3 dias, Semana, Mês, Ano, Agenda, Listas.** Quem nunca escolheu abre na Semana; depois, onde estava. Trocar de visualização guarda o dia de referência, os
 filtros e a hora do alto da grade. A Semana começa hoje (a escolha de sempre), ou no domingo ou na segunda, em "Exibição"; sem o fim de semana, ela é a semana de
-trabalho, de segunda a sexta. O Ano foi avaliado e ficou de fora: 365 quadrados sem nome não respondem a nenhuma pergunta que o Mês e o mês pequeno já não respondam.
+trabalho, de segunda a sexta.
+
+**O Ano entrou na v50.** Antes ele tinha sido avaliado e recusado: 365 quadrados sem nome não respondiam a nada que o Mês já não respondesse. Continua valendo como condição: ele só existe pelo que o Mês não responde. São três
+perguntas: onde o ano está cheio e onde está vazio; em que meses uma categoria se concentra; que feriados emendam, e se já há algo marcado neles. O que não servir a uma delas não entra ali.
 
 - **Dia**: com a coluna da direita fechada, a faixa do nome diz o que ela diria: quanto está marcado, quanto está livre e os atrasados, que abrem a coluna neles (v38).
 - **Semana, 3 dias e Dia** são a mesma grade (`elSemanaEmHoras`), com 7, 5, 3 ou 1 coluna. O número do dia leva ao lado quanto ele já tem de compromisso, em
   letra forte quando o dia está cheio: dois terços ou mais do período de costume (`diaCheio`).
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
   Uma viagem é uma faixa que atravessa os dias, com o nome uma vez por semana; clicar ou arrastar vale para o dia embaixo do mouse, e só para ele.
-  Um clique num dia o mostra na coluna do dia; dois, marcam nele.
+  Um clique num dia o mostra na coluna do dia; dois, marcam nele. O dia da semana, o número e os nomes começam na mesma vertical (v50).
+- **Ano** (v50): doze meses com os números, quatro por fila, e cada dia pintado com as cores do que há nele, no tom mais forte em que o número ainda se lê. Ao lado, os feriados que ainda vêm, com os dias seguidos que dão; sem
+  largura, embaixo. Parado num dia, o mouse mostra os nomes. Um clique leva o dia à coluna do dia ou, com ela fechada, abre o menu com o que há nele; dois marcam ali; o nome do mês abre o mês. As setas andam pelos dias e viram o ano.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque. Os números dos dias e as horas ficam no mesmo eixo (v38).
   Embaixo do nome de cada dia, o fio das 24 horas dele (v47, `DESIGN_SYSTEM.md`): passando os olhos pela página, vê-se qual está cheio e onde está o vazio.
   **Ao lado dela, a coluna do dia não repete a lista** (v47): os nove compromissos de hoje apareciam duas vezes, lado a lado. No lugar vêm o mapa da semana, com o dia marcado, o cartão de agora e os vãos livres
@@ -130,7 +135,7 @@ celular; corrigida a letra, fica como a pessoa quis.
 
 ## Teclado
 
-T hoje, J e K avançar e voltar, N próximo, D 3 W M A L as visualizações, R a Rotina, P o Planejar, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
+T hoje, J e K avançar e voltar, N próximo, D 3 W M Y A L as visualizações (Y é o Ano), R a Rotina, P o Planejar, C criar, / pesquisar, [ e ] as colunas, ? a lista toda. No compromisso escolhido: Enter, E, F2, F, Delete, Ctrl+D, Ctrl+C, setas.
 Ctrl+K abre os comandos, que também aceitam um dia ("25/12"), um tema ("tema sertão"), um compromisso, uma frase para marcar ou um pedido ("cancela a consulta de amanhã"). O pedido vai ao secretário, **por escrito e com o
 microfone desligado**, e vale a mesma conversa da voz: ele mostra o que entendeu e espera o sim. Quem decide que é pedido é `entenderPedido`, o mesmo de sempre; aqui não há outra leitura.
 

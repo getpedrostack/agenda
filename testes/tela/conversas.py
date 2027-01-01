@@ -212,7 +212,20 @@ def _(c):
     c.abrir(); c.falar('Marca um corte de cabelo.'); c.falar('Pode ser no sábado às nove da manhã, lá no Zito.'); c.falar('Isso aí, pode marcar.'); acabou(c); tem(c, titulo='Corte de cabelo', data='2026-12-26', hora='09:00', cat='pessoal')
 @cena('O toca na categoria enquanto ouve')
 def _(c):
-    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); quer(c.tel()['ouvindo'], 'não ouvia'); c.tocar('#fala .chip.cat', 'Pessoal'); c.anda(6000); quer(not c.tel()['ouvindo'], 'o microfone ficou aberto'); c.tocar('#fala .fa-btn'); acabou(c, fechada=False); tem(c, cat='pessoal')
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000); quer(c.tel()['ouvindo'], 'não ouvia'); c.tocar('#fala .fi-cat .bt-texto', 'Trocar'); c.tocar('#fala .chip.cat', 'Pessoal'); c.anda(6000); quer(not c.tel()['ouvindo'], 'o microfone ficou aberto'); c.tocar('#fala .fa-btn'); acabou(c, fechada=False); tem(c, cat='pessoal')
+# v50: a categoria de que ele tem certeza é uma linha, e as outras só vêm com "Trocar" (por isso a cena de cima toca nele antes); a que é só palpite já vem com as opções abertas
+@cena('O2 a categoria certa é uma linha, e “Trocar” só mostra as outras')
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.anda(9000)
+    quer(c.js("() => [document.querySelectorAll('#fala .chip.cat').length, document.querySelector('#fala .fi-cat').innerText.replace(/\\s+/g, ' ')]") == [0, 'Torrefação Trocar'], 'a linha: %s' % c.js("() => document.querySelector('#fala .fa-conf').innerText"))
+    c.tocar('#fala .fi-cat .bt-texto'); c.anda(300)
+    quer(c.js("() => [document.querySelectorAll('#fala .chip.cat').length === estado.cats.length, document.querySelector('#fala .chip.cat[aria-pressed=\"true\"]').innerText.trim(), document.activeElement.innerText.trim()]") == [True, 'Torrefação', 'Torrefação'], 'as opções: %s' % c.tela()[:200])
+    quer(c.salvos() == [], 'marcou sem o sim'); c.tocar('#fala .fa-btn'); acabou(c, fechada=False); tem(c, cat='torrefacao')
+@cena('O3 a categoria que é só palpite já vem com as opções abertas')
+def _(c):
+    c.abrir(); c.falar('Falar com o Ivo amanhã às dez da manhã.'); c.anda(9000)
+    quer(c.js("() => [document.querySelectorAll('#fala .chip.cat').length === estado.cats.length, !document.querySelector('#fala .fi-cat')]") == [True, True], 'as opções não vieram abertas: %s' % c.tela()[:200])
+    quer(any('Pessoal' in t for t in c.tel()['falou']), 'o palpite não foi dito: %s' % c.tel()['falou'])
 @cena('P apagar uma lista falando', extra={'agenda.listas': json.dumps({'v': 1, 'listas': [{'id': 'l1', 'nome': 'Feira', 'itens': [{'id': 'i1', 'texto': 'Arroz', 'feito': False}], 'criadaEm': 1, 'mudadaEm': 1}]})})
 def _(c):
     c.abrir(); c.falar('apaga a lista da feira'); c.anda(4000); na_tela(c, 'Apagar a lista'); c.falar('pode apagar'); c.anda(6000); quer(c.js("() => dadosListas.listas.filter((l) => l.nome === 'Feira').length") == 0, 'não apagou'); acabou(c, 0)
@@ -468,6 +481,11 @@ def _(c):
     for _i in range(3): c.falar('azul panela sobrado')
     c.anda(15000); quer(not c.tel()['ouvindo'], 'continua insistindo'); quer(not c.salvos(), 'marcou'); na_tela(c, 'Marcar')
 
+@cena('Z7 “mostra o ano” responde, não marca nada e leva à tela dele', tarefas=[feita('c1', 'Consulta', '2027-03-26', '09:00'), feita('c2', 'Revisão', '2027-05-04', '10:00')])
+def _(c):
+    c.abrir(); c.falar('mostra 2027'); c.anda(3000); na_tela(c, '2027: 2 compromissos'); quer(c.js('() => estado.tarefas.length') == 2, 'a pergunta mudou a agenda'); c.tocar('#fala .fa-acoes .chip', 'Ver o ano'); c.anda(900)
+    quer(c.js("() => [aba, anoAVista(), !painel, document.querySelectorAll('.ano-mes').length]") == ['ano', 2027, True, 12], 'não abriu o ano: %s' % c.js("() => [aba, anoVisto, !!painel]")); quer(not c.tel()['ouvindo'], 'o microfone ficou aberto')
+    c.abrir(); c.falar('como está o meu ano?'); c.anda(3000); na_tela(c, 'Este ano: nada marcado'); quer(c.js('() => estado.tarefas.length') == 2, 'a pergunta mudou a agenda') # 23/12/2026: o que resta dele, e não hoje
 @cena('Z6 série com fim: “até dezembro”, dito em dezembro, é até o próximo; e a pergunta sobre o ano só responde')
 def _(c):
     v = "() => estado.tarefas.map((t) => t.data).sort()"

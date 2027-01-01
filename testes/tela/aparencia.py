@@ -5,13 +5,13 @@
 # E, nos doze temas e nas duas cores de cada um, todo texto à vista é lido contra o fundo que está mesmo atrás dele (WCAG 2.2, AA).
 # E os pixels: com o tema guardado, como no aparelho de quem o escolheu, o que se pinta na tela é a paleta escrita em THEMES.md, e nenhum tema se
 # confunde com outro. O nome do tema no <html> não basta: numa rodada, a ferramenta das imagens pedia um tema e recebia outro.
-# Uma parte só: aparencia.py celular | computador | atalhos | movimento | cores | contraste-celular | contraste-folhas | contraste-computador
+# Uma parte só: aparencia.py celular | computador | atalhos | movimento | cores | contraste-celular | contraste-folhas | contraste-ano | contraste-computador
 import base64, json, re, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'cores', 'contraste-celular', 'contraste-folhas', 'contraste-computador']
+partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'cores', 'contraste-celular', 'contraste-folhas', 'contraste-ano', 'contraste-computador']
 certas = erradas = 0
 
 
@@ -59,6 +59,12 @@ MEDE = r'''() => {
   }
   return [n, ruins];
 }'''
+
+# v50: no Ano do computador, o número é escrito em cima das cores do dia, que são irmãs dele e não o fundo: aqui se mede cada número contra cada cor da casa
+MEDE_ANO = MEDE.replace("const ruins = {}; let n = 0;", r'''const ruins = {}; let n = 0;
+  for (const ad of document.querySelectorAll('.ad')) { const x = ad.querySelector('.n'); if (!x) continue;
+    for (const b of ad.querySelectorAll('b')) { if (getComputedStyle(b).display === 'none') continue; /* em hoje, o disco toma o lugar delas */ const f = sobre(cor(getComputedStyle(b).backgroundColor), fundo(ad)), c = sobre(cor(getComputedStyle(x).color), f), a = lum(c), d = lum(f), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); n++;
+      if (k < 4.5) { const q = 'dia' + (ad.classList.contains('foi') ? ' passado ' : ' ') + b.dataset.corCat; if (!ruins[q] || ruins[q][0] > k) ruins[q] = [+k.toFixed(2), ad.dataset.data]; } } }''')
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -275,11 +281,16 @@ with sync_playwright() as p:
     VIAGEM = [T(f'v{n}', 'Viagem para a serra', f'2026-12-{n}', cat='pessoal', serie={'id': 'v', 'indice': n - 23, 'ate': '2026-12-29', 'regra': {'freq': 'dia', 'intervalo': 1, 'inicio': '2026-12-23', 'fim': {'tipo': 'data', 'data': '2026-12-29'}}}) for n in range(23, 30)]
     ESPERA = [T('s1', 'Consulta', '2026-12-23', '15:00', fim='16:00', onde='Rua do Futuro, 120', ida=40, cat='saude'), T('s2', 'Trocar o óleo', '2026-12-23'), T('s3', 'Ligar para o fornecedor', '2026-12-22', cat='torrefacao')]
     com = lambda pg, ts: pg.evaluate('(ts) => { estado.tarefas.push(...ts); render(); }', ts)
+    # v50: um ano com as cinco categorias, de uma a três por dia, em dias que passaram e que ainda vêm
+    CATS5 = ['pessoal', 'torrefacao', 'forro', 'saude', 'trabalho']
+    ANO = [T(f'z{m}-{d}-{k}', 'Compromisso', f'{2026 + m // 12}-{m % 12 + 1:02d}-{d:02d}', '09:00', cat=CATS5[(d + k * 2 + m) % 5]) for m in range(24) for d in range(1, 28, 2) for k in range(1 + d % 3)]
+    ano = lambda pg, qual: (com(pg, ANO), pg.evaluate('(a) => { if (naMesa()) verVista("ano"); else irAoAno(); irParaAno(a); }', qual))
     planejar = lambda pg: (com(pg, ESPERA), pg.evaluate('() => abrirPlano()'), passa(pg, 500), pg.locator('.pl-hora').first.click())
     ESTADOS = {
-        'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'agenda com a hora de sair': lambda pg: com(pg, ESPERA), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
+        'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'ano': lambda pg: ano(pg, 2026), 'agenda com a hora de sair': lambda pg: com(pg, ESPERA), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
                               'formulário': lambda pg: (pg.click('#bt-novo'), passa(pg), pg.fill('#f-titulo', 'Reunião com o fornecedor amanhã 11h30 até 12h30 torrefação'))}],
         'contraste-folhas': [(412, 915), {'planejar': planejar, 'secretário': lambda pg: digita(pg, '#bt-escrever', 'aula de acordeão amanhã das 9h30 às 10h30', True), 'aparência': galeria, 'rotina': lambda pg: pg.evaluate('() => abrirRotina()'), 'rotina de uma categoria': lambda pg: (pg.evaluate('() => abrirRotina()'), passa(pg), pg.locator('.ro-cat').first.click())}],
+        'contraste-ano': [(1366, 768), {'ano, com os dias que passaram': lambda pg: ano(pg, 2026), 'ano, com os que ainda vêm': lambda pg: ano(pg, 2027)}],
         'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'semana com viagem e hora de sair': lambda pg: (com(pg, VIAGEM + ESPERA), pg.click('[data-aba=semana]')), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'planejar': planejar, 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
                                  'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa')), 'rotina': lambda pg: (pg.keyboard.press('r'), passa(pg), pg.locator('.ro-cat').first.click())}],
     }
@@ -293,10 +304,13 @@ with sync_playwright() as p:
                 for tema in pg.evaluate('() => Object.keys(Nucleo.VISUAIS)'):
                     pg.evaluate('([id, d]) => { const n = Nucleo.comTema({ modo: "escuro", escuro: "escuro", claro: "papel", destaque: d ? [id] : [] }, id); aparencia = Object.assign({}, Nucleo.APARENCIA_PADRAO, n); temaSemGravar = n.modo; aplicarTema(); }', [tema, segunda])
                     passa(pg, 60)
-                    n, r = pg.evaluate(MEDE); medidos.append(n); ruins += [[tema, segunda, q, v] for q, v in r.items()]
+                    n, r = pg.evaluate(MEDE_ANO); medidos.append(n); ruins += [[tema, segunda, q, v] for q, v in r.items()]
             ver(f'{estado}: todo texto se lê, em todos os temas', len(medidos) == 24 and min(medidos) > 10 and not ruins, [min(medidos), ruins])
             pg.evaluate('() => document.documentElement.style.setProperty("--texto-2", getComputedStyle(document.documentElement).getPropertyValue("--contorno"))')
             ver(f'{estado}: a medida acusa um texto apagado', pg.evaluate(MEDE)[1])
+            if parte == 'contraste-ano':
+                pg.evaluate('() => { for (const b of document.querySelectorAll(".ad>b")) b.style.background = "var(--c)"; }')
+                ver(f'{estado}: a medida acusa um número em cima da cor cheia', any(k.startswith('dia') for k in pg.evaluate(MEDE_ANO)[1]))
             pg.context.close()
     b.close()
 

@@ -52,7 +52,7 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
-- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os nove
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os dez
   abaixo). Demora: `conversas.py 1/8` roda uma parte de oito.
 - `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
 - `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
@@ -60,10 +60,11 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
 - `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode. `aparencia.py cores` abre o app em cada tema e compara os
   pixels pintados com a tabela do `THEMES.md`: um nome de tema certo com a cor errada não passa.
 - `python testes/tela/rotina.py`: a Rotina, no celular, no computador e com a letra grande.
+- `python testes/tela/ano.py`: o Ano, no dedo, no mouse e no teclado, na virada do dia e em quinze tamanhos de tela. Mexeu no Ano, no Mês, nos feriados ou no Voltar do aparelho, rode.
 - `python testes/tela/planejar.py`: o Planejar, a hora de sair, a viagem no Mês e as perguntas sobre o tempo. Mexeu em quem espera, nas horas propostas, no tempo até lá ou numa folha em que se toca linha
   após linha, rode. `planejar.py preferencias`: as horas, os dias e o respiro de cada categoria.
 - `python testes/tela/celular.py`: os gestos, os vários dias e a tela em sete tamanhos de celular. Mexeu em algo que o celular mostra, rode `tamanhos`; em hoje ou nos
-  atrasados, `hoje` (inclui os dois toques seguidos); no fio do dia ou no mapa da Semana, `mapa`; nas Listas, `listas`; na Busca, `busca`.
+  atrasados, `hoje` (inclui os dois toques seguidos); no fio do dia ou no mapa da Semana, `mapa`; nas Listas, `listas`; na Busca, `busca`; no que fica preso no alto ou no pé enquanto a tela rola, `presa`.
 - `python testes/tela/aparelhos.py`: dois aparelhos ligados (o tema, os conflitos, uma versão de antes, uma categoria nova), com o servidor de verdade rodando nesta máquina (`servidor_local.mjs`), nunca o publicado.
   **Antes de publicar qualquer mudança em dados ou preferências, rode.** `aparelhos.py versao <marca>` põe uma versão de antes do outro lado (as cenas de tema esperam uma anterior à v35).
 - `python testes/tela/computador.py`: a tela do computador (geometria, casca, mouse, teclado, filtros, colunas, vários dias). Mexeu na barra, nas colunas, na grade de horas, num gesto ou num

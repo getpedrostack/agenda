@@ -250,7 +250,7 @@
   /* a grade de horas da semana: a coluna das horas e a altura de cada uma (enche a tela, sem ficar ilegível) */
   --regua:52px;--hora-min:48px;--hora-max:64px;--hora-topo:264px;
   /* medidas: a coluna de leitura, a folha, e o painel e o cartão do computador */
-  --med-leitura:800px;--med-tabela:1680px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
+  --med-leitura:800px;--med-tabela:1680px;--med-ano:1000px;--med-folha:520px;--med-painel:440px;--med-cartao:400px;
   /* movimento */
   --rapido:120ms;--medio:180ms;--lento:240ms;--curva:cubic-bezier(.2,0,0,1);
   --espera:3000ms; /* a pausa que o secretário espera; o app troca pelo valor dos Ajustes */
@@ -316,7 +316,7 @@ h2:focus-visible,[tabindex="-1"]:focus-visible{outline:none}
 .corpo{grid-area:corpo;grid-row-end:dock;position:relative;overflow:hidden auto;overscroll-behavior:contain;padding:0 var(--m-dir) calc(var(--dock) + var(--e6)) var(--m-esq);scroll-padding:3.5rem 0 calc(var(--dock) + var(--e2));scrollbar-width:none} /* o que recebe o foco não fica atrás do que está preso: o dia (ou a barra) no alto, o dock no pé */
 .corpo::-webkit-scrollbar{display:none}
 /* O dock: pedir e criar, ao alcance do polegar. Fica no lugar dele, sem cobrir compromisso; rolando para baixo, sai. */
-.dock{grid-area:dock;position:relative;z-index:var(--z-dock);display:flex;gap:var(--e2);min-height:var(--dock);padding:var(--e2) var(--m-dir) var(--e2) var(--m-esq);background:var(--painel);transition:transform var(--medio) var(--curva),visibility 0s}
+.dock{grid-area:dock;position:relative;z-index:var(--z-dock);display:flex;gap:var(--e2);min-height:var(--dock);padding:var(--e2) var(--m-dir) var(--e2) var(--m-esq);background:var(--painel);box-shadow:0 1px 0 var(--painel);transition:transform var(--medio) var(--curva),visibility 0s} /* v50: a sombra cobre a emenda com as abas, onde o texto de trás vazava (ver .wkbar) */
 .dock.oculto{transform:translateY(100%);visibility:hidden;transition:transform var(--medio) var(--curva),visibility 0s var(--medio)}
 .dock-campo{flex:1;min-width:0;display:flex;border-radius:var(--r3);background:var(--sup-2)}
 .dock-texto{flex:1;min-width:0;padding-left:var(--e4);font:var(--t-campo);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border-radius:var(--r3)}
@@ -477,6 +477,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 /* em hoje: a contagem e, ao lado (ou embaixo, sem lugar), o que ainda se tem livre; com algo à espera, ele vai embaixo do Planejar */
 .day.hoje .dia-tx{display:flex;flex-wrap:wrap;column-gap:var(--e3)}
 .day.hoje .dlbl{flex:0 0 100%}
+.day.hoje .dia-sub{min-width:0;max-width:100%} /* com a letra grande, quem cede é o nome do feriado: a contagem não passa por cima do tempo livre */
 .dia-livre{font:var(--t-meta);color:var(--texto-2);white-space:nowrap}
 .dia-livre b{font-weight:600;color:var(--texto)}
 .dia-plano{display:grid;justify-items:end;align-content:center;min-height:var(--toque);margin:calc(-1*var(--e1)) 0;padding:0 var(--e2);font:var(--t-rotulo);line-height:1.375rem;color:var(--acao);border-radius:var(--r2)}
@@ -534,6 +535,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 :is(.acontece,.proximo){background:var(--presente);box-shadow:var(--sombra-1)}
 :is(.acontece,.proximo) .abrir{min-height:var(--e16);padding-block:var(--e3)}
 :is(.acontece,.proximo) .t:not(.repetida),:is(.acontece,.proximo) .tt{font-weight:600}
+.task:is(.acontece,.proximo) :is(.t,.tt){font:var(--t-secao)} /* v50: o presente é lido de longe: um degrau de letra acima do resto do dia, na mesma altura de linha */
 /* as que se encostam são uma superfície só, da mesma hora ou não: sem canto nem sombra entre elas */
 .task-slot:has(>:is(.acontece,.proximo))+.task-slot>:is(.acontece,.proximo){border-top-left-radius:0;border-top-right-radius:0;clip-path:inset(0 calc(-1*var(--e8)) calc(-1*var(--e8)))}
 .task-slot:has(>:is(.acontece,.proximo)):has(+.task-slot>:is(.acontece,.proximo))>.task{border-bottom-left-radius:0;border-bottom-right-radius:0}
@@ -557,9 +559,13 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .dt,.ano,.hr{display:block;font:var(--t-meta)}
 .dt{font:var(--t-rotulo)}
 /* a hora de agora: no eixo das horas, com o anel sobre a vertical das barras e o fio até a margem */
-.agora{display:grid;grid-template-columns:calc(var(--eixo) - 12px) minmax(0,1fr);align-items:center;min-height:var(--e6);color:var(--agora);font:var(--t-botao);pointer-events:none}
+.agora{display:grid;grid-template-columns:calc(var(--eixo) - 12px) minmax(0,1fr) auto;align-items:center;min-height:var(--e6);color:var(--agora);font:var(--t-botao);pointer-events:none}
 .agora .fio{position:relative;height:var(--traco);background:currentColor;margin-left:var(--barra)}
 .agora .fio::before{content:"";position:absolute;left:calc(-1*var(--e2) + 2px);top:50%;width:9px;height:9px;margin-top:-4.5px;border-radius:var(--rc);border:2px solid currentColor;background:var(--fundo)}
+/* v50: quanto falta para o próximo fica na ponta do fio, que liga o agora a ele; a linha dele não o repete */
+.agora .rel{padding-left:var(--e2);font:var(--t-rotulo)}
+.agora:has(>.rel)+.task-slot .mt>.rel{display:none}
+.agora:has(>.rel)+.task-slot .mt>.rel+*::before{content:none}
 /* o vão entre dois compromissos de hoje: baixo e quieto, com o fio tracejado no lugar da barra (ali ainda não há nada). O toque tem os 44 px, por cima do respiro das linhas vizinhas */
 .vao{position:relative;z-index:1;display:grid;grid-template-columns:calc(var(--eixo) - var(--e3)) var(--e3) minmax(0,1fr) auto;align-items:center;width:100%;min-height:var(--e8);font:var(--t-meta);color:var(--texto-3);text-align:left;border-radius:var(--r2)}
 .vao::before{content:"";grid-area:1/2;align-self:stretch;margin:var(--e1) 0;border-left:var(--traco) dashed var(--contorno)}
@@ -648,13 +654,13 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .col-livre{font:var(--t-hora);font-weight:400;color:var(--texto-3)}
 .col-fer{padding:var(--e2) 0 var(--e0);font:var(--t-meta);color:var(--perigo)}
 .mini{position:relative;display:flex;min-width:0;margin:0 calc(-1*var(--sangra)) 0 calc(-1*var(--e2));padding:0 var(--sangra) 0 0;border-radius:var(--r3);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
-.mini .abrir{flex:1;min-width:0;display:grid;grid-template-columns:max(44px,4.8ch) 12px minmax(0,1fr);align-items:center;min-height:var(--toque);padding:0 var(--e1) 0 var(--e2)}
-.mini .abrir::before{content:"";grid-area:1/2;width:var(--barra);height:var(--e5);border-radius:var(--r0);background:var(--c,var(--contorno))}
+.mini .abrir{flex:1;min-width:0;display:grid;grid-template-columns:max(44px,4.8ch) 12px minmax(0,1fr);align-items:baseline;align-content:center;min-height:var(--toque);padding:var(--e1) var(--e1) var(--e1) var(--e2)}
+.mini .abrir::before{content:"";grid-area:1/2;align-self:stretch;width:var(--barra);border-radius:var(--r0);background:var(--c,var(--contorno))} /* da altura do nome: uma linha ou duas */
 .mini.feito .abrir::before,.mini.nao-rolou .abrir::before{background:var(--c-esm,var(--contorno))}
 .mini .t{grid-area:1/1;font:var(--t-meta);color:var(--texto-2)}
 .hf-mini{display:none} /* o término aparece nos blocos da grade de horas; na lista não cabe */
 .mini .lin{grid-area:1/3;display:flex;align-items:center;gap:var(--e2);min-width:0}
-.mini .ti{min-width:0;font:var(--t-hora);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .ti{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;text-wrap:pretty;font:var(--t-hora)} /* v50: o nome inteiro, em duas linhas se for preciso; numa só, um em cada quatro saía cortado */
 .mini.feito .ti,.mini.nao-rolou .ti{font-weight:400;color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
 .mini.atrasada .t,.mini.passou .t{color:var(--atencao)}
 .mini:is(.acontece,.proximo) .t{font-weight:600;color:var(--agora)}
@@ -696,6 +702,42 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .cell.atr::after{content:"";width:var(--e3);height:2px;margin-top:var(--e0);border-radius:var(--r0);background:var(--atencao)}
 .grid.fixa{position:sticky;z-index:var(--z-fixo)}
 .mes-grade{display:contents}
+/* o ano (v50): doze meses de quadrados. A cor é a da categoria, na altura de sempre dentro do quadrado; o que passou fica no tom apagado; hoje é o disco do
+   Mês, e o feriado, um contorno no vermelho da folhinha. No celular, sem números: nada abaixo de 12 px se escreve, e quem se toca é o mês */
+.ano-meses{--por-fila:3;--vao:var(--e3);--mes-min:5.6rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(max(var(--mes-min),(100% - (var(--por-fila) - 1)*var(--vao))/var(--por-fila) - 1px),1fr));gap:0 var(--vao);margin:0 calc(-1*var(--e2));touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.ano-mes{display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:start;align-items:baseline;gap:var(--e1);min-width:0;padding:var(--e1) var(--e2) var(--e2);text-align:left;border-radius:var(--r3)}
+.ano-mes:focus-visible{outline-offset:-2px} /* por dentro: a barra, presa no alto, cortaria a linha de cima */
+.ano-nome{min-width:0;font:var(--t-rotulo);color:var(--texto);overflow:hidden;text-overflow:ellipsis}
+.ano-n{font:var(--t-legenda);color:var(--texto-3)}
+.ano-mes.foi .ano-nome{color:var(--texto-3)}
+.ano-mes.este .ano-nome{color:var(--agora)}
+.ano-dias{grid-column:1/-1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--e0)}
+.ad{display:flex;flex-direction:column;min-width:0;aspect-ratio:1;border-radius:var(--r1);background:var(--sup-2);overflow:hidden}
+.ad:first-child{grid-column-start:var(--n)}
+.ad>b{flex:1;background:var(--c)}
+.ad.fds{background:var(--sup-1)}
+.ad.foi>b{background:var(--c-esm)}
+i.ad.fer{outline:2px solid var(--perigo);outline-offset:-2px}
+i.ad.foi.fer{outline-color:color-mix(in srgb,var(--perigo) 50%,var(--fundo))}
+i.ad.hoje{outline:none}
+.ad.hoje{border-radius:var(--rc);background:var(--hoje)}
+.ad.hoje>b{display:none}
+.ano-cats{padding-top:var(--e2)}
+@media (min-width:600px){.ano-meses{--por-fila:4}} /* com a letra maior cabem menos por fila, sempre um divisor de doze (3, 2 ou 1) */
+@media (hover:none){.ano-cats{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain;margin:0 calc(-1*var(--margem));padding-inline:var(--margem);scroll-padding:0 var(--margem)}.ano-cats .chip{flex:none}} /* numa linha só, que o dedo leva: em duas, a de baixo nascia atrás do campo de falar */
+.chip.cat small{flex:none;font:var(--t-meta);color:var(--texto-2)}
+.ano-feriados{padding-top:var(--e6);columns:20rem;column-gap:var(--e10)} /* com largura, em duas colunas: numa só, o "3 marcados" ficava longe do nome */
+.ano-cats+.ano-feriados{padding-top:var(--e4)} /* perto das cores: com o vão de sempre, num celular de 791 de altura o título caía logo abaixo da dobra, e nada dizia que havia mais */
+.af-topo{column-span:all;display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:0 var(--e3);margin-bottom:var(--e1)}
+.af-topo h2{font:var(--t-secao)}
+.af-topo span{font:var(--t-meta);color:var(--texto-2)}
+.af-linha{display:grid;grid-template-columns:max(var(--eixo),3.25rem) minmax(0,1fr) auto;align-items:baseline;align-content:center;gap:var(--e0) 0;width:100%;min-height:var(--linha-alta);padding:var(--e2) 0;text-align:left;border-radius:var(--r3);break-inside:avoid}
+.af-dia{font:var(--t-rotulo);color:var(--texto-2)}
+.af-dia.fer{color:var(--perigo)}
+.af-nome{font:var(--t-item);overflow-wrap:anywhere}
+.af-dias{grid-column:2/-1;font:var(--t-meta);color:var(--texto-2)}
+.af-tem{padding-left:var(--e2);font:var(--t-meta);color:var(--texto);text-align:right;white-space:nowrap}
+.af-tem.livre{color:var(--texto-3)}
 .mlist{padding-top:var(--e2)}
 .mlist .day{position:relative;z-index:1}
 .nada{padding:var(--e2) 0 var(--e1);font:var(--t-hora);font-weight:400;color:var(--texto-3)}
@@ -1024,10 +1066,11 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .fa-pausa::after{content:"";position:absolute;inset:0;background:var(--agora);transform:scaleX(0);transform-origin:left}
 .fa-pausa.correndo::after{animation:pausa var(--espera) linear forwards}
 @keyframes pausa{to{transform:scaleX(1)}}
-/* a conferência antes de marcar: o que foi entendido, num fato por linha, e as categorias para trocar num toque */
+/* a conferência antes de marcar: o que foi entendido, num fato por linha; as categorias, abertas só quando a dele é um palpite ou com "Trocar" */
 .fa-conf{margin:var(--e1) 0 var(--e2)}
 .fa-conf .fato{padding:var(--e1) 0}
 .fa-conf-cats{margin-top:var(--e3)}
+.fa-conf .fi-cat .bt-texto{flex:none;margin:calc(-1*var(--e2)) calc(-1*var(--e2)) calc(-1*var(--e2)) auto} /* 44 px de toque sem afastar as linhas */
 .fa-btn{width:100%}
 /* numa tela baixa, o sim fica à vista, encostado na barra de baixo (o recuo da folha é --e5), enquanto o resto rola atrás dele */
 .fa-sim{position:sticky;bottom:calc(-1*var(--e5));z-index:1;margin-top:var(--e3);padding:var(--e2) 0;background:var(--sup-1)}
@@ -1198,9 +1241,9 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 /* ---------- 14b. a rotina ---------- */
 /* Barras discretas: o contorno é o planejado; o cheio, o que foi marcado como feito. Sem categoria escolhida, a cor é a do texto; com uma, a dela. */
 #rotina-corpo{padding-top:0} /* a barra da semana fica presa rente ao título: com o respiro em cima dela, o que rola aparecia ali */
-#rotina .wkbar{background:var(--sup-1)}
-.wkbar b button{display:flex;align-items:center;gap:var(--e2);min-height:var(--toque);padding:0 var(--e3);border-radius:var(--r3)}
-.wkbar b .i{color:var(--acao)}
+#rotina .wkbar{background:var(--sup-1);border-image:linear-gradient(var(--sup-1) 0 0) fill 0/0/1px}
+.wkbar b button{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 var(--e2);min-height:var(--toque);padding:0 var(--e3);border-radius:var(--r3)}
+.wkbar b em{padding:var(--e1) var(--e3);border-radius:var(--r2);background:var(--sup-2);font:var(--t-rotulo);color:var(--acao)} /* com cara de botão: em metade dos temas a cor da ação é quase a do texto */
 .ro-total{font:var(--t-campo);color:var(--texto-2)}
 .ro-total b{margin-right:var(--e1);font:var(--t-tela);letter-spacing:var(--junto);color:var(--texto)}
 .ro-nota{margin-top:var(--e1);font:var(--t-apoio);color:var(--texto-2)}
@@ -1294,14 +1337,15 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 
 /* ---------- 16. tocar, passar por cima e chegar ---------- */
 /* apertado: a superfície sobe um tom, na hora. Com o mouse, um tom mais leve antes disso. */
-.task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-marca:active,.li-alca:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active{background-color:var(--sup-2)}
-.chip:active,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active,.q-passo .bt-ic:enabled:active,.calendario button:enabled:active{background-color:var(--sup-3)}
+.task:has(>.abrir:active),.mini:has(>.abrir:active),.dia-resumo:active,.dia-alt:active,.gap:active,.li-cab:active,.li-item:active,.li-prontos:active,.li-marca:active,.li-alca:active,.fa-linha:active,.fa-disse:active,.bu-item:active,.aj-cat:active,.aj-chave:active,.rep-linha:active,.aj-linha:active,.ba:active,.bt-ic:active,.bt-texto:active,.ver:active,.day .mais:active,.livre:active,.cell:active,.cor:active,.la-comp:active,.bt-mapa:active,.li-x:active,.li-dia:active,.tabs button:active,button.ano-mes:active,.ano-nome:active,.ad:active,.af-linha:active{background-color:var(--sup-2)}
+.chip:active,.wkbar b button:active em,.sg-por:active,.sg-x:active,.btn-sec:active,.dock-texto:active,.dock-mic:active,.q-passo .bt-ic:enabled:active,.calendario button:enabled:active{background-color:var(--sup-3)}
 .btn:active,.dock-mais:active,.fa-mic:active,.bt-apagar:active{filter:brightness(.92)}
 @media (hover:hover){
   .cal-dias .out:hover{color:var(--texto-2)} /* no fundo mais escuro do mouse, o cinza claro ficava abaixo de 4,5:1 */
-  .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.dia-alt:hover,.dia-plano:hover,.day .mais:hover,.gap:hover,.alem:hover,.cell:hover,.tabs button:hover{background-color:var(--sup-1)}
+  .task:not(:is(.acontece,.proximo)):hover,.mini:hover,.dia-resumo:hover,.li-cab:hover,.li-linha:hover,.bt-ic:hover,.bt-texto:hover,.dia-alt:hover,.dia-plano:hover,.day .mais:hover,.gap:hover,.alem:hover,.cell:hover,.tabs button:hover,button.ano-mes:hover,.ano-nome:hover,.af-linha:hover{background-color:var(--sup-1)}
   .folha :is(.bt-ic,.bt-texto,.li-linha,.fa-linha,.bu-item,.aj-cat,.aj-chave,.ba,.li-x,.li-alca,.li-dia,.cor,.ro-cat,.ro-dia,.ro-vao):hover{background-color:var(--sup-2)}
-  .chip:enabled:not([aria-pressed="true"]):hover,.calendario button:enabled:not([aria-pressed="true"],[aria-disabled="true"]):hover,.q-passo .bt-ic:not([aria-disabled="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
+  .ad:not([aria-pressed="true"]):hover{outline:var(--traco) solid var(--contorno)}
+  .chip:enabled:not([aria-pressed="true"]):hover,.wkbar b button:hover em,.calendario button:enabled:not([aria-pressed="true"],[aria-disabled="true"]):hover,.q-passo .bt-ic:not([aria-disabled="true"]):hover,.sg-por:hover,.sg-x:hover,.btn-sec:hover{background-color:var(--sup-3)}
 }
 /* no computador, o compromisso que o cartão mostra */
 #corpo :is(.na-ficha,.bloco.na-ficha>.abrir){background:var(--acao-suave);box-shadow:inset 0 0 0 var(--traco) var(--acao)}
@@ -1330,6 +1374,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 /* Alto contraste do sistema: ele põe as cores dele e apaga fundo e sombra. As cores das categorias ficam; o que se toca ganha
    contorno, e o escolhido, o "hoje" e a linha de agora usam as cores de destaque do sistema. */
 @media (forced-colors:active){
+  .day,.wkbar,#rotina .wkbar,.mapa-dias{border-image:none} /* aqui o fundo é o do sistema, e esta cor ficaria por cima dele */
   .task .abrir::before,.mini .abrir::before,.fa-linha::before,.bu-item::before,.fi-cat>i,.pts :is(i,b),.chip i,.sug i,.aj-dot,.li-anel,.cor i,.fio-dia,.mapa-l,.mapa-b,.mapa-agora{forced-color-adjust:none}
   .chip,.sugestao,.btn,.btn-sec,.bt-apagar,.fld,.dock-campo,.dock-mais,.fa-mic,.ch-trilho,.toast,.folha,.rep-dias button,.q-passo,.calendario{border:1px solid ButtonText}
   .li-edita .fld,#f-titulo,.onde-campo .fld{border-width:0 0 1px}
@@ -1337,7 +1382,12 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .fld:focus,.tit-linha:focus-within,.onde-campo:focus-within{outline:2px solid Highlight;outline-offset:-2px} /* aqui a sombra, que faz o anel, não aparece */
   .tit-linha:focus-within{outline-offset:2px} /* por fora: o texto encosta nas duas pontas */
   :is(#f-titulo,.onde-campo .fld):focus{outline:none}
-  .chip[aria-pressed="true"],.chip.on,.rep-dias button[aria-pressed="true"],.cell.hoje .dn{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight}
+  .chip[aria-pressed="true"],.chip.on,.rep-dias button[aria-pressed="true"],.cell.hoje .dn,.ad.hoje{forced-color-adjust:none;background:Highlight!important;color:HighlightText!important;border-color:Highlight}
+  /* o ano: no celular, os quadrados ficam com as cores deles; no computador, onde há número, a cor da categoria vai para um traço embaixo dele */
+  i.ad{forced-color-adjust:none}
+  button.ad{flex-direction:row;align-items:flex-end}
+  button.ad>b{forced-color-adjust:none;height:var(--barra);background:var(--c)}
+  .wkbar b em{border:1px solid ButtonText}
   .chip[aria-pressed="true"] .i{color:inherit}
   :is(.cell.sel .dn,.cal-dias [aria-pressed="true"] .n){outline:2px solid CanvasText;outline-offset:2px}
   .cal-meses [aria-pressed="true"]{outline:2px solid Highlight;outline-offset:-2px}
@@ -1371,7 +1421,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .col{grid-template-columns:minmax(0,1fr)}
   .colh{min-height:0}
   .mini .abrir{padding-block:var(--e1)}
-  .mini .ti{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow-wrap:break-word;hyphens:auto}
+  .mini .ti{hyphens:auto}
+  .af-linha{grid-template-columns:minmax(0,1fr) auto}.af-nome{grid-area:2/1/3/-1}.af-dias{grid-column:1/-1}
   .li-cab{flex-wrap:wrap;gap:var(--e1) var(--e4)}
   .li-and{order:1;flex-basis:100%;padding-left:calc(var(--i-g) + var(--e4));text-align:left}
   .sem-nada{grid-template-columns:auto minmax(0,1fr);column-gap:var(--e4)}
@@ -1388,11 +1439,15 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .dnum{font:var(--t-folha)}
   .cnt-de{font-size:0} /* a faixa do dia fica presa no alto: mais baixa, sobra tela para os compromissos */
   .dia-resumo,.vazio{grid-template-columns:auto minmax(0,1fr) auto;gap:0 var(--e2)}
-  .agora{grid-template-columns:auto minmax(0,1fr);gap:var(--e3)}
+  .agora{grid-template-columns:auto minmax(0,1fr) auto;gap:var(--e3)}
   .grid .wd{font-size:0}.grid .wd::first-letter{font:var(--t-legenda)} /* d s t q q s s */
 }
 @container app (max-width:343px){.day:has(.dia-plano) .cnt-de{font-size:0}} /* "8 pendentes", numa linha só */
 @container app (max-width:239px){.day{column-gap:var(--e1)}}
+/* v50: uma barra presa cobre tudo o que passa por trás. O fundo dela vai até as bordas da tela (o compromisso de agora é mais largo que o texto, e as pontas dele sobravam dos dois lados) e um ponto além, em
+   cima e embaixo: numa tela de 1,83 ponto por px, a beira cai no meio de um ponto, e a cor de trás vazava numa linha fina */
+.day,.wkbar,.mapa-dias{border-image:linear-gradient(var(--fundo) 0 0) fill 0/0/1px var(--margem)}
+.day::after{left:calc(-1*var(--margem));right:calc(-1*var(--margem))}
 @container app (max-width:18ch){.day,.mapa-dias{position:static}.mapa-dias,.mapa-horas{grid-template-columns:0 repeat(7,minmax(0,1fr))}.mapa-h{display:none}.mapa-dia span{font:var(--t-legenda)}} /* presa, a faixa do dia tomaria metade da tela; e, sem lugar para os números dos sete dias, as horas do mapa saem */
 /* o mesmo, nas folhas (a busca e as respostas do secretário) */
 @container folha ((max-width:266px) or (max-width:22ch)){
@@ -1434,11 +1489,14 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 }
 /* Com largura e altura, o mês tem os compromissos escritos na célula; sem elas, os pontos do celular. (Quem mede é mesEscrito, no script.) */
 .escrito.grid{margin:0}
-.escrito .wd{text-align:left;padding-left:var(--e2)}
+.escrito .wd{text-align:left;padding-left:var(--e3)}
 .escrito .cell{min-height:96px;align-items:stretch;padding:var(--e1);border-top:var(--fio) solid var(--linha);border-radius:0}
 .escrito .cell .pts,.escrito .cell.atr::after{display:none}
 .escrito .cell.sel{background:var(--acao-suave);border-top-color:transparent;border-radius:var(--r2);box-shadow:inset 0 0 0 var(--traco) var(--acao)} /* como tudo o que está escolhido */
+/* v50: o dia da semana, o número e os nomes começam na mesma linha de cima a baixo; o disco de hoje fica em volta do número, e não empurra ele */
+.escrito .cell .dn{--disco:max(28px,2ch + 10px);align-self:flex-start;width:auto;height:var(--disco);aspect-ratio:auto;margin-left:var(--e2);border-radius:0}
 .escrito .cell.sel .dn{box-shadow:none}
+.escrito .cell.hoje .dn{margin-left:calc(var(--e2) - var(--disco)/2);padding-inline:calc(var(--disco)/2);clip-path:circle(calc(var(--disco)/2))}
 .cell-faixa{align-self:stretch;display:flex;justify-content:center}
 .cell-faixa.vem{background:linear-gradient(var(--c-suave) 0 0) left/50% 100% no-repeat}
 .cell-faixa.vai{background:linear-gradient(var(--c-suave) 0 0) right/50% 100% no-repeat}
@@ -1476,8 +1534,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .mini .abrir::before,.mini.feito .abrir::before,.mini.nao-rolou .abrir::before{grid-area:1/1/3/2;height:auto;align-self:stretch}
   .mini .t{grid-area:1/2}
   .mini .lin{grid-area:2/2;flex-wrap:wrap;gap:0 var(--e2);padding-top:var(--e0)}
-  .mini .ti{font:var(--t-meta);font-weight:500;white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;line-clamp:3;overflow-wrap:break-word;hyphens:auto}
-  .mini .ck{position:absolute;top:0;right:0;width:var(--e8);height:var(--e8);margin:0}
+  .mini .ti{font:var(--t-meta);font-weight:500;-webkit-line-clamp:3;line-clamp:3;hyphens:auto}
+  .mini .ck{position:absolute;top:0;right:0;width:var(--e8);height:calc(1rem + 2*var(--e2));margin:0} /* a altura da primeira linha com a folga dela: o círculo fica no meio da linha com qualquer letra */
   .mini .ck::before{content:"";position:absolute;inset:-6px} /* 32 de desenho, 44 de toque */
   .mini .ck:focus-visible{outline-offset:-6px;border-radius:var(--rc)} /* o anel cerca só o círculo: o nome começa logo embaixo */
   .mini .ck i{width:var(--i-p);height:var(--i-p)}
@@ -1493,7 +1551,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .horas>.col,.regua{display:grid;grid-row:1/4;grid-template-columns:minmax(0,1fr);grid-template-rows:subgrid;align-content:start}
   .horas>.col{padding:0}
   .horas>.col:nth-child(2){border-left:var(--fio) solid var(--linha)}
-  .horas .colh,.regua-topo{position:sticky;top:var(--toque);z-index:var(--z-fixo);background:var(--fundo);border-bottom:var(--fio) solid var(--linha)}
+  .horas .colh,.regua-topo{position:sticky;top:var(--toque);z-index:var(--z-fixo);background:var(--fundo);border-bottom:var(--fio) solid var(--linha);box-shadow:0 -1px 0 var(--fundo)}
   .horas .col-itens{padding:0 var(--e0) var(--e2)}
   .horas .col-itens .t{display:none} /* o que não tem hora fica em cima da grade: o lugar já diz */
   .col-horas,.regua-horas{position:relative;height:calc(var(--n)*var(--hora-h) + 1px)}
@@ -1651,6 +1709,32 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   /* a agenda: vai de borda a borda no calendário; para ler (Agenda e Listas), tem margem e uma medida */
   .corpo{grid-row-end:auto;padding-bottom:var(--e10);scroll-padding:var(--e10) 0 var(--e2);scrollbar-width:thin;scrollbar-color:var(--sup-3) transparent}
   .corpo:is([data-vista="semana"],[data-vista="mes"]){--m-esq:0px;--m-dir:0px}
+  /* o ano: quatro meses por fila, com os números; os feriados ao lado, quando há largura, ou embaixo */
+  .corpo[data-vista="ano"]{--m-esq:var(--margem);--m-dir:var(--margem)}
+  @container app (max-width:1439px){.corpo[data-vista="ano"]{--m-esq:var(--e6);--m-dir:var(--e6)}}
+  .ano-vista{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--e6) var(--e8);max-width:var(--med-ano);padding-top:var(--e4)}
+  .ano-meses{--vao:var(--e6);--mes-min:9.5rem;row-gap:var(--e4);margin:0}
+  .ano-mes{gap:var(--e1) 0;padding:0;border-radius:0}
+  .ano-nome{justify-self:start;min-height:var(--alvo);margin-left:calc(-1*var(--e2));padding:0 var(--e2);font:var(--t-secao);border-radius:var(--r2)}
+  .ano-n{font:var(--t-meta)}
+  .ad{position:relative;font:var(--t-legenda);color:var(--texto);background:none}
+  .ad.fds{background:none;color:var(--texto-2)}
+  .ad.foi{color:var(--texto-3)}
+  .ad>b{background:var(--c-dia)}
+  .ad.foi>b{background:var(--c-suave)}
+  .ad.tem{color:var(--texto)}.ad.tem.foi{color:var(--texto-2)}
+  .ad .n{position:absolute;inset:0;display:grid;place-items:center}
+  .ad.fer:not(.hoje) .n{text-decoration:underline var(--perigo) 2px;text-underline-offset:3px}
+  .ad.fer:not(.hoje,.tem) .n{color:var(--perigo)} /* por cima da cor de uma categoria, o vermelho do número não teria contraste: fica o traço */
+  .ad.hoje{color:var(--tinta-hoje)}
+  .ad[aria-pressed="true"]{outline:2px solid var(--acao);outline-offset:0}
+  .ano-cats{padding:0}
+  .ano-feriados{padding-top:0}
+  .af-topo{align-items:center;min-height:var(--alvo)} /* na altura do nome dos meses */
+  @container corpo (min-width:66.25rem){ /* 1060 px, e mais com a letra maior: ao lado, os feriados espremiam os meses */
+    .ano-vista{grid-template:"meses feriados" auto "cores feriados" 1fr/minmax(0,1fr) clamp(18rem,28cqi,20rem);max-width:calc(var(--med-ano) + 20rem)}
+    .ano-meses{grid-area:meses}.ano-cats{grid-area:cores;align-content:start}.ano-feriados{grid-area:feriados;columns:auto}
+  }
   .corpo:is([data-vista="linha"],[data-vista="listas"]){--m-esq:var(--margem);--m-dir:max(var(--margem),100vw - var(--larg-lado) - var(--larg-resumo) - var(--margem) - var(--med-tabela))}
   /* as duas colunas */
   #app.com-lado>.lado,#app.com-resumo>.resumo{display:flex}
@@ -1721,15 +1805,15 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .rs-agora b{display:block;font:var(--t-secao);color:var(--texto);overflow-wrap:anywhere;text-wrap:balance}
   .rs-agora .rs-lbl{font:var(--t-rotulo);color:var(--agora)}
   .rs-anda{height:var(--e1);margin-top:var(--e2);border-radius:var(--r0);background:linear-gradient(to right,var(--agora) calc(var(--p)*100%),var(--sup-3) calc(var(--p)*100%))}
-  .resumo .mapa-dias{position:static;background:none}
+  .resumo .mapa-dias{position:static;background:none;border-image:none}
   .resumo .mapa-col.hoje{background:var(--sup-2)}
   .rs-grupo{padding:var(--e4) 0 var(--e1);font:var(--t-rotulo);color:var(--texto-2)}
   .rs-aviso{display:flex;gap:var(--e2);width:100%;padding:var(--e1) var(--e2);margin-bottom:var(--e1);font:var(--t-apoio);color:var(--atencao);text-align:left;border-radius:var(--r2)}
   .rs-aviso .i{margin-top:var(--e0)}
-  .resumo .mini{margin:0 calc(-1*var(--e2));border-radius:var(--r2)}
+  .resumo .mini{margin:var(--e0) calc(-1*var(--e2));border-radius:var(--r2)} /* v50: o mesmo ar entre dois nomes, tenham eles uma linha ou três, e o círculo sempre na altura da primeira */
   .resumo .mini:is(.acontece,.proximo){box-shadow:none} /* o presente já está no alto da coluna: aqui, só a hora em cobre */
   .resumo .mini:is(.acontece,.proximo):not(:hover){background:none}
-  .resumo .mini .abrir{grid-template-columns:max(44px,4.8ch) var(--e3) minmax(0,1fr);grid-template-rows:auto;align-items:start;align-content:center;min-height:var(--e10);padding:var(--e2) 0 var(--e2) var(--e2)}
+  .resumo .mini .abrir{grid-template-columns:max(44px,4.8ch) var(--e3) minmax(0,1fr);grid-template-rows:auto;align-items:start;align-content:start;padding:var(--e2) 0 var(--e2) var(--e2)}
   .resumo .mini .abrir::before,.resumo .mini:is(.feito,.nao-rolou) .abrir::before{grid-area:1/2;height:auto;align-self:stretch}
   .resumo .mini .t{grid-area:1/1}
   .resumo .mini .hf-mini{display:none}
@@ -1858,20 +1942,21 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .corpo{container:corpo/inline-size}
   .escrito.grid{height:100%;grid-template-rows:auto repeat(var(--sem),minmax(5.75rem,1fr));margin:0;touch-action:auto}
   .escrito .cell{min-height:0;border-left:var(--fio) solid var(--linha)}
-  .escrito .wd{position:sticky;top:0;z-index:var(--z-fixo);background:var(--fundo)}
+  .escrito .wd{position:sticky;top:0;z-index:var(--z-fixo);padding-left:calc(var(--e3) + var(--fio));background:var(--fundo)}
+  .escrito .wd:first-child{padding-left:var(--e3)}
   .grid:not(.escrito){margin:0}
   .escrito .cell:nth-child(7n + 1){border-left:0}
   .escrito .cell.fds:not(.sel){background:var(--recuo)}
   @container corpo (min-width:1050px){.escrito .cm-h{display:inline}}
   @container corpo (min-width:1500px){.escrito .cm>span{font:var(--t-meta)}} /* com largura, a letra das linhas; a altura de cada uma é a mesma */
   .cell :is(.cell-fer,.carga){position:absolute;top:calc(var(--e2) + var(--e0));font:var(--t-legenda);white-space:nowrap}
-  .cell-fer{left:var(--e10);right:var(--e2);overflow:hidden;text-overflow:ellipsis;text-align:left;color:var(--perigo)}
+  .cell-fer{left:calc(var(--e3) + 1.75rem);right:var(--e2);overflow:hidden;text-overflow:ellipsis;text-align:left;color:var(--perigo)}
   .cell:is(.out,.hoje) .cell-fer,.cell:not(.fer-feriado) .cell-fer{color:var(--texto-2)}
   .carga{right:var(--e2);color:var(--texto-3)}
   .cell:has(.cell-fer) .carga{display:none}
   @container corpo (max-width:839px){.cell :is(.cell-fer,.carga){display:none}}
   .cm [data-id]{border-radius:0 var(--r1) var(--r1) 0;cursor:pointer}
-  .cm b{justify-self:start;padding:0 var(--e1);border-radius:var(--r1);cursor:pointer}
+  .cm b{justify-self:start;padding-right:var(--e2);border-radius:var(--r1);cursor:pointer}
   @media (hover:hover){.cm :is([data-id],b):hover{background:var(--c-suave,var(--sup-2));color:var(--texto)}}
   .cm [data-id].na-ficha{color:var(--texto)}
   .cm .levantado{color:var(--texto-3)}
@@ -2037,6 +2122,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
     .lc-cat:is(:hover,:focus-within) .lc-n{visibility:visible}
     .lc-topo button{min-height:var(--toque)}
     .resumo :is(.rs-vao,.ck){min-height:var(--toque)}
+    .resumo .mini .abrir{padding-block:calc((var(--toque) - 1rem)/2)}
     .horas .colh .livre{display:none} /* tocar na hora vazia marca */
   }
   /* marcar depressa: a folha do compromisso, pequena, ao lado do lugar clicado */
@@ -2100,6 +2186,17 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
   .im-cel .im-fer,.im-cel li{font:var(--t-legenda)}
   .im-cel li{padding-top:var(--e0);overflow-wrap:break-word;hyphens:auto}
   .im-cel.fora h3{font-weight:400;color:var(--texto-3)}
+  .im-ano{display:grid;grid-template-columns:minmax(0,1fr) 17rem;column-gap:var(--e8)}
+  .im-meses{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-content:start;gap:var(--e4) var(--e6)}
+  .im-dias{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:var(--e0);margin-top:var(--e1)}
+  .im-ad{position:relative;display:flex;flex-direction:column;height:var(--e6);border-radius:var(--r1);font:var(--t-legenda);overflow:hidden}
+  .im-ad:first-child{grid-column-start:var(--n)}
+  .im-ad>b{flex:1;background:var(--c-dia)}
+  .im-ad>span{position:absolute;inset:0;display:grid;place-items:center}
+  .im-ad.fer>span{font-weight:600;text-decoration:underline var(--perigo) 2px;text-underline-offset:2px}
+  .im-feriados li{display:grid;grid-template-columns:3.5rem minmax(0,1fr);padding-bottom:var(--e1);font:var(--t-meta);break-inside:avoid}
+  .im-feriados li>:first-child{color:var(--texto-2)}.im-feriados li.fer>:first-child{color:var(--perigo)}
+  .im-feriados small{display:block;font:var(--t-legenda);color:var(--texto-2)}
   .im-lista ul{columns:2;column-gap:var(--e6)}
   .im-lista ul.curta{columns:1}
   .im-lista h3{padding:var(--e2) 0 var(--e1);color:var(--texto-2);break-after:avoid}
@@ -2195,6 +2292,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
     <button type="button" data-aba="linha"><svg class="i" aria-hidden="true"><use href="#i-agenda"/></svg>Agenda</button>
     <button type="button" data-aba="semana"><svg class="i" aria-hidden="true"><use href="#i-semana"/></svg>Semana</button>
     <button type="button" data-aba="mes"><svg class="i" aria-hidden="true"><use href="#i-mes"/></svg>Mês</button>
+    <button type="button" class="so-mesa" data-aba="ano">Ano</button>
     <button type="button" data-aba="listas"><svg class="i" aria-hidden="true"><use href="#i-lista"/></svg>Listas</button>
   </nav>
 </div>
@@ -3017,6 +3115,65 @@ Ela aparece aqui sozinha.</p></div>
     return f.nome + (f.tipo === 'feriado' ? ', feriado' : f.tipo === 'facultativo' ? ', ponto facultativo' : '');
   }
 
+  // ---- O ano (v50) ----
+  // O que há em cada dia de um ano inteiro: { ano, n, meses: [12 × { iso, n }], dias: data → { n, cats }, porCat: id → n }. `cats` são as categorias do
+  // dia na ordem em que a pessoa as tem (e não na do dia): a mesma cor fica sempre na mesma altura do quadrado, e o que se repete vira uma faixa que
+  // o olho segue de um dia para o outro. Com mais de três, as três de mais compromissos. A categoria que não existe mais é a '' (categoriaVista).
+  const CORES_NO_DIA = 3;
+  function resumoDoAno(tarefas, ano, cats) {
+    const a = String(ano), dias = new Map(), porCat = {}, ordem = (cats || []).map((c) => c.id).concat('');
+    const meses = Array.from({ length: 12 }, (_, m) => ({ iso: isoDia(new Date(ano, m, 1)), n: 0 }));
+    let n = 0;
+    for (const t of tarefas || []) {
+      if (!ehObj(t) || naLixeira(t) || typeof t.data !== 'string' || t.data.slice(0, 4) !== a) continue;
+      const id = categoriaVista(t, cats), d = dias.get(t.data) || { n: 0, cats: {} };
+      d.n++;
+      d.cats[id] = (d.cats[id] || 0) + 1;
+      dias.set(t.data, d);
+      porCat[id] = (porCat[id] || 0) + 1;
+      meses[Number(t.data.slice(5, 7)) - 1].n++;
+      n++;
+    }
+    for (const d of dias.values()) {
+      const quais = d.cats;
+      d.cats = Object.keys(quais).sort((x, y) => quais[y] - quais[x] || ordem.indexOf(x) - ordem.indexOf(y)).slice(0, CORES_NO_DIA).sort((x, y) => ordem.indexOf(x) - ordem.indexOf(y));
+    }
+    return { ano, n, meses, dias, porCat };
+  }
+  // Os feriados de um ano e quantos dias seguidos cada um dá. O que encosta no fim de semana, ou noutro feriado, é uma coisa só, de `de` a `ate`; o que
+  // fica a um dia dele diz qual é esse dia (`ponte`) e quanto daria com ele. Só conta os dias do calendário: não diz que a pessoa folga, nem marca nada.
+  // A data da festa não entra. Na virada do ano, o trecho pode começar no ano de antes, ou acabar no seguinte.
+  function folgasDoAno(ano) {
+    const parado = (iso) => { const s = deIso(iso).getDay(), f = feriadoDe(iso); return s % 6 === 0 || (!!f && f.tipo !== 'festa'); };
+    const ponta = (iso, passo) => { while (parado(somaDias(iso, passo))) iso = somaDias(iso, passo); return iso; };
+    const out = [];
+    for (const f of feriados(ano)) {
+      if (f.tipo === 'festa') continue;
+      const ant = out[out.length - 1];
+      if (ant && f.data <= ant.ate) { // o mesmo trecho: o Carnaval são dois dias e as Cinzas
+        ant.nomes.push(...f.nome.split(' e ').filter((x) => !ant.nomes.includes(x)));
+        if (f.tipo === 'feriado') ant.tipo = f.tipo;
+        ant.ultimo = f.data;
+        continue;
+      }
+      const de = ponta(f.data, -1), ate = ponta(f.data, 1), x = { data: f.data, ultimo: f.data, nomes: f.nome.split(' e '), tipo: f.tipo, de, ate, dias: diasEntre(de, ate) + 1, ponte: null };
+      const fds = deIso(f.data).getDay() % 6 === 0;
+      if (x.dias < 3 && !fds) {
+        const lados = [-1, 1].map((passo) => { const falta = somaDias(passo < 0 ? de : ate, passo), fim = somaDias(falta, passo); return parado(fim) ? { data: falta, de: passo < 0 ? ponta(fim, -1) : de, ate: passo > 0 ? ponta(fim, 1) : ate } : null; }).filter(Boolean);
+        for (const l of lados) l.dias = diasEntre(l.de, l.ate) + 1;
+        x.ponte = lados.sort((p, q) => q.dias - p.dias)[0] || null;
+      }
+      out.push(x);
+    }
+    return out.map(({ nomes, ...x }) => Object.assign(x, { nome: nomes.join(', ').replace(/, ([^,]*)$/, ' e $1') }));
+  }
+  // "Sexta a domingo, 3 dias"; "Terça; com a segunda, 4 dias"; "Quarta".
+  function textoDaFolga(x) {
+    const nome = (iso) => DIAS_EXT[deIso(iso).getDay()], cap = (s) => s[0].toUpperCase() + s.slice(1);
+    if (x.dias > 2) return cap(nome(x.de)) + ' a ' + nome(x.ate) + ', ' + x.dias + ' dias';
+    return cap(nome(x.data)) + (x.ponte ? '; com ' + (deIso(x.ponte.data).getDay() % 6 ? 'a ' : 'o ') + nome(x.ponte.data) + ', ' + x.ponte.dias + ' dias' : '');
+  }
+
   // ---- Arrastar para mover (Semana) ----
   // Rolagem automática perto das bordas da faixa [esq, dir]: 0 fora da zona; dentro, cresce com o quadrado da
   // profundidade (devagar ao entrar, `max` px por quadro colado na borda). Negativa à esquerda, positiva à direita.
@@ -3320,23 +3477,23 @@ Ela aparece aqui sozinha.</p></div>
   ].map((t) => Object.freeze(t)));
   // v35: os temas. Cada um é um bloco de tokens no CSS ([data-tema="…"]); aqui fica só o que o script precisa saber dele: o nome, o
   // tom (a que modo ele pertence), os três fundos em que a cor de uma categoria aparece (o --fundo, o --sup-1 e o --sup-2), o das barras
-  // (--painel), o --texto-2, que se escreve por cima do fundo suave dela, e quanto o tema acalma as categorias: `croma` multiplica a
+  // (--painel), o --texto e o --texto-2, que se escrevem por cima do fundo dela (corDoDia e corSuave), e quanto o tema acalma as categorias: `croma` multiplica a
   // intensidade e `luz` soma à luminosidade (em OKLCH); `suave` é a força do fundo dos blocos (SUAVE_CAT); `destaques`, o nome das duas
   // cores do que se toca (a segunda é a do data-destaque, no CSS). O matiz nunca muda: é ele que diz de qual área é a cor. Os testes conferem tudo isto com o CSS. "escuro" e
   // "papel" são os dois de antes da v35, com as cores exatas da paleta.
   const VISUAIS = Object.freeze(Object.fromEntries(Object.entries({
-    escuro: { nome: 'Petróleo', tom: 'escuro', fundos: ['#0c1315', '#151f22', '#1e2a2e'], painel: '#0c1315', texto2: '#adb8b6', destaques: ['Petróleo', 'Linho'] },
-    papel: { nome: 'Papel', tom: 'claro', fundos: ['#faf7f2', '#ffffff', '#f2ece3'], painel: '#faf7f2', texto2: '#5f5349', destaques: ['Petróleo', 'Nanquim'] },
-    valhalla: { nome: 'Valhalla', tom: 'escuro', fundos: ['#121619', '#1a2023', '#20272b'], painel: '#1b2226', texto2: '#adb9bb', croma: 0.84, luz: 0, suave: [0.18, 0.28], destaques: ['Gelo', 'Bronze'] },
-    obsidian: { nome: 'Obsidian', tom: 'escuro', fundos: ['#101113', '#191b1f', '#25282e'], painel: '#17191c', texto2: '#b0b7c1', croma: 0.66, luz: 0.01, suave: [0.15, 0.24], destaques: ['Prata', 'Azul'] },
-    imperium: { nome: 'Imperium', tom: 'escuro', fundos: ['#181513', '#211b18', '#2a211e'], painel: '#24171a', texto2: '#cbbfab', croma: 0.86, luz: 0, destaques: ['Ouro', 'Marfim'] },
-    coffee: { nome: 'Original Coffee', tom: 'escuro', fundos: ['#211915', '#2b201a', '#352720'], painel: '#17282a', texto2: '#d6c2b1', croma: 0.95, luz: 0.02, destaques: ['Creme', 'Caramelo'] },
-    caparao: { nome: 'Caparaó', tom: 'escuro', fundos: ['#14251f', '#1a2f27', '#203b32'], painel: '#0f1d18', texto2: '#bfcdbc', croma: 0.88, luz: 0.035, destaques: ['Sálvia', 'Areia'] },
-    scandalli: { nome: 'Scandalli', tom: 'escuro', fundos: ['#101012', '#18181b', '#1f1f23'], painel: '#19191c', texto2: '#b9babd', croma: 0.8, luz: 0.01, suave: [0.17, 0.27], destaques: ['Madrepérola', 'Níquel'] },
-    sertao: { nome: 'Sertão', tom: 'claro', fundos: ['#fbf4e9', '#fffcf6', '#efe1cc'], painel: '#f3e6d3', texto2: '#694d3b', croma: 1, luz: -0.01, destaques: ['Couro', 'Braúna'] },
-    ocean: { nome: 'Deep Ocean', tom: 'escuro', fundos: ['#0b1721', '#0f202d', '#143040'], painel: '#10283a', texto2: '#adc6ce', croma: 0.92, luz: 0.02, destaques: ['Gelo', 'Espuma'] },
-    nordic: { nome: 'Nordic Light', tom: 'claro', fundos: ['#fbfbf9', '#ffffff', '#ecede9'], painel: '#f1f2ee', texto2: '#4c585b', croma: 0.78, luz: 0, destaques: ['Ardósia', 'Musgo'] },
-    carbon: { nome: 'Carbon', tom: 'escuro', fundos: ['#111315', '#1a1d20', '#212528'], painel: '#1b1f22', texto2: '#b2b9bd', croma: 0.84, luz: 0.01, suave: [0.18, 0.28], destaques: ['Aço', 'Grafite'] },
+    escuro: { nome: 'Petróleo', tom: 'escuro', fundos: ['#0c1315', '#151f22', '#1e2a2e'], painel: '#0c1315', texto: '#f4efe8', texto2: '#adb8b6', destaques: ['Petróleo', 'Linho'] },
+    papel: { nome: 'Papel', tom: 'claro', fundos: ['#faf7f2', '#ffffff', '#f2ece3'], painel: '#faf7f2', texto: '#241b15', texto2: '#5f5349', destaques: ['Petróleo', 'Nanquim'] },
+    valhalla: { nome: 'Valhalla', tom: 'escuro', fundos: ['#121619', '#1a2023', '#20272b'], painel: '#1b2226', texto: '#e8ece9', texto2: '#adb9bb', croma: 0.84, luz: 0, suave: [0.18, 0.28], destaques: ['Gelo', 'Bronze'] },
+    obsidian: { nome: 'Obsidian', tom: 'escuro', fundos: ['#101113', '#191b1f', '#25282e'], painel: '#17191c', texto: '#eceff3', texto2: '#b0b7c1', croma: 0.66, luz: 0.01, suave: [0.15, 0.24], destaques: ['Prata', 'Azul'] },
+    imperium: { nome: 'Imperium', tom: 'escuro', fundos: ['#181513', '#211b18', '#2a211e'], painel: '#24171a', texto: '#f1ece2', texto2: '#cbbfab', croma: 0.86, luz: 0, destaques: ['Ouro', 'Marfim'] },
+    coffee: { nome: 'Original Coffee', tom: 'escuro', fundos: ['#211915', '#2b201a', '#352720'], painel: '#17282a', texto: '#f6efe7', texto2: '#d6c2b1', croma: 0.95, luz: 0.02, destaques: ['Creme', 'Caramelo'] },
+    caparao: { nome: 'Caparaó', tom: 'escuro', fundos: ['#14251f', '#1a2f27', '#203b32'], painel: '#0f1d18', texto: '#edf0e7', texto2: '#bfcdbc', croma: 0.88, luz: 0.035, destaques: ['Sálvia', 'Areia'] },
+    scandalli: { nome: 'Scandalli', tom: 'escuro', fundos: ['#101012', '#18181b', '#1f1f23'], painel: '#19191c', texto: '#f5f1e7', texto2: '#b9babd', croma: 0.8, luz: 0.01, suave: [0.17, 0.27], destaques: ['Madrepérola', 'Níquel'] },
+    sertao: { nome: 'Sertão', tom: 'claro', fundos: ['#fbf4e9', '#fffcf6', '#efe1cc'], painel: '#f3e6d3', texto: '#34241d', texto2: '#694d3b', croma: 1, luz: -0.01, destaques: ['Couro', 'Braúna'] },
+    ocean: { nome: 'Deep Ocean', tom: 'escuro', fundos: ['#0b1721', '#0f202d', '#143040'], painel: '#10283a', texto: '#e8f1f3', texto2: '#adc6ce', croma: 0.92, luz: 0.02, destaques: ['Gelo', 'Espuma'] },
+    nordic: { nome: 'Nordic Light', tom: 'claro', fundos: ['#fbfbf9', '#ffffff', '#ecede9'], painel: '#f1f2ee', texto: '#2c3436', texto2: '#4c585b', croma: 0.78, luz: 0, destaques: ['Ardósia', 'Musgo'] },
+    carbon: { nome: 'Carbon', tom: 'escuro', fundos: ['#111315', '#1a1d20', '#212528'], painel: '#1b1f22', texto: '#ebeff1', texto2: '#b2b9bd', croma: 0.84, luz: 0.01, suave: [0.18, 0.28], destaques: ['Aço', 'Grafite'] },
   }).map(([id, v]) => [id, Object.freeze(Object.assign(v, { fundos: Object.freeze(v.fundos) }))])));
   const visualOk = (t) => (typeof t === 'string' && Object.prototype.hasOwnProperty.call(VISUAIS, t) ? t : 'escuro');
   // Os fundos sobre os quais a cor da categoria aparece (o ponto do Mês e da régua, a barra das linhas, a dos chips e a da ficha, o
@@ -3453,6 +3610,23 @@ Ela aparece aqui sozinha.</p></div>
       suaves.set(k, melhor);
     }
     return suaves.get(k);
+  }
+  // v50: o fundo de um dia do ano, no computador. Ali a cor é a informação, e não o pano de fundo de um nome: ela vai até a metade do caminho, ou até
+  // onde o número do dia (o --texto) ainda se lê a 4,5:1. Uma cor clara para antes de uma escura, e as duas acabam com o mesmo peso.
+  const DIA_CAT = 0.5, dias = new Map();
+  function corDoDia(cor, tema) {
+    const t = visualOk(tema), base = corNoTema(cor, t), k = t + base;
+    if (!dias.has(k)) {
+      const de = [1, 3, 5].map((i) => parseInt(FUNDOS_CATS[t][0].slice(i, i + 2), 16)), para = [1, 3, 5].map((i) => parseInt(base.slice(i, i + 2), 16));
+      let melhor = FUNDOS_CATS[t][0];
+      for (let i = 1; i <= DIA_CAT * 100; i++) {
+        const h = '#' + de.map((v, j) => Math.round(v + (para[j] - v) * i / 100).toString(16).padStart(2, '0')).join('');
+        if (contraste(h, VISUAIS[t].texto) < 4.5) break;
+        melhor = h;
+      }
+      dias.set(k, melhor);
+    }
+    return dias.get(k);
   }
 
   // ---- C14: tema ----
@@ -5301,7 +5475,8 @@ Ela aparece aqui sozinha.</p></div>
   //  - etiqueta: "hoje" ou "amanhã", ao lado do nome do dia (nos outros dias, null);
   //  - contagem: nos outros dias, "1 compromisso", "N compromissos" ou '' sem nenhum (a faixa não mostra nada), como
   //    sempre foi; em hoje (T10, Onda 4: a contagem e a situação da T1, "7 compromissos" e "faltam 4", numa forma só),
-  //    "4 de 7 pendentes" (os em aberto, com e sem hora, de todos; um só, "1 de 7 pendente"), "tudo feito" (todos
+  //    "4 de 7 pendentes" (os em aberto, com e sem hora, de todos; um só, "1 de 7 pendente"; sem nenhum resolvido ainda,
+  //    só "7 pendentes", desde a v50: o "de" conta um andamento, e ali não houve nenhum), "tudo feito" (todos
   //    feitos) ou "nada pendente" (nenhum em aberto e algum "não rolou");
   //  - destaque: o número do começo da contagem que a faixa põe no texto forte ("4"), só nos pendentes de hoje; null.
   // O feriado do dia (P9) não entra na contagem: a faixa o pede a feriadoDe.
@@ -5315,7 +5490,7 @@ Ela aparece aqui sozinha.</p></div>
     if (iso !== hojeIso) return { etiqueta, contagem: n === 1 ? '1 compromisso' : n + ' compromissos', destaque: null };
     const abertos = doDia.filter((t) => estadoDe(t) === 'aberto').length;
     if (!abertos) return { etiqueta, contagem: doDia.every((t) => estadoDe(t) === 'feito') ? 'tudo feito' : 'nada pendente', destaque: null };
-    return { etiqueta, contagem: abertos + ' de ' + n + (abertos === 1 ? ' pendente' : ' pendentes'), destaque: String(abertos) };
+    return { etiqueta, contagem: abertos + (abertos < n ? ' de ' + n : '') + (abertos === 1 ? ' pendente' : ' pendentes'), destaque: String(abertos) };
   }
   // O que ainda se tem livre hoje (v38): a soma dos vãos de meia hora ou mais, de agora ao fim do dia de costume, já sem o que está marcado nem o
   // caminho até lá. É a conta do resumo do dia, do Planejar e do secretário: o mesmo número em toda parte. null quando o dia de costume já acabou.
@@ -10912,7 +11087,32 @@ Ela aparece aqui sozinha.</p></div>
   // "com quem?", "onde?", "que horas?", "quanto tempo dura?": só isto, e nada mais
   const RE_DE_CADA = /^(?:(?:e|mas|entao|ai) )*(?:(com quem(?: (?:e|eh|sao|vai ser))?)|((?:a)?onde(?: (?:e|eh|sao|fica|ficam|vai ser))?|(?:em )?(?:que|qual) lugar)|((?:a )?que horas(?: (?:e|eh|sao|comecam?|vai ser))?|quando(?: (?:e|eh|sao))?)|(quanto tempo (?:dura|duram|demora|leva)|(?:a )?que horas (?:termina|terminam|acaba|acabam)))(?: (?:cada(?: uma?)?|el[ea]s?|iss?o))?$/;
   const campoDeCada = (dito) => { const m = RE_DE_CADA.exec(dobrar(dito).replace(/[?!.\s]+$/, '').trim()); return !m ? null : m[1] ? 'quem' : m[2] ? 'onde' : m[3] ? 'quando' : /term|acab/.test(m[4]) ? 'fim' : 'dura'; };
+  // v50: "mostra o ano", "como está o meu ano?", "o ano tá cheio?", "mostra 2028". Dito sozinho, o ano é este (ou o que foi dito). Só quando a frase inteira é sobre ele: "planejar o ano", "as
+  // contas do ano" e "mostrar o ano do carro" são nomes. Sem isto, a pergunta respondia por hoje, e o pedido virava um compromisso chamado "Mostra o ano".
+  const O_ANO = '(?:(?:[oa] )?(?:(?:d[oe] )?(?:meu |nosso )?)ano(?: inteiro| todo)?|(?:(?:[oa] |d[oe] )?ano de |de )?(20\\d\\d))';
+  const QUER_VER = '(?:(?:eu )?(?:quero|queria|posso|vou)|deixa(?: eu)?|da (?:pra|para)|vamos|(?:voce )?(?:pode|poderia|consegue))(?: me)? ', PARA_MIM = '(?: (?:(?:pra|para) mim|ai|aqui))?', ANTES_DO_ANO = '^(?:(?:e|mas|entao|agora) )*';
+  const RE_VER_O_ANO = new RegExp(ANTES_DO_ANO + '(?:(?:(?:me )?(?:mostra|mostre|mostrar|abre|abra|abrir|ve|ver|veja|olha|olhar)|' + QUER_VER + '(?:ver|abrir|olhar|mostrar))' + PARA_MIM + '(?: (?:a (?:visao|agenda|vista)|o (?:calendario|resumo|mapa)))? |(?:' + QUER_VER + ')?(?:dar|da) uma olhada n)' + O_ANO + PARA_MIM + '$');
+  const RE_COMO_O_ANO = new RegExp(ANTES_DO_ANO + '(?:(?:' + QUER_VER + '(?:ver|saber|olhar|dizer|falar|mostrar)|me (?:diz|diga|fala|fale|conta|conte|mostra|mostre))' + PARA_MIM + ' )?como (?:(?:e )?que )?(?:esta|ta|anda|vai|vai ser|vai estar|sera)(?: ficando)? ' + O_ANO + '$');
+  const ESTA_CHEIO = '((?:esta|ta|vai ser|vai estar|anda) (?:(?:muito|bem|mais|meio|tao) )?(?:chei|corrid|vazi|livre|tranquil|pesad|leve|puxad|apertad)[a-z]*)';
+  const RE_O_ANO_CHEIO = new RegExp(ANTES_DO_ANO + O_ANO + ' ' + ESTA_CHEIO + '$'), RE_CHEIO_O_ANO = new RegExp(ANTES_DO_ANO + ESTA_CHEIO + ' ' + O_ANO + '$'), RE_E_O_ANO = new RegExp('^(?:e|mas) ' + O_ANO + '$');
+  const O_PERIODO = '([oa] (?:minha |meu )?(?:semana|mes|dia|agenda)(?: inteir[oa]| tod[oa])?)', RE_COMO_ANDA = new RegExp(ANTES_DO_ANO + 'como (?:(?:e )?que )?andam? ' + O_PERIODO + '$'), RE_UMA_OLHADA = new RegExp(ANTES_DO_ANO + '(?:' + QUER_VER + ')?(?:dar|da) uma olhada n' + O_PERIODO + PARA_MIM + '$');
+  function comOPeriodoDito(texto) {
+    const este = (x) => (x ? 'o ano de ' + x : 'este ano'), seco = (x) => dobrar(x).replace(/[?!.\s]+$/, '').trim();
+    for (const n of [seco(texto), seco(limparPedido(texto))]) { // como foi dito e, depois, sem o "por favor" e o "pra mim"
+      const outra = RE_COMO_ANDA.exec(n), olhada = RE_UMA_OLHADA.exec(n); // "como anda a semana?", "queria dar uma olhada no mês"
+      if (outra) return 'como está ' + outra[1] + '?';
+      if (olhada) return 'mostra ' + olhada[1];
+      let m;
+      if ((m = RE_VER_O_ANO.exec(n))) return 'mostra ' + este(m[1]);
+      if ((m = RE_COMO_O_ANO.exec(n))) return 'como está ' + este(m[1]) + '?';
+      if ((m = RE_O_ANO_CHEIO.exec(n))) return este(m[1]) + ' ' + m[2] + '?';
+      if ((m = RE_CHEIO_O_ANO.exec(n))) return este(m[2]) + ' ' + m[1] + '?';
+      if ((m = RE_E_O_ANO.exec(n))) return 'e ' + este(m[1]) + '?';
+    }
+    return texto;
+  }
   function entenderPelasRegras(texto, op = {}) {
+    if (!op.semPergunta) texto = comOPeriodoDito(String(texto === null || texto === undefined ? '' : texto));
     const agora = op.agora || new Date();
     let ctx = assuntoVale(op.contexto, agora) ? op.contexto : null;
     const aponta = ctx && !op.semPergunta && !op.semMudar ? apontado(texto, ctx, op.tarefas) : null;
@@ -13972,7 +14172,7 @@ Ela aparece aqui sozinha.</p></div>
       const lista = [...meses].map(([k, x]) => MESES_EXT[Number(k.slice(5)) - 1] + ', ' + x), maior = [...meses].reduce((a, b) => (b[1] > a[1] ? b : a)), ms = [...meses.keys()], doZero = (m) => Number(m.slice(0, 4)) * 12 + Number(m.slice(5));
       const iguais = ms.length > 2 && [...meses.values()].every((x) => x === maior[1]) && doZero(ms[ms.length - 1]) - doZero(ms[0]) === ms.length - 1; // uma conta de todo mês: "Um por mês, de janeiro a dezembro"
       const frase = naFrase(quando) + (p.passado ? ' você teve ' : ' você tem ') + nCompromissos(n) + feitos + '.';
-      return { titulo: quando + ': ' + nCompromissos(n) + feitos, nota: (iguais ? (maior[1] === 1 ? 'Um' : maior[1]) + ' por mês, de ' + MESES_EXT[Number(ms[0].slice(5)) - 1] + ' a ' + MESES_EXT[Number(ms[ms.length - 1].slice(5)) - 1] : 'Por mês: ' + lista.join('; ')) + '. Mostro os 8 ' + (p.passado ? 'últimos.' : 'primeiros.'), fala: frase + (meses.size > 1 && [...meses.values()].filter((x) => x === maior[1]).length === 1 ? ' O mês mais cheio é ' + MESES_EXT[Number(maior[0].slice(5)) - 1] + ', com ' + maior[1] + '.' : '') + (p.passado ? '' : ' O primeiro é ' + numaLinha(t.titulo) + ', ' + diaEHora(t, hoje) + '.'), dias: emLista(perto) };
+      return { titulo: quando + ': ' + nCompromissos(n) + feitos, nota: (iguais ? (maior[1] === 1 ? 'Um' : maior[1]) + ' por mês, de ' + MESES_EXT[Number(ms[0].slice(5)) - 1] + ' a ' + MESES_EXT[Number(ms[ms.length - 1].slice(5)) - 1] : ms.length === 1 ? 'Todos em ' + MESES_EXT[Number(ms[0].slice(5)) - 1] : 'Por mês: ' + lista.join('; ')) + '. Mostro os 8 ' + (p.passado ? 'últimos.' : 'primeiros.'), fala: frase + (meses.size > 1 && [...meses.values()].filter((x) => x === maior[1]).length === 1 ? ' O mês mais cheio é ' + MESES_EXT[Number(maior[0].slice(5)) - 1] + ', com ' + maior[1] + '.' : '') + (p.passado ? '' : ' O primeiro é ' + numaLinha(t.titulo) + ', ' + diaEHora(t, hoje) + '.'), dias: emLista(perto) };
     }
     const fala = naFrase(quando) + (p.passado ? ' você teve ' : ' você tem ') + nCompromissos(n) + feitos + '. ' + (um ? dias[0].itens.map(itemFala).join('. ') : dias.map((d) => d.rotulo + ': ' + d.itens.map(itemFala).join('; ')).join('. ')) + '.';
     return { titulo: quando + ': ' + nCompromissos(n) + feitos, fala, dias };
@@ -14321,7 +14521,8 @@ Ela aparece aqui sozinha.</p></div>
   // A resposta pronta para a tela: { titulo, fala, nota, dias: [{ rotulo, data, itens, livres, comDia, marcar }], acoes: [{ tipo, rotulo, … }] }. marcar: a linha ganha o
   // círculo de feito (o que já passou). Nada aqui muda a agenda: a ação só vale com o toque. comeco e periodo: a semana e o período de costume do calendário.
   function respostaDaPergunta(p, { tarefas = [], listas = [], agora = new Date(), cats = [], comeco = 'dom', periodo = ['07:00', '22:00'] } = {}) {
-    const hoje = isoDia(agora), pronta = (r) => Object.assign({ fala: r.titulo, nota: '', dias: [], acoes: [] }, r);
+    const noAno = /^(?:agenda|carga|feriados)$/.test(p.tipo) && !p.nome && /^(?:Este ano|Ano que vem|Ano passado|20\d\d)$/.test(p.rotulo || '') ? [{ tipo: 'ano', rotulo: 'Ver o ano', data: p.ate }] : []; // v50: de um ano inteiro, a tela diz mais do que a frase
+    const hoje = isoDia(agora), pronta = (r) => { const x = Object.assign({ fala: r.titulo, nota: '', dias: [], acoes: [] }, r); return noAno.length ? Object.assign(x, { acoes: [...noAno, ...x.acoes] }) : x; };
     if (p.tipo === 'agenda') {
       const r = respostaAgenda(tarefas, p, agora), um = p.de === p.ate, soLivres = p.livre && !p.hora;
       const acoes = r.acoes || (p.livre ? [] : r.dias.length ? [{ tipo: 'abrir', rotulo: 'Abrir na agenda', data: r.dias[0].data > hoje || p.passado ? r.dias[0].data : p.de }] : p.passado ? [] : [{ tipo: 'marcar', rotulo: 'Marcar algo', titulo: '', data: p.de, hora: null }]);
@@ -14948,11 +15149,11 @@ Ela aparece aqui sozinha.</p></div>
     aSeguir, textoASeguir, faixaDoDia, livreHoje, vaosDeHoje, horasLivres, faixaDosAtrasados,
     normalizarBusca, palavrasDaBusca, MIN_BUSCA, buscaComTexto, normalizadoComMapa, TRECHO_BUSCA, trechoDaBusca, marcasDaBusca,
     LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, vistaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
-    LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, falaDaData, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado,
+    LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, falaDaData, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado, CORES_NO_DIA, resumoDoAno, folgasDoAno, textoDaFolga,
     ROTULO_SEM_HORA, relativoDaHora, linhasDoDia,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
     COR_PADRAO, PALETA_CATS, FUNDOS_CATS, CONTRASTE_CAT, LIMITE_CATS, LIMITE_CATS_ARQUIVO, LIMITE_NOME_CAT, contraste, corNoTema,
-    ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, coresDeFabrica, comTrabalho,
+    ESMAECE_CAT, corEsmaecida, SUAVE_CAT, TEXTO_NO_SUAVE, corSuave, DIA_CAT, corDoDia, coresDeFabrica, comTrabalho,
     VISUAIS, LETRAS, APARENCIA_PADRAO, lerAparencia, escolhaDe, comTema, comEscolha, aparenciaQueVai, comOsAparelhos, visualEfetivo, paraOklch, deOklch, MESA_PADRAO, lerMesa, COLUNAS, larguraDaColuna, diaDeVarios, textoDeVarios, faixasDeVarios, semanaDoMes, inicioDaVista, passoDaVista, tituloDaVista, horaDoAlto, disporBlocos, ESCALAS, PASSOS, minutoNaGrade, logoDepois, relogio, trechoNaGrade, esticar, resumoDoDia, diaCheio, minutosOcupados, tempoPorCategoria, rotinaDaSemana, textoDaRotina, tempoDito, flexaoDoTempo, textoDoChoque, acharHorarios, categoriaVista, visiveis, ocupadoEscondido, horaDigitada,
     normalizarNomeCat, chaveNomeCat, problemaNomeCat, novoIdCat, corLivre, salvarCat, contarPorCat, apagarCat, desfazerApagarCat,
     catsJuntadas, textoUsoCat, textosApagarCat, textoCatApagada,
@@ -15112,13 +15313,13 @@ function receberAqui() {
 const CHAVE = 'agenda.v1';
 const CHAVE_CORROMPIDO = 'agenda.v1.corrompido';
 const CHAVE_ABA = 'agenda.aba';
-const ABAS = ['linha', 'semana', 'mes', 'listas'];
+const ABAS = ['linha', 'semana', 'mes', 'ano', 'listas']; // no celular, o ano (v50) não é uma aba: é um degrau acima do Mês, e a dele é que fica acesa
 const COR_SEM_CAT = Nucleo.COR_PADRAO; // C8: o cinza neutro de "Sem categoria"
 const DIAS_LONGOS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
 const DIAS_CURTOS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
 const MESES_LONGOS = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'];
 const MSG_FALHA = 'Não foi possível salvar no aparelho.';
-const ROTULO_ABA = { linha: 'Agenda', semana: 'Semana', mes: 'Mês', listas: 'Listas' };
+const ROTULO_ABA = { linha: 'Agenda', semana: 'Semana', mes: 'Mês', ano: 'Ano', listas: 'Listas' };
 
 // ---- armazenamento ----
 function lerArmazenado(chave) {
@@ -15458,11 +15659,11 @@ function temaDaTela() { return document.documentElement.dataset.tema; }
 // CSS usa quando o elemento é do que está resolvido, passou ou é de fora (a barra do feito e do não rolou, os pontos dos
 // dias de fora do mês); todo elemento pintado o recebe, e a linha marcada feita no lugar
 // já o tem.
-// v33: --c-suave é o fundo dos blocos da grade no computador, e --c-realce, o mesmo sob o mouse (Nucleo.corSuave).
+// v33: --c-suave é o fundo dos blocos da grade no computador, e --c-realce, o mesmo sob o mouse (Nucleo.corSuave). v50: --c-dia, o de um dia do ano (Nucleo.corDoDia).
 const tonsDaCor = new Map();
 function pintarNoTema(e, cor, tema) {
   const chave = cor + tema;
-  if (!tonsDaCor.has(chave)) tonsDaCor.set(chave, { '--c': Nucleo.corNoTema(cor, tema), '--c-esm': Nucleo.corEsmaecida(cor, tema), '--c-suave': Nucleo.corSuave(cor, tema), '--c-realce': Nucleo.corSuave(cor, tema, true) });
+  if (!tonsDaCor.has(chave)) tonsDaCor.set(chave, { '--c': Nucleo.corNoTema(cor, tema), '--c-esm': Nucleo.corEsmaecida(cor, tema), '--c-suave': Nucleo.corSuave(cor, tema), '--c-realce': Nucleo.corSuave(cor, tema, true), '--c-dia': Nucleo.corDoDia(cor, tema) });
   for (const [k, v] of Object.entries(tonsDaCor.get(chave))) e.style.setProperty(k, v);
 }
 function pintarCor(e, cor) {
@@ -16916,6 +17117,8 @@ function atualizarAgora() {
   const ag = el('div', 'agora'), rotulo = el('span', 'ag');
   rotulo.append(el('span', 'so-leitor', 'Agora, '), hhmm);
   ag.append(rotulo, el('i', 'fio'));
+  const falta = slots[i] && slots[i].querySelector(':scope > .proximo .mt > .rel'); // só quando o que vem logo abaixo é o próximo
+  if (falta) ag.append(falta.cloneNode(true));
   lista.insertBefore(ag, slots[i] || lista.querySelector(':scope > .fecha-dia'));
 }
 // v44: entre um compromisso e o seguinte, quanto há de livre, numa linha baixa que marca ali com um toque. Só é refeita quando algo muda: quem a tem em foco não
@@ -17541,6 +17744,13 @@ function elBarra(texto, antes, depois, ir) {
   barra.append(seta('esquerda', antes, -1), el('b', '', texto), seta('direita', depois, 1));
   return barra;
 }
+// No meio da barra, ao lado de quanto há no período, o caminho para outro jeito de ver o mesmo: a rotina da semana, o ano do mês, o mês do ano.
+function porCaminho(barra, nome, fala, ir) {
+  const b = barra.querySelector('b'), bt = botaoMesa('', '', ir);
+  bt.append(el('span', '', b.textContent), el('em', '', nome));
+  bt.setAttribute('aria-label', b.textContent + '. ' + fala);
+  b.replaceChildren(bt);
+}
 function mesCurto(iso) { return MESES_LONGOS[Nucleo.deIso(iso).getMonth()].slice(0, 3).toLowerCase(); }
 // "15 – 21 nov", "29 nov – 5 dez"; o ano entra na data final só se não for o ano corrente.
 function tituloSemana(inicio) {
@@ -17571,7 +17781,7 @@ function renderSemana() {
   semanaEl.dataset.inicio = semanaInicio;
   if (!emHoras) { if (!semanaEmColunas()) semanaEl.append(...elMapa(dias)); dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual))); if (!naMesa()) deslizarDeLado(semanaEl, mudarSemana); }
   const barra = naMesa() ? null : elBarra(rotuloContagem(dias.reduce((n, d) => n + d.tarefas.length, 0)), 'Semana anterior', 'Próxima semana', mudarSemana); // no computador, as setas estão no alto
-  if (barra) { const bt = botaoMesa('', '', abrirRotina), b = barra.querySelector('b'); bt.append(b.textContent, icone('rotina', 'p')); bt.setAttribute('aria-label', b.textContent + '. Abrir a rotina da semana'); b.replaceChildren(bt); }
+  if (barra) porCaminho(barra, 'Rotina', 'Abrir a rotina da semana', abrirRotina);
   const mesma = !!antes && antes.dataset.inicio === semanaInicio;
   const dica = elDicaAba(emHoras ? 'horas' : 'semana');
   if (emHoras && dica && barra) barra.lastChild.before(dica);
@@ -17649,6 +17859,30 @@ function imMes(iso, tarefas) {
   }
   return grade;
 }
+// O ano numa folha deitada: os doze meses com a cor de cada dia e, ao lado, os feriados.
+function imAno(ano, r) {
+  const cx = el('div', 'im-ano'), meses = el('div', 'im-meses'), feriados = el('ul', 'im-feriados');
+  for (const m of r.meses) {
+    const d = Nucleo.deIso(m.iso), sec = el('section'), dias = el('div', 'im-dias'), ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+    for (let k = 1; k <= ultimo; k++) {
+      const iso = m.iso.slice(0, 8) + String(k).padStart(2, '0'), f = Nucleo.feriadoDe(iso), c = el('div', 'im-ad' + (f && f.tipo === 'feriado' ? ' fer' : ''));
+      if (k === 1) c.style.setProperty('--n', d.getDay() + 1);
+      for (const id of (r.dias.get(iso) || { cats: [] }).cats) { const b = el('b'), cat = estado.cats.find((q) => q.id === id); pintarNoTema(b, cat ? cat.cor : COR_SEM_CAT, 'papel'); if (cat) b.dataset.cat = id; c.append(b); }
+      c.append(el('span', '', String(k)));
+      dias.append(c);
+    }
+    sec.append(el('h3', '', MESES_LONGOS[d.getMonth()]), dias);
+    meses.append(sec);
+  }
+  for (const x of Nucleo.folgasDoAno(ano)) {
+    const li = el('li', x.tipo === 'feriado' ? 'fer' : ''), tx = el('span', '', x.nome);
+    tx.append(el('small', '', Nucleo.textoDaFolga(x) + (x.tipo === 'feriado' ? '' : ', facultativo')));
+    li.append(el('span', '', Nucleo.deIso(x.data).getDate() + ' ' + mesCurto(x.data)), tx);
+    feriados.append(li);
+  }
+  cx.append(meses, feriados);
+  return cx;
+}
 function noPapel() {
   const folha = el('div'), aberta = painel === $lista && listaAberta ? dadosListas.listas.find((l) => l.id === listaAberta) : null;
   folha.id = 'impresso';
@@ -17664,6 +17898,11 @@ function noPapel() {
     folha.classList.add('deitada');
     cab(MESES_LONGOS[d.getMonth()] + ' de ' + d.getFullYear(), rotuloContagem(tarefas.filter((t) => primeiroDoMes(t.data) === iso).length) + sem);
     folha.append(imMes(iso, tarefas));
+  } else if (aba === 'ano') {
+    const r = Nucleo.resumoDoAno(tarefas, anoAVista(), estado.cats);
+    folha.classList.add('deitada');
+    cab(String(r.ano), rotuloContagem(r.n) + sem);
+    folha.append(imAno(r.ano, r));
   } else if (aba === 'semana') {
     const inicio = inicioAVista(), n = nDias();
     cab(n === 1 ? 'Dia' : n === 3 ? '3 dias' : 'Semana', Nucleo.periodoPorExtenso(inicio, Nucleo.somaDias(inicio, n - 1)) + sem);
@@ -18084,6 +18323,9 @@ function verSalvo(id) {
     if (ini !== semanaInicio) { semanaInicio = ini; if (!naMesa()) $corpo.scrollTop = 0; }
     render();
     mostrarColuna(t.data);
+  } else if (aba === 'ano') { // no ano não há nomes: no celular, desce até o dia; no computador, o dia fica escolhido, e a coluna o mostra
+    if (naMesa()) { irParaAno(anoDe(t.data), t.data); return; }
+    irAoMes(primeiroDoMes(t.data), t.data);
   } else {
     if (primeiroDoMes(t.data) !== mesIso) irParaMes(primeiroDoMes(t.data), t.data);
     else { diaSel = t.data; render(); }
@@ -18237,7 +18479,8 @@ function devolverFantasma(a) {
 $corpo.addEventListener('click', (e) => {
   if (Date.now() >= engolirCliqueAte) return;
   engolirCliqueAte = 0;
-  e.stopPropagation();
+  diaDoClique = null;
+  e.stopImmediatePropagation(); // nem para o outro ouvinte daqui, o dos dias do Mês e do Ano
   e.preventDefault();
 }, true);
 document.addEventListener('keydown', (e) => {
@@ -18303,9 +18546,7 @@ function elCelula(c, hoje, { doDia, todas, nomes }, porDia) {
   b.tabIndex = c.data === diaSel ? 0 : -1; // o Tab passa pela grade num passo só; dentro dela, as setas
   b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje, { hoje: c.data === hoje }));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
-  // no mês escrito, os números ficam em coluna, unidade embaixo de unidade (o espaço tem a largura de um algarismo)
-  const num = String(Nucleo.deIso(c.data).getDate());
-  b.append(el('span', 'dn', mesEscrito() ? num.padStart(2, '\u2007') : num));
+  b.append(el('span', 'dn', String(Nucleo.deIso(c.data).getDate())));
   if (naMesa() && fer) b.append(ladoDoNumero('cell-fer', fer.nome));
   if (naMesa() && c.data >= hoje) b.append(elCarga(todas, porDia.get(Nucleo.somaDias(c.data, -1)), c.data));
   if (mesEscrito()) { if (todas.length) b.append(elEscritos(nomes, hoje, todas.length - doDia.length)); }
@@ -18434,6 +18675,7 @@ function renderMes() {
   const total = [...porDia].reduce((n, [iso, ts]) => n + (primeiroDoMes(iso) === mesIso ? ts.length : 0), 0);
 
   const barra = grande ? null : elBarra(rotuloContagem(total), 'Mês anterior', 'Próximo mês', mudarMes); // no computador, as setas estão no alto
+  if (barra) porCaminho(barra, 'Ano', 'Ver o ano inteiro', irAoAno);
   const grade = el('div', 'grid' + (mesEscrito() ? ' escrito' : ''));
   grade.dataset.mes = mesIso;
   grade.style.setProperty('--sem', celulas.length / 7);
@@ -18491,6 +18733,159 @@ function fixarGradeMes() {
   $corpo.style.scrollPaddingTop = altura + 'px'; // foco e scrollIntoView não deixam o cartão debaixo da grade
 }
 
+// ---- o ano (v50) ----
+// Um degrau acima do Mês: os doze meses de uma vez, cada dia um quadrado com as cores do que há nele. Não escreve nomes, e por isso só existe para o que o Mês
+// não responde: onde o tempo está cheio e onde está vazio, em que meses uma categoria se concentra (tocada embaixo dos meses, ela fica sozinha) e que feriados emendam,
+// com o que já há marcado neles. No celular, cada mês é um botão só: um dia de 15 px ninguém acerta com o dedo. No computador, o dia também se clica.
+let anoVisto = null; // null: o de hoje
+let anoSo = null;    // a categoria deixada sozinha ('' é a sem categoria): é de passagem, e não se guarda
+const anoDe = (iso) => Number(iso.slice(0, 4)), anoAVista = () => (anoVisto === null ? anoDe(diaAtual) : anoVisto);
+function irParaAno(ano, dia = null) {
+  anoVisto = ano;
+  diaSel = dia || (ano === anoDe(diaAtual) ? diaAtual : String(ano).padStart(4, '0') + '-01-01');
+  mesIso = primeiroDoMes(diaSel);
+  render();
+}
+function mudarAno(n) { $corpo.scrollTop = 0; irParaAno(anoAVista() + n); }
+// Do Mês para o ano dele, e de um mês do ano para o Mês: o foco vai para o lugar de onde se veio. No celular, o Voltar desce o degrau (entradaAno).
+let entradaAno = false;
+function irAoAno() {
+  if (naMesa()) { verVista('ano'); return; }
+  const mes = mesIso || primeiroDoMes(diaAtual);
+  aba = 'ano';
+  anoVisto = anoDe(mes);
+  $corpo.scrollTop = 0;
+  render();
+  mostrarDock();
+  if (!entradaAno && !voltando) entradaAno = empilharHistorico({ ano: 1 }); // com um back nosso a caminho (a fala que acabou de fechar), é o popstate dele que empilha
+  mudarDegrau(mes, 1);
+}
+// Um ano, de qualquer tela: "Ver o ano", na resposta do secretário.
+function verOAno(ano) {
+  if (aba !== 'ano') { if (!naMesa()) mesIso = ano === anoDe(diaAtual) ? primeiroDoMes(diaAtual) : ano + '-01-01'; irAoAno(); }
+  if (anoAVista() !== ano) irParaAno(ano);
+}
+function irAoMes(mes, dia = null) {
+  diaSel = dia || (primeiroDoMes(diaAtual) === mes ? diaAtual : diaSel && primeiroDoMes(diaSel) === mes ? diaSel : mes);
+  mesIso = mes;
+  aba = 'mes';
+  gravarArmazenado(CHAVE_ABA, aba);
+  $corpo.scrollTop = 0;
+  render();
+  mostrarDock();
+  mudarDegrau(mes, -1);
+}
+function sairDoAno() { // a entrada do ano no histórico sai com ele, por onde quer que se saia (render)
+  if (!entradaAno) return;
+  entradaAno = false;
+  voltarHistorico(1);
+}
+// Subir ao ano afasta, descer ao mês aproxima. O foco acompanha: no ano, o mês de onde se veio; no mês, o dia escolhido.
+function mudarDegrau(mes, sobe) {
+  const alvo = $corpo.querySelector(sobe > 0 ? '.ano-mes[data-mes="' + mes + '"]' : '.cell[tabindex="0"]');
+  if (alvo && (sobe > 0 ? !naMesa() : true)) alvo.focus({ preventScroll: true });
+  engolirCliqueAte = Date.now() + 400; // "Ano" e "Mês" ficam no mesmo lugar da barra: o segundo toque, de quem bate duas vezes, desfazia o primeiro
+  if (reduzirMovimento() || document.hidden) return;
+  $corpo.animate([{ opacity: 0, transform: 'scale(' + (1 + .04 * sobe) + ')' }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' });
+}
+function renderAno() {
+  if (colunaAberta('lado')) anoSo = null;
+  const ano = anoAVista(), grande = naMesa(), todas = tarefasNaTela(), inteiro = Nucleo.resumoDoAno(todas, ano, estado.cats);
+  if (anoSo !== null && anoSo !== '' && !estado.cats.some((c) => c.id === anoSo)) anoSo = null; // a categoria sozinha foi apagada
+  const r = anoSo === null ? inteiro : Nucleo.resumoDoAno(todas.filter((t) => Nucleo.categoriaVista(t, estado.cats) === anoSo), ano, estado.cats);
+  const antes = $corpo.querySelector('.ano-vista'), y = antes && Number(antes.dataset.ano) === ano ? $corpo.scrollTop : 0, foco = antes && antes.contains(document.activeElement) ? document.activeElement : null;
+  const chave = foco && (foco.dataset.data ? '[data-data="' + foco.dataset.data + '"]' : foco.dataset.f ? '[data-f="' + foco.dataset.f + '"]' : null);
+  if (!diaSel || anoDe(diaSel) !== ano) diaSel = ano === anoDe(diaAtual) ? diaAtual : String(ano).padStart(4, '0') + '-01-01';
+  const vista = el('div', 'ano-vista'), barra = grande ? null : elBarra(rotuloContagem(r.n), 'Ano anterior', 'Próximo ano', mudarAno), meses = el('div', 'ano-meses');
+  vista.dataset.ano = ano;
+  if (barra) porCaminho(barra, 'Mês', 'Voltar ao mês', () => irAoMes(mesIso && anoDe(mesIso) === ano ? mesIso : primeiroDoMes(diaSel)));
+  const porDia = new Map();
+  for (const t of todas) if (t.data.slice(0, 4) === String(ano)) { if (!porDia.has(t.data)) porDia.set(t.data, []); porDia.get(t.data).push(t); }
+  meses.append(...r.meses.map((m) => elMesDoAno(m, r, porDia)));
+  vista.append(...[barra, meses, elCoresDoAno(inteiro), elFeriadosDoAno(ano)].filter(Boolean));
+  if (grande) meses.addEventListener('keydown', (e) => { // as setas andam pelos dias do ano, como nos outros calendários
+    const para = !comAtalho(e) && e.target.dataset.data && Nucleo.andarNoCalendario(e.target.dataset.data, e.key, { shift: e.shiftKey });
+    if (!para) return;
+    e.preventDefault();
+    irParaAno(anoDe(para), para);
+    $corpo.querySelector('.ad[data-data="' + para + '"]').focus({ preventScroll: true });
+  });
+  else deslizarDeLado(meses, mudarAno);
+  if (grande) meses.addEventListener('pointerover', (e) => { // sob o mouse, os nomes do dia (só para ele: quem ouve a tela já tem a fala do dia)
+    const c = e.target.closest('.ad'), nomes = c && !c.title ? Nucleo.ordenarDia(porDia.get(c.dataset.data) || []).map((t) => (t.hora ? t.hora + ' ' : '') + t.titulo) : [];
+    if (nomes.length) c.title = nomes.slice(0, 8).join('\n') + (nomes.length > 8 ? '\nmais ' + (nomes.length - 8) : '');
+  });
+  $corpo.replaceChildren(vista);
+  const volta = chave && vista.querySelector(chave);
+  if (volta) volta.focus({ preventScroll: true });
+  $corpo.scrollTop = y;
+}
+function elMesDoAno(m, r, porDia) {
+  const d = Nucleo.deIso(m.iso), nome = MESES_LONGOS[d.getMonth()], grande = naMesa(), deHoje = primeiroDoMes(diaAtual), ultimo = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const cx = grande ? el('section', 'ano-mes') : botaoMesa('ano-mes', '', () => irAoMes(m.iso)), dias = el(grande ? 'div' : 'span', 'ano-dias');
+  // o apagado separa o que já passou do que ainda vem; num ano que passou inteiro não separa nada, e só tiraria a cor
+  const foi = (iso, hoje) => iso < hoje && iso.slice(0, 4) === diaAtual.slice(0, 4);
+  if (m.iso === deHoje) cx.classList.add('este'); else if (foi(m.iso, deHoje)) cx.classList.add('foi');
+  cx.dataset.mes = m.iso;
+  if (grande) { const b = botaoMesa('ano-nome', nome, () => irAoMes(m.iso), m.iso); b.setAttribute('aria-label', nome + ', ' + rotuloContagem(m.n).toLowerCase() + ': ver o mês'); cx.append(b); } else { cx.dataset.f = m.iso; cx.append(el('span', 'ano-nome', nome)); }
+  cx.append(el('span', 'ano-n', m.n ? String(m.n) : ''));
+  let feriados = 0;
+  for (let k = 1; k <= ultimo; k++) {
+    const iso = m.iso.slice(0, 8) + String(k).padStart(2, '0'), x = r.dias.get(iso), f = Nucleo.feriadoDe(iso), fer = !!f && f.tipo === 'feriado', sem = (d.getDay() + k - 1) % 7;
+    const c = el(grande ? 'button' : 'i', 'ad' + (iso === diaAtual ? ' hoje' : foi(iso, diaAtual) ? ' foi' : '') + (fer ? ' fer' : '') + (sem % 6 === 0 ? ' fds' : '') + (x ? ' tem' : ''));
+    if (fer) feriados++;
+    if (k === 1) c.style.setProperty('--n', sem + 1); // a coluna do primeiro dia; os outros vêm atrás
+    if (x) for (const id of x.cats) { const b = el('b'); pintarCat(b, estado.cats.find((q) => q.id === id) || null); c.append(b); }
+    if (grande) {
+      c.type = 'button';
+      c.dataset.data = iso;
+      c.tabIndex = iso === diaSel ? 0 : -1;
+      c.setAttribute('aria-pressed', String(iso === diaSel));
+      c.setAttribute('aria-label', Nucleo.falaDoDia(iso, porDia.get(iso) || [], diaAtual, { hoje: iso === diaAtual }));
+      c.append(el('span', 'n', String(k)));
+    }
+    dias.append(c);
+  }
+  if (!grande) { dias.setAttribute('aria-hidden', 'true'); cx.setAttribute('aria-label', nome + (m.iso === deHoje ? ', este mês' : '') + ': ' + rotuloContagem(m.n).toLowerCase() + (feriados ? ', ' + feriados + (feriados === 1 ? ' feriado' : ' feriados') : '')); }
+  cx.append(dias);
+  return cx;
+}
+// O que cada cor quer dizer, e quantos há de cada uma. Tocada, só aquela categoria fica no ano; tocada de novo, voltam todas.
+function elCoresDoAno(r) {
+  if (colunaAberta('lado')) return null; // ali, as categorias já dizem as cores, e já se filtra por elas
+  const ids = estado.cats.map((c) => c.id).concat('').filter((id) => r.porCat[id] || id === anoSo);
+  if (!ids.length) return null;
+  const cx = el('div', 'chips ano-cats');
+  cx.setAttribute('role', 'group');
+  cx.setAttribute('aria-label', 'Ver no ano só uma categoria');
+  for (const id of ids) {
+    const cat = estado.cats.find((c) => c.id === id) || null, n = r.porCat[id] || 0, nome = cat ? cat.nome : 'Sem categoria', b = botaoMesa('chip cat', '', () => { anoSo = anoSo === id ? null : id; render(); }, 'so-' + id);
+    b.append(el('i'), el('span', '', nome), el('small', '', String(n)));
+    pintarCat(b, cat);
+    b.setAttribute('aria-pressed', String(anoSo === id));
+    b.setAttribute('aria-label', nome + ', ' + rotuloContagem(n).toLowerCase() + ' no ano');
+    cx.append(b);
+  }
+  return cx;
+}
+// Os feriados, com os dias seguidos que dão e o que já há marcado neles. No ano de hoje, só os que ainda vêm.
+function elFeriadosDoAno(ano) {
+  const deHoje = ano === anoDe(diaAtual), todos = Nucleo.folgasDoAno(ano), lista = deHoje ? todos.filter((x) => x.ate >= diaAtual) : todos;
+  if (!lista.length) return null;
+  const sec = el('section', 'ano-feriados'), topo = el('div', 'af-topo'), falta = deHoje ? Nucleo.diasEntre(diaAtual, lista[0].de) : 0;
+  topo.append(el('h2', '', deHoje ? 'Próximos feriados' : 'Feriados'));
+  if (falta > 0) topo.append(el('span', '', falta === 1 ? 'o primeiro é amanhã' : 'o primeiro em ' + falta + ' dias'));
+  sec.append(topo);
+  for (const x of lista) {
+    const de = x.ponte ? x.ponte.de : x.de, ate = x.ponte ? x.ponte.ate : x.ate, n = estado.tarefas.filter((t) => t.data >= de && t.data <= ate).length;
+    const b = botaoMesa('af-linha', '', () => (naMesa() ? irParaAno(ano, x.data) : irAoMes(primeiroDoMes(x.data), x.data)), 'fer-' + x.data), dia = el('span', 'af-dia', Nucleo.deIso(x.data).getDate() + ' ' + mesCurto(x.data));
+    if (x.tipo === 'feriado') dia.classList.add('fer');
+    b.append(dia, el('span', 'af-nome', x.nome), el('span', 'af-tem' + (n ? '' : ' livre'), n ? n + (n === 1 ? ' marcado' : ' marcados') : 'livre'), el('span', 'af-dias', Nucleo.textoDaFolga(x) + (x.tipo === 'feriado' ? '' : ', facultativo')));
+    sec.append(b);
+  }
+  return sec;
+}
+
 // O mês (ou a semana) embaixo do rótulo. U13 (Onda 4): o rótulo de cima é o "a seguir" (atualizarASeguir).
 function atualizarCabecalho() {
   desenharLadoMes();
@@ -18505,6 +18900,11 @@ function atualizarCabecalho() {
     mostrarBtHoje();
     return;
   }
+  if (aba === 'ano') {
+    document.getElementById('rotulo-mes').textContent = String(anoAVista());
+    mostrarBtHoje();
+    return;
+  }
   document.getElementById('rotulo-mes').textContent = aba === 'listas' ? 'Listas' : nomeMes(diaNoTopo());
   mostrarBtHoje();
 }
@@ -18516,7 +18916,7 @@ const $ladoMes = document.getElementById('lado-mes');
 let ladoMesIso = null, ladoMesChave = '', ladoMesDaTela = '', ladoMesDias = null; // ladoMesDias: os dias com algo em aberto (null: contar de novo)
 function desenharLadoMes() {
   if (!colunaAberta('lado')) { ladoMesChave = ''; return; }
-  const dia = aba === 'semana' ? inicioAVista() : aba === 'mes' ? diaSel || diaAtual : aba === 'linha' ? diaNoTopo() || diaAtual : diaAtual;
+  const dia = aba === 'semana' ? inicioAVista() : aba === 'mes' || aba === 'ano' ? diaSel || diaAtual : aba === 'linha' ? diaNoTopo() || diaAtual : diaAtual;
   if (primeiroDoMes(dia) !== ladoMesDaTela) { ladoMesDaTela = primeiroDoMes(dia); ladoMesIso = null; }
   if (!ladoMesDias) { ladoMesDias = new Set(estado.tarefas.filter((t) => Nucleo.estadoDe(t) === 'aberto').map((t) => t.data)); ladoMesDias.marca = [...ladoMesDias].sort().join(); }
   const mes = ladoMesIso || ladoMesDaTela, comAberto = ladoMesDias, chave = [mes, dia, aba, nDias(), diaAtual, comAberto.marca].join('|');
@@ -18567,6 +18967,7 @@ function longeDeHoje() {
   if (naMesa()) return true; // na barra do computador, ele tem o lugar dele
   if (aba === 'semana') return semanaInicio !== null && semanaInicio !== diaAtual;
   if (aba === 'mes') return mesIso !== null && (mesIso !== primeiroDoMes(diaAtual) || diaSel !== diaAtual);
+  if (aba === 'ano') return anoAVista() !== anoDe(diaAtual);
   const hoje = aba === 'linha' ? secHoje() : null;
   if (!hoje) return false;
   const y = $corpo.scrollTop;
@@ -18722,15 +19123,17 @@ function render() {
   diaAtual = hojeIso();
   if (compactasDia !== diaAtual) recalcularCompactas(); // abertura e virada do dia
   if (!naMesa()) document.querySelectorAll('.tabs [data-aba]').forEach((b) => { // (no computador, desenharBarra)
-    if (b.dataset.aba === aba) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
+    if (b.dataset.aba === (aba === 'ano' ? 'mes' : aba)) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   fixoMes = 0;
   ladoMesDias = null; // os pontos do mês pequeno acompanham toda mudança
   $corpo.style.scrollPaddingTop = '';
   $corpo.dataset.vista = aba;
+  if (aba !== 'ano') { sairDoAno(); anoSo = null; }
   if (aba === 'linha') renderLinha();
   else if (aba === 'semana') renderSemana();
   else if (aba === 'listas') renderListas();
+  else if (aba === 'ano') renderAno();
   else renderMes();
   $btNovo.setAttribute('aria-label', aba === 'listas' ? 'Nova lista' : 'Novo compromisso');
   observarFim();
@@ -20464,6 +20867,7 @@ const botaoDaResposta = (a) => ({ rotulo: a.rotulo, acao: {
   por: () => FAZER.lista({ id: a.id, nome: a.nome, itens: a.itens }),
   verLista: () => daFala(() => abrirListaNaAba(a.id)),
   rotina: () => daFala(() => { abrirRotina(); verNaRotina({ inicio: a.data, so: a.cat }); }),
+  ano: () => daFala(() => verOAno(anoDe(a.data))),
   ida: () => daFala(() => dizerOTempoAteLa(a.id)),
   assim: () => pedir(a.texto, { semPergunta: true }),
 }[a.tipo] });
@@ -20843,6 +21247,24 @@ function elCategoriasDaFala(atual, aoEscolher) {
   }
   return [lbl, grupo];
 }
+// v50: na conferência, a categoria que ele achou (ou que foi dita) é um fato, como a hora e o lugar, e as outras só vêm com "Trocar": a grade aberta ocupava
+// metade do cartão para dizer o que já estava certo. Quando é só um palpite, que a voz também diz, as opções já vêm abertas.
+function elCategoriaDaFala(p, aoEscolher) {
+  const cat = estado.cats.find((c) => c.id === catDoPedido(p));
+  if (!cat || assuntoDoPedido(p).certeza === 'baixa') return elCategoriasDaFala(catDoPedido(p), aoEscolher);
+  const f = el('div', 'fato fi-cat'), b = el('button', 'bt-texto', 'Trocar');
+  f.append(el('i'), el('span', '', cat.nome), b);
+  pintarCat(f, cat);
+  b.type = 'button';
+  b.setAttribute('aria-label', 'Trocar a categoria ' + cat.nome);
+  b.addEventListener('click', tocando(() => {
+    const todas = elCategoriasDaFala(cat.id, aoEscolher);
+    f.replaceWith(...todas);
+    todas[1].querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+    todas[1].scrollIntoView({ block: 'nearest' });
+  }));
+  return [f];
+}
 // Falta algo, ou algo não ficou claro: o que já se sabe continua à vista, com a pergunta e as respostas mais prováveis num toque.
 // q: { etapa, campo, opcoes, i, fala }; mais: o que a mesa guarda além disso (pendente: a correção à espera de saber de qual deles).
 function perguntar(ps, q, mais = {}) {
@@ -20899,7 +21321,7 @@ function conferir(ps, fala, manter = false) {
     livres.append(...perto.map((h) => chipLista('Marcar às ' + h, confirmar(() => marcar([Object.assign({}, p, Nucleo.moverHora(p, h))])))));
     caixa.querySelector('.atencao').after(livres);
   }
-  caixa.append(...elCategoriasDaFala(catDoPedido(p), (c) => mudar({ cat: c })));
+  caixa.append(...elCategoriaDaFala(p, (c) => mudar({ cat: c })));
   responder({
     titulo, frase: p.titulo, corpo: [caixa], fala, manter, pergunta,
     acoes: [{ rotulo: conflito ? 'Marcar mesmo assim' : 'Marcar', principal: true, sim },
@@ -21018,7 +21440,7 @@ function abrirListaNaAba(id) {
 function irParaHoje(suave) {
   if (naMesa()) diaFoco = null;
   if (aba === 'semana') { semanaInicio = null; forcarHoje = true; } // volta aos dias que mostram hoje
-  if (aba === 'mes') { mesIso = null; diaSel = null; }               // volta ao mês atual com hoje selecionado
+  if (aba === 'mes' || aba === 'ano') { mesIso = null; diaSel = null; anoVisto = null; } // volta ao mês (ou ao ano) atual com hoje selecionado
   if (aba !== 'linha') { $corpo.scrollTop = 0; render(); return; }
   fecharAtrasados();
   rolarAte(posicaoHoje, suave && !reduzirMovimento());
@@ -23200,6 +23622,7 @@ addEventListener('popstate', () => {
   if (voltando) { // é o nosso history.go()
     voltando = false;
     if (voltarMais) { const n = voltarMais; voltarMais = 0; voltarHistorico(n); return; }
+    if (aba === 'ano' && !entradaAno && !naMesa()) entradaAno = empilharHistorico({ ano: 1 }); // v50: abaixo de tudo
     if (busca && busca.porBaixo && !busca.entrada) busca.entrada = empilharHistorico({ painel: 1 }); // U7: abaixo da ficha
     if (ficha && ficha.porBaixo && !ficha.entrada) ficha.entrada = empilharHistorico({ painel: 1 }); // abaixo da folha
     if (painel && !entradaPainel) empilharPainel();
@@ -23257,6 +23680,11 @@ addEventListener('popstate', () => {
     if (!tinha) { entradaPainel = false; empilharPainel(); }
     if (pararProva()) { if (tinha) entradaAparencia = empilharHistorico({ aparencia: 1 }); return; }
     fecharAparencia(false);
+    return;
+  }
+  if (!painel && entradaAno) { // v50: do ano, o Voltar desce para o mês de onde se veio
+    entradaAno = false;
+    if (aba === 'ano') irAoMes(mesIso || primeiroDoMes(diaAtual));
     return;
   }
   if (!painel) return;
@@ -25719,7 +26147,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v49';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v50';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -28584,6 +29012,7 @@ function virar() {
   agendarSincronia(); // T8: o horizonte dos avisos andou um dia (o resumo do dia novo, os 35 dias)
   const seguia = aba === 'semana' ? naVista(diaAtual) // (diaAtual ainda é o de ontem)
     : aba === 'mes' ? mesIso === primeiroDoMes(diaAtual) && diaSel === diaAtual
+    : aba === 'ano' ? anoAVista() === anoDe(diaAtual) && diaSel === diaAtual
     : aba !== 'listas';
   render();
   if (seguia) irParaHoje(false);
@@ -28746,13 +29175,14 @@ function tarefasNaTela() { return naMesa() ? Nucleo.visiveis(estado.tarefas, mes
 // O dia de que se fala: o que está escolhido, ou o primeiro à vista. Trocar de vista não o perde.
 let diaFoco = null; // o dia escolhido na Semana (clicado no nome dele); null: hoje, se está à vista
 function diaDoResumo() {
-  if (aba === 'mes') return diaSel || diaAtual;
+  if (aba === 'mes' || aba === 'ano') return diaSel || diaAtual;
   if (aba === 'semana') return diaFoco && naVista(diaFoco) ? diaFoco : naVista(diaAtual) ? diaAtual : inicioAVista();
   return diaFoco || diaAtual;
 }
 function verDia(iso) {
   diaFoco = iso;
   if (aba === 'mes') selecionarDia(iso);
+  else if (aba === 'ano') irParaAno(anoDe(iso), iso);
   else if (aba === 'linha' || (aba === 'semana' && !naVista(iso))) irAoDia(iso); // v47: com a Agenda na tela, a coluna não repete a lista, e as duas falam do mesmo dia
   else { marcarDiaFoco(); desenharResumo(); }
 }
@@ -28766,6 +29196,7 @@ function irAoDia(iso) {
   if (aba === 'listas') { aba = 'semana'; gravarArmazenado(CHAVE_ABA, aba); }
   if (aba === 'semana') { if (!naVista(iso)) semanaInicio = inicioPara(iso); render(); }
   else if (aba === 'mes') { mesIso = primeiroDoMes(iso); diaSel = iso; render(); }
+  else if (aba === 'ano') irParaAno(anoDe(iso), iso);
   else { // na Agenda, o foco fica com quem mandou ir: o mês pequeno, ou um botão da coluna do dia, que é refeita no caminho
     const quem = document.activeElement, f = $resumo.contains(quem) && quem.dataset.f;
     irAoDiaPeloAviso(iso);
@@ -28792,16 +29223,17 @@ function verVista(nova, dias = null) {
 function andarNaVista(passo) {
   if (aba === 'semana') mudarSemana(passo);
   else if (aba === 'mes') mudarMes(passo);
+  else if (aba === 'ano') mudarAno(passo);
   else if (aba === 'linha') irAoDia(Nucleo.somaDias(diaNoTopo(), 7 * passo));
 }
 for (const id of ['bt-antes', 'bt-depois']) document.getElementById(id).addEventListener('click', (e) => andarNaVista(Number(e.currentTarget.dataset.passo)));
 function desenharBarra() {
   const n = nDias(), nome = aba === 'mes' ? 'Mês' : aba === 'semana' ? (n === 1 ? 'Dia' : n === 3 ? '3 dias' : 'Semana') : ROTULO_ABA[aba];
-  const t = aba === 'semana' ? Nucleo.tituloDaVista(inicioAVista(), n) : aba === 'listas' ? { titulo: 'Listas', dias: '' } : { titulo: Nucleo.tituloDaVista(primeiroDoMes(aba === 'mes' ? mesIso || diaAtual : diaNoTopo()), 2).titulo, dias: '' };
+  const t = aba === 'semana' ? Nucleo.tituloDaVista(inicioAVista(), n) : aba === 'listas' ? { titulo: 'Listas', dias: '' } : aba === 'ano' ? { titulo: String(anoAVista()), dias: '' } : { titulo: Nucleo.tituloDaVista(primeiroDoMes(aba === 'mes' ? mesIso || diaAtual : diaNoTopo()), 2).titulo, dias: '' };
   const h = document.getElementById('rotulo-mes'), ano = ' de ' + diaAtual.slice(0, 4), comAno = t.titulo.endsWith(ano);
   if (h.textContent !== t.titulo) h.replaceChildren(comAno ? t.titulo.slice(0, -ano.length) : t.titulo, ...(comAno ? [el('span', 'so-ano', ano)] : []));
   $rotuloDias.textContent = t.dias;
-  const setas = { Dia: ['Dia anterior', 'Próximo dia'], '3 dias': ['3 dias antes', '3 dias depois'], Mês: ['Mês anterior', 'Próximo mês'] }[nome] || ['Semana anterior', 'Próxima semana'];
+  const setas = { Dia: ['Dia anterior', 'Próximo dia'], '3 dias': ['3 dias antes', '3 dias depois'], Mês: ['Mês anterior', 'Próximo mês'], Ano: ['Ano anterior', 'Próximo ano'] }[nome] || ['Semana anterior', 'Próxima semana'];
   ['bt-antes', 'bt-depois'].forEach((id, i) => { const b = document.getElementById(id); b.style.visibility = aba === 'listas' ? 'hidden' : ''; b.title = setas[i]; b.setAttribute('aria-label', setas[i]); });
   $btVisao.firstElementChild.textContent = nome;
   const comFoco = $tabs.contains(document.activeElement);
@@ -28839,6 +29271,7 @@ const idsDasCats = () => estado.cats.map((c) => c.id).concat(estado.tarefas.some
 function periodoAVista() {
   if (aba === 'semana') return [inicioAVista(), Nucleo.somaDias(inicioAVista(), nDias() - 1)];
   if (aba === 'mes') { const d = Nucleo.deIso(mesIso || diaAtual); return [Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth(), 1)), Nucleo.isoDia(new Date(d.getFullYear(), d.getMonth() + 1, 0))]; }
+  if (aba === 'ano') { const a = String(anoAVista()).padStart(4, '0'); return [a + '-01-01', a + '-12-31']; }
   return [diaAtual, Nucleo.somaDias(diaAtual, 6)];
 }
 // ---- Planejar: um horário para o que espera (v36) ----
@@ -29576,6 +30009,7 @@ function mostrarNaAgenda(id) {
   diaFoco = t.data;
   if (aba === 'linha') prepararLinhaPara(t);
   else if (aba === 'mes') { mesIso = primeiroDoMes(t.data); diaSel = t.data; }
+  else if (aba === 'ano') { irParaAno(anoDe(t.data), t.data); return; }
   else if (!naVista(t.data)) semanaInicio = inicioPara(t.data);
   render();
   mostrarCartao(id, false);
@@ -29901,7 +30335,7 @@ document.addEventListener('contextmenu', (e) => {
   if (!naMesa() || arraste || gestoNaGrade || (painel && !comCartao()) || !e.target.closest) return;
   if ($menu.contains(e.target)) { e.preventDefault(); return; }
   const item = e.target.closest('#corpo :is(.mini,.task,.cm>*)[data-id],#resumo .mini[data-id]'), t = item && estado.tarefas.find((x) => x.id === item.dataset.id);
-  const col = e.target.closest('#corpo .col'), area = e.target.closest('.col-horas'), cel = e.target.closest('#corpo .cell[data-data]'), pelaTecla = e.button !== 2 || (!e.clientX && !e.clientY);
+  const col = e.target.closest('#corpo .col'), area = e.target.closest('.col-horas'), cel = e.target.closest('#corpo :is(.cell,.ad)[data-data]'), pelaTecla = e.button !== 2 || (!e.clientX && !e.clientY);
   const r = (item || cel || (col && col.querySelector('.colh')) || $corpo).getBoundingClientRect(), x = pelaTecla ? r.left + 16 : e.clientX, y = pelaTecla ? Math.min(r.bottom, innerHeight) - 8 : e.clientY;
   if (t) { e.preventDefault(); abrirMenu(x, y, t.titulo, () => itensDoCompromisso(t), { pelaTecla }); return; }
   const data = col ? col.dataset.data : cel ? cel.dataset.data : null;
@@ -29951,7 +30385,7 @@ let compactaEm = 0, previaDaFolha = null, compactaPendente = false;
 function assentarCompacta() {
   const pequena = $folha.classList.contains('compacta');
   if (!pequena) { Object.assign($folha.style, { left: '', top: '', bottom: '', maxHeight: '' }); return; }
-  const col = aba === 'semana' ? $corpo.querySelector('.col[data-data="' + folha.data + '"]') : aba === 'mes' ? $corpo.querySelector('.cell[data-data="' + folha.data + '"]') : null, rc = $corpo.getBoundingClientRect();
+  const col = aba === 'semana' ? $corpo.querySelector('.col[data-data="' + folha.data + '"]') : aba === 'mes' || aba === 'ano' ? $corpo.querySelector(':is(.cell,.ad)[data-data="' + folha.data + '"]') : null, rc = $corpo.getBoundingClientRect();
   const c = col && col.getBoundingClientRect(), lugar = previaDaFolha && previaDaFolha.isConnected ? previaDaFolha.getBoundingClientRect() : c, folga = FOLGA_DO_CARTAO;
   $folha.style.maxHeight = innerHeight - 2 * folga + 'px';
   const p = Nucleo.lugarDoCartao({ topoDoItem: lugar ? Math.max(rc.top, Math.min(lugar.top, rc.bottom - 80)) : null, coluna: c && c.right > rc.left && c.left < rc.right ? { left: c.left, right: c.right } : null, largura: $folha.offsetWidth, altura: $folha.offsetHeight, janela: { largura: innerWidth, altura: innerHeight, pe: folga }, folga });
@@ -30100,7 +30534,7 @@ function comandos() {
     { texto: 'Pesquisar compromissos', tecla: '/', icone: 'lupa', outras: 'buscar procurar achar', acao: abrirBusca },
     { texto: 'Falar com o secretário', icone: 'microfone', outras: 'voz ditar assistente microfone', acao: () => abrirFala(true) },
     { texto: 'Escrever para o secretário', icone: 'lapis', outras: 'perguntar pedir assistente digitar', acao: () => abrirFala(false, true) },
-    vista('Dia', 'D', 'semana', 1), vista('3 dias', '3', 'semana', 3, 'tres'), vista('Semana', 'W', 'semana', mesa.uteis ? 5 : 7), vista('Mês', 'M', 'mes', null), vista('Agenda', 'A', 'linha', null, 'lista cronologica linha'), vista('Listas', 'L', 'listas', null, 'compras tarefas'),
+    vista('Dia', 'D', 'semana', 1), vista('3 dias', '3', 'semana', 3, 'tres'), vista('Semana', 'W', 'semana', mesa.uteis ? 5 : 7), vista('Mês', 'M', 'mes', null), vista('Ano', 'Y', 'ano', null, 'doze meses feriados feriadao'), vista('Agenda', 'A', 'linha', null, 'lista cronologica linha'), vista('Listas', 'L', 'listas', null, 'compras tarefas'),
     ...(mesa.ocultas.length < idsDasCats().length ? [{ texto: 'Esconder todas as categorias', icone: 'fechar', outras: 'filtro nenhuma ocultar', acao: () => mostrarCategorias(idsDasCats()) }] : []),
     ...(mesa.ocultas.length ? [{ texto: 'Mostrar todas as categorias', icone: 'check', outras: 'filtro limpar tirar', acao: () => mostrarCategorias([]) }] : []),
     ...estado.cats.map((c) => ({ texto: 'Ver só ' + c.nome, cor: c.cor, outras: 'filtro categoria filtrar', acao: () => mostrarCategorias(idsDasCats().filter((id) => id !== c.id)) })),
@@ -30212,7 +30646,7 @@ document.body.append($atalhos);
 for (const d of [$paleta, $atalhos]) d.addEventListener('click', (e) => { if (e.target === d) d.close(); }); // o clique fora
 const ATALHOS = [
   ['Ir', [['T', 'Hoje'], ['J', 'Avançar'], ['K', 'Voltar'], ['N', 'Próximo compromisso'], ['/', 'Pesquisar']]],
-  ['Ver', [['D', 'Dia'], ['3', '3 dias'], ['W', 'Semana'], ['M', 'Mês'], ['A', 'Agenda'], ['L', 'Listas'], ['P', 'Planejar'], ['R', 'Rotina'], ['[', 'Coluna da esquerda'], [']', 'Coluna do dia']]],
+  ['Ver', [['D', 'Dia'], ['3', '3 dias'], ['W', 'Semana'], ['M', 'Mês'], ['Y', 'Ano'], ['A', 'Agenda'], ['L', 'Listas'], ['P', 'Planejar'], ['R', 'Rotina'], ['[', 'Coluna da esquerda'], [']', 'Coluna do dia']]],
   ['Marcar', [['C', 'Criar'], ['Ctrl+V', 'Colar o copiado'], ['Ctrl+Z', 'Desfazer'], ['Ctrl+Shift+Z', 'Refazer']]],
   ['No compromisso escolhido', [['Enter', 'Abrir'], ['E', 'Editar'], ['F2', 'Mudar o nome'], ['F', 'Feito, ou não'], ['Delete', 'Apagar'], ['Ctrl+D', 'Duplicar logo depois'], ['Ctrl+C', 'Copiar'], ['↑ ↓ ← →', 'Ir ao vizinho'], ['Shift+setas', 'Mudar a hora ou o dia'], ['Ctrl+↑ ↓', 'Mudar a duração'], ['Shift+F10', 'Abrir o menu']]],
 ];
@@ -30251,7 +30685,7 @@ function irAoProximo() {
   const a = Nucleo.aSeguir(estado.tarefas, diaAtual, horaAgora());
   if (a && a.id) verSalvo(a.id); else toast('Nada mais marcado com hora');
 }
-const VISTA_DA_TECLA = { d: ['semana', 1], 3: ['semana', 3], m: ['mes'], a: ['linha'], l: ['listas'] };
+const VISTA_DA_TECLA = { d: ['semana', 1], 3: ['semana', 3], m: ['mes'], y: ['ano'], a: ['linha'], l: ['listas'] };
 document.addEventListener('keydown', (e) => {
   if (!naMesa() || e.defaultPrevented || e.isComposing || !$menu.hidden || $paleta.open || $atalhos.open || arraste || gestoNaGrade || leituraFalhou) return;
   const k = e.key.length === 1 ? e.key.toLowerCase() : e.key, ctrl = (e.ctrlKey || e.metaKey) && !e.altKey;
@@ -30291,10 +30725,10 @@ document.addEventListener('keydown', (e) => {
   else if (t && k === 'f') fez(() => { alternarFeito(t.id); if (!comCartao()) focarCompromisso(t.id); });
 });
 
-// ---- o Mês com o mouse ----
+// ---- o Mês e o ano com o mouse ----
 // Um nome escrito na célula é o compromisso: o clique abre, o arraste leva a outro dia, o botão direito mostra o que dá para fazer. O dia
 // em si, clicado, vai para a coluna da direita; duas vezes, marca nele. "Mais 4" mostra o dia inteiro sem mexer na grade; pelo teclado,
-// é o Enter no dia já escolhido, com a coluna recolhida.
+// é o Enter no dia já escolhido, com a coluna recolhida. No ano (v50), que não escreve nomes, sem a coluna o primeiro clique já mostra o dia.
 function itensDoDia(iso) {
   const lista = Nucleo.ordenarDia(estado.tarefas.filter((t) => t.data === iso)), n = lista.filter(escondido).length;
   return [
@@ -30305,23 +30739,24 @@ function itensDoDia(iso) {
     { texto: 'Abrir o dia', icone: 'semana', acao: () => { diaFoco = iso; verVista('semana', 1); } },
   ];
 }
-let diaDoClique = null; // o do primeiro clique: ele redesenha a grade, e o segundo já não cai no mesmo elemento (nem o navegador manda o dblclick)
+let diaDoClique = null; // o do primeiro clique: ele redesenha a grade, e o segundo já não cai no mesmo elemento (nem o navegador manda o dblclick). null: o primeiro não foi num dia
 $corpo.addEventListener('pointerdown', (e) => {
   const s = naMesa() && aba === 'mes' && e.target.closest('.cm [data-id]');
   if (s) tocarMini(e, s, s.dataset.id);
 });
 $corpo.addEventListener('click', (e) => {
-  const cel = naMesa() && aba === 'mes' && Date.now() >= engolirCliqueAte && e.target.closest('.cell[data-data]');
+  const cel = naMesa() && (aba === 'mes' || aba === 'ano') && e.target.closest(':is(.cell,.ad)[data-data]'), segundo = e.detail === 2 && diaDoClique !== null; // dois cliques no nome de um mês: o segundo cai num dia do Mês, e ali é o primeiro
+  if (!segundo) diaDoClique = cel ? cel.dataset.data : null;
   if (!cel) return;
-  const s = e.target.closest('.cm [data-id]'), mais = e.target.closest('.cm b') || (e.detail === 0 && cel.dataset.data === diaSel && !colunaAberta('painel'));
-  if (e.detail < 2) diaDoClique = cel.dataset.data;
+  const s = e.target.closest('.cm [data-id]'), mais = e.target.closest('.cm b') || ((aba === 'ano' ? e.detail < 2 : e.detail === 0 && cel.dataset.data === diaSel) && !colunaAberta('painel'));
   const iso = diaDoClique;
-  if (e.detail === 2 && !s && !mais) { e.stopPropagation(); if (comCartao()) fecharPainel({ devolver: false }); if (!painel) abrirFolha({ data: iso }); return; }
+  if (segundo && !s && !mais) { e.stopPropagation(); if (comCartao()) fecharPainel({ devolver: false }); if (!painel) abrirFolha({ data: iso }); return; }
+  if (aba === 'ano') { irParaAno(anoAVista(), iso); $corpo.querySelector('.ad[data-data="' + iso + '"]').focus({ preventScroll: true }); }
   if (!s && !mais) return;
   e.stopPropagation();
-  if (iso !== diaSel && primeiroDoMes(iso) === mesIso) selecionarDia(iso);
+  if (aba === 'mes' && iso !== diaSel && primeiroDoMes(iso) === mesIso) selecionarDia(iso);
   if (s) { abrirFicha(s.dataset.id); return; }
-  const r = ($corpo.querySelector('.cell[data-data="' + iso + '"]') || cel).getBoundingClientRect();
+  const r = ($corpo.querySelector(':is(.cell,.ad)[data-data="' + iso + '"]') || cel).getBoundingClientRect();
   abrirMenu(r.left + 8, r.top + 32, nomeDoDia(iso).join(', '), () => itensDoDia(iso), { pelaTecla: e.detail === 0 });
 }, true);
 
@@ -30338,12 +30773,12 @@ function porCascaNoLugar() {
   const por = (id) => document.getElementById(id), topo = $app.querySelector('.top'), acoes = $app.querySelector('.top-acoes'), foco = document.activeElement, tabs = (...quais) => $tabs.append(...quais.map((q) => $tabs.querySelector(q)));
   if (naMesa()) {
     topo.append(...['bt-lado', 'bt-hoje', 'bt-antes', 'bt-depois', 'rotulo-mes', 'rotulo-dias', 'bt-filtro', 'rotulo-aba', 'bt-visao', 'tabs', 'dock', 'bt-buscar', 'bt-exibir', 'bt-ajustes', 'bt-resumo'].map(por));
-    tabs('[data-dias="1"]', '[data-dias="3"]', '[data-aba="semana"]', '[data-aba="mes"]', '[data-aba="linha"]', '[data-aba="listas"]');
+    tabs('[data-dias="1"]', '[data-dias="3"]', '[data-aba="semana"]', '[data-aba="mes"]', '[data-aba="ano"]', '[data-aba="linha"]', '[data-aba="listas"]');
   } else {
     acoes.append(...['bt-hoje', 'bt-buscar', 'bt-ajustes'].map(por));
     topo.append(por('rotulo-mes'), acoes, por('rotulo-aba'));
     $app.append(por('dock'), $tabs);
-    tabs('[data-aba="linha"]', '[data-aba="semana"]', '[data-aba="mes"]', '[data-aba="listas"]');
+    tabs('[data-aba="linha"]', '[data-aba="semana"]', '[data-aba="mes"]', '[data-aba="ano"]', '[data-aba="listas"]');
   }
   if (foco && foco !== document.activeElement && $app.contains(foco)) foco.focus({ preventScroll: true });
 }

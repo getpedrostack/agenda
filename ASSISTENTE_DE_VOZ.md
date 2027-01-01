@@ -4,7 +4,7 @@ Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29);
 vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
 memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
 categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Em 27/12/2026 (v49), aprendeu
-as palavras do trabalho em petróleo e gás. Ler antes de mexer em qualquer coisa que envolva fala,
+as palavras do trabalho em petróleo e gás. Em 01/01/2027 (v50), "o ano" dito sozinho passou a ser este ano, com um botão para a tela dele, e a conferência ficou mais curta. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -92,7 +92,7 @@ palavra custa 13 ms. O que um pedaço de fala diz sobre dias e horas fica guarda
 | participantes | Ficam no título ("Ligar para Ivo Moreira") ou na observação: o app não tem um campo de pessoas |
 | data, hora_inicio, hora_fim, duracao | `data`, `hora`, `fim` (a duração é a conta entre os dois) |
 | recorrencia, lembrete | `rep`, `aviso` |
-| categoria | `cat` quando foi dita; senão, a que `assuntoDe` achar, com a certeza dela. Só a de certeza baixa é dita em voz alta, para dar a chance de corrigir |
+| categoria | `cat` quando foi dita; senão, a que `assuntoDe` achar, com a certeza dela. Só a de certeza baixa é dita em voz alta, para dar a chance de corrigir. Na tela (v50), a que ele tem certeza é uma linha com "Trocar"; a que é palpite já vem com as opções abertas |
 | campos_pendentes | o que `oQueFalta` devolve |
 | campos_ambiguos | `ambiguo` (dois dias ditos, por exemplo); `semPeriodo` ("às sete": fica 07:00, com 19:00 a um toque); `vago` ("semana que vem") |
 | prazo (v44) | "até sexta": o dia é a sexta, sem hora, e a anotação começa por "Até sexta, 18/12". É dali que o Planejar lê (`prazoDe`) e propõe antes. "Na sexta" é na sexta |
@@ -266,6 +266,7 @@ orçamento do Beto" continuam compromissos.
 |---|---|
 | "na segunda quinzena de janeiro", "no último fim de semana do mês", "nos primeiros dez dias de fevereiro", "no primeiro semestre" | O pedaço, com as datas à vista |
 | "no ano que vem", "em 2027", "em março do ano que vem" | O ano dito logo depois do mês é do mês |
+| "mostra o ano", "como está o meu ano?", "o ano tá cheio?", "mostra 2028" (v50) | Dito sozinho, é este ano, ou o que foi dito (`comOPeriodoDito`), também com "por favor" e "pra mim", e a resposta traz "Ver o ano". Só quando a frase inteira é sobre ele: "planejar o ano" e "mostrar o ano do carro para o mecânico" são nomes |
 | "na semana do carnaval", "entre o Natal e o ano novo", "depois da páscoa" | Conta da data da festa daquele ano. "Depois de" vai por um mês |
 | "a terça depois do ano novo", "dois dias antes do Natal", "a última sexta de janeiro", "daqui a duas segundas" | Um dia só |
 | "a partir de segunda", "do dia 10 em diante" | Dali em diante, por um mês. "A partir das dez" é hora |
@@ -471,6 +472,16 @@ A segunda foi pior do que a primeira, e isso diz o tamanho do que falta: **fora 
 
 **As conversas no navegador**: 75 roteiros na v38, 89 na v42, 98 na v43 e na v44 e 100 na v45, todos certos, entre eles os cenários A a H do pedido.
 
+**O ano, na v50.** Listas de 01/01/2027, medidas uma vez cada, da mesma mão que fez as regras. As duas primeiras, escritas antes de olhar o código; a última, com as regras delas prontas, para achar o que ainda não cobriam.
+
+| | Certas na primeira medida |
+|---|---|
+| 22 jeitos de perguntar pelo ano inteiro ("mostra o ano", "como está o meu ano?", "mostra 2028"), antes de mudar qualquer coisa | 2 |
+| 11 nomes com "ano" dentro ("fechar o ano com o contador"), que têm de continuar compromissos | 11 |
+| 14 dos mesmos pedidos ditos com gentileza ("mostra o ano pra mim"), já com as regras novas | 4 |
+
+O que falhou foi corrigido depois, menos "como ficou o ano?", a que ele responde que não sabe. As listas viraram teste (`testes/voz/ano.mjs`), com os nomes parecidos que se tentou confundir.
+
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
@@ -556,6 +567,8 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | O que é do trabalho cai em Trabalho, e o que é do café, do forró, da saúde e da casa não muda de lugar, com ou sem essa categoria na agenda | `trabalho.test.mjs`, com `voz/trabalho.mjs` |
 | "Ensaio não destrutivo" não é o ensaio da banda, e "não conformidade" não perde o "não" | `trabalho.test.mjs` |
 | O que se pergunta de uma categoria responde só por ela; o dia, a tarde e a lista não são categoria | `trabalho.test.mjs` |
+| "O ano", dito sozinho, nunca vira hoje nem um compromisso chamado "Mostra o ano" | `ano.test.mjs`; cena Z7 |
+| A categoria de que ele tem certeza é uma linha; "Trocar" só mostra as outras, e nada é marcado sem o sim. A que é palpite já vem com as opções | cenas O, O2 e O3 |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
 

@@ -214,6 +214,7 @@ test('COR_BARRA e FUNDOS_CATS são os do CSS: a barra é o --fundo; as categoria
     assert.deepEqual([...N.FUNDOS_CATS[tema]], [tok(T, '--fundo'), tok(T, '--sup-1'), tok(T, '--sup-2')], tema);
     assert.equal(N.VISUAIS[tema].painel, tok(T, '--painel'), tema);
     assert.equal(N.VISUAIS[tema].texto2, tok(T, '--texto-2'), tema);
+    assert.equal(N.VISUAIS[tema].texto, tok(T, '--texto'), tema);
   }
   const manifesto = JSON.parse(readFileSync(new URL('../manifest.webmanifest', import.meta.url), 'utf8'));
   assert.equal(manifesto.background_color, tok(ESC, '--fundo')); // a tela de abertura do app instalado

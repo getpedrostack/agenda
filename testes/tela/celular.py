@@ -5,16 +5,17 @@
 #   mapa      (v47) os sete dias no alto da Semana e o fio na faixa de cada dia: a forma, o toque num dia, e levar um compromisso até ele
 #   listas    (v47) abertas na aba: riscar ali não tira nada do lugar, o riscado sai quando se sai da aba, arrastar apaga (e volta), "mais 4" abre a folha
 #   busca     (v47) antes da primeira letra, os nomes e os lugares que mais voltam: um toque busca, e nada disso fica guardado
+#   presa     (v50) o que fica preso, no alto e no pé, cobre tudo o que passa por trás: medido nos pontos pintados, na densidade de um celular de verdade (1,83 ponto por px)
 #   tamanhos  sete telas (de 360 a 430 de largura, e deitado), as quatro abas e a letra maior: nada sai pelo lado e todo botão tem alvo de toque
-# Uma parte só: python testes/tela/celular.py gestos | varios | hoje | mapa | listas | busca | tamanhos (tamanhos:1/3 roda um terço)
-import json, sys, urllib.parse
+# Uma parte só: python testes/tela/celular.py gestos | varios | hoje | mapa | listas | busca | presa | tamanhos (tamanhos:1/3 roda um terço)
+import base64, json, sys, urllib.parse
 from datetime import date, timedelta
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
 HOJE = date(2026, 12, 16)  # uma quarta-feira, às 10:20
-partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'hoje', 'mapa', 'listas', 'busca', 'tamanhos']]
+partes = [x.partition(':') for x in sys.argv[1:] or ['gestos', 'varios', 'hoje', 'mapa', 'listas', 'busca', 'presa', 'tamanhos']]
 certas = erradas = 0
 
 
@@ -52,8 +53,8 @@ LISTAS = {'versao': 1, 'historico': {}, 'listas': [{'id': 'L1', 'nome': 'Mercado
 with sync_playwright() as p:
     b = p.chromium.launch()
 
-    def abrir(largura, altura, aba, hora='10:20', **pref):
-        c = b.new_context(viewport={'width': largura, 'height': altura}, service_workers='block', locale='pt-BR', reduced_motion='reduce', color_scheme='dark', has_touch=True, is_mobile=True, device_scale_factor=2)
+    def abrir(largura, altura, aba, hora='10:20', dpr=2, **pref):
+        c = b.new_context(viewport={'width': largura, 'height': altura}, service_workers='block', locale='pt-BR', reduced_motion='reduce', color_scheme='dark', has_touch=True, is_mobile=True, device_scale_factor=dpr)
         c.route('**/*', lambda r: servir(r) if 'localhost:8765' in r.request.url else r.abort())
         pg = c.new_page()
         pg.set_default_timeout(8000)
@@ -293,6 +294,30 @@ with sync_playwright() as p:
             pg.keyboard.press('Escape'); passa(pg, 700); pg.locator('#bt-buscar').tap(); passa(pg, 700); e = pg.evaluate(ESTA); ver('fechada e aberta de novo, começa dos atalhos', e['atalhos'] and e['q'] == '', e)
             ver('nada disso ficou guardado', pg.evaluate("() => JSON.stringify({ ...localStorage })") == antes and not pg.erros, pg.erros); pg.context.close()
             pg = abre([t('u', 'Dentista', 4, '14:00')]); e = pg.evaluate(ESTA); ver('sem nada que volte, o convite de antes', e['dito'].startswith('Digite ao menos 2 letras') and not pg.evaluate(ATALHOS) and not pg.erros, [e, pg.erros]); pg.context.close()
+        elif parte == 'presa':
+            # a beira da barra cai no meio de um ponto da tela, e a cor de trás vazava ali, numa linha fina; e o compromisso de agora, mais largo que o texto, sobrava dos dois lados da faixa do dia
+            cheia = TAREFAS + [t(f'r{n}{k}', 'Torra da semana', n, h, None, ['torrefacao', 'forro', 'saude'][(n + k) % 3]) for n in range(330) for k, h in enumerate(('08:00', '17:00'))]
+            pg = abrir(393, 791, 'linha', dpr=720 / 393, **{'agenda.v1': json.dumps({'versao': 1, 'tarefas': cheia})})
+            leitor = b.new_page()
+            BARRA = '''(s) => { const c = document.getElementById('corpo').getBoundingClientRect(), e = [...document.querySelectorAll('#corpo ' + s)].find((x) => Math.abs(x.getBoundingClientRect().top - c.top) < 1); if (!e) return null;
+              const r = e.getBoundingClientRect(); return { topo: c.top, esq: r.left, dir: r.right, alto: r.height, dpr: devicePixelRatio, fundo: getComputedStyle(e).backgroundColor, pe: document.querySelector('.dock.oculto') ? 0 : document.getElementById('dock').getBoundingClientRect().top }; }'''
+            # quantos pontos não são do fundo dela: na primeira linha de pontos, de uma borda à outra da tela, e nas duas margens, ao lado dela. E a soma do pé da tela (o campo de falar e as abas), que não muda quando a agenda rola
+            PINTADOS = '''async ([b, r]) => { const i = new Image(); i.src = 'data:image/png;base64,' + b; await i.decode(); const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0);
+              const f = r.fundo.match(/[\\d.]+/g).map(Number), fora = (X, Y, L, A) => { const d = x.getImageData(X, Y, L, A).data; let n = 0; for (let k = 0; k < d.length; k += 4) if ([0, 1, 2].some((q) => Math.abs(d[k + q] - f[q]) > 8)) n++; return n; };
+              const y = Math.floor(r.topo * r.dpr), e = Math.floor(r.esq * r.dpr) - 1, d = Math.ceil(r.dir * r.dpr) + 1, a = Math.floor(r.alto * r.dpr) - 4;
+              let s = 0; if (r.pe) { const p = Math.ceil(r.pe * r.dpr) + 2, z = x.getImageData(0, p, i.width, i.height - p).data; for (const v of z) s = (s * 31 + v) | 0; } return [fora(0, y, i.width, 1), fora(0, y, e, a) + fora(d, y, i.width - d, a), s]; }'''
+            for nome, barra, vai in (('Agenda', '.day', None), ('Semana', '.wkbar', '.tabs [data-aba=semana]'), ('Ano', '.wkbar', '.tabs [data-aba=mes]')):
+                if vai: pg.locator(vai).tap(); passa(pg, 900)
+                if nome == 'Ano': pg.locator('.wkbar b button').tap(); passa(pg, 900)
+                linha, lados, pes, vistas = [], [], set(), 0
+                for y in range(30, 1000, 57):
+                    pg.evaluate("(y) => { document.getElementById('corpo').scrollTop = y; }", y); passa(pg, 50); r = pg.evaluate(BARRA, barra)
+                    if not r: continue
+                    vistas += 1; n = leitor.evaluate(PINTADOS, [base64.b64encode(pg.screenshot()).decode(), r]); linha += [(y, n[0])] if n[0] else []; lados += [(y, n[1])] if n[1] else []; pes |= {n[2]} if r['pe'] else set()
+                ver(f'{nome}: rolando, nada aparece na beira da barra presa', vistas > 3 and not linha, [vistas, linha])
+                ver(f'{nome}: nem dos lados dela', not lados, lados)
+                ver(f'{nome}: nem na emenda entre o campo de falar e as abas', len(pes) == 1, len(pes))
+            ver('presa: sem erro na página', not pg.erros, pg.erros); leitor.close(); pg.context.close()
         elif parte == 'tamanhos':
             # cada botão à vista: um quadrado de 24 px no meio dele responde por ele (WCAG 2.5.8), e os do polegar, um de 44
             MEDE = """() => {

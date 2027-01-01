@@ -206,6 +206,67 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v50, 01/01/2027: décima segunda rodada, um degrau acima do mês
+
+**De onde partiu.** Quem usa pediu melhoria no desenho, na identidade e na experiência do app inteiro. As telas da v49 foram olhadas no tamanho de um celular de verdade (393 × 791) e no computador, com uma agenda rala e uma cheia, as duas
+inventadas. O que sobrou são duas coisas: faltava uma distância de onde ver o ano, e o app ainda repetia o que já estava dito. Para voltar atrás: etiqueta `v49-antes-da-decima-segunda-rodada`.
+
+| Na v49 | O que mudou | Por quê |
+|---|---|---|
+| O maior pedaço de tempo à vista era um mês | **O Ano**: os doze meses numa tela, cada dia com as cores do que há nele. Embaixo (ao lado, no computador), os feriados que vêm, os dias seguidos que dão e o que já há marcado neles | Achar o mês cheio, o vazio ou o próximo feriado que emenda pedia onze toques numa seta |
+| O próximo compromisso tinha o fundo, e a mesma letra dos outros | O nome e a hora sobem um degrau, e o fio do agora termina em quanto falta ("Em 1 h 20") | O olho chegava antes no atrasado e no número do dia |
+| "3 de 3 pendentes" | "3 pendentes", até o primeiro se resolver | O "de" só diz algo quando há andamento |
+| O secretário mostrava as cinco categorias abertas antes do sim, mesmo quando tinha certeza de uma | Uma linha com a escolhida e "Trocar". Quando é palpite, as opções já vêm abertas, e a voz diz | A v49 pôs a quinta, e a conferência cresceu outra fileira |
+| Na Semana do celular, um nome comprido acabava em reticências | Até duas linhas, com a barra da cor na altura dele | O lugar sobrava embaixo |
+| No Mês do computador, o dia da semana, o número e os nomes começavam em verticais diferentes | Uma vertical só, de cima a baixo | Um desvio de 2 px repetido sete vezes lê-se como tremido |
+| No celular, o que passa por trás aparecia numa linha fina: no alto das barras presas, com a tela rolando, e embaixo, na emenda do campo de falar com as abas, até com ela parada. E as pontas do compromisso de agora sobravam dos dois lados da faixa do dia | O que fica preso cobre tudo: o fundo vai até as bordas da tela, e um ponto além. Rolando a Agenda, a Semana e o Ano, nenhum ponto de cor sobra. No computador, a régua dos dias fazia o mesmo com a tela a 125%, e também parou | Numa tela de 1,83 ponto por px, a beira cai no meio de um ponto. Já era de antes; o Ano, cheio de cor, deixou à vista |
+| Na coluna do dia do computador, o círculo ficava 3,5 px acima do nome | No meio da primeira linha, em qualquer tamanho de letra | Já era de antes; achado medindo as outras linhas |
+| "Mostra o ano" virava um compromisso com esse nome, e "como está o meu ano?" respondia por hoje | É este ano, e a resposta tem "Ver o ano" | A tela nova precisava de quem a chamasse falando |
+
+**O mesmo dia, nas duas versões**, medido pelo roteiro no celular de 393 × 791:
+
+| | v49 | v50 |
+|---|---|---|
+| Toques, a partir do Mês, para ver os doze meses | 11, um mês de cada vez | 1 |
+| Nomes cortados na Semana, com a agenda rala e com a cheia | 2 de 16; 5 de 34 | 0 de 16; 1 de 34 |
+| Altura da conferência do secretário ("visita técnica quinta às 13") | 416 px | 256 px |
+| Botões nela, antes do "Marcar" | 5 | 1 |
+| Jeitos de pedir o ano que o secretário entende, de 22 escritos antes de mexer nele | 2 | 21 (corrigidos, são teste, e não medida) |
+| Os mesmos pedidos ditos com gentileza, 14, escritos com as regras novas prontas | 1 | 4 na primeira medida; 14 depois de corrigidos |
+
+**O Ano já tinha sido recusado**, na v33: 365 quadrados sem nome não respondiam a nada que o Mês não respondesse. A recusa virou condição. Ele só tem o que serve a três perguntas: onde está cheio e onde está vazio; em
+que meses uma categoria se concentra (tocada embaixo dos meses, ela fica sozinha); que feriados emendam, e o que já há neles. Nome, hora e total de cada dia ficaram de fora.
+
+**Escolhas, e por quê.**
+- **No celular, um degrau, e não uma aba.** O ano se olha de vez em quando, e uma sexta coisa no pé apertaria as que se usam o dia inteiro. Ele mora no meio da barra do Mês, onde a Semana já levava à Rotina; o Voltar do aparelho desce.
+- **A cor da categoria, e não um tom de calor.** Um tom diria quanto; a cor diz de quê, e é a linguagem que o app já fala. O quanto aparece nas faixas, até três por dia.
+- **Sem número no dia, no celular.** O quadrado tem 15 px, e nada abaixo de 12 se escreve. Pelo mesmo motivo o botão é o mês inteiro. No computador há número, e a cor atrás dele é calculada para ele se ler (4,5:1 nos doze temas, com qualquer
+  cor da pessoa).
+- **O feriado diz os dias do calendário, e mais nada.** "Terça; com a segunda, 4 dias" não supõe que a pessoa folgue na segunda, nem marca coisa alguma.
+- **O filtro é de passagem.** Sai com a tela: uma categoria escondida e esquecida é pior do que um toque a mais.
+- **De graça, um calendário de parede**: imprimir no Ano dá os doze meses e os feriados numa folha deitada.
+
+**Expectativas de teste mudadas, e por quê.** Em `aseguir`, três frases da contagem ("1 de 1 pendente" → "1 pendente"): o número conferido é o mesmo, e caiu a repetição. Em `conversas.py`, a cena que troca a categoria toca antes em "Trocar",
+porque a grade não está mais aberta; o que ela confere continua igual, e duas cenas novas seguram os dois jeitos. Em `design`, `--c-dia` entrou na lista das variáveis que a página escreve. Nenhum limite foi afrouxado.
+
+**O que a revisão interna achou, antes de publicar.**
+- No celular de 393 × 791, o título dos feriados começava exatamente embaixo da dobra: a tela parecia acabar nas cores. Apertando o espaço entre os meses, ele aparece.
+- Com a letra em 24 e 32, nomes de mês e de feriado saíam pelo lado: dezesseis das 63 conferências de tamanho. Agora são menos meses por fila, sempre num divisor de doze.
+- Dois cliques no nome de um mês abriam o mês e marcavam um compromisso no dia que nascia debaixo do mouse. No celular, o segundo toque em "Ano" caía no "Mês", no mesmo lugar, e desfazia o primeiro.
+- No alto contraste do sistema, as cores dos dias sumiam.
+- A linha fina em volta do que fica preso só apareceu quando a tela foi fotografada rolando, na densidade de um celular de verdade: os testes usavam 2 pontos por px, onde a beira nunca cai no meio de um ponto. A de baixo já estava nas
+  imagens da v48 e da v49, quase da cor do fundo, e ninguém a tinha visto. Agora é teste (`celular.py presa`).
+- "Mostra o ano" funcionava, e "mostra o ano pra mim", não: de 14 jeitos gentis de pedir, 4 davam certo. A mesma medida mostrou que "como anda a semana?" e "queria dar uma olhada no mês" viravam compromissos, desde antes. Todos corrigidos.
+- "Por mês: janeiro, 21", quando tudo cai num mês só, repetia o número de cima: agora é "Todos em janeiro".
+
+**Limites aceitos.** Quem não distingue as cores depende do filtro para saber de que é um dia. No Scandalli, o quadrado do fim de semana vazio quase some no fundo. Num dia com quatro categorias, aparecem três. A "Como ficou o ano?" o
+secretário continua respondendo que não sabe. O limite da v33, "não há visão do ano", deixou de valer.
+
+**Evidências.** 1.278 testes de regra e 125 do servidor. Na tela, sem erro, sobre o código que foi ao ar: 190 conferências no celular, 145 do Ano, 806 no computador, 238 de aparência, 308 de impressão, 69 de voltar atrás, 96 do Planejar, 54 da
+Rotina, os 420 minutos da régua, 64 dos avisos e as 7 do aviso de verdade, 72 com dois aparelhos e as 103 conversas por voz. Das 8.498 frases dos testes, lidas pela v49 e pela v50, 29 mudaram, conferidas uma a uma: todas eram perguntas que
+viravam compromisso, busca ou "não sei". Olhadas em imagem, com agenda inventada e nas duas versões: Hoje, Semana, Mês, Planejar e Ano, no Scandalli, no Valhalla e no Original Coffee, no tamanho de um celular de verdade e no computador.
+Sem prova, porque depende do aparelho de quem usa: o Ano com o dedo de verdade, e a linha fina, que foi vista e corrigida numa réplica do tamanho do celular.
+
 ## v49, 27/12/2026: uma categoria para o trabalho
 
 **De onde partiu.** Quem usa pediu a categoria Trabalho. As quatro de fábrica cobriam a casa, o café, a música e a saúde, e a profissão caía em Pessoal ou em Torrefação. Para voltar atrás: etiqueta `v48-antes-do-trabalho`.
