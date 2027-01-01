@@ -206,7 +206,7 @@ def listas(b):
 
 def secretario(b):
     x = Tela(b, 390, 844, True); pg = x.pg
-    diz = lambda f: (pg.evaluate('painel === $fala') or pg.locator('#bt-escrever').click(), x.passa(400), pg.fill('#fa-q', f), pg.keyboard.press('Enter'), x.passa(500), pg.locator('#fa-resposta').inner_text())[-1]
+    diz = lambda f: (pg.evaluate('painel === $fala') or pg.locator('#bt-escrever').click(), x.passa(400), pg.fill('#fa-q', f), pg.keyboard.press('Enter'), x.passa(500), pg.locator('#fa-resposta').inner_text().replace('\u00a0', ' '))[-1]
     r = diz('desfaz'); ver('sem nada', 'Não tenho nada para desfazer' in r, r); x.fecha()
     pg.locator('.task[data-id="c"] .ck').click(); x.passa(300)
     r = diz('desfaz a última mudança')

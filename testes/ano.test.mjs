@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { carregarNucleo } from './nucleo.mjs';
-import { GENTIS, NAO_SABE, NOMES, PERGUNTAS, SEMANA } from './voz/ano.mjs';
+import { ATE, GENTIS, MUITA, NAO_SABE, NOMES, NOMES_51, NO_ANO, PERGUNTAS, SEMANA } from './voz/ano.mjs';
 
 const N = carregarNucleo();
 const plano = (x) => JSON.parse(JSON.stringify(x));
@@ -149,4 +149,56 @@ test('a resposta sobre um ano inteiro leva à tela dele; a de um mês, a de uma 
   assert.equal(botoes('o que eu tenho no ano que vem?')[0].data, '2028-12-31');
   assert.equal(botoes('mostra o ano')[1].tipo, 'abrir', 'e a agenda continua a um toque');
   for (const f of ['como está o mês?', 'o que eu tenho essa semana?', 'quando é a consulta?', 'quais são os próximos feriados?', 'quantas torras eu tenho esse ano?']) assert.ok(!botoes(f).some((a) => a.tipo === 'ano'), f);
+});
+
+// ---------- comparar e contar dentro do ano (v51) ----------
+const DIA20 = new Date(2027, 0, 20, 9, 40), SOLTOS = [t('2027-06-14', 'torra', { titulo: 'Torra', hora: '09:00', fim: '15:00' }), t('2027-02-12', 'pessoal', { titulo: 'Aniversário', hora: null })];
+test('"do ano" numa comparação, "no resto do ano" e "ainda no ano" são o ano, e não hoje, nem os próximos dias', () => {
+  for (const [f, tipo, quer, por] of NO_ANO) { const p = ler(f, DIA20, SOLTOS); assert.deepEqual([p.tipo, p.quer, p.por, p.de, p.ate], [tipo, quer, por, '2027-01-20', '2027-12-31'], f); }
+});
+test('"até março" vai de hoje ao fim dele, e não só março; "até a semana que vem" e "no resto do mês", também', () => {
+  for (const [f, tipo, ate, rotulo] of ATE) { const p = ler(f, DIA20, SOLTOS); assert.deepEqual([p.tipo, p.de, p.ate, p.rotulo], [tipo, '2027-01-20', ate, rotulo], f); }
+  assert.deepEqual([ler('o que eu tenho em março?', DIA20).de, ler('o que eu tenho de fevereiro até março?', DIA20).de], ['2027-03-01', '2027-02-01'], 'sem o até, ou com o começo dito, nada mudou');
+});
+test('"muita coisa" pergunta se está cheio, e não procura um compromisso com esse nome', () => {
+  for (const [f, tipo, quer, rotulo] of MUITA) { const p = ler(f, DIA20, SOLTOS); assert.deepEqual([p.tipo, p.quer, p.rotulo], [tipo, quer, rotulo], f); }
+  for (const [f] of NOMES_51) assert.equal(ler(f, DIA20, SOLTOS).tipo, 'compromisso', f);
+});
+const resposta = (f, tarefas, agora = DIA20) => { const r = N.respostaDaPergunta(ler(f, agora, tarefas), { tarefas, agora, cats: CATS }); return [r.titulo, r.nota]; };
+test('quanto está cheio: um dia só tem nome se é mesmo o mais cheio, e os vazios são contados, e não escolhidos', () => {
+  const h = (data, hora, fim) => t(data, 'pessoal', { titulo: 'x', hora, ...(fim ? { fim } : {}) }), ano = 'o ano tá cheio?';
+  assert.deepEqual(resposta(ano, SOLTOS), ['Não: este ano, 2 compromissos e 6 h ocupadas.', 'O dia mais cheio é segunda, 14 de junho (6 h); 344 dias não têm nada marcado.']);
+  assert.deepEqual(resposta(ano, [SOLTOS[1]]), ['Não: este ano, 1 compromisso, sem hora marcada.', 'Só sexta, 12 de fevereiro, tem algo marcado.'], 'sem hora não é "0 min ocupados"');
+  assert.deepEqual(resposta(ano, [h('2027-02-02', '10:00', '11:00'), h('2027-03-02', '10:00', '11:00')]), ['Não: este ano, 2 compromissos e 2 h ocupadas.', 'Os dias mais cheios são terça, 2 de fevereiro, e terça, 2 de março (1 h cada um); 344 dias não têm nada marcado.']);
+  assert.deepEqual(resposta(ano, [h('2027-02-02', '10:00', '11:00'), h('2027-03-02', '10:00', '11:00'), h('2027-04-06', '10:00', '11:00')])[1], 'Nenhum dia passa de 1 h; 343 dias não têm nada marcado.');
+  assert.deepEqual(resposta(ano, [h('2027-02-02', null), h('2027-03-02', null), h('2027-04-06', null)]), ['Não: este ano, 3 compromissos, sem hora marcada.', 'Nenhum dia passa de 1 compromisso; 343 dias não têm nada marcado.']);
+  assert.deepEqual(resposta(ano, []), ['Não: este ano, nada marcado.', '']);
+  const semana = (...horas) => horas.flatMap((n, i) => (n ? [h(N.somaDias('2027-01-20', i), '10:00', String(10 + n) + ':00')] : []));
+  assert.equal(resposta('essa semana tá cheia?', semana(1, 2, 3, 4, 5, 6, 0))[1], 'O dia mais cheio é segunda, 25 de janeiro (6 h); o mais livre, terça, 26 de janeiro.', 'um vazio só tem nome');
+  assert.equal(resposta('essa semana tá cheia?', semana(2, 2, 3, 4, 5, 6, 7))[1], 'O dia mais cheio é terça, 26 de janeiro (7 h); o mais livre, hoje.', 'nenhum vazio: o primeiro dos menos cheios');
+  assert.equal(resposta('essa semana tá cheia?', semana(2, 2, 2, 2, 2, 2, 2))[1], 'Nenhum dia passa de 2 h.', 'todos iguais');
+});
+test('qual o mais cheio, qual o mais livre: o que não tem nada não vem em segundo lugar, e os empates são contados', () => {
+  assert.deepEqual(resposta('qual o dia mais cheio do ano?', [SOLTOS[0]]), ['Segunda, 14 de junho: 1 compromisso, 6 h ocupadas.', 'Nos outros dias, nada marcado.']);
+  assert.deepEqual(resposta('qual o dia mais cheio do ano?', SOLTOS), ['Segunda, 14 de junho: 1 compromisso, 6 h ocupadas.', 'Depois vem sexta, 12 de fevereiro: 1 compromisso, sem hora marcada.']);
+  assert.deepEqual(resposta('qual o mês mais cheio do ano?', [SOLTOS[0]]), ['Junho: 1 compromisso, 6 h ocupadas.', 'Nos outros meses, nada marcado.']);
+  assert.deepEqual(resposta('qual o mês mais livre do ano?', SOLTOS), ['De 20 a 31 de janeiro: nada marcado.', 'Também sem nada: março; abril; maio; e mais 6.']);
+  assert.deepEqual(resposta('qual o dia mais livre do ano?', SOLTOS), ['Amanhã e sexta, 22 de janeiro: nada marcado.', 'Há mais 341 dias assim.']);
+  assert.match(resposta('quantos dias livres eu tenho no ano?', SOLTOS)[1], /^Os primeiros: hoje; amanhã; sexta, 22 de janeiro; /);
+  assert.match(resposta('qual o mês mais livre?', [], new Date(2027, 0, 1, 9, 0))[1], /^Também sem nada: fevereiro; março; abril; e mais 2\.$/, 'dois dias de julho não são um mês');
+});
+test('no meio do ano, a resposta diz que conta de hoje em diante, que a tela do Ano mostra também o que passou; e o passado se compara até hoje, o ano todo', () => {
+  const julho = new Date(2027, 6, 10, 9, 40), ts = [t('2026-09-15', 'torra', { hora: '09:00', fim: '18:00' }), t('2026-02-10', 'torra', { hora: '09:00', fim: '10:00' }), t('2027-02-12', 'pessoal', { hora: null }), t('2027-06-14', 'torra', { hora: '09:00', fim: '15:00' }), t('2027-10-05', 'saude', { hora: '10:00', fim: '11:00' })];
+  assert.deepEqual(resposta('como está o meu ano?', ts, julho), ['Este ano: 1 compromisso', 'Conto de hoje em diante; 2 já passaram.']);
+  assert.deepEqual(resposta('o ano tá cheio?', ts, julho), ['Não: este ano, 1 compromisso e 1 h ocupada.', 'Só terça, 5 de outubro, tem algo marcado. Conto de hoje em diante.']);
+  assert.deepEqual(resposta('qual o mês mais cheio do ano?', ts, julho), ['Outubro: 1 compromisso, 1 h ocupada.', 'Nos outros meses, nada marcado. Conto de hoje em diante.']);
+  assert.deepEqual(resposta('como está o meu ano?', ts.slice(4), julho), ['Este ano: 1 compromisso', ''], 'sem nada que já passou, nada a explicar');
+  assert.deepEqual(resposta('qual foi o dia mais cheio do ano?', ts, julho), ['Segunda, 14 de junho: 1 compromisso, 6 h ocupadas.', 'Depois vem sexta, 12 de fevereiro: 1 compromisso, sem hora marcada.'], 'dizia que nenhum dia tinha compromisso');
+  assert.deepEqual(resposta('qual foi o dia mais cheio do ano passado?', ts, julho), ['Terça, 15 de setembro de 2026: 1 compromisso, 9 h ocupadas.', 'Depois vem terça, 10 de fevereiro de 2026: 1 compromisso, 1 h ocupada.'], 'só olhava os três primeiros meses');
+  assert.deepEqual(resposta('qual foi o dia mais livre do ano passado?', ts, julho), ['Quinta, 1 de janeiro de 2026: nada marcado.', 'Há mais 362 dias assim.']);
+});
+test('a comparação dentro do ano e o resto dele também levam à tela do Ano; dentro do mês, não', () => {
+  const acoes = (f) => plano(N.respostaDaPergunta(ler(f, DIA20, SOLTOS), { tarefas: SOLTOS, agora: DIA20, cats: CATS }).acoes).map((a) => a.tipo);
+  for (const f of ['qual o mês mais cheio do ano?', 'qual o dia mais livre do ano?', 'o que eu tenho no resto do ano?']) assert.equal(acoes(f)[0], 'ano', f);
+  for (const f of ['qual o dia mais cheio do mês?', 'o que eu tenho até março?']) assert.ok(!acoes(f).includes('ano'), f);
 });

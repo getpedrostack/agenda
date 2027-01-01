@@ -132,6 +132,17 @@ with sync_playwright() as p:
         # tocar na aba do Mês, estando no ano, é voltar ao mês
         pg.locator('.wkbar b button').tap(); passa(pg); pg.locator('.tabs [data-aba=mes]').tap(); passa(pg)
         ver('a aba do Mês, tocada no ano, mostra o mês', pg.evaluate(ABA) == 'mes', pg.evaluate(ABA))
+        # na resposta do secretário, uma medida e uma conta ("3 h", "21 compromissos") nunca se partem no fim da linha, em largura nenhuma
+        PARTIDAS = r"""() => { const fora = []; let vistas = 0; for (const p of document.querySelectorAll('#fa-resposta .fa-frase, #fa-resposta .fa-nota')) { const t = p.firstChild; if (!t || t.nodeType !== 3) continue;
+            for (const m of t.data.matchAll(/\d+[ \u00a0](?:h(?:[ \u00a0]\d\d)?|min|dias?|compromissos?)(?!\p{L})/gu)) { vistas++; const r = document.createRange(); r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length);
+                if (new Set([...r.getClientRects()].map((q) => Math.round(q.top))).size > 1) fora.push(innerWidth + ': ' + m[0]); } } return [vistas, fora]; }"""
+        tela = pg.viewport_size; pg.locator('.tabs [data-aba=linha]').tap(); passa(pg); partidas = []; vistas = 0
+        for pedido in ('o ano tá cheio?', 'qual o dia mais cheio do ano?'):
+            pg.locator('#bt-escrever').tap() if not pg.evaluate('() => !!painel') else None; passa(pg); pg.locator('#fa-q').fill(pedido); pg.keyboard.press('Enter'); passa(pg, 900)
+            for larg in range(320, 436, 5): pg.set_viewport_size({'width': larg, 'height': tela['height']}); n, f = pg.evaluate(PARTIDAS); vistas += n; partidas += f
+            pg.set_viewport_size(tela)
+        ver('nas respostas, nenhuma medida nem conta se parte no fim da linha, de 320 a 435 pontos', vistas >= 96 and not partidas, [vistas, partidas[:8]])
+        pg.evaluate('() => fecharPainel()'); passa(pg, 900)
         # o secretário leva ao ano, de qualquer aba, e o Voltar do aparelho não fica com uma volta a mais nem a menos
         HIST = '() => navigation.currentEntry.index'; base = pg.evaluate(HIST)
         for de, pedido, ano in (('linha', 'mostra o ano', 2027), ('mes', 'mostra 2028', 2028)):

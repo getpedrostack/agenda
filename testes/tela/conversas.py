@@ -45,7 +45,7 @@ class Conversa:
     def abrir(s): s.tocar('#bt-falar'); s.anda(400)
     def diz(s, t, fecha=True): ok = s.js('([t, f]) => __tel.final(t, f)', [t, fecha]); return ok
     def salvos(s): return s.js("() => JSON.parse(localStorage.getItem('agenda.v1')).tarefas.filter((t) => t.criadoEm > 1700000000001).map((t) => ({ titulo: t.titulo, data: t.data, hora: t.hora, fim: t.fim || null, cat: t.cat, onde: t.onde || '', nota: t.nota || '', aviso: t.aviso === undefined ? null : t.aviso, ida: t.ida || null, folga: t.folga || null, serie: !!t.serie }))")
-    def tela(s): return s.js("() => { const f = document.getElementById('fala'); return painel === f ? f.innerText.replace(/\\n+/g, ' | ') : '(agenda)'; }")
+    def tela(s): return s.js("() => { const f = document.getElementById('fala'); return painel === f ? f.innerText.replace(/\\n+/g, ' | ').replace(/\\u00a0/g, ' ') : '(agenda)'; }") # as palavras: o espaço que não quebra a linha é conferido no ano.py
     def tel(s): return s.js("() => ({ bipes: __tel.bipes - EXTRA, ouvindo: __tel.ouvindo(), max: __tel.maxAbertos, falou: __tel.falou.slice() })".replace('EXTRA', str(getattr(s, 'extra', 0))))
     def fim(s): s.c.close()
 

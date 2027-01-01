@@ -43,6 +43,10 @@ LISTAS = {'versao': 1, 'historico': {}, 'listas': [{'id': 'l1', 'nome': 'A fazer
 DADOS = '() => JSON.stringify([JSON.parse(localStorage["agenda.v1"]).tarefas.map((t) => [t.id, t.titulo, t.data, t.hora || null, t.fim || null, t.feito, t.ida || null]).sort(), JSON.parse(localStorage["agenda.listas"]).listas.map((l) => [l.nome, l.itens.map((i) => [i.texto, !!i.feito])])])'
 TOTAL = '() => (document.querySelector("#planejar-corpo .ro-total") || document.querySelector(".resumo .rs-topo small")).textContent'
 ABERTA = '(id) => document.getElementById(id).classList.contains("aberta")'
+# Dez atrasados com anotação, cada título um pouco mais comprido: num deles, a marca não cabe na linha do título. SOZINHAS diz em quais ela ficou numa linha em que não há texto.
+ANOTADOS = [T(f'n{n}', 'Pagar a segunda parte do frete da safra nova'[:24 + n], '2026-12-22', nota='o combinado', cat='torrefacao') for n in range(0, 20, 2)]
+SOZINHAS = '''() => [...document.querySelectorAll('.pl-item .mk')].filter((k) => { const a = k.getBoundingClientRect(), y = (a.top + a.bottom) / 2, r = document.createRange(); r.setStart(k.parentElement, 0); r.setEndBefore(k);
+    return ![...r.getClientRects()].some((q) => q.width > 8 && q.top <= y && q.bottom >= y); }).map((k) => k.closest('.pl-item').querySelector('.ti').textContent)'''
 
 with sync_playwright() as p:
     b = p.chromium.launch()
@@ -98,6 +102,7 @@ with sync_playwright() as p:
             'o que vinha das 10h vem para hoje sem hora, e o aviso oferece o Planejar', '"o1","Enviar orçamento","2026-12-23",null' in pg.evaluate(DADOS) and pg.locator('#toast button', has_text='Planejar').count() == 1, pg.locator('#toast').inner_text())
         clica(pg, pg.locator('#toast button', has_text='Desfazer')); ver('Desfazer devolve o dia e a hora', pg.evaluate(DADOS) == era)
         fim(pg, 'celular')
+        pg = abrir(412, 915, tarefas=ANOTADOS); clica(pg, pg.locator('.dia-acoes button', has_text='Planejar')); ver('a marca da anotação nunca fica sozinha numa linha', pg.locator('.pl-item .mk').count() == len(ANOTADOS) and not pg.evaluate(SOZINHAS), [pg.locator('.pl-item .mk').count(), pg.evaluate(SOZINHAS)]); fim(pg, 'as marcas, no celular')
 
     if 'computador' in partes:
         pg = abrir(1440, 900, 'semana'); era = pg.evaluate(DADOS); tecla = lambda k: (pg.keyboard.press(k), passa(pg))
@@ -139,6 +144,7 @@ with sync_playwright() as p:
         pg.set_viewport_size({'width': 1440, 'height': 900}); passa(pg, 500)
         tecla('p'); ver('P fecha, e a coluna volta ao dia', not pg.locator('.pl-item').count()); ver('e os desenhos saem da grade', not pg.locator('.proposta').count()); ver('nada mais mudou', pg.evaluate(DADOS) == era)
         fim(pg, 'computador')
+        pg = abrir(1440, 900, 'semana', ANOTADOS); pg.keyboard.press('p'); passa(pg); ver('a marca da anotação nunca fica sozinha numa linha', pg.locator('.pl-item .mk').count() == len(ANOTADOS) and not pg.evaluate(SOZINHAS), [pg.locator('.pl-item .mk').count(), pg.evaluate(SOZINHAS)]); fim(pg, 'as marcas, no computador')
 
     if 'caminho' in partes:
         pg = abrir(412, 915); era = pg.evaluate(DADOS)
@@ -173,7 +179,7 @@ with sync_playwright() as p:
 
     if 'secretario' in partes:
         pg = abrir(412, 915); era = pg.evaluate(DADOS)
-        def pede(f): pg.evaluate('(f) => pedirPorEscrito(f)', f); passa(pg, 700); return pg.locator('#fa-resposta').inner_text()
+        def pede(f): pg.evaluate('(f) => pedirPorEscrito(f)', f); passa(pg, 700); return pg.locator('#fa-resposta').inner_text().replace('\u00a0', ' ')
         def botao(t): pg.locator('#fa-resposta button', has_text=t).click(); passa(pg, 700)
         r = pede('quantas horas de torra eu tenho essa semana?'); ver('soma as horas de um assunto na semana', 'Esta semana: 3 h 30 de torra.' in r and '2 h marcadas como feitas' in r, r)
         botao('Ver na Rotina'); ver('e abre a Rotina', pg.evaluate(ABERTA, 'rotina')); pg.evaluate('() => { while (painel) fecharPainel(); }'); passa(pg)

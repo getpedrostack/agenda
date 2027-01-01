@@ -19,3 +19,32 @@ export const NOMES = [
   ['ver o ano letivo com a escola amanhã', 'Ver ano letivo com escola'], ['dar uma olhada na semana de moda sexta', 'Verificar semana de moda'], ['dar uma olhada no carro amanhã às oito', 'Verificar carro'],
 ];
 export const NAO_SABE = ['como ficou o ano?'];
+// v51: comparar, contar e perguntar "até quando" dentro do ano. Três listas, escritas antes do conserto. Das 18 primeiras, a v50 respondia 7 pelo período errado (hoje, os próximos 7 dias, 8 semanas ou 6 meses); das 16
+// seguintes, 13, e numa dizia não saber. As duas ajudaram a achar as causas. A terceira só rodou depois, uma vez: 15 de 16 certas, contra 10 na v50; a que faltou é a de "muita coisa". Agora são todas teste de regressão, e não medida.
+// O relógio é 20 de janeiro de 2027. NO_ANO: a frase, o que ela pede, o mais cheio ou o mais livre, e por dia, semana ou mês.
+export const NO_ANO = [
+  ['qual o dia mais cheio do ano?', 'compara', 'cheio', 'dia'], ['qual o dia mais livre do ano?', 'compara', 'livre', 'dia'], ['qual o mês mais cheio do ano?', 'compara', 'cheio', 'mes'], ['qual é o mês mais tranquilo do ano?', 'compara', 'livre', 'mes'],
+  ['qual a semana mais livre do ano?', 'compara', 'livre', 'semana'], ['em que mês eu tenho mais coisa esse ano?', 'compara', 'cheio', 'mes'], ['quando é o meu dia mais cheio do ano?', 'compara', 'cheio', 'dia'], ['qual o dia mais corrido deste ano?', 'compara', 'cheio', 'dia'],
+  ['quantos dias livres eu tenho no ano?', 'compara', 'livre', 'dia'], ['qual dia do ano eu tenho mais coisa?', 'compara', 'cheio', 'dia'], ['qual o meu mês mais apertado do ano?', 'compara', 'cheio', 'mes'], ['que semana do ano tá mais vazia?', 'compara', 'livre', 'semana'],
+  ['qual a semana mais corrida do ano?', 'compara', 'cheio', 'semana'], ['em que dia do ano eu tô mais livre?', 'compara', 'livre', 'dia'], ['me fala o dia mais puxado do ano', 'compara', 'cheio', 'dia'], ['qual mês do ano tá mais tranquilo pra viajar?', 'compara', 'livre', 'mes'],
+  ['o ano tá mais cheio em que mês?', 'compara', 'cheio', 'mes'], ['qual a melhor semana do ano pra tirar férias?', 'compara', 'livre', 'semana'], ['qual o pior dia do ano?', 'compara', 'cheio', 'dia'], ['qual o pior mês do ano?', 'compara', 'cheio', 'mes'],
+  ['qual semana desse ano eu tô mais folgado?', 'compara', 'livre', 'semana'], ['qual o mês com mais compromissos do ano?', 'compara', 'cheio', 'mes'], ['me diz qual é o dia mais corrido do ano', 'compara', 'cheio', 'dia'], ['quais os dias mais cheios do ano?', 'compara', 'cheio', 'dia'],
+  ['qual mês eu tenho mais tempo livre no ano?', 'compara', 'livre', 'mes'], ['quando é que eu tô mais livre no ano?', 'compara', 'livre', 'dia'], ['o que eu tenho no resto do ano?', 'agenda'], ['o que sobra de compromisso no resto do ano?', 'agenda'], ['como tá o resto do ano?', 'agenda'],
+  ['o resto do ano tá cheio?', 'carga', 'cheio'], ['quantos compromissos ainda tenho no ano?', 'agenda'], ['quantos compromissos faltam até o fim do ano?', 'agenda'], ['o que ainda falta acontecer esse ano?', 'agenda'],
+];
+// ATE: "até março" é de hoje até o fim dele. Era só março: "o que ainda tem até dezembro?" respondia "Dezembro: nada marcado" com a agenda cheia até lá.
+export const ATE = [
+  ['o que ainda tem até dezembro?', 'agenda', '2027-12-31', 'Até sexta, 31 de dezembro'], ['o que eu tenho até março?', 'agenda', '2027-03-31', 'Até quarta, 31 de março'], ['o que tem marcado de agora até março?', 'agenda', '2027-03-31', 'Até quarta, 31 de março'],
+  ['estou livre até março?', 'agenda', '2027-03-31', 'Até quarta, 31 de março'], ['quantos dias livres até junho?', 'compara', '2027-06-30', 'Até quarta, 30 de junho'], ['o que tem até abril do ano que vem?', 'agenda', '2028-04-30', 'Até domingo, 30 de abril de 2028'],
+  ['o que eu tenho até semana que vem?', 'agenda', '2027-01-31', 'Até domingo, 31 de janeiro'], ['o que eu tenho até o mês que vem?', 'agenda', '2027-02-28', 'Até domingo, 28 de fevereiro'], ['o que eu tenho até o fim de semana?', 'agenda', '2027-01-24', 'Até domingo, 24 de janeiro'],
+  ['quais os feriados até dezembro?', 'feriados', '2027-12-31', 'Até sexta, 31 de dezembro'], ['tô livre no resto do mês?', 'agenda', '2027-01-31', 'Até o fim do mês'], ['como fica minha agenda no resto da semana?', 'agenda', '2027-01-24', 'Até o fim da semana'],
+  ['tem muita coisa marcada até junho?', 'carga', '2027-06-30', 'Até quarta, 30 de junho'], ['qual o dia mais tranquilo do semestre?', 'compara', '2027-06-30', 'De 20 de janeiro a 30 de junho'],
+];
+// MUITA: "tem muita coisa essa semana?" procurava um compromisso chamado "muita coisa", e não o achava.
+export const MUITA = [
+  ['tem muita coisa essa semana?', 'carga', 'cheio', 'Próximos 7 dias'], ['tem muita coisa marcada em junho?', 'carga', 'cheio', 'Junho'], ['tenho muitos compromissos em junho?', 'carga', 'cheio', 'Junho'], ['tem muito compromisso esse mês?', 'carga', 'cheio', 'Este mês'],
+  ['tem muita coisa amanhã?', 'carga', 'cheio', 'Amanhã'], ['tem pouca coisa amanhã?', 'carga', 'livre', 'Amanhã'], ['qual dia tem muita coisa?', 'compara', 'cheio', 'Próximos 7 dias'], ['qual o pior dia da semana?', 'compara', 'cheio', 'Próximos 7 dias'],
+];
+export const NOMES_51 = [
+  ['reunião do pior mês do ano amanhã às 10'], ['premiação do melhor do ano sábado às 20h'], ['festa do dia mais longo do ano sábado às 18h'], ['comprar muita coisa amanhã'], ['levar muitas coisas pra casa sábado'], ['planejar o resto do ano amanhã às nove'], ['aula toda terça até março'],
+];

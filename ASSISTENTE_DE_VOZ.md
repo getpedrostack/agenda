@@ -4,7 +4,8 @@ Como o secretário ouve, entende, pergunta e marca. Refeito em 23/12/2026 (v29);
 vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026 (v38), a pergunta passou a ser lida pelo sentido, a conversa ganhou
 memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
 categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Em 27/12/2026 (v49), aprendeu
-as palavras do trabalho em petróleo e gás. Em 01/01/2027 (v50), "o ano" dito sozinho passou a ser este ano, com um botão para a tela dele, e a conferência ficou mais curta. Ler antes de mexer em qualquer coisa que envolva fala,
+as palavras do trabalho em petróleo e gás. Em 01/01/2027 (v50), "o ano" dito sozinho passou a ser este ano, com um botão para a tela dele, e a conferência ficou mais curta; no mesmo dia (v51),
+ele passou a comparar dentro do ano, a entender "até março" e a dizer quantos dias estão vazios. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -267,6 +268,8 @@ orçamento do Beto" continuam compromissos.
 | "na segunda quinzena de janeiro", "no último fim de semana do mês", "nos primeiros dez dias de fevereiro", "no primeiro semestre" | O pedaço, com as datas à vista |
 | "no ano que vem", "em 2027", "em março do ano que vem" | O ano dito logo depois do mês é do mês |
 | "mostra o ano", "como está o meu ano?", "o ano tá cheio?", "mostra 2028" (v50) | Dito sozinho, é este ano, ou o que foi dito (`comOPeriodoDito`), também com "por favor" e "pra mim", e a resposta traz "Ver o ano". Só quando a frase inteira é sobre ele: "planejar o ano" e "mostrar o ano do carro para o mecânico" são nomes |
+| "qual o dia mais cheio do ano?", "qual o mês mais livre do semestre?" (v51) | Quando se compara dia, semana ou mês, "do ano" é este ano. Sozinho continua a ser de um nome: "as contas do ano" |
+| "até março", "até a semana que vem", "no resto do ano" (v51) | De hoje até o fim dele. Nunca só ele: "o que ainda tem até dezembro?" respondia "Dezembro: nada marcado" com a agenda cheia até lá |
 | "na semana do carnaval", "entre o Natal e o ano novo", "depois da páscoa" | Conta da data da festa daquele ano. "Depois de" vai por um mês |
 | "a terça depois do ano novo", "dois dias antes do Natal", "a última sexta de janeiro", "daqui a duas segundas" | Um dia só |
 | "a partir de segunda", "do dia 10 em diante" | Dali em diante, por um mês. "A partir das dez" é hora |
@@ -482,6 +485,16 @@ A segunda foi pior do que a primeira, e isso diz o tamanho do que falta: **fora 
 
 O que falhou foi corrigido depois, menos "como ficou o ano?", a que ele responde que não sabe. As listas viraram teste (`testes/voz/ano.mjs`), com os nomes parecidos que se tentou confundir.
 
+**Comparar e contar dentro do ano, na v51.** Três listas de 01/01/2027, da mesma mão, escritas antes do conserto. As duas primeiras foram vistas falhar na v50 e ajudaram a achar as causas: o acerto delas depois não prova nada. A terceira só rodou com o conserto pronto, uma vez.
+
+| | Na v50 | Com o conserto |
+|---|---|---|
+| 18 perguntas que comparam ou contam ("qual o dia mais cheio do ano?") | 11 | viraram teste |
+| 16 com outras palavras ("que semana do ano tá mais vazia?", "o que ainda tem até dezembro?") | 2 | viraram teste |
+| 16 nunca rodadas ("tô livre no resto do mês?", "qual o dia mais tranquilo do semestre?") | 10 | **15** |
+
+A que faltou foi "tem muita coisa marcada até junho?": ele procurava um compromisso chamado "muita coisa", em qualquer período. Foi corrigida depois, e as três listas viraram teste. "Em que época do ano eu tenho menos compromisso?" conta entre as certas porque ele diz que não sabe.
+
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
@@ -568,6 +581,10 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | "Ensaio não destrutivo" não é o ensaio da banda, e "não conformidade" não perde o "não" | `trabalho.test.mjs` |
 | O que se pergunta de uma categoria responde só por ela; o dia, a tarde e a lista não são categoria | `trabalho.test.mjs` |
 | "O ano", dito sozinho, nunca vira hoje nem um compromisso chamado "Mostra o ano" | `ano.test.mjs`; cena Z7 |
+| "Do ano" numa comparação é o ano, e "até março" começa hoje. Nunca hoje só, nem os próximos dias, nem só março | `ano.test.mjs` |
+| "Muita coisa" pergunta se está cheio, e não procura esse nome | `ano.test.mjs` |
+| Um dia só é dito pelo nome quando é mesmo o mais cheio ou o mais livre; os empates e os vazios são contados. Sem hora, nunca "0 min ocupados" | `ano.test.mjs` |
+| No meio do ano, "este ano" diz que conta de hoje em diante e quantos já passaram | `ano.test.mjs` |
 | A categoria de que ele tem certeza é uma linha; "Trocar" só mostra as outras, e nada é marcado sem o sim. A que é palpite já vem com as opções | cenas O, O2 e O3 |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.

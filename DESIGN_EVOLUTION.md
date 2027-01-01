@@ -206,6 +206,33 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v51, 01/01/2027: as respostas sobre o ano
+
+**De onde partiu.** Com a v50 no ar, a resposta a "o ano tá cheio?" foi lida inteira, com uma agenda inventada: "O dia mais cheio é segunda, 4 de janeiro (5 h 30); o mais livre, sexta, 31 de dezembro". Aquele 31 de dezembro era um entre centenas de dias
+vazios, escolhido por ser o último da lista. Puxando o fio, a leitura do período também falhava. Para voltar atrás: etiqueta `v50-antes-das-respostas-do-ano`.
+
+| Na v50 | O que mudou | Por quê |
+|---|---|---|
+| "O mais livre, sexta, 31 de dezembro" | "344 dias não têm nada marcado". Um dia só tem nome quando é mesmo o mais cheio ou o mais livre; havendo empate, a resposta diz quantos são | Apontar um entre iguais parece uma recomendação, e não é |
+| "1 compromisso e 0 min ocupados" | "1 compromisso, sem hora marcada" | Não ter hora não é não ocupar |
+| "Depois vem hoje: 0 compromissos" | "Nos outros dias, nada marcado" | Segundo lugar de nada |
+| "Qual o dia mais cheio do ano?" respondia por hoje; o mês, pelos próximos seis; a semana, pelas próximas oito | O ano inteiro | "Do ano" só era entendido depois de umas poucas palavras |
+| "O que ainda tem até dezembro?": "Dezembro: nada marcado" | De hoje até 31 de dezembro | Um "nada marcado" falso é o pior erro de um secretário |
+| "Tem muita coisa essa semana?": "não achei 'muita coisa'" | Responde se está cheia | É o jeito mais comum de perguntar |
+| "Qual foi o dia mais cheio do ano passado?" só olhava de janeiro a março; o deste ano dizia que nenhum dia tinha compromisso | O período todo, e o deste ano até hoje | Um limite de 92 dias, e o passado que termina hoje lido como futuro |
+| "Este ano: 1 compromisso", em julho, com a tela do Ano mostrando 8 | "Conto de hoje em diante; 7 já passaram" | Dois números certos que pareciam brigar |
+| No computador, a resposta quebrava a linha no meio de "3 h" | A medida e a conta ("3 h", "21 compromissos") descem inteiras (`semPartir`), de 320 a 435 px | As respostas do secretário não passavam pela regra que o resto do app já seguia |
+| No Planejar do computador, um título que enchia a linha deixava o sinal de anotação sozinho na de baixo | O sinal vai no fim da segunda linha: "Atrasado, qua 30 dez 2026", e ele | É onde ele está na Agenda, e a regra das marcas (`--i-p`) já dizia isso |
+
+"Ver o ano" aparece também nas comparações e no resto do ano: o mês mais cheio se vê melhor do que se lê. Nenhum compromisso, preferência ou chamada ao servidor mudou.
+
+**Medido.** Três listas de perguntas (`ASSISTENTE_DE_VOZ.md`, "Quanto ele acerta"): a única que nunca tinha rodado deu 15 de 16, contra 10 na v50. Das 9.076 frases dos testes, lidas e respondidas pelas duas versões com a mesma agenda, 2 mudaram de leitura e 53 de
+resposta, todas olhadas uma a uma. Das 1.539 respostas dadas no meio de uma conversa, só mudou o período de quem perguntava alguma coisa; nenhum "até março" dito a um pedido aberto deixou de valer para ele.
+
+**O que fica.** "Qual foi o mês mais cheio do ano?" e "como foi o ano?" ele ainda diz que não sabe. "Quanto falta até março?", também.
+
+**A lição.** Os testes da v50 conferiam para onde a pergunta ia, e não a frase que voltava. Uma resposta tem de ser lida inteira, com uma agenda rala, antes de publicar.
+
 ## v50, 01/01/2027: décima segunda rodada, um degrau acima do mês
 
 **De onde partiu.** Quem usa pediu melhoria no desenho, na identidade e na experiência do app inteiro. As telas da v49 foram olhadas no tamanho de um celular de verdade (393 × 791) e no computador, com uma agenda rala e uma cheia, as duas
