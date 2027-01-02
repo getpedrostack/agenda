@@ -65,6 +65,7 @@ perguntas: onde o ano está cheio e onde está vazio; em que meses uma categoria
 - **Ano** (v50): doze meses com os números, quatro por fila, e cada dia pintado com as cores do que há nele, no tom mais forte em que o número ainda se lê. Ao lado, os feriados que ainda vêm, com os dias seguidos que dão; sem
   largura, embaixo. Parado num dia, o mouse mostra os nomes. Um clique leva o dia à coluna do dia ou, com ela fechada, abre o menu com o que há nele; dois marcam ali; o nome do mês abre o mês. As setas andam pelos dias e viram o ano.
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque. Os números dos dias e as horas ficam no mesmo eixo (v38).
+  Na coluna do horário cabem "09:30 – 10:45" e, num atrasado, "qui 31 18:00". Com o ano ("30 dez 2025"), a hora desce para a linha de baixo, e os nomes continuam todos na mesma vertical (v52).
   Embaixo do nome de cada dia, o fio das 24 horas dele (v47, `DESIGN_SYSTEM.md`): passando os olhos pela página, vê-se qual está cheio e onde está o vazio.
   **Ao lado dela, a coluna do dia não repete a lista** (v47): os nove compromissos de hoje apareciam duas vezes, lado a lado. No lugar vêm o mapa da semana, com o dia marcado, o cartão de agora e os vãos livres
   daquele dia, em que um clique marca. Um dia do mapa, ou as setas do alto da coluna, levam a Agenda até ele: sem a lista na coluna, trocar o dia só nela deixava os compromissos dele em lugar nenhum. O mapa fica logo abaixo do
@@ -213,5 +214,5 @@ Não foram conferidos em página oficial: Raycast, Arc, Things 3, Figma e IBM Ca
 
 ## Como conferir
 
-`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado`, `filtros`, `colunas`, `varios`, `hoje` e `aolado`, a coluna ao lado da Agenda; `geometria:1/6` roda uma parte de seis). Depois, **olhar**: 1366×768 e 1920×1080, num tema claro e num escuro,
+`node --test testes/mesa.test.mjs` (as regras) e `python testes/tela/computador.py` (num navegador: `geometria` em tamanhos e zoom, `casca`, `mouse`, `teclado`, `filtros`, `colunas`, `varios`, `hoje` e `aolado`, a coluna ao lado da Agenda; `geometria:1/6` roda uma parte de seis), e `python testes/tela/leitura.py computador` (texto por cima de texto). Depois, **olhar**: 1366×768 e 1920×1080, num tema claro e num escuro,
 nas seis visualizações, com a semana de costume e com a lotada; uma janela de 900 px; e 1366 com 200 % de zoom.

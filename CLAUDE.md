@@ -52,11 +52,12 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
-- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os dez
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os onze
   abaixo). Demora: `conversas.py 1/8` roda uma parte de oito.
 - `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
 - `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
 - `python testes/tela/regua.py`: a hora de agora na régua da Semana, em 420 minutos do dia.
+- `python testes/tela/leitura.py`: nenhum texto por cima de outro, em todas as telas, em 1º de janeiro, com atrasados de dezembro e de um ano antes. Mexeu na coluna da hora, no jeito de escrever uma data ou em alguma largura, rode.
 - `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode. `aparencia.py cores` abre o app em cada tema e compara os
   pixels pintados com a tabela do `THEMES.md`: um nome de tema certo com a cor errada não passa.
 - `python testes/tela/rotina.py`: a Rotina, no celular, no computador e com a letra grande.

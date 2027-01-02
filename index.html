@@ -1985,6 +1985,7 @@ i.ad.hoje{outline:none}
   @container corpo (min-width:900px){
     .corpo[data-vista="linha"]>*{--eixo:calc(7rem + 12px)} /* cabe "09:30 – 10:45"; as faixas dos dias e a hora de agora andam junto */
     .corpo[data-vista="linha"] .task .t{display:flex;align-items:baseline;column-gap:var(--e2)}
+    .corpo[data-vista="linha"] .atrasada .t{flex-wrap:wrap} /* "30 dez 2025" e a hora não cabem lado a lado: ela desce, e nada passa por cima do nome (v52) */
     .corpo[data-vista="linha"] .task .hf{display:block;margin-left:calc(-1*var(--e2));font:var(--t-hora);font-weight:400;color:var(--texto-3)}
     .corpo[data-vista="linha"] .task .hf::before{content:" – ";white-space:pre}
     .corpo[data-vista="linha"] .task :is(.dt,.hr){font:var(--t-hora)}
@@ -2630,18 +2631,13 @@ Ela aparece aqui sozinha.</p></div>
     atrasados.sort((x, y) => (x.data !== y.data ? (x.data < y.data ? -1 : 1) : compararNoDia(x, y)));
     return { atrasados, resto };
   }
-  // Data curta de um dia passado: "ter 17" até 6 dias atrás; antes disso, "17 out".
-  // Fora do ano de hojeIso, sempre dia, mês e ano: "31 dez 2025".
+  // Data curta, para a coluna que ela divide com a hora: "ter 17" até 6 dias atrás; no mais, "17 out". O ano só quando faz falta (v45, e v52 para
+  // trás também): noutro ano, a 300 dias ou mais. Em 26 de dezembro, "4 jan" é o janeiro que vem; em 1º de janeiro, "qui 31" é ontem.
   function dataCurta(iso, hojeIso) {
-    const d = deIso(iso);
-    if (d.getFullYear() !== deIso(hojeIso).getFullYear()) return d.getDate() + ' ' + MESES[d.getMonth()] + ' ' + d.getFullYear();
-    const n = diasEntre(iso, hojeIso);
-    return n >= 0 && n <= 6 ? DIAS[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + MESES[d.getMonth()];
-  }
-  // A data na linha de uma resposta (v45): o ano só quando faz falta. Visto em 26 de dezembro, "4 jan" é o janeiro que vem.
-  function dataDaLinha(iso, hojeIso) {
-    const n = diasEntre(hojeIso, iso), d = deIso(iso);
-    return n > 0 && n < 300 ? d.getDate() + ' ' + MESES[d.getMonth()] : dataCurta(iso, hojeIso);
+    const d = deIso(iso), n = diasEntre(iso, hojeIso);
+    if (n >= 0 && n <= 6) return DIAS[d.getDay()] + ' ' + d.getDate();
+    const ano = Math.abs(n) >= 300 && d.getFullYear() !== deIso(hojeIso).getFullYear() ? ' ' + d.getFullYear() : '';
+    return d.getDate() + ' ' + MESES[d.getMonth()] + ano;
   }
   // Os dias que "Qual dia?" oferece num toque, ao marcar e ao passar (v45): os sete primeiros do período dito; sem período, hoje e os três seguintes. De uma semana em diante vai o número, que sábado há mais de um.
   function diasParaOferecer(vago, hojeIso) {
@@ -13023,7 +13019,7 @@ Ela aparece aqui sozinha.</p></div>
   function repDita(rep, data, hoje) {
     let regra;
     try { regra = regraDoFormulario(formularioDaFrase(rep, hoje), data); } catch (e) { return ''; }
-    const n = diasEntre(hoje, data), d = deIso(data), f = rep.fim ? deIso(rep.fim) : null, ano = (iso) => (diasEntre(hoje, iso) > 299 ? ' de ' + iso.slice(0, 4) : ''); // o ano só quando a data está longe, como em dataDaLinha
+    const n = diasEntre(hoje, data), d = deIso(data), f = rep.fim ? deIso(rep.fim) : null, ano = (iso) => (diasEntre(hoje, iso) > 299 ? ' de ' + iso.slice(0, 4) : ''); // o ano só quando a data está longe, como em dataCurta
     return padraoFalado(regra) + ', a partir ' + (n === 0 ? 'de hoje' : n === 1 ? 'de amanhã' : 'do dia ' + d.getDate() + (n > 6 ? ' de ' + MESES_EXT[d.getMonth()] + ano(data) : '')) + (rep.vezes ? ', ' + (rep.vezes === 1 ? 'uma vez' : rep.vezes + ' vezes') : f ? ', até ' + f.getDate() + ' de ' + MESES_EXT[f.getMonth()] + ano(rep.fim) : '');
   }
   const RE_NO_LUGAR = /^(?:clube|teatro|banco|estudio|mercado|supermercado|posto|hospital|sitio|bar|restaurante|parque|shopping|aeroporto|cartorio|forum|museu|centro|consultorio|escritorio|galpao|deposito|laboratorio|patio|largo|mercadinho|cinema|hotel|predio|bairro|ginasio|estadio|quintal|espaco|instituto|colegio)(?= |$)/;
@@ -15151,7 +15147,7 @@ Ela aparece aqui sozinha.</p></div>
   }
 
   globalThis.Nucleo = { destinoSemHora, destinoDe, horasDaFaixa, rascunhoDaHora, perguntaDaHora, perguntaDoDia, porExtenso, comMudancas, quandoToca, avisoDoMarcado, normalizarFolga, folgaDe, caminhoDe, textoDaIda, temposDitos, comOsTempos, comIdaDeAntes, textoDoAvisoMarcado, planoDoTempo, conferirPlano, prazoDito, prazoDe, habitoDaCat, textoDoHabito, planoDaCat, textoDoPlanoDaCat, nomesDosDias, tipoDeDia, MARGENS, textoDaEspera, textoDaProposta, marcarNoPlano, familiaDoTitulo, esperandoHorario, horasQueCabem, horaNoDestino, saidaDe, textoDaSaida, idaDaSaida, idaDoLugar, normalizarIda, LIMITE_IDA, mesmoLugar, textoSemFolga, juntarTarefa, registroLido, levarItem, desfazerMudanca, textoDoDesfeito, criarVarios, desfazerVarios, textoDasVezes, periodoPorExtenso, chaveDoQuando, lugaresUsados, nomesQueVoltam, textoDoCompromisso, oQuePede, quemParouDeAvisar, faixaDosAvisos, textoUltimaCopia, fotoCriadaEm, registrosDe, igualReg, anotarMudancas, paraEnviar, juntarRegistro, receber, aplicarRegistros, geradasSemSerie, aplicarIda, entrarNaAgenda, textoAparelhos, comSubstituidos, resumoCurto, prepararEntrada, lerCodigo, codigoDosBytes, codigoVisivel, lerLigacao, aparelhosDe, nomeDoAparelho, fotosDoCombinado, planoFotos, proximaFoto, textoSinc, textoSemFotos, textoPararSinc, textoErroLigar, paraB64url, gradeDaSemana, fioDoDia, lugarNoFio, mapaDaSemana, pontosDoDia, caminhoLivre, passoDoDia, porHoraEm, duracaoDe, fimDepoisDe, textoDuracao, acontecendo, linhaDeAgora, mexerHora, somaMeses, andarNoCalendario, moverHora, normalizarFim, ocupadosEm, duracaoUsada, DURACAO_PADRAO,
-    assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, dataDaLinha, diasParaOferecer, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
+    assuntoDe, semMuletas, resumirPedido, comandoFinal, correcaoDita, semCorrecao, isoDia, deIso, somaDias, inicioSemana, ordenarDia, ehAtrasado, separarAtrasados, dataCurta, diasParaOferecer, montarLinha, cortarLinha, livresEmPartes, rotuloAtrasadoDia, quandoPorExtenso, destinosMover, diaCurto, destinosDuplicar, copiaPara, semana, gradeMes, pontosDia, velocidadeBorda, diasEntre, colunaComHisterese, CATS_PADRAO, LIMITE_NOTA, LIMITE_FOTOS, normalizarNota, idsFotos, estadoInicial, carregar, novaTarefa, exportar, nomeParaEnviar, textoMB, desfechoEnvio, validarBackup, juntar, HORAS_PADRAO, horasFrequentes, chaveTitulo, sugerirTitulos, aplicarOuDesfazer, folhaSuja, camposMudados, diaRelativo, textoSalvo, indiceAgora, compactasHoje, lerFrase, tirarTrechos,
     MESES_A_FRENTE, regraValida, serieValida, horizonteSeries, datasDaRegra, descreverRegra, inicioDaSerieNova, regraDaSerieNova, criarSerie, completarSeries, editarSerie, apagarSerie, desfazerSerie,
     acertarSeries, grupoParaLixeira, fecharDia, apagarLista, restaurarLista, limparListasApagadas, entradaDaLista, itensDoDitado, buscarListas,
     mesmaRegra, avulsoVaiProPadrao, tornarSerie, editarOcorrencia, perguntaSerie, formularioVazio, regraDoFormulario, formularioDaRegra, escolhasDoDia, ordensDoDia, ordemFalada, fimDaRegra, cadaQuanto, ordemDaRegra, LIMITE_CADA, problemaDaRegra, textoSerieCriada, regraPorExtenso,
@@ -16080,7 +16076,7 @@ function marcadoresTarefa(t) {
 // Uma linha de uma lista do dia (a Linha, o bloco Atrasados e a lista do dia no Mês): o toque abre a ficha de leitura; o
 // círculo marca feito. Uma grade: a hora | a barra da categoria | o título e a linha secundária | o círculo.
 // linha: o que Nucleo.linhasDoDia diz dela (a coluna da hora, se continua o grupo de cima, o estado de relance de hoje).
-// atrasada: no bloco "Atrasados", a coluna da hora mostra o dia ("qui 10"; o ano, se houver, numa linha só dele) e a hora.
+// atrasada: no bloco "Atrasados", a coluna da hora mostra o dia ("qui 10") e a hora. O ano, se houver, fica numa linha só dele; no computador, ao lado do dia, e quem desce é a hora.
 // compacta: uma linha só (o feito e o não rolou; em hoje, também o que o AGORA já passou: ver compactas).
 // Devolve o slot (.task-slot), que guarda atrás da linha o fundo "Apagar" do arrastar; o data-id fica no .task.
 function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) {
@@ -20732,7 +20728,7 @@ function elLinhaDaFala(t, comDia, aoMarcar = null) {
   const cat = estado.cats.find((c) => c.id === t.cat);
   if (cat) pintarCat(b, cat);
   const l = listaDe(t), quando = el('span', 'fa-h');
-  if (comDia) quando.append(el('span', 'dt', Nucleo.dataDaLinha(t.data, hojeIso())), ' ');
+  if (comDia) quando.append(el('span', 'dt', Nucleo.dataCurta(t.data, hojeIso())), ' ');
   if (t.hora) quando.append(comDia ? el('span', 'hr', t.hora) : t.hora);
   else if (!comDia) { const v = el('span', '', '–'); v.setAttribute('aria-hidden', 'true'); quando.append(v, el('span', 'so-leitor', 'sem hora')); }
   b.append(quando, el('span', 'fa-t', t.titulo));
@@ -26162,7 +26158,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v51';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v52';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso

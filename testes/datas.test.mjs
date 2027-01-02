@@ -122,17 +122,22 @@ test('dataCurta: dia da semana até 6 dias atrás, depois dia e mês', () => {
   assert.equal(N.dataCurta('2026-01-05', '2026-11-20'), '5 jan');
 });
 
-test('dataCurta: fora do ano corrente leva o ano', () => {
+test('dataCurta: o ano só quando faz falta, noutro ano e a 300 dias ou mais', () => {
   assert.equal(N.dataCurta('2025-12-31', '2026-11-20'), '31 dez 2025');
   assert.equal(N.dataCurta('2024-03-01', '2026-11-20'), '1 mar 2024');
-  // mesmo a 2 dias de distância, a virada de ano usa dia, mês e ano (e não "qua 31")
-  assert.equal(N.dataCurta('2025-12-31', '2026-01-02'), '31 dez 2025');
+  assert.equal(N.dataCurta('2026-03-08', '2027-01-01'), '8 mar');
+  assert.equal(N.dataCurta('2026-03-07', '2027-01-01'), '7 mar 2026');
+  // Até a v51, a virada do ano usava sempre dia, mês e ano ("31 dez 2025", e não "qua 31"), mesmo a 2 dias. Em 1º de janeiro, todo atrasado repetia o ano: no computador a hora passava por
+  // cima do nome, e no celular cada linha tinha três. No resto do ano nunca foi assim: em 2 de novembro, 30 de outubro é "sex 30" (v52).
+  assert.equal(N.dataCurta('2025-12-31', '2026-01-02'), 'qua 31');
+  assert.equal(N.dataCurta('2025-12-20', '2026-01-02'), '20 dez');
 });
 
 test('dataCurta: o ano corrente vem de hojeIso, não do relógio', () => {
   assert.equal(N.dataCurta('2030-06-10', '2030-06-12'), 'seg 10');
   assert.equal(N.dataCurta('2030-01-10', '2030-06-12'), '10 jan');
-  assert.equal(N.dataCurta('2029-12-30', '2030-01-01'), '30 dez 2029');
+  assert.equal(N.dataCurta('2029-02-10', '2030-01-01'), '10 fev 2029');
+  assert.equal(N.dataCurta('2029-12-30', '2030-01-01'), 'dom 30');
 });
 
 test('livresEmPartes: o que vai na coluna das horas (os dias) e o que vai na dos textos', () => {

@@ -214,7 +214,7 @@ abas. Sem isso, numa tela de 1,83 ponto por px, a beira cai no meio de um ponto,
 | O presente | `.task.proximo`, `.task.acontece` | A única linha com superfície, e a única em que o nome e a hora sobem um tamanho (`--t-secao`, v50): o olho chega nela antes de ler. "Em 40 min" em cobre no começo da linha secundária, quando a hora de agora não está logo acima |
 | Hora de agora | `.agora` | Hora no eixo A, anel sobre a vertical das barras, fio até a margem. Com o próximo logo embaixo, o fio termina em quanto falta até ele ("Em 1 h 20", v50), e a linha dele não repete |
 | Tempo livre | `.vao` | Entre um compromisso de hoje e o seguinte, dos que ainda vêm, com uma hora ou mais: "1 h 45 livre" ou, com caminho, "1 h 05 livre, até sair às 13:20" (`vaosDeHoje`). Linha baixa (`--e8`), letra auxiliar, o fio tracejado no lugar da barra e um "+" no centro dos círculos. Um toque marca ali; o alvo tem 44 px, por cima do respiro das linhas vizinhas. O vão em que se está não aparece: a linha do próximo já diz quanto falta |
-| Atrasados | `section.atrasados` | Um só é a linha dele, com "atrasado" escrito. De dois em diante, uma faixa da altura das outras, em âmbar, com quantos são e quais, do mais perto de hoje para trás. Ela inteira é o botão: abre as linhas ali mesmo, com o que resolve todos de uma vez embaixo. O que se marca continua no lugar, riscado, e os outros não saem de baixo do dedo |
+| Atrasados | `section.atrasados` | Um só é a linha dele, com "atrasado" escrito. De dois em diante, uma faixa da altura das outras, em âmbar, com quantos são e quais, do mais perto de hoje para trás. Ela inteira é o botão: abre as linhas ali mesmo, com o que resolve todos de uma vez embaixo. O que se marca continua no lugar, riscado, e os outros não saem de baixo do dedo. O dia e a hora dividem a coluna do quando: "qui 31 18:00". O ano só entra quando faz falta, noutro ano e a 300 dias ou mais (`dataCurta`); aí, no computador, a hora desce uma linha (v52) |
 | O que passou, em hoje | `.task` | Perde peso sem sumir: a cor recua, e a letra continua em 4,5:1. A partir das 18:00, o que ficou em aberto traz uma linha no fim do dia, "Fechar o dia" |
 | Dia sem faixa | `.dia-resumo`, `.vazio` | O passado recolhido, os dias livres, o "1 atrasado": uma linha de 44 nos mesmos eixos. O dia livre termina com o respiro dos outros dias (`--e3`): colado no seguinte, ele parecia o começo dele |
 | Dock | `.dock` | O campo "Fale ou escreva", o microfone e o "+". Nunca cobre um compromisso; rolando para baixo, sai |
@@ -295,7 +295,7 @@ passa por cima de nada.
 2. Com a letra de verdade: a IBM Plex Sans vem da rede, e uma captura sem rede sai com outra, mais estreita, que esconde texto quebrado.
    Abrir a tela mudada em 320, 360 e 412 px, com letra grande (206 e 277 px; 360 com a letra a 200%), em tablet (820 e 1024) e
    computador (1280, 1366 e 1920), num tema claro e num escuro, e **olhar** a imagem. No computador, também com o cartão aberto na Agenda, na Semana e no Mês. Na Semana em horas, olhar também rolada até o começo e até o fim. Mexeu num dos calendários ou no quadro de horas: olhar os outros.
-3. Conferir: os textos nos dois eixos; um destaque só; nada cortado e nenhum texto por cima de outro; alvo de toque com 44 px; agenda vazia, com 15 compromissos
+3. Conferir: os textos nos dois eixos; um destaque só; nada cortado e nenhum texto por cima de outro (`leitura.py` procura); alvo de toque com 44 px; agenda vazia, com 15 compromissos
    e com título enorme; quatro na mesma hora; o que atravessa a meia-noite; texto a 200%; alto contraste.
 4. Andar com Tab e Shift+Tab por cada aba e folha: quem recebe o foco aparece inteiro, com o anel à vista e sem riscar texto.
 5. **O toque que cai em outro botão**: quando um toque muda a tela de lugar, por 400 ms aquele ponto só aceita o mesmo controle. Quem bate duas vezes no × de uma dica não marca
@@ -305,7 +305,7 @@ passa por cima de nada.
 7. Com o teclado do celular aberto (a janela uns 300 px mais baixa), escrever em cada campo de cada folha: ele fica inteiro à vista.
 8. No computador, também com a letra do navegador em "Grande" e "Muito grande" (150% e 200%): ela cresce, e a tela não encolhe.
 9. Num navegador de mentira, com o Playwright: `python testes/tela/papel.py` (impressão), `voltar.py` (Ctrl+Z e "Levar para"), `regua.py` (a régua, minuto a
-   minuto), `computador.py` (a grade, a casca, o mouse, o teclado e os filtros), `conversas.py` (o secretário), `aparencia.py` (os temas), `rotina.py` (para onde vai o tempo), `planejar.py` (o que espera, a hora de sair e a viagem no Mês), `ano.py` (o ano, no dedo, no mouse, no teclado e em quinze tamanhos de tela), `celular.py`
+   minuto), `leitura.py` (texto por cima de texto, em todas as telas, na virada do ano), `computador.py` (a grade, a casca, o mouse, o teclado e os filtros), `conversas.py` (o secretário), `aparencia.py` (os temas), `rotina.py` (para onde vai o tempo), `planejar.py` (o que espera, a hora de sair e a viagem no Mês), `ano.py` (o ano, no dedo, no mouse, no teclado e em quinze tamanhos de tela), `celular.py`
    (os gestos e os tamanhos do celular) e `aparelhos.py` (dois aparelhos ligados, com um servidor de mentira nesta máquina).
 
 ## Decisões

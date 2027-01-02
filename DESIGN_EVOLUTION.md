@@ -206,6 +206,33 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v52, 01/01/2027: o dia, o ano e a hora na mesma coluna
+
+**De onde partiu.** Uma foto do computador, em 1º de janeiro: nos atrasados, "30 dez 2026 18:00" passava por cima da barra da categoria e das primeiras letras do nome, e não se lia nem uma coisa nem outra. Com uma agenda inventada da
+mesma forma, a tela se repetiu igual. Para voltar atrás: etiqueta `v51-antes-da-data-com-ano`.
+
+| Na v51 | O que mudou | Por quê |
+|---|---|---|
+| No computador, "31 dez 2026 18:00": 134 px de texto numa coluna de 112, por cima do nome | "qui 31 18:00", 92 px | Em 1º de janeiro tudo o que ficou para trás é do ano passado, e cada linha repetia um ano que ninguém precisava ler. Ele só entra quando faz falta: noutro ano, a 300 dias ou mais. Para a frente já era assim desde a v45 |
+| Um atrasado de quase um ano, que precisa do ano, também saía da coluna | A hora desce para a linha de baixo, e os nomes continuam na mesma vertical | Alargar a coluna só ali quebrava o eixo dos nomes; em todo lugar, gastava espaço o ano inteiro por causa de poucos dias |
+| No celular, cada atrasado tinha três linhas: o dia, o ano e a hora | Duas: oito atrasados tomam 468 px, e não 552 | A mesma regra |
+| "Desde 29 dez 2026", na faixa; "31 dez 2026", nas respostas do secretário | "Desde ter 29"; "qui 31" | A mesma regra |
+
+Um teste dizia, de propósito, que na virada do ano a data levava sempre o ano, "e não 'qua 31'". A decisão foi revista porque o resto do ano nunca foi assim: em 2 de novembro, 30 de outubro é "sex 30". Nenhum compromisso mudou.
+
+**Por que nenhum teste viu.** Nas agendas deles o ano não virava, ou o atrasado não tinha hora. Entrou o `testes/tela/leitura.py`: todas as telas, no celular e no computador, em 1º de janeiro, com atrasados de dezembro e de um ano antes, à procura de
+qualquer texto por cima de outro. Na v51 ele falha em quatro das cinco janelas do computador; só com a regra nova, sem a hora que desce, também.
+
+**Medido.** Fora dele, 426 telas com a letra de verdade: seis agendas (uma viagem que atravessa o ano, algo acontecendo agora, um atrasado só), cinco larguras de computador, com as colunas abertas e fechadas, e três de celular. Nenhum texto por
+cima de outro, nem embaixo de um ícone. Na impressão, também não.
+
+O teste do que fica preso enquanto a tela rola (`celular.py presa`) falhava de vez em quando, na v51 também: a primeira foto saía com a aba ainda apertada, e o realce do toque contava como vazamento. Ele agora espera a aba soltar; o critério é o mesmo, e
+a v49, que vazava, continua reprovada.
+
+**Visto no aparelho.** O Ano, da v50, foi aberto no celular de quem usa e aprovado.
+
+**O que fica.** Em 320 px com a letra a 160 %, o nome do feriado some da faixa do dia, e o ponto que o separava da contagem continua ali.
+
 ## v51, 01/01/2027: as respostas sobre o ano
 
 **De onde partiu.** Com a v50 no ar, a resposta a "o ano tá cheio?" foi lida inteira, com uma agenda inventada: "O dia mais cheio é segunda, 4 de janeiro (5 h 30); o mais livre, sexta, 31 de dezembro". Aquele 31 de dezembro era um entre centenas de dias

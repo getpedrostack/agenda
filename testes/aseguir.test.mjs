@@ -225,6 +225,7 @@ test('faixaDosAtrasados: os nomes do mais perto de hoje para trás; aberta, desd
   const l = [t('Pagar a conta\nda luz', '2026-12-08'), t('Orçamento', '2026-12-10', '10:00'), t('Banco', '2026-12-11')];
   assert.deepEqual(plano(N.faixaDosAtrasados(l, HOJE)), { nomes: 'Banco, Orçamento, Pagar a conta da luz', desde: 'desde ter 8', falado: '3 atrasados: Banco, Orçamento, Pagar a conta da luz' });
   assert.equal(N.faixaDosAtrasados([t('x', '2026-11-30')], HOJE).desde, 'desde 30 nov');
+  assert.equal(N.faixaDosAtrasados([t('x', '2026-12-29')], '2027-01-01').desde, 'desde ter 29'); // o ano virou, e o que ficou é de três dias antes
   assert.equal(l[0].data, '2026-12-08'); // a lista de quem chamou não é virada
 });
 

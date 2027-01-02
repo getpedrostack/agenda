@@ -309,6 +309,9 @@ with sync_playwright() as p:
             for nome, barra, vai in (('Agenda', '.day', None), ('Semana', '.wkbar', '.tabs [data-aba=semana]'), ('Ano', '.wkbar', '.tabs [data-aba=mes]')):
                 if vai: pg.locator(vai).tap(); passa(pg, 900)
                 if nome == 'Ano': pg.locator('.wkbar b button').tap(); passa(pg, 900)
+                for _ in range(40):  # o botão tocado fica realçado uns 0,2 s, no relógio de verdade: uma foto tirada aí contava o realce como vazamento (v52)
+                    if not pg.evaluate("() => !!document.querySelector('button:active')"): break
+                    pg.wait_for_timeout(30)
                 linha, lados, pes, vistas = [], [], set(), 0
                 for y in range(30, 1000, 57):
                     pg.evaluate("(y) => { document.getElementById('corpo').scrollTop = y; }", y); passa(pg, 50); r = pg.evaluate(BARRA, barra)

@@ -211,9 +211,9 @@ test('"Qual dia?" oferece os dias do período dito; de uma semana em diante, com
 });
 
 test('a data de uma linha só leva o ano quando ele faz falta', () => {
-  assert.equal(N.dataDaLinha('2027-01-12', '2026-12-26'), '12 jan');
-  assert.match(N.dataDaLinha('2028-03-15', '2026-12-26'), /2028/);
-  assert.match(N.dataDaLinha('2025-12-30', '2026-12-26'), /2025/, 'para trás, sempre');
+  assert.equal(N.dataCurta('2027-01-12', '2026-12-26'), '12 jan');
+  assert.match(N.dataCurta('2028-03-15', '2026-12-26'), /2028/);
+  assert.match(N.dataCurta('2025-12-30', '2026-12-26'), /2025/, 'para trás também: há quase um ano, ele faz falta');
 });
 
 test('o que se repete igual todo mês se diz de uma vez', () => {
