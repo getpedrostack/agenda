@@ -23,6 +23,9 @@ TAREFAS = [t('Renovar a carteira do clube', '2025-12-30', '18:00'), t('Trocar o 
            t('Encomendar as caixas de papelão', '2026-12-31', '14:00', cat='torrefacao', nota='Perguntar do prazo e do frete'), t('Treino de força', '2026-12-31', '19:00', '20:00', 'saude', onde='Academia da praça'), t('Chá', '2026-12-31', cat='saude'),
            t('Arrumar a mala', '2027-01-01'), t('Baile no clube', '2027-01-02', '20:00', cat='forro'), t('Treino', '2027-01-04', '19:30', cat='saude'), t('Oficina', '2027-01-04', '08:30', '17:00'), t('Revisão do carro', '2027-12-30', '08:00'),
            t('Exame de rotina', '2028-01-04', '08:00', cat='saude')]
+# v53: e a rotina no meio deles, com três dias por marcar: o segundo grupo da faixa, o nome que recua e o sinal de quem repete
+TAREFAS += [t(nome, f'2026-12-{n}' if n < 32 else f'2027-01-{n - 31:02d}', hora, fim, cat, feito=n < 29, serie={'id': sid, 'indice': n - 20, 'ate': '2027-01-20', 'campos': True, 'regra': {'freq': 'semana', 'intervalo': 1, 'dias': dias, 'inicio': '2026-12-20', 'fim': {'tipo': 'nunca'}}}, **x)
+            for sid, nome, hora, fim, cat, dias, x in [('s1', 'Chá da manhã', None, None, 'saude', list(range(7)), {'onde': 'Em casa'}), ('s2', 'Conferir o estoque da loja', '07:30', '08:10', 'torrefacao', [1, 2, 3, 4, 5], {'onde': 'Depósito da rua de trás'})] for n in range(20, 52) if (n + 1) % 7 in dias]
 
 # Dois textos se encostam quando as letras de um entram na linha do outro e nada opaco os separa. As caixas de linhas vizinhas se tocam: só conta de um terço da altura em diante.
 VE = r"""() => {
@@ -60,10 +63,11 @@ VE = r"""() => {
 }"""
 ATRASADOS = "() => { const f = document.querySelector('.atrasados .dia-alt'); if (f.getAttribute('aria-expanded') !== 'true') f.click(); const c = document.getElementById('corpo'); c.scrollTop += document.querySelector('.atrasados').getBoundingClientRect().top - c.getBoundingClientRect().top; }"
 TELAS = {  # nome: (o que tem de estar na tela, [o que abre, e o que se escreve])
+    # v53: o Mês abre no mês do dia que se olhava, e o fim da Agenda agora tem outro dia no alto (os da rotina): a cena pede janeiro pelo nome, que é onde está a célula de 31 de dezembro
     'Agenda, com os atrasados abertos': ('[data-vista=linha] .atrasada', "() => document.querySelector('[data-aba=linha]').click()", ATRASADOS),
     'Agenda, no fim': ('[data-vista=linha]', "() => { const c = document.getElementById('corpo'); c.scrollTop = c.scrollHeight; }"),
     'Semana': ('[data-vista=semana] .week', "() => document.querySelector('[data-aba=semana]').click()"),
-    'Mês, em 31 de dezembro': ('[data-vista=mes] .cell[data-data="2026-12-31"]', "() => document.querySelector('[data-aba=mes]').click()", "() => document.querySelector('.cell[data-data=\"2026-12-31\"]').click()"),
+    'Mês, em 31 de dezembro': ('[data-vista=mes] .cell[data-data="2026-12-31"]', "() => { document.querySelector('[data-aba=mes]').click(); irAoMes('2027-01-01'); }", "() => document.querySelector('.cell[data-data=\"2026-12-31\"]').click()"),
     'Ano': ('[data-vista=ano] .ano-mes.este', "() => { irAoAno(); irParaAno(2027); }"), 'Ano passado': ('[data-vista=ano] .ano-mes:not(.este):first-child', "() => irParaAno(2026)"),
     'Listas': ('[data-vista=listas]', "() => document.querySelector('[data-aba=listas]').click()"),
     'Busca': ('.bu-item', "() => abrirBusca()", ('#bu-q', 'treino')), 'Ficha': ('#fi-quando', "() => abrirFicha('t7')"), 'Planejar': ('.pl-item', "() => abrirPlano()"),
@@ -112,7 +116,8 @@ with sync_playwright() as p:
                 r = pg.evaluate(VE); ver(f'{larg}x{alt}, letra {letra}: {nome}: aberta, e nada por cima de nada', aberta and not r, r if aberta else 'não abriu')
                 if nome.startswith('Agenda, com'):
                     m = pg.evaluate("() => { const x = (e) => Math.round(e.getBoundingClientRect().left); return { datas: [...document.querySelectorAll('.atrasada .t')].map((e) => e.textContent.trim()), nomes: [...new Set([...document.querySelectorAll('.task .tt')].map(x))], barras: [...document.querySelectorAll('.atrasada')].length }; }")
-                    ver(f'{larg}x{alt}, letra {letra}: nos atrasados, o ano só onde faz falta, e a hora sempre', m['datas'] == ['30 dez 2025 18:00', '11 fev 2026 10:30', '18 dez 09:00', 'ter 29 18:00', 'qua 30', 'qui 31', 'qui 31 08:30', 'qui 31 14:00', 'qui 31 19:00'], m['datas'])
+                    # v53: depois deles vem o grupo da rotina sem marcar, na mesma ordem (as seis últimas são as séries que esta agenda passou a ter); as nove primeiras são as de antes
+                    ver(f'{larg}x{alt}, letra {letra}: nos atrasados, o ano só onde faz falta, e a hora sempre', m['datas'] == ['30 dez 2025 18:00', '11 fev 2026 10:30', '18 dez 09:00', 'ter 29 18:00', 'qua 30', 'qui 31', 'qui 31 08:30', 'qui 31 14:00', 'qui 31 19:00'] + ['ter 29', 'ter 29 07:30', 'qua 30', 'qua 30 07:30', 'qui 31', 'qui 31 07:30'], m['datas'])
                     ver(f'{larg}x{alt}, letra {letra}: os nomes começam todos na mesma vertical, com e sem o ano', len(m['nomes']) == 1, m['nomes'])
                 if nome in ('Busca', 'Ficha', 'Planejar', 'Resposta do secretário'): pg.keyboard.press('Escape'); passa()
             ver(f'{larg}x{alt}, letra {letra}: sem erro na página', not falhas, falhas[:2]); c.close()

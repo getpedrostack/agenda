@@ -86,8 +86,12 @@ const HTML = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const UI = HTML.match(/<script id="ui">([\s\S]*?)<\/script>/)[1];
 test('a tela usa o núcleo: a célula do Mês e o dia da Semana falam por falaDoDia, e os pontos vêm dos estados (anel .vazado e .vazado.nr)', () => {
   // v26: no Mês e nos calendários o dia de hoje diz "hoje" do mesmo jeito que na Semana (antes, só o aria-current, que nem todo leitor fala)
-  assert.equal(UI.match(/b\.setAttribute\('aria-label', Nucleo\.falaDoDia\(c\.data, doDia, hoje, \{ hoje: c\.data === hoje \}\)\)/g).length, 2);
-  assert.match(UI, /col\.setAttribute\('aria-label', Nucleo\.falaDoDia\(dia\.data, dia\.tarefas, hoje, \{ hoje: dia\.data === hoje \}\)\)/);
-  assert.match(UI, /e === 'feito' \? 'vazado' : e === 'naoRolou' \? 'vazado nr' : undefined/);
+  // v53: as telas passam todas por uma função só (falaDoDia, na tela), que diz ao núcleo quem é da rotina; nenhuma fala o dia por conta própria
+  assert.match(UI, /const falaDoDia = \(iso, tarefas, hoje = diaAtual\) => Nucleo\.falaDoDia\(iso, tarefas, hoje, \{ hoje: iso === hoje, rotina: ehRotina \}\);/);
+  assert.equal(UI.match(/Nucleo\.falaDoDia\(/g).length, 1);
+  assert.match(UI, /b\.setAttribute\('aria-label', falaDoDia\(c\.data, doDia\)\)/); // a célula do Mês
+  assert.match(UI, /b\.setAttribute\('aria-label', falaDoDia\(c\.data, doDia, hoje\)\)/); // o calendário das folhas, com o hoje do relógio
+  assert.match(UI, /col\.setAttribute\('aria-label', falaDoDia\(dia\.data, dia\.tarefas\)\)/); // o dia da Semana
+  assert.match(UI, /\[e === 'feito' \? 'vazado' : e === 'naoRolou' \? 'vazado nr' : '', p\.daRotina && p\.daRotina\[i\] \? 'rot' : ''\]/);
   assert.doesNotMatch(UI, /function rotuloCelula/);
 });

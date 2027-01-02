@@ -5,13 +5,13 @@
 # E, nos doze temas e nas duas cores de cada um, todo texto à vista é lido contra o fundo que está mesmo atrás dele (WCAG 2.2, AA).
 # E os pixels: com o tema guardado, como no aparelho de quem o escolheu, o que se pinta na tela é a paleta escrita em THEMES.md, e nenhum tema se
 # confunde com outro. O nome do tema no <html> não basta: numa rodada, a ferramenta das imagens pedia um tema e recebia outro.
-# Uma parte só: aparencia.py celular | computador | atalhos | movimento | cores | contraste-celular | contraste-folhas | contraste-ano | contraste-computador
+# Uma parte só: aparencia.py celular | computador | atalhos | movimento | cores | contraste-celular | contraste-folhas | contraste-ano | contraste-computador | contraste-rotina-celular | contraste-rotina-computador
 import base64, json, re, sys, urllib.parse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
 RAIZ = Path(__file__).resolve().parents[2]
-partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'cores', 'contraste-celular', 'contraste-folhas', 'contraste-ano', 'contraste-computador']
+partes = sys.argv[1:] or ['celular', 'computador', 'atalhos', 'movimento', 'cores', 'contraste-celular', 'contraste-folhas', 'contraste-ano', 'contraste-computador', 'contraste-rotina-celular', 'contraste-rotina-computador']
 certas = erradas = 0
 
 
@@ -39,12 +39,13 @@ DADOS = '() => localStorage["agenda.v1"] + localStorage["agenda.listas"]'
 TEMA = '() => document.documentElement.dataset.tema'
 ESCUTA = '''window.pedidos = []; window.SpeechRecognition = window.webkitSpeechRecognition = class { start() { pedidos.push('start'); setTimeout(() => this.onstart && this.onstart(), 1); } stop() { pedidos.push('stop'); } abort() { pedidos.push('abort'); } };'''
 
-# [quantos textos foram medidos, os que ficam abaixo de 4,5:1 (3:1 nos títulos grandes)]
+# [quantos textos foram medidos, os que ficam abaixo de 4,5:1 (3:1 nos títulos grandes)]. O fundo é o que está mesmo atrás do texto: o de um pai só conta se o texto está dentro da
+# caixa dele (a hora de agora é filha da trilha do cartão do presente, e está escrita ao lado dela, sobre o cartão: medida contra a trilha, dava 4,15 onde há 6,17)
 MEDE = r'''() => {
   const cor = (s) => { const m = s.match(/[\d.]+/g).map(Number); if (s.startsWith('color(')) return [m[0] * 255, m[1] * 255, m[2] * 255, m[3] === undefined ? 1 : m[3]]; return [m[0], m[1], m[2], m[3] === undefined ? 1 : m[3]]; };
   const sobre = (a, b) => [0, 1, 2].map((i) => a[i] * a[3] + b[i] * (1 - a[3])).concat(1);
   const lum = (c) => { const f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; }; return .2126 * f(c[0]) + .7152 * f(c[1]) + .0722 * f(c[2]); };
-  const fundo = (e) => { const pilha = []; for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x), c = cor(s.backgroundColor); if (c[3] > 0) pilha.push(c); if (c[3] === 1) break; } let r = cor(getComputedStyle(document.documentElement).backgroundColor); if (!r[3]) r = cor(getComputedStyle(document.body).backgroundColor); for (const c of pilha.reverse()) r = sobre(c, r); return r; };
+  const fundo = (e, b) => { const pilha = []; for (let x = e; x; x = x.parentElement) { const s = getComputedStyle(x), c = cor(s.backgroundColor), q = b && x !== e ? x.getBoundingClientRect() : null; if (q && (b.left + b.right < 2 * q.left || b.left + b.right > 2 * q.right || b.top + b.bottom < 2 * q.top || b.top + b.bottom > 2 * q.bottom)) continue; if (c[3] > 0) pilha.push(c); if (c[3] === 1) break; } let r = cor(getComputedStyle(document.documentElement).backgroundColor); if (!r[3]) r = cor(getComputedStyle(document.body).backgroundColor); for (const c of pilha.reverse()) r = sobre(c, r); return r; };
   const ruins = {}; let n = 0;
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   while (w.nextNode()) {
@@ -53,7 +54,7 @@ MEDE = r'''() => {
     const r = document.createRange(); r.selectNodeContents(t); const b = r.getBoundingClientRect(); if (b.width < 2 || b.height < 2 || b.right < 0 || b.bottom < 0 || b.left > innerWidth || b.top > innerHeight) continue;
     const topo = document.elementFromPoint(Math.min(innerWidth - 1, Math.max(0, b.left + b.width / 2)), Math.min(innerHeight - 1, Math.max(0, b.top + b.height / 2))); if (!topo || !(topo === e || e.contains(topo) || topo.contains(e))) continue;
     if (e.disabled || e.closest('button:disabled,[aria-disabled="true"]')) continue;
-    const f = fundo(e), c = sobre(cor(s.color), f), a = lum(c), d = lum(f), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); n++;
+    const f = fundo(e, b), c = sobre(cor(s.color), f), a = lum(c), d = lum(f), k = (Math.max(a, d) + .05) / (Math.min(a, d) + .05); n++;
     const grande = parseFloat(s.fontSize) >= 24 || (parseFloat(s.fontSize) >= 18.66 && +s.fontWeight >= 700);
     if (k < (grande ? 3 : 4.5)) { const q = (e.className || e.tagName) + ' < ' + (e.parentElement.className || e.parentElement.tagName); if (!ruins[q] || ruins[q][0] > k) ruins[q] = [+k.toFixed(2), t.data.trim().slice(0, 30)]; }
   }
@@ -285,6 +286,11 @@ with sync_playwright() as p:
     CATS5 = ['pessoal', 'torrefacao', 'forro', 'saude', 'trabalho']
     ANO = [T(f'z{m}-{d}-{k}', 'Compromisso', f'{2026 + m // 12}-{m % 12 + 1:02d}-{d:02d}', '09:00', cat=CATS5[(d + k * 2 + m) % 5]) for m in range(24) for d in range(1, 28, 2) for k in range(1 + d % 3)]
     ano = lambda pg, qual: (com(pg, ANO), pg.evaluate('(a) => { if (naMesa()) verVista("ano"); else irAoAno(); irParaAno(a); }', qual))
+    # v53: a rotina, que recua pela cor: todo dia, nos dias úteis e uma vez por semana, com dias por marcar, dias feitos e, entre eles, o que só acontece uma vez
+    sempre = lambda sid, nome, dias, regra, **x: [T(f'{sid}{n}', nome, f'2026-12-{n}', serie={'id': sid, 'indice': k, 'ate': '2026-12-31', 'campos': True, 'regra': {'intervalo': 1, 'inicio': f'2026-12-{dias[0]}', 'fim': {'tipo': 'nunca'}, **regra}}, feito=n < 21, **x) for k, n in enumerate(dias)]
+    ROTINA = sempre('ch', 'Chá', range(14, 32), {'freq': 'dia'}, cat='saude', onde='Em casa') + sempre('of', 'Oficina', [n for n in range(14, 32) if n % 7 not in (5, 6)], {'freq': 'semana', 'dias': [1, 2, 3, 4, 5]}, cat='trabalho', hora='08:30', fim='17:00', onde='Oficina do centro') \
+        + sempre('tr', 'Treino', range(15, 32, 7), {'freq': 'semana', 'dias': [2]}, cat='pessoal', hora='19:00') + sempre('en', 'Ensaio', range(16, 32, 7), {'freq': 'semana', 'dias': [3]}, cat='forro', hora='20:00') + sempre('to', 'Torra', range(19, 32, 7), {'freq': 'semana', 'dias': [6]}, cat='torrefacao', hora='09:00', fim='12:00')
+    com_rotina = lambda pg, ir: (com(pg, ROTINA), pg.evaluate(ir))
     planejar = lambda pg: (com(pg, ESPERA), pg.evaluate('() => abrirPlano()'), passa(pg, 500), pg.locator('.pl-hora').first.click())
     ESTADOS = {
         'contraste-celular': [(412, 915), {'agenda': lambda pg: None, 'mês': lambda pg: pg.click('[data-aba=mes]'), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'ano': lambda pg: ano(pg, 2026), 'agenda com a hora de sair': lambda pg: com(pg, ESPERA), 'ficha': lambda pg: pg.evaluate('() => abrirFicha("b")'),
@@ -293,6 +299,9 @@ with sync_playwright() as p:
         'contraste-ano': [(1366, 768), {'ano, com os dias que passaram': lambda pg: ano(pg, 2026), 'ano, com os que ainda vêm': lambda pg: ano(pg, 2027)}],
         'contraste-computador': [(1366, 768), {'semana': lambda pg: pg.click('[data-aba=semana]'), 'semana com viagem e hora de sair': lambda pg: (com(pg, VIAGEM + ESPERA), pg.click('[data-aba=semana]')), 'mês com viagem': lambda pg: (com(pg, VIAGEM), pg.click('[data-aba=mes]')), 'planejar': planejar, 'dia': lambda pg: pg.evaluate('() => { verVista("semana", 1); abrirColuna("painel", true); }'),
                                  'menu': lambda pg: pg.click('#bt-exibir'), 'comandos': lambda pg: (pg.keyboard.press('Control+k'), passa(pg), pg.keyboard.type('tarefa')), 'rotina': lambda pg: (pg.keyboard.press('r'), passa(pg), pg.locator('.ro-cat').first.click())}],
+        'contraste-rotina-celular': [(412, 915), {'rotina na agenda, com a faixa aberta': lambda pg: com_rotina(pg, '() => { atrasadosAbertos = true; verVista("linha"); }'), 'rotina nos outros dias da agenda': lambda pg: com_rotina(pg, '() => irAoDia("2026-12-25")'), 'rotina na semana': lambda pg: com_rotina(pg, '() => verVista("semana")'),
+                                     'rotina no mês': lambda pg: com_rotina(pg, '() => verVista("mes")'), 'rotina na busca': lambda pg: (com_rotina(pg, '() => abrirBusca()'), passa(pg), pg.fill('#bu-q', 'chá'))}],
+        'contraste-rotina-computador': [(1366, 768), {'rotina na grade': lambda pg: com_rotina(pg, '() => verVista("semana", 7)'), 'rotina no mês': lambda pg: com_rotina(pg, '() => verVista("mes")'), 'rotina no ano': lambda pg: com_rotina(pg, '() => verVista("ano")'), 'rotina na agenda': lambda pg: com_rotina(pg, '() => { atrasadosAbertos = true; verVista("linha"); }')}],
     }
     for parte, ((largura, altura), estados) in ESTADOS.items():
         if parte not in partes: continue
@@ -300,6 +309,7 @@ with sync_playwright() as p:
             pg = abrir(largura, altura)
             ir(pg); passa(pg, 700)
             ruins, medidos = [], []
+            if 'rotina' in parte: ver(f'{estado}: a rotina está na tela, recuada', estado == 'rotina na busca' or pg.evaluate('() => [...document.querySelectorAll("#corpo .rot")].filter((e) => e.getClientRects().length).length') > 2)
             for segunda in (False, True):
                 for tema in pg.evaluate('() => Object.keys(Nucleo.VISUAIS)'):
                     pg.evaluate('([id, d]) => { const n = Nucleo.comTema({ modo: "escuro", escuro: "escuro", claro: "papel", destaque: d ? [id] : [] }, id); aparencia = Object.assign({}, Nucleo.APARENCIA_PADRAO, n); temaSemGravar = n.modo; aplicarTema(); }', [tema, segunda])

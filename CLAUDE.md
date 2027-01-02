@@ -52,12 +52,13 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
 ## Testes e publicação
 
 - `node --test testes/*.test.mjs` e `node --test servidor/teste/*.test.mjs`.
-- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os onze
+- `python testes/tela/conversas.py`: as conversas por voz num navegador, com microfone e voz de mentira (precisa do Playwright, como os doze
   abaixo). Demora: `conversas.py 1/8` roda uma parte de oito.
 - `python testes/tela/papel.py`: o que sai na impressora, aba por aba. Mexeu numa aba, numa categoria ou em `#impresso`, rode.
 - `python testes/tela/voltar.py`: Ctrl+Z, Ctrl+Y e o "desfaz" do secretário. Mexeu em quem grava ou em algum "Desfazer", rode.
 - `python testes/tela/regua.py`: a hora de agora na régua da Semana, em 420 minutos do dia.
 - `python testes/tela/leitura.py`: nenhum texto por cima de outro, em todas as telas, em 1º de janeiro, com atrasados de dezembro e de um ano antes. Mexeu na coluna da hora, no jeito de escrever uma data ou em alguma largura, rode.
+- `python testes/tela/fora_da_rotina.py`: o que se repete toda semana recua e o que é diferente aparece, em todas as telas, nos atrasados, na busca e no secretário. Mexeu em quem recua (`daRotina`, `recuado`), nos atrasados ou no que cabe num dia do Mês ou do Ano, rode.
 - `python testes/tela/aparencia.py`: escolher, experimentar, aplicar e desfazer um tema, e o contraste medido na tela pronta em todos eles. Mexeu em cor ou na Aparência, rode. `aparencia.py cores` abre o app em cada tema e compara os
   pixels pintados com a tabela do `THEMES.md`: um nome de tema certo com a cor errada não passa.
 - `python testes/tela/rotina.py`: a Rotina, no celular, no computador e com a letra grande.
@@ -72,7 +73,7 @@ na tela tem a sua prova. Mexeu, rode `python testes/tela/avisos.py` e
   atalho, rode; uma parte só: `computador.py mouse`, `computador.py hoje`, `computador.py aolado` (a coluna ao lado da Agenda), `computador.py geometria:1/6`.
 - Para medir se o app entende um jeito novo de falar ou de escrever, escreva as frases **antes** de olhar o código e meça uma vez só: depois de
   corrigido o que falhou, elas viram teste, e não medida.
-- Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`. Olhe também com uma agenda rala e quase sem términos: é como as de verdade são, e foi o que a v47 não viu.
+- Conferir a tela de verdade (imagem renderizada), como descreve o fim do `DESIGN_SYSTEM.md`. Olhe também com uma agenda rala e quase sem términos, e com uma que tenha um hábito por dia e coisas fixas na semana: é como as de verdade são, e foi o que a v47 e a v52 não viram.
 - Ao publicar, subir juntos `CACHE` (`sw.js`), `VERSAO_APP` (`index.html`) e a versão esperada em `testes/sw.test.mjs`.
 - Desde a v31, o app abre da cópia guardada e a versão nova entra por trás (`documento`, no `sw.js`; `trocarDeVersao`, na página). Duas
   consequências: o `sw.js` novo convive por um tempo com a página velha, e não pode quebrar o que ela lhe pede; e quem confere uma publicação

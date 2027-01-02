@@ -64,12 +64,14 @@ test('lerAparencia: o que falta ou não vale volta ao de costume, campo a campo;
   assert.equal(N.lerAparencia('{"escuro":"valhalla"}').escuro, 'valhalla');
   assert.equal(N.lerAparencia('{"escuro":"valhalla","claro":"carbon"}').claro, 'papel');
   for (const t of IDS) assert.equal(N.lerAparencia(JSON.stringify({ [N.VISUAIS[t].tom]: t }))[N.VISUAIS[t].tom], t);
-  const cheia = { escuro: 'coffee', claro: 'sertao', destaque: ['coffee', 'sertao'], letra: 'maior', calmo: true, antes: { modo: 'papel', escuro: 'escuro', claro: 'nordic', destaque: [] }, em: 1700000000000, juntos: true, juntosEm: 1690000000000 };
+  const cheia = { escuro: 'coffee', claro: 'sertao', destaque: ['coffee', 'sertao'], letra: 'maior', calmo: true, recua: false, antes: { modo: 'papel', escuro: 'escuro', claro: 'nordic', destaque: [] }, em: 1700000000000, juntos: true, juntosEm: 1690000000000 };
   assert.deepEqual(cru(N.lerAparencia(JSON.stringify(cheia))), cheia, 'a que se grava é a que se lê');
   const torta = N.lerAparencia('{"destaque":["sumido","valhalla","valhalla",3],"letra":"toString","calmo":"sim","antes":[1],"em":-5,"juntos":1,"juntosEm":"9"}');
   assert.deepEqual(cru(torta), { ...padrao, destaque: ['valhalla'] });
   assert.equal(N.lerAparencia('{"letra":"200%"}').letra, 'normal');
   assert.equal(N.LETRAS.normal, 100);
+  // v53: destacar o que foge da rotina já vem ligado, também para quem guardou a aparência numa versão de antes; só o "não" da pessoa desliga
+  for (const [x, y] of [['{}', true], ['{"letra":"maior"}', true], ['{"recua":false}', false], ['{"recua":"nao"}', true]]) assert.equal(N.lerAparencia(x).recua, y, x);
 });
 test('escolher um tema: vai para o modo dele e leva o modo junto; no automático, só guarda o lado; o anterior fica à mão, e o destaque não conta', () => {
   const ap = cru(N.lerAparencia(null)), hoje = cru(N.escolhaDe(ap, 'escuro'));

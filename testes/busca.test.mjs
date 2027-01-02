@@ -558,8 +558,8 @@ test('a lista refeita só troca o que mudou: o "Mostrar mais" acrescenta, e cada
   // o "Mostrar mais" pede mais ao núcleo e refaz sem doTopo (acertarLista: os que já estão ficam)
   assert.match(trechoUI('function mostrarMaisBusca()', '// Um toque num resultado'), /busca\.limite \+= Nucleo\.LIMITE_BUSCA;\n\s*desenharBusca\(\);/);
   // cada resultado é montado da vista do núcleo (feita só quando a lista precisa dela), e um <li> fica quando a chave
-  // dele é a da vista pedida
-  assert.match(trechoUI('function vistaDe(', 'function acertarLista('), /return x\.v \|\| \(x\.v = Nucleo\.vistaDaBusca\(x\.t, x\.it, q, hoje, catDe\(x\.t\)\)\);/);
+  // dele é a da vista pedida. v53: a vista recebe também se o compromisso é da rotina (o de ontem está "sem marcar", e não atrasado)
+  assert.match(trechoUI('function vistaDe(', 'function acertarLista('), /return x\.v \|\| \(x\.v = Nucleo\.vistaDaBusca\(x\.t, x\.it, q, hoje, catDe\(x\.t\), ehRotina\(x\.t\)\)\);/);
   const itens = trechoUI('function acertarItens(', 'function tirarDaLista(');
   assert.match(itens, /if \(li && chaveNaBusca\.get\(li\) === v\.chave\) \{\n\s*if \(li === ref\) \{ ref = ref\.nextElementSibling; continue; \}/);
   assert.match(itens, /li\.append\(elResultado\(v, q\)\);\n\s*chaveNaBusca\.set\(li, v\.chave\);/);
@@ -581,7 +581,8 @@ test('com a busca aberta, a agenda por baixo espera ela fechar; a meia-noite ref
   // a busca fechou: a agenda é redesenhada antes do próximo quadro (a virada pendente já redesenha)
   assert.match(trechoUI('function fecharCamada(', 'function devolverFoco()'), /if \(viradaPendente\) \{\n\s*viradaPendente = false;\n\s*virar\(\);\n\s*\} else if \(agendaPendente\) \{[\s\S]*?requestAnimationFrame\(\(\) => \{ if \(agendaPendente\) render\(\); \}\);/);
   // o aviso do Feito / não rolou conta do hoje de verdade (com a busca aberta, diaAtual é o da agenda, que espera)
-  assert.match(UI, /toast\(Nucleo\.textoEstado\(novo, antes, dia, hojeIso\(\)\)/);
+  // (v53: o aviso também sabe se é da rotina; o que este teste segura, o hoje de verdade, continua igual)
+  assert.match(UI, /toast\(Nucleo\.textoEstado\(novo, antes, dia, hojeIso\(\), ehRotina\(t\)\)/);
   // a meia-noite: o tique só refaz a busca quando o dia dela mudou
   assert.match(trechoUI('function tique() {', 'function agendarMinuto()'), /acompanharDiaBusca\(\);/);
   assert.match(UI, /function acompanharDiaBusca\(\) \{\n\s*if \(busca && busca\.dia !== hojeIso\(\)\) acompanharBusca\(\);\n\}/);

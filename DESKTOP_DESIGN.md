@@ -62,10 +62,13 @@ perguntas: onde o ano está cheio e onde está vazio; em que meses uma categoria
 - **Mês**: seis ou cinco semanas na altura inteira, os nomes em ordem, a hora a partir de 1050 px de área. "mais N" abre o dia inteiro num menu, sem mexer na grade.
   Uma viagem é uma faixa que atravessa os dias, com o nome uma vez por semana; clicar ou arrastar vale para o dia embaixo do mouse, e só para ele.
   Um clique num dia o mostra na coluna do dia; dois, marcam nele. O dia da semana, o número e os nomes começam na mesma vertical (v50).
+  Faltando lugar, a célula escreve os nomes do que foge da rotina e diz quantos são dela ("3 da rotina"), que o clique mostra como o "mais N" (v53).
 - **Ano** (v50): doze meses com os números, quatro por fila, e cada dia pintado com as cores do que há nele, no tom mais forte em que o número ainda se lê. Ao lado, os feriados que ainda vêm, com os dias seguidos que dão; sem
   largura, embaixo. Parado num dia, o mouse mostra os nomes. Um clique leva o dia à coluna do dia ou, com ela fechada, abre o menu com o que há nele; dois marcam ali; o nome do mês abre o mês. As setas andam pelos dias e viram o ano.
+  Com rotina na agenda, o número ao lado do mês é o do que foge dela; o mouse em cima do nome do mês diz os dois (v53).
 - **Agenda**: a partir de 900 px de área, uma linha por compromisso, em colunas: horário, nome, categoria, lugar e, a partir de 1300, a anotação. O presente continua em destaque. Os números dos dias e as horas ficam no mesmo eixo (v38).
   Na coluna do horário cabem "09:30 – 10:45" e, num atrasado, "qui 31 18:00". Com o ano ("30 dez 2025"), a hora desce para a linha de baixo, e os nomes continuam todos na mesma vertical (v52).
+  O que é da rotina recua nos dias que vêm e nos que passaram, e as colunas continuam as mesmas (v53).
   Embaixo do nome de cada dia, o fio das 24 horas dele (v47, `DESIGN_SYSTEM.md`): passando os olhos pela página, vê-se qual está cheio e onde está o vazio.
   **Ao lado dela, a coluna do dia não repete a lista** (v47): os nove compromissos de hoje apareciam duas vezes, lado a lado. No lugar vêm o mapa da semana, com o dia marcado, o cartão de agora e os vãos livres
   daquele dia, em que um clique marca. Um dia do mapa, ou as setas do alto da coluna, levam a Agenda até ele: sem a lista na coluna, trocar o dia só nela deixava os compromissos dele em lugar nenhum. O mapa fica logo abaixo do
@@ -110,8 +113,8 @@ o nome** (v35): o nome quebra antes dele e, num bloco em que os dois não cabem 
 Pessoal é índigo; Torrefação, cobre; Forró, ameixa; Saúde, verde-água; Trabalho, petróleo claro (v49). As cinco se distinguem entre si e do cobre de "agora", do âmbar de "precisa de você" e do vermelho de "apagar".
 A cor escolhida pela pessoa continua a dela: só muda quem ainda estava com a cor de fábrica de antes (`coresDeFabrica`), e muda também no celular.
 
-Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada um dos doze temas, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O feito, o que não rolou e os
-dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não distingue as cores tem o nome da categoria na dica, na ficha, na Agenda e na coluna do dia.
+Na grade, o fundo é a cor em meio tom (`corSuave`, no núcleo, um para cada um dos doze temas, com o texto em 4,5:1 ou mais em toda a paleta) e a barra é a cor cheia. O da rotina fica com o fundo e recua na barra e no nome (v53): o tempo está
+tomado do mesmo jeito. O feito, o que não rolou e os dias passados voltam ao fundo neutro. O texto é sempre o do tema. Quem não distingue as cores tem o nome da categoria na dica, na ficha, na Agenda e na coluna do dia.
 
 ## Mexer na agenda
 

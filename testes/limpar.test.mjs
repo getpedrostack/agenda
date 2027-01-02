@@ -189,13 +189,14 @@ test('virada da meia-noite: "hoje" é o dia passado na chamada; o que era de ont
 });
 
 test('textosLimpar: singular e plural', () => {
+  // v53: a rotina que ficou por marcar ganhou uma terceira saída, "Não rolaram". As quatro de antes não mudaram.
   assert.deepEqual(plano(N.textosLimpar(6)), {
-    trazer: 'Trazer os 6 para hoje', feitos: 'Marcar os 6 como feitos',
-    trazidos: '6 trazidos para hoje', marcados: '6 marcados como feitos',
+    trazer: 'Trazer os 6 para hoje', feitos: 'Marcar os 6 como feitos', naoRolaram: 'Não rolaram',
+    trazidos: '6 trazidos para hoje', marcados: '6 marcados como feitos', perdidos: '6 marcados como não rolou',
   });
   assert.deepEqual(plano(N.textosLimpar(1)), {
-    trazer: 'Trazer para hoje', feitos: 'Marcar como feito',
-    trazidos: '1 trazido para hoje', marcados: '1 marcado como feito',
+    trazer: 'Trazer para hoje', feitos: 'Marcar como feito', naoRolaram: 'Não rolou',
+    trazidos: '1 trazido para hoje', marcados: '1 marcado como feito', perdidos: '1 marcado como não rolou',
   });
 });
 

@@ -448,9 +448,9 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .fio-dia{position:absolute;z-index:1;left:0;right:0;bottom:0;height:calc(2*var(--barra) + var(--fio));background:linear-gradient(var(--linha) 0 0) center/100% var(--fio) no-repeat;pointer-events:none}
 .fio-dia i{position:absolute;top:0;left:calc(var(--de)*100%);width:max(var(--barra),calc(var(--dura)*100% - var(--fio)));height:100%;border-radius:var(--r0);background:var(--c,var(--contorno))}
 .fio-dia i.junto{top:calc(var(--faixa)*(var(--barra) + var(--fio)));height:var(--barra)}
-.fio-dia i.feito{background:var(--c-esm,var(--contorno))}
+.fio-dia i:is(.feito,.rot){background:var(--c-esm,var(--contorno))}
 .fio-dia i.sem-fim{background:linear-gradient(90deg,var(--c,var(--contorno)) max(60%,100% - var(--e2)),transparent)}
-.fio-dia i.sem-fim.feito{background:linear-gradient(90deg,var(--c-esm,var(--contorno)) max(60%,100% - var(--e2)),transparent)}
+.fio-dia i.sem-fim:is(.feito,.rot){background:linear-gradient(90deg,var(--c-esm,var(--contorno)) max(60%,100% - var(--e2)),transparent)}
 .fio-dia b{position:absolute;top:50%;left:calc(var(--agora-em)*100%);width:9px;height:9px;transform:translate(-50%,-50%);border-radius:var(--rc);border:2px solid var(--agora);background:var(--fundo)}
 /* presa no alto, as linhas somem por baixo dela aos poucos (parada, o degradê cai sobre o fundo e não se vê) */
 .day::after,.dock::before{content:"";position:absolute;left:0;right:0;height:var(--e2);pointer-events:none}
@@ -473,7 +473,10 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .day.atr{padding:0}
 .day.atr .dia-alt{grid-column:1/-1;min-height:var(--linha-alta);padding:var(--e1) 0}
 .day.atr .i{color:var(--atencao)}
-.atr-quais{display:block;font:var(--t-meta);color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.day.atr.rot .i{color:var(--texto-2)}
+.atr-quais{display:flex;gap:0 var(--e1);font:var(--t-meta);color:var(--texto-2);white-space:nowrap}
+.atr-quais>span{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.atr-quais>span+span{flex:none} /* quem cede são os nomes: "e 2 da rotina" não some no corte */
 /* em hoje: a contagem e, ao lado (ou embaixo, sem lugar), o que ainda se tem livre; com algo à espera, ele vai embaixo do Planejar */
 .day.hoje .dia-tx{display:flex;flex-wrap:wrap;column-gap:var(--e3)}
 .day.hoje .dlbl{flex:0 0 100%}
@@ -541,10 +544,19 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .task-slot:has(>:is(.acontece,.proximo)):has(+.task-slot>:is(.acontece,.proximo))>.task{border-bottom-left-radius:0;border-bottom-right-radius:0}
 .depois .mt .rel{color:var(--texto-2)}
 /* a hora de agora correndo dentro do que está acontecendo, do começo ao término (--p: de 0 a 1) */
+/* v53: no celular, o lugar de onde se está (ou aonde se vai) tem uma linha para ele: ao lado de "Agora, faltam 6 h 40", sobrava a primeira letra. (Com :where: a letra muito grande, adiante, manda.) */
+@container app (max-width:599px){
+  :where(.acontece,.proximo) .mt:where(:has(.onde)){display:grid;grid-template-columns:minmax(0,max-content) repeat(4,auto);justify-content:start}
+  :where(.acontece,.proximo) .mt:where(:has(.onde))>.rel{grid-area:1/1/2/-1;width:0;min-width:100%} /* ocupa a linha toda sem alargar as colunas de baixo, que são do lugar */
+  :where(.acontece,.proximo) .mt:where(:has(.onde))>.rel+*::before{content:none}
+}
 .anda{--p:0;position:relative;display:block;height:var(--traco);margin:var(--e3) 0 var(--e1);border-radius:var(--r0);background:var(--sup-3)}
 .anda .ag{position:absolute;left:calc(-1*var(--eixo));top:50%;transform:translateY(-50%);font:var(--t-rotulo);color:var(--agora)}
 .anda::before{content:"";position:absolute;top:0;bottom:0;left:0;width:calc(var(--p)*100%);border-radius:inherit;background:var(--agora)}
 .anda::after{content:"";position:absolute;left:calc(var(--p)*100%);top:50%;width:9px;height:9px;margin:-4.5px 0 0 -4.5px;border-radius:var(--rc);border:2px solid var(--agora);background:var(--presente)}
+/* v53: o que é da rotina recua, sem o risco do que já está resolvido: a hora e o nome num tom abaixo, e a barra no tom apagado da categoria. Em hoje, nada recua */
+.rot .t,.rot .tt{font-weight:400;color:var(--texto-2)}
+.rot .abrir::before{background:var(--c-esm,var(--contorno))}
 /* o resolvido: recua pela cor (nunca por opacidade), com o título riscado */
 .feito .t,.nao-rolou .t,.feito .tt,.nao-rolou .tt{color:var(--texto-3)}
 .feito .tt,.nao-rolou .tt{font-weight:400;text-decoration:line-through;text-decoration-thickness:1px}
@@ -553,6 +565,7 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 .etq-nr{flex:0 1 auto;min-width:min-content;font:var(--t-meta);color:var(--texto-3)}
 /* pede atenção: passou e continua em aberto, ou ficou de outro dia */
 .task .t.atencao,.atrasada .t,.vencida .t{color:var(--atencao)}
+:is(.atrasada,.vencida).rot .t{color:var(--texto-2)} /* v53: o da rotina que ficou por marcar não é um atraso */
 /* o que a hora já passou recua: o nome num tom abaixo, a hora sem o peso; só o âmbar diz que falta responder */
 .task.passou .tt{color:var(--texto-2)}
 .task.passou .t{font-weight:400}
@@ -575,13 +588,14 @@ textarea.fld{resize:none;min-height:calc(4.5rem + var(--e6));max-height:calc(12r
 /* Atrasados: o que se resolve de uma vez fica embaixo das linhas */
 .atr-limpar{display:flex;flex-wrap:wrap;gap:0 var(--e4);padding:0 0 var(--e1)}
 .atr-limpar.vaga{visibility:hidden}
+.atr-grupo{padding:var(--e3) 0 var(--e1) var(--eixo);font:var(--t-rotulo);color:var(--texto-2)}
 /* dias sem faixa própria: o passado recolhido, os livres e o que está lá em cima, nos atrasados */
 .dia-resumo,.vazio{display:grid;grid-template-columns:var(--eixo) minmax(0,1fr) auto auto;align-items:center;width:100%;min-height:var(--toque);font:var(--t-hora);color:var(--texto-3);border-radius:var(--r3)}
 .dr-dia{color:var(--texto-2);font-weight:500;white-space:nowrap}
 .dr-linha{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:400}
 .dr-n{margin:0 var(--e2);font:var(--t-meta)}
 .vazio{margin-bottom:var(--e3);font-weight:400} /* v48: termina como os outros dias (.tarefas). Sem isso, o dia livre parecia o começo do seguinte */
-.atr-dia{color:var(--atencao)}
+.atr-dia:not(.rot){color:var(--atencao)}
 .mes-div{padding:var(--e8) 0 var(--e2);font:var(--t-folha);letter-spacing:var(--junto)}
 .corpo>.mes-div:first-child,.anteriores+.mes-div{display:none} /* o alto da tela já diz o mês */
 .gap{display:block;width:100%;min-height:var(--toque);padding:0 var(--e3);font:var(--t-botao);color:var(--acao);text-align:center;border-radius:var(--r3)}
@@ -639,6 +653,8 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .mapa-h{position:absolute;grid-area:2/1;top:calc(var(--y)*100%);left:0;color:var(--texto-3);transform:translateY(-50%)}
 .mapa-l{position:absolute;grid-area:2/2/3/-1;top:calc(var(--y)*100%);left:0;right:0;height:var(--fio);background:var(--linha)}
 .mapa-b{position:absolute;z-index:1;top:calc(var(--y)*100%);left:calc(var(--faixa)/var(--faixas)*100% + var(--e0));width:calc(100%/var(--faixas) - var(--e1));height:max(var(--barra),calc(var(--dura)*100% - var(--fio)));border-radius:var(--r0);border-left:var(--barra) solid var(--c,var(--contorno));background:var(--c-esm,var(--sup-3))} /* v48: o tom claro da grade (--c-realce) é para receber texto, e aqui não há: num celular ele quase não se via */
+.mapa-b.rot{border-left-color:var(--c-esm,var(--contorno));background:var(--c-suave,var(--sup-2))}
+.mapa-b.sem-fim.rot{background:linear-gradient(var(--c-suave,var(--sup-2)) 60%,transparent)}
 .mapa-b.feito{border-left-color:var(--c-esm,var(--contorno));background:var(--sup-2)}
 .mapa-b.sem-fim{background:linear-gradient(var(--c-esm,var(--sup-3)) 60%,transparent)}
 .mapa-b.sem-fim.feito{background:linear-gradient(var(--sup-2) 60%,transparent)}
@@ -661,6 +677,8 @@ section.dia.cv{content-visibility:auto;contain-intrinsic-size:auto var(--alt,120
 .hf-mini{display:none} /* o término aparece nos blocos da grade de horas; na lista não cabe */
 .mini .lin{grid-area:1/3;display:flex;align-items:center;gap:var(--e2);min-width:0}
 .mini .ti{min-width:0;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden;overflow-wrap:break-word;text-wrap:pretty;font:var(--t-hora)} /* v50: o nome inteiro, em duas linhas se for preciso; numa só, um em cada quatro saía cortado */
+.mini.rot .ti{font-weight:400;color:var(--texto-2)}
+.mini.rot .abrir::before{background:var(--c-esm,var(--contorno))}
 .mini.feito .ti,.mini.nao-rolou .ti{font-weight:400;color:var(--texto-3);text-decoration:line-through;text-decoration-thickness:1px}
 .mini.atrasada .t,.mini.passou .t{color:var(--atencao)}
 .mini:is(.acontece,.proximo) .t{font-weight:600;color:var(--agora)}
@@ -698,6 +716,8 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .pts b{width:6px;height:6px;background:var(--mais)} /* o "+", do tamanho deles também com a letra grande */
 .cell.out .pts i:not(.vazado){background:var(--c-esm,var(--contorno))}
 .cell.out .pts i.vazado:not(.nr){box-shadow:inset 0 0 0 var(--traco) var(--c-esm,var(--contorno))}
+.pts i.rot:not(.vazado){background:var(--c-esm,var(--contorno))} /* v53: o da rotina, no tom do que não é deste mês */
+.pts i.rot.vazado:not(.nr){box-shadow:inset 0 0 0 var(--traco) var(--c-esm,var(--contorno))}
 /* ficou algo em aberto num dia que já passou: o risco âmbar, uma forma que os pontos não têm, logo embaixo deles */
 .cell.atr::after{content:"";width:var(--e3);height:2px;margin-top:var(--e0);border-radius:var(--r0);background:var(--atencao)}
 .grid.fixa{position:sticky;z-index:var(--z-fixo)}
@@ -717,6 +737,7 @@ body.arrastando-mini :is(.col-horas,button){cursor:inherit}
 .ad>b{flex:1;background:var(--c)}
 .ad.fds{background:var(--sup-1)}
 .ad.foi>b{background:var(--c-esm)}
+.ad.rot>b{background:var(--c-suave)} /* o dia que só tem a rotina: fica a textura dela, atrás do que é diferente */
 i.ad.fer{outline:2px solid var(--perigo);outline-offset:-2px}
 i.ad.foi.fer{outline-color:color-mix(in srgb,var(--perigo) 50%,var(--fundo))}
 i.ad.hoje{outline:none}
@@ -899,7 +920,7 @@ i.ad.hoje{outline:none}
 :is(.fi-dura,.fi-dia){color:var(--texto-2)}
 .fi-cat{align-items:center}
 .fi-cat>i{flex:none;width:var(--barra);height:var(--e5);margin:0 calc((var(--i-g) - var(--barra))/2);border-radius:var(--r0);background:var(--c,var(--contorno))}
-.fi-onde-txt{flex:1;user-select:text;-webkit-user-select:text}
+.fi-onde-txt{text-wrap:pretty;flex:1;user-select:text;-webkit-user-select:text}
 .bt-mapa{flex:none;margin:calc(-1*var(--e2)) calc(-1*var(--e2)) calc(-1*var(--e2)) 0;display:flex;align-items:center;min-height:var(--toque);padding:0 var(--e2);font:var(--t-botao);text-decoration:none;border-radius:var(--r3)}
 .fi-nota{flex:1;white-space:pre-wrap;user-select:text;-webkit-user-select:text}
 #fi-lista-sec:not(:empty){margin-top:var(--e2);padding-top:var(--e3);border-top:var(--fio) solid var(--linha)}
@@ -1027,6 +1048,8 @@ i.ad.hoje{outline:none}
 .fa-linha::before{content:"";grid-area:1/2;width:var(--barra);height:var(--e5);border-radius:var(--r0);background:var(--c,var(--contorno))}
 .fa-h{grid-area:1/1;color:var(--texto-2)}
 .fa-t{grid-area:1/3;font:var(--t-item);overflow-wrap:anywhere}
+.fa-linha.rot .fa-t{font-weight:400;color:var(--texto-2)}
+.fa-linha.rot::before{background:var(--c-esm,var(--contorno))}
 .fa-linha .li-selo{margin-left:var(--e2)}
 .fa-com-ck .fa-linha{margin-right:0;padding-right:0}
 .fa-ck{flex:none;width:var(--toque);margin-right:var(--enc-circulo);display:flex;align-items:center;justify-content:center;border-radius:var(--r3)}
@@ -1292,6 +1315,7 @@ i.ad.hoje{outline:none}
 .pl-item .mini .ti{white-space:normal;overflow-wrap:anywhere}
 .pl-porque{width:100%;font:var(--t-meta);color:var(--texto-2)}
 .pl-porque .mk{margin-left:var(--e2);vertical-align:middle}
+:is(.pl-porque,.rs-sub)>.preso{white-space:nowrap}
 .pl-item.ficou .pl-porque{font-weight:600;color:var(--texto)}
 .pl-horas{display:grid;grid-template-columns:repeat(2,minmax(0,1fr)) var(--toque);gap:var(--e2)}
 .pl-hora{text-align:left}
@@ -1517,6 +1541,7 @@ i.ad.hoje{outline:none}
 .faixa>.feito{box-shadow:none}
 .cm-h{display:none} /* numa célula estreita, a hora deixava cinco letras do nome */
 .cm .feito{color:var(--texto-3);text-decoration:line-through;box-shadow:inset var(--barra) 0 0 var(--c-esm,var(--contorno))}
+.cm .rot{color:var(--texto-2);box-shadow:inset var(--barra) 0 0 var(--c-esm,var(--contorno))}
 .cm .atr{color:var(--atencao)}
 .cm b{padding-left:var(--e2);font:var(--t-legenda);color:var(--texto-3)}
 .escrito .cell.sel{--texto-3:var(--texto-2)} /* no petróleo suave, o cinza mais claro ficava abaixo de 4,5:1 */
@@ -1534,7 +1559,8 @@ i.ad.hoje{outline:none}
   .mini .abrir{grid-template-columns:var(--e2) minmax(0,1fr);align-items:start;align-content:start;min-height:0;padding:var(--e2) 0 var(--e2) var(--e2)}
   .mini .abrir::before,.mini.feito .abrir::before,.mini.nao-rolou .abrir::before{grid-area:1/1/3/2;height:auto;align-self:stretch}
   .mini .t{grid-area:1/2}
-  .mini .lin{grid-area:2/2;flex-wrap:wrap;gap:0 var(--e2);padding-top:var(--e0)}
+  .mini .lin{grid-area:2/2;flex-wrap:wrap;gap:0 var(--e2);padding-top:var(--e0);overflow:clip}
+  .mini:not(.bloco) .lin>.mk:has(>.mk-rep:only-child){align-self:flex-start;height:1rem;margin-bottom:-1rem} /* v53: o sinal de quem repete fica ao lado do nome, se cabe; não abre uma linha só para ele. No bloco da grade abre: a altura é dele */
   .mini .ti{font:var(--t-meta);font-weight:500;-webkit-line-clamp:3;line-clamp:3;hyphens:auto}
   .mini .ck{position:absolute;top:0;right:0;width:var(--e8);height:calc(1rem + 2*var(--e2));margin:0} /* a altura da primeira linha com a folga dela: o círculo fica no meio da linha com qualquer letra */
   .mini .ck::before{content:"";position:absolute;inset:-6px} /* 32 de desenho, 44 de toque */
@@ -1723,7 +1749,7 @@ i.ad.hoje{outline:none}
   .ad.foi{color:var(--texto-3)}
   .ad>b{background:var(--c-dia)}
   .ad.foi>b{background:var(--c-suave)}
-  .ad.tem{color:var(--texto)}.ad.tem.foi{color:var(--texto-2)}
+  .ad.tem{color:var(--texto)}.ad.tem:is(.foi,.rot){color:var(--texto-2)}
   .ad .n{position:absolute;inset:0;display:grid;place-items:center}
   .ad.fer:not(.hoje) .n{text-decoration:underline var(--perigo) 2px;text-underline-offset:3px}
   .ad.fer:not(.hoje,.tem) .n{color:var(--perigo)} /* por cima da cor de uma categoria, o vermelho do número não teria contraste: fica o traço */
@@ -1772,6 +1798,7 @@ i.ad.hoje{outline:none}
   .lm-dia.na-tela.ini{border-top-left-radius:var(--r2);border-bottom-left-radius:var(--r2)}
   .lm-dia.na-tela.fim{border-top-right-radius:var(--r2);border-bottom-right-radius:var(--r2)}
   .lm-dia.hoje span{background:var(--hoje);color:var(--tinta-hoje);font-weight:600}
+  .lm-dia.foge::after{background:var(--texto-2)} /* com rotina na agenda, o dia que tem algo fora dela */
   .lm-dia.hoje::after{display:none} /* o disco já se vê */
   /* as categorias: o quadrado diz a cor e se ela está à vista; quantos há no período; e "só", para ver uma de cada vez */
   .lado>.dica-aba{align-items:flex-start;margin:0;padding:var(--e3) 0 0 var(--e2);background:none;border-radius:0;border-top:var(--fio) solid var(--linha)}
@@ -1823,6 +1850,7 @@ i.ad.hoje{outline:none}
   .resumo .mini .ck{position:relative;flex:none}
   .rs-sub{display:block;width:100%;font:var(--t-legenda);font-weight:400;color:var(--texto-3);overflow-wrap:anywhere}
   .rs-sub .mk{margin-left:var(--e2);vertical-align:middle}
+  .rs-sub{text-wrap:pretty}
   .rs-vao{display:grid;grid-template-columns:max(44px,4.8ch) var(--e3) minmax(0,1fr) auto;align-items:center;width:calc(100% + 2*var(--e2));min-height:var(--e8);margin:0 calc(-1*var(--e2));padding:0 var(--e2);font:var(--t-meta);color:var(--texto-3);text-align:left;border-radius:var(--r2)}
   .rs-vao::before{content:"";grid-area:1/2;justify-self:center;height:var(--e5);margin-right:calc(var(--e3) - var(--barra));border-left:var(--traco) dashed var(--contorno)}
   .rs-sai::before{border-left:var(--e1) dotted var(--c)}
@@ -1855,7 +1883,7 @@ i.ad.hoje{outline:none}
   .top:not(.sem-seguir)~.corpo .colh-seguir{display:none}
   .dia-plano{flex:none;min-height:var(--alvo);margin:0}
   .dia-atr{grid-auto-flow:column;align-items:center;gap:var(--e1)}
-  .dia-atr .i{color:var(--atencao)}
+  .dia-atr:not(.rot) .i{color:var(--atencao)}
   #app.com-resumo .colh-estado{display:none}
   .no-foco .colh-dia small{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:4px;text-decoration-color:var(--acao)}
   .horas .colh .livre{inset:auto var(--e1) auto auto;width:var(--alvo);height:var(--alvo);padding:0;justify-content:center;opacity:0}
@@ -1905,7 +1933,8 @@ i.ad.hoje{outline:none}
   .bloco.resto .ck{display:none}
   .horas .bloco.bloco.bloco:is(:hover,:focus-within):not(.sem-abrir,.na-ficha)>.abrir{background:var(--c-realce)}
   .horas .bloco.bloco.bloco:is(.feito,.nao-rolou):is(:hover,:focus-within):not(.sem-abrir,.na-ficha)>.abrir{background:var(--sup-2)}
-  .loc{flex:1 1 100%;min-width:0;font:var(--t-legenda);font-weight:400;color:var(--texto-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .loc{display:flex;align-items:center;gap:var(--e1);flex:1 1 100%;min-width:0;font:var(--t-legenda);font-weight:400;color:var(--texto-2);white-space:nowrap}
+  .loc>:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .bloco.curto .loc{display:none}
   /* o Dia: a metade direita do bloco largo diz a categoria, a duração, a hora de sair e a anotação (v44). Estreito, ou dividido com outro, ele fica só com o nome */
   .fatos{display:none}
@@ -1995,7 +2024,7 @@ i.ad.hoje{outline:none}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) :is(.mt,.co)>*::before{content:none}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .co{gap:var(--e4)}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt .cl{flex:0 0 7rem}
-    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt>:is(.rel,.atr){order:1}
+    .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mt>:is(.rel,.atr,.sem){order:1}
     .corpo[data-vista="linha"] .task:not(.acontece,.proximo) .mk-c{display:none}
     .corpo[data-vista="linha"] .task .ck{min-height:var(--e10)}
   }
@@ -2751,10 +2780,11 @@ Ela aparece aqui sozinha.</p></div>
     if (n === 1) return { dias: String(a.getDate()), texto: cap(DIAS_EXT[a.getDay()]) + ' livre' };
     return { dias: a.getDate() + '–' + b.getDate(), texto: cap(DIAS_EXT[a.getDay()]) + (n === 2 ? ' e ' : ' a ') + DIAS_EXT[b.getDay()] + ' livres' };
   }
-  // Dia passado que só tem atrasados: { dia: "dom 29", texto: "1 atrasado" } (eles estão no bloco, acima de hoje).
-  function rotuloAtrasadoDia(iso, n) {
-    const d = deIso(iso);
-    return { dia: DIAS[d.getDay()] + ' ' + d.getDate(), texto: n + (n === 1 ? ' atrasado' : ' atrasados') };
+  // Dia passado que só tem atrasados: { dia: "dom 29", texto: "1 atrasado" } (eles estão no bloco, acima de hoje). v53: `dela`, quantos são da rotina: "1 atrasado e 2 da rotina",
+  // "2 da rotina, sem marcar".
+  function rotuloAtrasadoDia(iso, n, dela = 0) {
+    const d = deIso(iso), m = n - dela;
+    return { dia: DIAS[d.getDay()] + ' ' + d.getDate(), texto: (m ? m + (m === 1 ? ' atrasado' : ' atrasados') : '') + (m && dela ? ' e ' : '') + (dela ? dela + ' da rotina' + (m ? '' : ', sem marcar') : '') };
   }
   // ---- C3: o passado como diário ----
   // Dia passado (antes de hoje) com compromissos resolvidos (feitos ou "não rolou"): na Linha ele nasce recolhido numa
@@ -2987,15 +3017,24 @@ Ela aparece aqui sozinha.</p></div>
   // Pontos do Mês: até 3 cores, na ordem do dia, e `mais` com mais de 3. U18 (Onda 4): `estados[i]` é o estado do
   // compromisso do ponto i (estadoDe): 'aberto' (o pendente, inclusive o atrasado: a bolinha cheia na cor da categoria),
   // 'feito' (o anel na cor da categoria) ou 'naoRolou' (o anel no cinza neutro, sem a cor da categoria).
-  function pontosDia(tarefas, iso, cats) {
-    return pontosDoDia(ordenarDia(tarefas.filter((t) => t.data === iso)), cats, 3, 3);
+  function pontosDia(tarefas, iso, cats, rotina = null) {
+    return pontosDoDia(ordenarDia(tarefas.filter((t) => t.data === iso)), cats, 3, 3, rotina);
   }
   // Os pontos de uma lista do dia já ordenada: até `cabem`; com mais que isso, `comMais` pontos e o "+".
-  function pontosDoDia(doDia, cats, cabem, comMais) {
+  // v53: com `rotina` (ver daRotina), o que foge dela vem primeiro, e o que é dela vem depois, apagado, um ponto por categoria: três compromissos de sempre em duas cores são
+  // dois pontos, e o "+" só aparece quando falta mostrar alguma coisa que os pontos não dizem. `quais[i]` é o compromisso do ponto i, e `daRotina[i]`, se ele é o apagado.
+  function pontosDoDia(doDia, cats, cabem, comMais, rotina = null) {
     const cor = (id) => {
       const c = cats.find((x) => x.id === id);
       return c ? c.cor : COR_PADRAO;
     };
+    if (rotina) {
+      const fora = doDia.filter((t) => !rotina(t)), deSempre = new Map();
+      for (const t of doDia) if (rotina(t)) { const k = categoriaVista(t, cats), x = deSempre.get(k); if (!x) deSempre.set(k, [t]); else x.push(t); }
+      const grupos = fora.map((t) => [t]).concat([...deSempre.values()]), mais = grupos.length > cabem, vistos = grupos.slice(0, mais ? comMais : cabem);
+      const estado = (g) => (g.some((t) => estadoDe(t) === 'aberto') ? 'aberto' : g.some((t) => estadoDe(t) === 'feito') ? 'feito' : 'naoRolou');
+      return { cores: vistos.map(([t]) => cor(t.cat)), mais, estados: vistos.map(estado), quais: vistos.map(([t]) => t), daRotina: vistos.map((g, i) => i >= fora.length) };
+    }
     const mais = doDia.length > cabem;
     const vistos = doDia.slice(0, mais ? comMais : cabem);
     return { cores: vistos.map((t) => cor(t.cat)), mais, estados: vistos.map(estadoDe) };
@@ -3004,14 +3043,17 @@ Ela aparece aqui sozinha.</p></div>
   // que há nele, "Quarta, 16 de dezembro: 3 compromissos, 1 feito, 2 atrasados" (feitos, atrasados e não rolou só
   // quando há; sem nada, "nenhum compromisso"). `hoje` (a régua) põe ", hoje" logo depois da data. Conta os compromissos
   // de `tarefas` que são do dia (fora da lixeira); os feriados não entram na contagem.
-  function falaDoDia(iso, tarefas, hojeIso, { hoje = false } = {}) {
+  // v53: com `rotina`, diz também quantos são dela ("4 compromissos, 3 da rotina"), e o dela que ficou por marcar não é um atrasado.
+  function falaDoDia(iso, tarefas, hojeIso, { hoje = false, rotina = () => false } = {}) {
     const doDia = (tarefas || []).filter((t) => ehObj(t) && t.data === iso && !naLixeira(t));
     const n = doDia.length;
     const conta = (f) => doDia.filter(f).length;
     const nFeito = conta((t) => estadoDe(t) === 'feito');
-    const nAtr = conta((t) => ehAtrasado(t, hojeIso));
+    const nAtr = conta((t) => ehAtrasado(t, hojeIso) && !rotina(t));
     const nNr = conta((t) => estadoDe(t) === 'naoRolou');
+    const nRot = conta(rotina);
     const partes = [n === 0 ? 'nenhum compromisso' : n === 1 ? '1 compromisso' : n + ' compromissos'];
+    if (nRot) partes.push(nRot < n ? nRot + ' da rotina' : n === 1 ? 'da rotina' : 'todos da rotina');
     if (nFeito) partes.push(nFeito + (nFeito === 1 ? ' feito' : ' feitos'));
     if (nAtr) partes.push(nAtr + (nAtr === 1 ? ' atrasado' : ' atrasados'));
     if (nNr) partes.push(nNr + ' não rolou');
@@ -3116,26 +3158,33 @@ Ela aparece aqui sozinha.</p></div>
   // O que há em cada dia de um ano inteiro: { ano, n, meses: [12 × { iso, n }], dias: data → { n, cats }, porCat: id → n }. `cats` são as categorias do
   // dia na ordem em que a pessoa as tem (e não na do dia): a mesma cor fica sempre na mesma altura do quadrado, e o que se repete vira uma faixa que
   // o olho segue de um dia para o outro. Com mais de três, as três de mais compromissos. A categoria que não existe mais é a '' (categoriaVista).
+  // v53: com `rotina` (ver daRotina) e alguma coisa dela no ano, as cores de um dia são as do que foge dela; o dia que só tem rotina fica com as cores dela e `daRotina`, para a tela as
+  // apagar; e `fora`, no ano e em cada mês, é quantos há fora dela. Sem nada da rotina no ano, a resposta é a de sempre.
   const CORES_NO_DIA = 3;
-  function resumoDoAno(tarefas, ano, cats) {
+  function resumoDoAno(tarefas, ano, cats, rotina = null) {
     const a = String(ano), dias = new Map(), porCat = {}, ordem = (cats || []).map((c) => c.id).concat('');
-    const meses = Array.from({ length: 12 }, (_, m) => ({ iso: isoDia(new Date(ano, m, 1)), n: 0 }));
-    let n = 0;
+    const meses = Array.from({ length: 12 }, (_, m) => ({ iso: isoDia(new Date(ano, m, 1)), n: 0 })), foraNoMes = meses.map(() => 0);
+    let n = 0, fora = 0;
     for (const t of tarefas || []) {
       if (!ehObj(t) || naLixeira(t) || typeof t.data !== 'string' || t.data.slice(0, 4) !== a) continue;
-      const id = categoriaVista(t, cats), d = dias.get(t.data) || { n: 0, cats: {} };
+      const id = categoriaVista(t, cats), d = dias.get(t.data) || { n: 0, cats: {}, dela: {} }, m = Number(t.data.slice(5, 7)) - 1, onde = rotina && rotina(t) ? d.dela : d.cats;
       d.n++;
-      d.cats[id] = (d.cats[id] || 0) + 1;
+      onde[id] = (onde[id] || 0) + 1;
       dias.set(t.data, d);
       porCat[id] = (porCat[id] || 0) + 1;
-      meses[Number(t.data.slice(5, 7)) - 1].n++;
+      meses[m].n++;
       n++;
+      if (onde === d.cats) { fora++; foraNoMes[m]++; }
     }
     for (const d of dias.values()) {
-      const quais = d.cats;
+      const so = !Object.keys(d.cats).length, quais = so ? d.dela : d.cats;
       d.cats = Object.keys(quais).sort((x, y) => quais[y] - quais[x] || ordem.indexOf(x) - ordem.indexOf(y)).slice(0, CORES_NO_DIA).sort((x, y) => ordem.indexOf(x) - ordem.indexOf(y));
+      delete d.dela;
+      if (so) d.daRotina = true;
     }
-    return { ano, n, meses, dias, porCat };
+    if (fora === n) return { ano, n, meses, dias, porCat };
+    meses.forEach((m, i) => { m.fora = foraNoMes[i]; });
+    return { ano, n, fora, meses, dias, porCat };
   }
   // Os feriados de um ano e quantos dias seguidos cada um dá. O que encosta no fim de semana, ou noutro feriado, é uma coisa só, de `de` a `ate`; o que
   // fica a um dia dele diz qual é esse dia (`ponte`) e quanto daria com ele. Só conta os dias do calendário: não diz que a pessoa folga, nem marca nada.
@@ -3646,7 +3695,7 @@ Ela aparece aqui sozinha.</p></div>
   // (destaque); o tamanho do texto, em % do tamanho do navegador (letra); calmo: nada se mexe; antes: a escolha de tema anterior; em: a hora da
   // última escolha; juntos: os aparelhos ligados usam o mesmo tema, e juntosEm, a hora em que essa chave foi mexida. O que faltar ou não valer volta ao de costume, campo a campo.
   const LETRAS = Object.freeze({ menor: 94, normal: 100, maior: 112, grande: 125 });
-  const APARENCIA_PADRAO = Object.freeze({ escuro: 'escuro', claro: 'papel', destaque: Object.freeze([]), letra: 'normal', calmo: false, antes: null, em: 0, juntos: false, juntosEm: 0 });
+  const APARENCIA_PADRAO = Object.freeze({ escuro: 'escuro', claro: 'papel', destaque: Object.freeze([]), letra: 'normal', calmo: false, recua: true, antes: null, em: 0, juntos: false, juntosEm: 0 });
   // A escolha de tema: o modo, o tema de cada modo e os destaques. É o que se desfaz, o que fica como a anterior e o que vai aos outros aparelhos.
   function lerEscolha(x) {
     if (!ehObj(x)) return null;
@@ -3659,7 +3708,7 @@ Ela aparece aqui sozinha.</p></div>
     try { x = JSON.parse(texto); } catch (e) { /* vale o de costume */ }
     if (!ehObj(x)) x = {};
     const { escuro, claro, destaque } = lerEscolha(x);
-    return { escuro, claro, destaque, letra: Object.keys(LETRAS).includes(x.letra) ? x.letra : 'normal', calmo: x.calmo === true, antes: lerEscolha(x.antes), em: horaBoa(x.em), juntos: x.juntos === true, juntosEm: horaBoa(x.juntosEm) };
+    return { escuro, claro, destaque, letra: Object.keys(LETRAS).includes(x.letra) ? x.letra : 'normal', calmo: x.calmo === true, recua: x.recua !== false, antes: lerEscolha(x.antes), em: horaBoa(x.em), juntos: x.juntos === true, juntosEm: horaBoa(x.juntosEm) };
   }
   const escolhaDe = (ap, modo) => ({ modo, escuro: ap.escuro, claro: ap.claro, destaque: ap.destaque });
   // Escolher um tema: ele passa a ser o do modo dele, e o modo vai junto; no automático, não: quem escolhe o lado é o aparelho.
@@ -5286,18 +5335,23 @@ Ela aparece aqui sozinha.</p></div>
   // cada um no seu dia (feito é de cada ocorrência e não solta nada). Não muta: os mudados são cópias, o resto é o
   // mesmo objeto. Devolve { tarefas, n, semHora, desfazer }; desfazer = [{ id, antes, depois }], com `antes` só dos campos que
   // mudaram (data, hora, fim, feito, solta) e `depois` o retrato que a limpeza deixou. Nada a fazer: a mesma lista e n = 0.
-  // Modo desconhecido lança 'modo'.
-  function limparAtrasados(tarefas, hojeIso, modo, agora = null) {
-    if (modo !== 'hoje' && modo !== 'feitos') throw new Error('modo');
+  // Modo desconhecido lança 'modo'. v53: `so` diz em quais deles mexer (os da rotina e os outros se resolvem em separado), e o modo 'naoRolaram' é a saída honesta
+  // da rotina que ficou por marcar: o chá de ontem, que não se toma hoje, nem sempre foi tomado.
+  function limparAtrasados(tarefas, hojeIso, modo, agora = null, so = () => true) {
+    if (!['hoje', 'feitos', 'naoRolaram'].includes(modo)) throw new Error('modo');
     const desfazer = [];
     const trazer = modo === 'hoje' ? idsATrazer(tarefas, hojeIso) : null;
     let semHora = 0;
     const lista = tarefas.map((t) => {
-      if (!ehObj(t) || !ehAtrasado(t, hojeIso) || (trazer && !trazer.has(t.id))) return t;
+      if (!ehObj(t) || !ehAtrasado(t, hojeIso) || (trazer && !trazer.has(t.id)) || !so(t)) return t;
       const y = Object.assign({}, t), antes = {};
       if (modo === 'feitos') {
         antes.feito = t.feito;
         y.feito = true;
+      } else if (modo === 'naoRolaram') {
+        antes.feito = t.feito;
+        antes.estado = t.estado;
+        aplicarEstado(y, 'naoRolou');
       } else {
         antes.data = t.data;
         y.data = hojeIso;
@@ -5333,7 +5387,7 @@ Ela aparece aqui sozinha.</p></div>
       const y = Object.assign({}, t), a = d.antes;
       if ('data' in a) y.data = a.data;
       if ('hora' in a) { y.hora = a.hora; if (a.fim) y.fim = a.fim; }
-      if ('feito' in a) { if (a.feito === undefined) delete y.feito; else y.feito = a.feito; }
+      for (const k of ['feito', 'estado']) if (k in a) { if (a[k] === undefined) delete y[k]; else y[k] = a[k]; }
       if ('solta' in a && ehObj(y.serie)) {
         const s = Object.assign({}, y.serie);
         if (a.solta === undefined) delete s.solta; else s.solta = a.solta;
@@ -5350,8 +5404,10 @@ Ela aparece aqui sozinha.</p></div>
     return {
       trazer: um ? (total > 1 ? 'Trazer 1 para hoje' : 'Trazer para hoje') : 'Trazer os ' + n + ' para hoje',
       feitos: um ? 'Marcar como feito' : 'Marcar os ' + n + ' como feitos',
+      naoRolaram: um ? 'Não rolou' : 'Não rolaram',
       trazidos: n + (um ? ' trazido para hoje' : ' trazidos para hoje'),
       marcados: n + (um ? ' marcado como feito' : ' marcados como feitos'),
+      perdidos: n + (um ? ' marcado' : ' marcados') + ' como não rolou',
     };
   }
   // Aviso depois do Desfazer: null quando tudo voltou; senão diz o que ficou como estava.
@@ -5407,10 +5463,10 @@ Ela aparece aqui sozinha.</p></div>
   // Aviso de uma troca de estado (ficha, círculo): "Marcado como feito", "Marcado como não feito", "Marcado como não
   // rolou"; o não rolou desfeito diz para onde o compromisso voltou: "De volta aos atrasados" (dia passado) ou "De
   // volta para hoje".
-  function textoEstado(depois, antes, data, hojeIso) {
+  function textoEstado(depois, antes, data, hojeIso, rotina = false) {
     if (depois === 'feito') return 'Marcado como feito';
     if (depois === 'naoRolou') return 'Marcado como não rolou';
-    if (antes === 'naoRolou') return data < hojeIso ? 'De volta aos atrasados' : 'De volta para ' + diaRelativo(data, hojeIso);
+    if (antes === 'naoRolou') return data < hojeIso ? (rotina ? 'De novo sem marcar' : 'De volta aos atrasados') : 'De volta para ' + diaRelativo(data, hojeIso);
     return 'Marcado como não feito';
   }
 
@@ -5512,6 +5568,24 @@ Ela aparece aqui sozinha.</p></div>
   function faixaDosAtrasados(atrasados, hoje) {
     const nomes = atrasados.map((t) => numaLinha(t.titulo)).reverse().join(', ');
     return { nomes, desde: 'desde ' + dataCurta(atrasados[0].data, hoje), falado: atrasados.length + ' atrasados: ' + nomes };
+  }
+  // v53: o que é da rotina e ficou por marcar não é um atraso: o de ontem já não se faz, e o de hoje já está marcado. A faixa conta e nomeia o que ficou mesmo para trás, e `mais` diz
+  // quantos são da rotina (à parte, para não sumir no corte dos nomes); só com eles, ela é da rotina, e não dos atrasados. O mesmo nome em cinco dias aparece uma vez.
+  // Devolve { reais, deSempre, titulo, n, nomes, mais, desde, falado }.
+  function faixaComRotina(atrasados, hoje, rotina) {
+    const reais = atrasados.filter((t) => !rotina(t)), deSempre = atrasados.filter(rotina), m = deSempre.length;
+    const base = { reais, deSempre, titulo: 'Atrasados', n: reais.length, mais: '' };
+    if (!m) return Object.assign(base, atrasados.length ? faixaDosAtrasados(atrasados, hoje) : { nomes: '', desde: '', falado: '' });
+    const nomesDela = [...new Set(deSempre.map((t) => numaLinha(t.titulo)).reverse())].join(', ');
+    if (!reais.length) return Object.assign(base, { titulo: 'Rotina sem marcar', n: m, nomes: nomesDela, desde: 'desde ' + dataCurta(deSempre[0].data, hoje), falado: m + ' da rotina sem marcar: ' + nomesDela });
+    const f = faixaDosAtrasados(reais, hoje);
+    return Object.assign(base, { nomes: f.nomes, mais: 'e ' + m + ' da rotina', desde: f.desde, falado: (reais.length === 1 ? '1 atrasado: ' : reais.length + ' atrasados: ') + f.nomes + '. E ' + m + ' da rotina sem marcar: ' + nomesDela });
+  }
+  // v53: na barra da Semana, do Mês e do Ano, o número que diz alguma coisa é o do que foge da rotina: "96 compromissos" é o mesmo todo mês. Quem ouve a tela ouve os dois.
+  function contagemComRotina(n, fora = n) {
+    const todos = n ? nCompromissos(n) : 'Nenhum compromisso';
+    if (fora === n) return { texto: todos, falado: todos };
+    return { texto: fora ? fora + ' fora da rotina' : 'Só a rotina', falado: todos + ', ' + (fora ? fora + ' fora da rotina' : n === 1 ? 'da rotina' : 'todos da rotina') };
   }
 
   // ---- U7 (Onda 4): a busca ----
@@ -5699,7 +5773,9 @@ Ela aparece aqui sozinha.</p></div>
     if (!ps.length) return null;
     return { rotulo: ps[0][0].rotulo, faixas: ps.map(([p, resto]) => ({ de: p.de, ate: p.ate, palavras: palavrasDaBusca(resto).filter((w) => !VAZIAS_DA_BUSCA.has(w)) })) };
   }
-  function buscar(tarefas, consulta, { cats = null, hojeIso, limite = LIMITE_BUSCA, idsCats = null, repete = false, soTexto = false } = {}) {
+  // v53: `junta` diz de que compromissos basta uma data (os da rotina). De cada série deles vem a próxima, ou a última que passou, e o item leva `mais`: quantas outras datas dela
+  // casam (juntas: a soma). Procurar "oficina" devolvia 266 linhas iguais, e o que a pessoa buscava ficava embaixo. Achado pelo período ("oficina em março"), ele não se junta: aí é de datas que se pergunta.
+  function buscar(tarefas, consulta, { cats = null, hojeIso, limite = LIMITE_BUSCA, idsCats = null, repete = false, soTexto = false, junta = null } = {}) {
     const palavras = palavrasDaBusca(consulta);
     const comTexto = palavras.join('').length >= MIN_BUSCA;
     const quando = comTexto && !soTexto ? quandoDaBusca(consulta, hojeIso) : null;
@@ -5713,25 +5789,32 @@ Ela aparece aqui sozinha.</p></div>
       if (!ehObj(t) || naLixeira(t) || typeof t.data !== 'string' || !ISO_BUSCA.test(t.data)) continue;
       if (filtro && filtro.size && !filtro.has(catDa(t))) continue;
       if (repete && !t.serie) continue;
-      const achou = comTexto ? campoDaBusca(t, palavras) || (quando && noPeriodo(t)) : null;
+      const peloTexto = comTexto ? campoDaBusca(t, palavras) : null, achou = peloTexto || (comTexto && quando ? noPeriodo(t) : null);
       if (comTexto && !achou) continue;
-      (t.data >= hojeIso ? futuro : passado).push({ t, achou });
+      (t.data >= hojeIso ? futuro : passado).push({ t, achou, serie: junta && achou === peloTexto && junta(t) ? t.serie.id : null });
     }
     const noDia = (x, y) => compararNoDia(x, y) || (x.id < y.id ? -1 : x.id > y.id ? 1 : 0);
     futuro.sort((a, b) => (a.t.data !== b.t.data ? (a.t.data < b.t.data ? -1 : 1) : noDia(a.t, b.t)));
     passado.sort((a, b) => (a.t.data !== b.t.data ? (a.t.data > b.t.data ? -1 : 1) : noDia(b.t, a.t)));
-    const lista = futuro.concat(passado);
+    const outras = new Map(); // série → quantas datas dela ficaram dentro da primeira
+    const lista = futuro.concat(passado).filter(({ serie }) => {
+      if (serie === null) return true;
+      const primeira = !outras.has(serie);
+      outras.set(serie, primeira ? 0 : outras.get(serie) + 1);
+      return primeira;
+    });
+    const juntas = [...outras.values()].reduce((s, x) => s + x, 0);
     const n = Math.min(lista.length, typeof limite === 'number' && limite >= 0 ? Math.floor(limite) : LIMITE_BUSCA);
     const grupos = [];
     let g = null;
     for (let i = 0; i < n; i++) {
-      const { t, achou } = lista[i];
+      const { t, achou, serie } = lista[i];
       const campo = achou ? achou.campo : null;
       const ano = Number(t.data.slice(0, 4)), mes = Number(t.data.slice(5, 7)), pass = t.data < hojeIso;
       if (!g || g.ano !== ano || g.mes !== mes || g.passado !== pass) grupos.push(g = { ano, mes, passado: pass, itens: [] });
-      g.itens.push({ id: t.id, campo, trecho: campo === 'nota' || campo === 'onde' ? trechoEm(t[campo], achou.faltam) : null });
+      g.itens.push({ id: t.id, campo, trecho: campo === 'nota' || campo === 'onde' ? trechoEm(t[campo], achou.faltam) : null, ...(outras.get(serie) ? { mais: outras.get(serie) } : {}) });
     }
-    return { grupos, total: lista.length, cortados: lista.length - n, ...(quando && lista.length ? { quando: quando.rotulo } : {}) };
+    return { grupos, total: lista.length, cortados: lista.length - n, ...(juntas ? { juntas } : {}), ...(quando && lista.length ? { quando: quando.rotulo } : {}) };
   }
   // O dia do resultado: "qua 16 dez"; noutro ano que não o de hojeIso, "qua 16 dez 2025".
   function diaDaBusca(iso, hojeIso) {
@@ -5739,14 +5822,16 @@ Ela aparece aqui sozinha.</p></div>
     const base = DIAS[d.getDay()] + ' ' + d.getDate() + ' ' + MESES[d.getMonth()];
     return d.getFullYear() !== deIso(hojeIso).getFullYear() ? base + ' ' + d.getFullYear() : base;
   }
+  // v53: o que se escreve do que se juntou: "mais 1 data", "mais 265 datas".
+  const textoMaisDatas = (n) => 'mais ' + n + (n === 1 ? ' data' : ' datas');
   // O nome falado do resultado, com o título na frente: "Ensaio de xote, quarta, 16 de dezembro, 19:00, Forró, feito.
   // Onde: Casa de Tião, Várzea". O estado diz ", feito", ", não rolou" ou ", atrasado" (o de ehAtrasado); o trecho vai sem
   // as reticências.
-  function falaDaBusca(t, hojeIso, nomeCat, campo, trecho) {
+  function falaDaBusca(t, hojeIso, nomeCat, campo, trecho, rotina = false) {
     const hora = typeof t.hora === 'string' && HORA_OK.test(t.hora) ? t.hora : null;
     const q = quandoPorExtenso(t.data, hora, hojeIso).replace(' · ', ', ');
     const est = estadoDe(t);
-    const sit = est === 'feito' ? ', feito' : est === 'naoRolou' ? ', não rolou' : ehAtrasado(t, hojeIso) ? ', atrasado' : '';
+    const sit = est === 'feito' ? ', feito' : est === 'naoRolou' ? ', não rolou' : ehAtrasado(t, hojeIso) ? (rotina ? ', sem marcar' : ', atrasado') : '';
     const tr = typeof trecho === 'string' ? trecho.replace(/^…|…$/g, '').trim() : '';
     const extra = tr && (campo === 'onde' || campo === 'nota') ? '. ' + (campo === 'onde' ? 'Onde: ' : 'Anotação: ') + tr : '';
     return numaLinha(String(t.titulo)) + ', ' + q[0].toLowerCase() + q.slice(1) + ', ' + (nomeCat || 'Sem categoria') + sit + extra;
@@ -5756,8 +5841,8 @@ Ela aparece aqui sozinha.</p></div>
   // a cor da categoria (a de "Sem categoria" sem uma) e o nome falado. `it` é o item de buscar ({ id, campo, trecho });
   // `cat`, a categoria do compromisso ({ nome, cor }) ou null. A `chave` junta tudo isso e a consulta (que decide o
   // realce): duas vistas com a mesma chave dão o mesmo botão. A lista refeita (dados novos, "Mostrar mais", a meia-noite)
-  // só monta de novo os resultados cuja chave mudou.
-  function vistaDaBusca(t, it, consulta, hojeIso, cat) {
+  // só monta de novo os resultados cuja chave mudou. v53: `rotina`, se ele é da rotina: aí o de ontem está "sem marcar" (semMarcar), e não atrasado.
+  function vistaDaBusca(t, it, consulta, hojeIso, cat, rotina = false) {
     const v = {
       id: t.id,
       estado: estadoDe(t),
@@ -5768,8 +5853,10 @@ Ela aparece aqui sozinha.</p></div>
       campo: it.campo,
       trecho: it.trecho || null,
       cor: cat ? cat.cor : COR_PADRAO,
-      fala: falaDaBusca(t, hojeIso, cat ? cat.nome : null, it.campo, it.trecho),
+      fala: falaDaBusca(t, hojeIso, cat ? cat.nome : null, it.campo, it.trecho, rotina) + (it.mais ? (it.trecho ? '. Repete, ' : ', repete, ') + textoMaisDatas(it.mais) : ''),
     };
+    if (it.mais) v.mais = it.mais;
+    if (rotina && v.atrasado) Object.assign(v, { atrasado: false, semMarcar: true });
     // (JSON: nenhum texto do usuário, nem um com o separador, faz duas vistas diferentes terem a mesma chave)
     v.chave = JSON.stringify([typeof consulta === 'string' ? consulta : '', v.id, v.estado, v.atrasado, v.dia, v.hora, v.titulo, v.campo, v.trecho, v.cor, v.fala]);
     return v;
@@ -13679,6 +13766,20 @@ Ela aparece aqui sozinha.</p></div>
     return de >= 2 && de <= LIMITE_VARIOS && dia >= 1 && dia <= de ? { dia, de } : null;
   }
   const textoDeVarios = (v) => (v ? 'dia ' + v.dia + ' de ' + v.de : '');
+  // ---- v53: o que é da rotina ----
+  // O que se repete toda semana, sem fim ou por mais de um mês, é o pano de fundo dos dias: a pessoa já conta com ele. O que acontece uma vez é o que ela precisa enxergar, e numa agenda de
+  // verdade era justamente ele que sumia atrás de "mais 2". As telas apagam um pouco o primeiro e põem o segundo na frente; nada deixa de ser mostrado, contado ou avisado por causa disto.
+  // Vale o que a pessoa marcou como repetido, e só: o mesmo nome escrito à mão toda quarta não conta (o app não adivinha). Também não contam a ocorrência mudada à parte, que já saiu do de
+  // sempre; a viagem de vários dias e o tratamento de três semanas; e o que volta de quinze em quinze dias, por mês ou por ano, que é justamente o que se esquece.
+  function daRotina(t) {
+    const s = ehObj(t) ? t.serie : null, r = ehObj(s) && !s.solta ? s.regra : null;
+    if (!ehObj(r)) return false;
+    const cada = cadaQuanto(r), porSemana = r.freq === 'diasUteis' ? 5 : r.freq === 'dia' && cada >= 1 && cada <= 7 ? 7 / cada : r.freq === 'semana' && cada === 1 && Array.isArray(r.dias) ? r.dias.length : 0, fim = fimDaRegra(r);
+    if (!porSemana || !ehObj(fim)) return false;
+    if (fim.tipo === 'nunca') return true;
+    const dias = fim.tipo === 'vezes' ? (fim.n * 7) / porSemana : fim.tipo === 'data' && isoValido(fim.data) && isoValido(r.inicio) ? diasEntre(r.inicio, fim.data) + 1 : 0;
+    return dias > LIMITE_VARIOS;
+  }
   // Na grade, os dias de uma viagem são uma faixa só: a mesma linha em todas as colunas. Recebe os "sem hora" de cada dia à vista e devolve,
   // por dia, as `faixas` ({ t, dia, de, antes, depois }: antes e depois dizem se ela continua na coluna do lado; null é o vão que mantém as
   // de baixo na linha delas) e os `outros`, na ordem em que vieram.
@@ -13701,7 +13802,8 @@ Ela aparece aqui sozinha.</p></div>
   // linhas de nome cabem numa célula e quantos o filtro esconde em cada dia. Devolve, por dia, as `faixas` (no alto, a mesma linha em todos os dias), os
   // `outros` que cabem (faltando lugar, os que ainda estão por fazer) e quantos `sobram`. A faixa que não cabe num dos dias sai da semana inteira: aos
   // pedaços, não diria nada. No primeiro dia à vista, `n` diz por quantos o nome pode correr, e `resolvida`, se já não há nenhum em aberto.
-  function semanaDoMes(semana, linhas, ocultos = []) {
+  // v53: faltando lugar num dia em que há o que foge da `rotina`, ela sai inteira: as linhas ficam para os nomes do que é diferente, e `daRotina` diz que só ela sobrou ("mais 3 da rotina").
+  function semanaDoMes(semana, linhas, ocultos = [], rotina = () => false) {
     const dias = faixasDeVarios(semana), fora = new Set();
     const cabem = dias.map(({ faixas, outros }, i) => { const n = faixas.length + outros.length; return n > linhas || (ocultos[i] && n === linhas) ? linhas - 1 : linhas; });
     dias.forEach(({ faixas }, i) => faixas.forEach((x, l) => { if (x && l >= cabem[i]) fora.add(x.t.serie.id); }));
@@ -13717,8 +13819,11 @@ Ela aparece aqui sozinha.</p></div>
       Object.assign(x, { n: dela.length, resolvida: dela.every((t) => estadoDe(t) !== 'aberto') });
     }));
     return dias.map(({ faixas, outros }, i) => {
-      const aberto = (t) => estadoDe(t) === 'aberto', ficam = new Set(outros.filter(aberto).concat(outros.filter((t) => !aberto(t))).slice(0, cabem[i] - noAlto[i].length));
-      return { faixas: noAlto[i], outros: outros.filter((t) => ficam.has(t)), sobram: faixas.filter(Boolean).length - noAlto[i].filter(Boolean).length + outros.length - ficam.size };
+      const aberto = (t) => estadoDe(t) === 'aberto', vagas = cabem[i] - noAlto[i].length, fogem = outros.length > vagas ? outros.filter((t) => !rotina(t)) : [], deles = fogem.length ? fogem : outros;
+      const ficam = new Set(deles.filter(aberto).concat(deles.filter((t) => !aberto(t))).slice(0, vagas)), semLugar = faixas.filter(Boolean).length - noAlto[i].filter(Boolean).length;
+      const r = { faixas: noAlto[i], outros: outros.filter((t) => ficam.has(t)), sobram: semLugar + outros.length - ficam.size };
+      if (fogem.length && fogem.length < outros.length && fogem.length <= vagas && !semLugar) r.daRotina = true;
+      return r;
     });
   }
 
@@ -14032,11 +14137,11 @@ Ela aparece aqui sozinha.</p></div>
     if (depois < fim && antes > ini && depois - antes <= 180) return 'intervalo de ' + textoDuracao(depois - antes);
     return depois < fim ? 'livre até ' + relogio(depois) : antes > ini ? 'livre desde ' + relogio(antes) : 'dia livre';
   }
-  // Por que ele espera: "Atrasado, qui 17 dez às 10:00", "Hoje, sem hora", "Amanhã, sem hora", "Da lista A fazer".
-  function textoDaEspera(x, hojeIso, nomeDaLista = 'A fazer') {
+  // Por que ele espera: "Atrasado, qui 17 dez às 10:00", "Hoje, sem hora", "Amanhã, sem hora", "Da lista A fazer". v53: o da rotina é "Sem marcar, ontem".
+  function textoDaEspera(x, hojeIso, nomeDaLista = 'A fazer', rotina = false) {
     if (x.tipo === 'item') return 'Da lista ' + nomeDaLista;
     const dia = diaRelativo(x.data, hojeIso);
-    return x.tipo === 'atrasado' ? 'Atrasado, ' + dia + (x.hora ? ' às ' + x.hora : '') : x.limite ? 'Até ' + dia : dia[0].toUpperCase() + dia.slice(1) + ', sem hora';
+    return x.tipo === 'atrasado' ? (rotina ? 'Sem marcar, ' : 'Atrasado, ') + dia + (x.hora ? ' às ' + x.hora : '') : x.limite ? 'Até ' + dia : dia[0].toUpperCase() + dia.slice(1) + ', sem hora';
   }
   // "Hoje às 15:00", "Sexta às 15:00"; daqui a uma semana ou mais, "Sex 25 dez às 15:00". Num botão, "Hoje, 15:00", como na faixa do topo.
   function textoDaProposta(p, hojeIso, curto = false) {
@@ -15157,9 +15262,9 @@ Ela aparece aqui sozinha.</p></div>
     PRAZO_LIXEIRA_DIAS, naLixeira, semCampo, separarLixeira, paraLimpar, entradasLixeira, textosEntrada, textoContagem,
     cortarLixeira, descortarLixeira, restaurarDaLixeira, textoRestaurado,
     diaRecolhivel, resumoDia,
-    aSeguir, textoASeguir, faixaDoDia, livreHoje, vaosDeHoje, horasLivres, faixaDosAtrasados,
+    aSeguir, textoASeguir, faixaDoDia, livreHoje, vaosDeHoje, horasLivres, faixaDosAtrasados, faixaComRotina, contagemComRotina, daRotina,
     normalizarBusca, palavrasDaBusca, MIN_BUSCA, buscaComTexto, normalizadoComMapa, TRECHO_BUSCA, trechoDaBusca, marcasDaBusca,
-    LIMITE_BUSCA, buscar, diaDaBusca, falaDaBusca, vistaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
+    LIMITE_BUSCA, buscar, textoMaisDatas, diaDaBusca, falaDaBusca, vistaDaBusca, textoBusca, textoMostrarMais, temSemCategoria,
     LIVRES_CURTO, comMeses, rotuloMes, falaDoDia, falaDaData, TIPOS_FERIADO, pascoa, feriados, feriadoDe, falaFeriado, CORES_NO_DIA, resumoDoAno, folgasDoAno, textoDaFolga,
     ROTULO_SEM_HORA, relativoDaHora, linhasDoDia,
     LIMITE_ONDE, normalizarOnde, previaNota, linkDoOnde, trechosDaNota,
@@ -15661,6 +15766,8 @@ function nomeMes(iso) {
   return MESES_LONGOS[d.getMonth()] + (ano !== new Date().getFullYear() ? ' ' + ano : '');
 }
 function catDe(t) { return estado.cats.find((c) => c.id === t.cat) || null; }
+// v53: o que se repete toda semana recua, e o que é diferente aparece (Nucleo.daRotina; desliga-se na Aparência). Em hoje nada recua: o que há para fazer tem o mesmo peso, venha de onde vier.
+const ehRotina = (t) => aparencia.recua && Nucleo.daRotina(t), foraDaRotina = (t) => !ehRotina(t), recuado = (t) => t.data !== diaAtual && ehRotina(t);
 // C8: a cor que a tela usa. cat.cor guarda o tom do tema escuro original; na tela vale o tom do tema que está no <html> (data-tema: ver
 // aplicarTema), que o Nucleo.corNoTema dá.
 function temaDaTela() { return document.documentElement.dataset.tema; }
@@ -15721,9 +15828,11 @@ function aplicarTema() {
 }
 // Outra janela mexeu, ou a página voltou de guardada: vale o que está gravado.
 function relerTema() {
+  const recuava = aparencia.recua;
   temaSemGravar = null;
   aparencia = Nucleo.lerAparencia(lerArmazenado(CHAVE_APARENCIA));
   aplicarTema();
+  if (aparencia.recua !== recuava) render(); // v53: o que recua muda também a ordem e as contas, e não só a cor
 }
 function gravarAparencia(mudancas) {
   aparencia = Object.assign({}, aparencia, mudancas);
@@ -15854,7 +15963,8 @@ function desenharAparencia() {
     galeria.append(el('div', 'lbl', nome), g);
   }
   galeria.addEventListener('keydown', teclaNaGaleria);
-  leitura.append(elChave('ap-calmo', 'Menos movimento', aparencia.calmo, () => { gravarAparencia({ calmo: !aparencia.calmo }); aplicarTema(); }, 'Nada desliza nem aparece aos poucos'));
+  leitura.append(elChave('ap-calmo', 'Menos movimento', aparencia.calmo, () => { gravarAparencia({ calmo: !aparencia.calmo }); aplicarTema(); }, 'Nada desliza nem aparece aos poucos'),
+    elChave('ap-recua', 'Destacar o que foge da rotina', aparencia.recua, () => { gravarAparencia({ recua: !aparencia.recua }); render(); marcarAparencia(); }, 'O que se repete toda semana fica mais discreto'));
   const ultimas = elSecaoAp(), volta = elLinhaAj('repete', 'Voltar ao tema anterior', '', () => { const era = escolhaAgora(); if (aparencia.antes) comPassagem(() => { if (guardarEscolha(aparencia.antes)) toast(Nucleo.VISUAIS[temaQueVale()].nome + ' em uso', { acoes: [{ rotulo: 'Desfazer', acao: () => comPassagem(() => guardarEscolha(era)), doPasso: true }] }); }); }, ' ');
   volta.id = 'ap-volta';
   ultimas.append(volta, elLinhaAj('tema', 'Restaurar a aparência de fábrica', '', restaurarAparencia));
@@ -15919,7 +16029,7 @@ function marcarAparencia() {
   marcarSegmento('ap-destaque', aparencia.destaque.includes(tema) ? 1 : 0);
   [...document.getElementById('ap-destaque').children].forEach((b, i) => { b.textContent = destaques[i]; b.dataset.tema = tema; b.disabled = prova !== null; });
   marcarSegmento('ap-letra', aparencia.letra);
-  const volta = document.getElementById('ap-volta'), chaves = { 'ap-calmo': aparencia.calmo, 'ap-juntos': aparencia.juntos };
+  const volta = document.getElementById('ap-volta'), chaves = { 'ap-calmo': aparencia.calmo, 'ap-recua': aparencia.recua, 'ap-juntos': aparencia.juntos };
   volta.hidden = !aparencia.antes;
   if (aparencia.antes) volta.querySelector('.aj-valor').textContent = Nucleo.VISUAIS[Nucleo.visualEfetivo(aparencia.antes.modo, sistemaEscuro(), aparencia.antes)].nome;
   if (naMesa()) {
@@ -16005,7 +16115,7 @@ function temaDosOutros() {
 function restaurarAparencia() {
   prova = null;
   const era = { aparencia, escolha: escolhaAgora(), mesa }, F = Nucleo.APARENCIA_PADRAO, daMesa = ['densidade', 'escala', 'comeco', 'uteis', 'dias', 'lado', 'painel', 'largLado', 'largPainel'], tirar = (de) => Object.fromEntries(daMesa.map((k) => [k, de[k]]));
-  const por = (escolha, { letra, calmo }, m) => comPassagem(() => { gravarAparencia({ letra, calmo }); guardarEscolha(escolha); if (naMesa()) mudarExibicao(tirar(m)); desenharProva(); });
+  const por = (escolha, { letra, calmo, recua }, m) => comPassagem(() => { gravarAparencia({ letra, calmo, recua }); guardarEscolha(escolha); if (naMesa()) mudarExibicao(tirar(m)); else render(); desenharProva(); });
   por(Nucleo.escolhaDe(F, 'escuro'), F, Nucleo.MESA_PADRAO);
   toast('Aparência de fábrica', { acoes: [{ rotulo: 'Desfazer', acao: () => por(era.escolha, era.aparencia, era.mesa), doPasso: true }] });
 }
@@ -16083,9 +16193,10 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
   const cat = catDe(t);
   const est = Nucleo.estadoDe(t);
   // Atrasado fora do bloco (lista do dia do Mês): a hora em âmbar e "atrasado" escrito.
-  const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual, horaAgora()), dizAtrasado = vencida || (atrasada && !compacta); // o único do bloco também o escreve
+  // v53: o da rotina que ficou por marcar não é um atraso: diz "sem marcar", sem o âmbar.
+  const vencida = !atrasada && Nucleo.ehAtrasado(t, diaAtual, horaAgora()), dizAtrasado = vencida || (atrasada && !compacta), rot = recuado(t); // o único do bloco também o escreve
   const naoRolou = est === 'naoRolou';
-  let cls = 'task' + (est === 'feito' ? ' feito' : naoRolou ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (compacta ? ' compacta' : '');
+  let cls = 'task' + (est === 'feito' ? ' feito' : naoRolou ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (vencida ? ' vencida' : '') + (rot ? ' rot' : '') + (compacta ? ' compacta' : '');
   if (linha) cls += (linha.junto ? ' junto' : '') + (linha.classe ? ' ' + linha.classe : '');
   const cartao = el('div', cls);
   cartao.dataset.id = t.id;
@@ -16138,7 +16249,7 @@ function elTarefa(t, { atrasada = false, compacta = false, linha = null } = {}) 
       mt.append(co);
     } else if (cat) mt.append(el('span', 'cl', cat.nome));
     if (aindaSai(t)) mt.append(el('span', 'sai', minuscula(Nucleo.textoDaSaida(t))));
-    if (dizAtrasado) mt.append(el('span', 'atr', 'atrasado'));
+    if (dizAtrasado) mt.append(el('span', rot ? 'sem' : 'atr', rot ? 'sem marcar' : 'atrasado'));
     if (lista) mt.append(elSeloLista(lista));
     const mk = elMarcas(m, { classe: 'mk-l' });
     if (mk) mt.append(mk);
@@ -16317,7 +16428,7 @@ function mudarEstadoComAviso(id, novo, depois = null) {
   render();
   if (depois) depois();
   const dia = t.data;
-  toast(Nucleo.textoEstado(novo, antes, dia, hojeIso()), { // hoje de verdade: com a busca aberta, a agenda (diaAtual) espera
+  toast(Nucleo.textoEstado(novo, antes, dia, hojeIso(), ehRotina(t)), { // hoje de verdade: com a busca aberta, a agenda (diaAtual) espera
     rotulo: 'Desfazer',
     ms: 5000,
     acao: () => {
@@ -16652,7 +16763,7 @@ function elFio(iso, tarefas = tarefasNaTela()) {
   const fio = el('div', 'fio-dia');
   fio.setAttribute('aria-hidden', 'true');
   for (const x of Nucleo.fioDoDia(tarefas, iso)) {
-    const i = el('i', (x.faixas > 1 ? 'junto' : '') + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : ''));
+    const i = el('i', (x.faixas > 1 ? 'junto' : '') + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : recuado(x.t) ? ' rot' : ''));
     pintarCat(i, catDe(x.t));
     porNoFio(i, x.de, x.ate);
     if (x.faixas > 1) i.style.setProperty('--faixa', Math.min(x.faixa, 1));
@@ -16733,10 +16844,10 @@ function elBoasVindas() {
 const ALT_FAIXA_PX = 56, ALT_LISTA_PX = 12, ALT_LINHA_PX = 56, ALT_COMPACTA_PX = 44, ALT_GAP_PX = 52;
 // T10 (Onda 4): a linha encolhe (compacta) quando está resolvida (o feito e o não rolou) e, em hoje, também quando o
 // AGORA já passou por ela (o conjunto compactas, U11). A marcada pelo círculo não encolhe debaixo do dedo: ela fica como
-// estava até o próximo ponto em que hoje é refeito (naoEncolher; ver recalcularCompactas).
+// estava até o próximo ponto em que hoje é refeito (naoEncolher; ver recalcularCompactas). v53: nos dias que vêm, também a da rotina: o nome basta, que o resto a pessoa sabe de cor.
 const naoEncolher = new Set();
 function compactaNaLista(t) {
-  return t.data === diaAtual ? compactas.has(t.id) : Nucleo.estadoDe(t) !== 'aberto' && !naoEncolher.has(t.id);
+  return t.data === diaAtual ? compactas.has(t.id) : (t.data > diaAtual && ehRotina(t)) || (Nucleo.estadoDe(t) !== 'aberto' && !naoEncolher.has(t.id));
 }
 // C3: o dia passado com compromissos resolvidos nasce recolhido numa linha (elDiaRecolhido); aberto, é desenhado como
 // os outros dias, com a faixa que o recolhe.
@@ -16862,12 +16973,13 @@ function elLivres(item) {
 }
 // Dia passado cujos compromissos estão todos em Atrasados: "dom 29 | 1 atrasado", com a seta para cima. O toque leva ao bloco.
 function elDiaAtrasado(item) {
-  const bt = el('button', 'vazio atr-dia'), r = Nucleo.rotuloAtrasadoDia(item.data, item.n);
+  const dela = estado.tarefas.filter((t) => t.data === item.data && Nucleo.ehAtrasado(t, diaAtual, horaAgora()) && ehRotina(t)).length;
+  const bt = el('button', 'vazio atr-dia' + (dela === item.n ? ' rot' : '')), r = Nucleo.rotuloAtrasadoDia(item.data, item.n, dela);
   bt.append(el('span', '', r.dia), el('span', '', r.texto), icone('cima', 'p'));
   bt.type = 'button';
   bt.dataset.data = item.data;
   const d = Nucleo.deIso(item.data);
-  bt.setAttribute('aria-label', DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ': ' + r.texto + '. Ver em Atrasados');
+  bt.setAttribute('aria-label', DIAS_LONGOS[d.getDay()] + ', ' + d.getDate() + ': ' + r.texto + (dela === item.n ? '. Ver na rotina sem marcar' : '. Ver em Atrasados'));
   bt.addEventListener('click', () => irParaAtrasadosDe(item.data));
   return bt;
 }
@@ -17001,61 +17113,76 @@ function irParaAtrasadosDe(iso) {
 // de uma vez embaixo (v38: até a v37 o bloco ficava aberto e tomava 200 px antes de hoje). Aberto ou fechado só vale na memória, e parar em hoje o fecha.
 let atrasadosAbertos = false;
 const atrasadosEscondidos = (n) => n > 1 && !atrasadosAbertos;
+// v53: o que é da rotina e ficou por marcar vem à parte: no fim da faixa fechada, e embaixo do que ficou mesmo para trás na aberta, cada grupo com o que o resolve de uma vez. Só com
+// a rotina, a faixa é dela, sem o âmbar.
 function elAtrasados(atrasados) {
-  const sec = el('section', 'atrasados'), n = atrasados.length, lista = el('div', 'tarefas');
+  const sec = el('section', 'atrasados'), n = atrasados.length, lista = el('div', 'tarefas'), fx = Nucleo.faixaComRotina(atrasados, diaAtual, ehRotina);
   sec.dataset.data = diaAtual; // para o cabeçalho, o bloco conta como hoje
-  sec.setAttribute('aria-label', 'Atrasados');
+  sec.setAttribute('aria-label', fx.titulo);
   lista.id = 'lista-atrasados';
   if (n > 1) {
-    const fx = Nucleo.faixaDosAtrasados(atrasados, diaAtual), faixa = el('div', 'day atr'), abre = el('button', 'dia-alt'), tx = el('span', 'dia-tx'), nome = el('span', 'dlbl', 'Atrasados ');
+    const faixa = el('div', 'day atr' + (fx.reais.length ? '' : ' rot')), abre = el('button', 'dia-alt'), tx = el('span', 'dia-tx'), nome = el('span', 'dlbl', fx.titulo + ' '), quais = el('span', 'atr-quais');
     abre.type = 'button';
     abre.setAttribute('aria-label', fx.falado);
     abre.setAttribute('aria-expanded', atrasadosAbertos ? 'true' : 'false');
     abre.setAttribute('aria-controls', lista.id);
     abre.addEventListener('click', alternarAtrasados);
-    nome.append(el('em', '', String(n)));
-    tx.append(nome, el('span', 'atr-quais', atrasadosAbertos ? fx.desde : fx.nomes));
-    abre.append(icone('alerta', 'm'), tx, elSetaDia());
+    nome.append(el('em', '', String(fx.n)));
+    quais.append(el('span', '', atrasadosAbertos ? fx.desde : fx.nomes));
+    if (fx.mais && !atrasadosAbertos) quais.append(el('span', '', fx.mais));
+    tx.append(nome, quais);
+    abre.append(icone(fx.reais.length ? 'alerta' : 'repete', 'm'), tx, elSetaDia());
     faixa.append(abre);
     sec.append(faixa);
   }
-  if (!atrasadosEscondidos(n)) atrasados.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: n > 1 }))); // só mais baixas (U11)
-  if (n > 1 && atrasadosAbertos) lista.append(elLimparAtrasados(n, Nucleo.idsATrazer(estado.tarefas, diaAtual).size));
+  if (!atrasadosEscondidos(n)) for (const [grupo, itens] of [['reais', fx.reais], ['rotina', fx.deSempre]]) {
+    if (grupo === 'rotina' && itens.length && fx.reais.length) lista.append(el('h3', 'atr-grupo', 'Da rotina, sem marcar'));
+    itens.forEach((t) => lista.append(elTarefa(t, { atrasada: true, compacta: n > 1 }))); // só mais baixas (U11)
+    if (n > 1 && itens.length) lista.append(elLimparAtrasados(grupo));
+  }
   sec.append(lista);
   return sec;
 }
+// Os dois grupos do bloco, e quantos há agora em cada um.
+const GRUPOS_ATR = { reais: foraDaRotina, rotina: ehRotina };
+const quantosAtrasados = (grupo) => Nucleo.separarAtrasados(estado.tarefas, diaAtual, horaAgora()).atrasados.filter(GRUPOS_ATR[grupo]).length;
 // O círculo marcou (ou desmarcou) uma linha do bloco no lugar: o número e o que resolve todos de uma vez acompanham, sem mexer nas linhas.
 function atualizarAtrasados() {
-  const sec = $corpo.querySelector('section.atrasados'), n = Nucleo.separarAtrasados(estado.tarefas, diaAtual, horaAgora()).atrasados.length;
-  const nome = sec && sec.querySelector('.dlbl em'), acoes = sec && sec.querySelector('.atr-limpar');
-  if (nome) nome.textContent = n ? String(n) : 'resolvidos';
-  if (!acoes) return;
-  const novas = elLimparAtrasados(n, Nucleo.idsATrazer(estado.tarefas, diaAtual).size);
-  novas.classList.toggle('vaga', !n); // guarda o lugar: hoje, embaixo, não sobe
-  acoes.replaceWith(novas);
+  const sec = $corpo.querySelector('section.atrasados'), nome = sec && sec.querySelector('.dlbl'), daRotina = !!nome && !!nome.closest('.rot');
+  if (nome) {
+    const n = quantosAtrasados(daRotina ? 'rotina' : 'reais');
+    nome.firstChild.data = (daRotina ? (n ? 'Rotina sem marcar' : 'Rotina') : 'Atrasados') + ' ';
+    nome.lastChild.textContent = n ? String(n) : daRotina ? 'em dia' : 'resolvidos';
+  }
+  if (sec) for (const acoes of sec.querySelectorAll('.atr-limpar')) {
+    const novas = elLimparAtrasados(acoes.dataset.grupo);
+    novas.classList.toggle('vaga', !quantosAtrasados(acoes.dataset.grupo)); // guarda o lugar: hoje, embaixo, não sobe
+    acoes.replaceWith(novas);
+  }
 }
 // U5: no fim do bloco aberto, com 2 ou mais atrasados: trazer para hoje ou marcar todos como
 // feitos. "Marcar" conta todos os atrasados, não só os visíveis; "Trazer" conta só os que vêm de fato (de uma série,
 // nenhum se ela já tem ocorrência hoje, e no máximo o mais recente: o remédio diário não empilha cópias em hoje) e
-// some quando nada pode vir. Um toque, sem confirmação; o aviso tem Desfazer.
-function elLimparAtrasados(n, nTrazer) {
-  const caixa = el('div', 'atr-limpar');
-  const modos = [['hoje', Nucleo.textosLimpar(nTrazer, n).trazer], ['feitos', Nucleo.textosLimpar(n).feitos]];
+// some quando nada pode vir. Um toque, sem confirmação; o aviso tem Desfazer. v53: cada um dos grupos do bloco tem os seus, que só mexem nele.
+function elLimparAtrasados(grupo) {
+  const caixa = el('div', 'atr-limpar'), trazem = Nucleo.idsATrazer(estado.tarefas, diaAtual), n = quantosAtrasados(grupo), nTrazer = estado.tarefas.filter((t) => trazem.has(t.id) && GRUPOS_ATR[grupo](t)).length;
+  caixa.dataset.grupo = grupo;
+  const tx = Nucleo.textosLimpar(n), modos = [['hoje', Nucleo.textosLimpar(nTrazer, n).trazer], ['feitos', tx.feitos], ...(grupo === 'rotina' ? [['naoRolaram', tx.naoRolaram]] : [])];
   for (const [modo, rotulo] of modos) {
     if (modo === 'hoje' && !nTrazer) continue;
     const bt = el('button', 'bt-discreto', rotulo);
     bt.type = 'button';
     bt.dataset.modo = modo;
-    bt.addEventListener('click', () => limparAtrasadosAgora(modo));
+    bt.addEventListener('click', () => limparAtrasadosAgora(modo, grupo));
     caixa.append(bt);
   }
   return caixa;
 }
-// Aplica a todos os atrasados de hoje e grava de uma vez (gravar falhou: nada muda). O bloco some; a Linha vai para
+// Aplica aos atrasados do grupo e grava de uma vez (gravar falhou: nada muda). O bloco some (ou fica com o outro grupo); a Linha vai para
 // Hoje e o foco fica no primeiro compromisso trazido (ou, nos feitos, no começo de hoje).
-function limparAtrasadosAgora(modo) {
+function limparAtrasadosAgora(modo, grupo = 'reais') {
   if (hojeIso() !== diaAtual) virar(); // a meia-noite passou e o tique ainda não redesenhou: "hoje" é o dia novo
-  const r = Nucleo.limparAtrasados(estado.tarefas, diaAtual, modo, horaAgora());
+  const r = Nucleo.limparAtrasados(estado.tarefas, diaAtual, modo, horaAgora(), GRUPOS_ATR[grupo]);
   if (!r.n) { render(); return; }
   if (!aplicarLista(r.tarefas)) { toast(MSG_FALHA); return; }
   atrasadosAbertos = false;
@@ -17063,9 +17190,9 @@ function limparAtrasadosAgora(modo) {
   irParaHoje(false);
   focarHoje(modo === 'hoje' ? new Set(r.desfazer.map((d) => d.id)) : null);
   const tx = Nucleo.textosLimpar(r.n);
-  toast(modo === 'hoje' ? tx.trazidos + (!r.semHora ? '' : r.semHora === r.n ? ', sem hora' : ', ' + r.semHora + ' sem hora') : tx.marcados, {
+  toast(modo === 'hoje' ? tx.trazidos + (!r.semHora ? '' : r.semHora === r.n ? ', sem hora' : ', ' + r.semHora + ' sem hora') : modo === 'feitos' ? tx.marcados : tx.perdidos, {
     ms: 8000,
-    acoes: [...(modo === 'hoje' && r.semHora ? [{ rotulo: 'Planejar', acao: () => abrirPlano() }] : []), { rotulo: 'Desfazer', acao: () => desfazerLimpezaAgora(r.desfazer, modo) }],
+    acoes: [...(modo === 'hoje' && r.semHora ? [{ rotulo: 'Planejar', acao: () => abrirPlano() }] : []), { rotulo: 'Desfazer', acao: () => desfazerLimpezaAgora(r.desfazer, modo, grupo) }],
   });
 }
 // Foco em Hoje: no primeiro cartão de `ids` (se houver), senão no primeiro cartão do dia ou no "Marcar um compromisso".
@@ -17082,7 +17209,7 @@ function focarHoje(ids) {
 }
 // Desfazer da limpeza: volta só o que ainda está como a limpeza deixou (o que outra janela ou uma edição mudou fica).
 // O bloco volta à tela, com o foco no mesmo botão.
-function desfazerLimpezaAgora(desfazer, modo) {
+function desfazerLimpezaAgora(desfazer, modo, grupo = 'reais') {
   const r = Nucleo.desfazerLimpeza(estado.tarefas, desfazer);
   if (r.desfeitos.length && !aplicarLista(r.tarefas)) { toast(MSG_FALHA); return; }
   render();
@@ -17094,7 +17221,7 @@ function desfazerLimpezaAgora(desfazer, modo) {
   if (msg) toast(msg);
   if (!r.desfeitos.length || aba !== 'linha' || painel) return;
   irParaHoje(false);
-  const bt = $corpo.querySelector('section.atrasados .atr-limpar [data-modo="' + modo + '"]');
+  const bt = $corpo.querySelector('section.atrasados .atr-limpar[data-grupo="' + grupo + '"] [data-modo="' + modo + '"]');
   if (bt) bt.focus({ preventScroll: true });
 }
 // Abre ou fecha o bloco no lugar. Fechando com o bloco já rolado para cima, volta ao cabeçalho dele.
@@ -17363,8 +17490,8 @@ function blocoDaSemana(iso) { return naVista(iso) ? inicioAVista() : inicioPara(
 // dele, inclusive no círculo, levanta para mover; o clique que vem depois de levantar é engolido.
 function elMini(t) {
   const est = Nucleo.estadoDe(t);
-  const atrasada = Nucleo.ehAtrasado(t, diaAtual, horaAgora());
-  const b = el('div', 'mini' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : ''));
+  const ficou = Nucleo.ehAtrasado(t, diaAtual, horaAgora()), rot = recuado(t), atrasada = ficou && !rot;
+  const b = el('div', 'mini' + (est === 'feito' ? ' feito' : est === 'naoRolou' ? ' nao-rolou' : '') + (atrasada ? ' atrasada' : '') + (rot ? ' rot' : ''));
   b.dataset.id = t.id;
   pintarCat(b, catDe(t));
   const abrir = el('button', 'abrir');
@@ -17374,7 +17501,7 @@ function elMini(t) {
   if (!t.hora) { const v = el('span', '', '–'); v.setAttribute('aria-hidden', 'true'); hora.append(v, el('span', 'so-leitor', 'sem horário')); }
   lin.append(el('span', 'ti', t.titulo), ...marcadoresTarefa(t));
   abrir.append(hora, lin);
-  if (atrasada) abrir.append(el('span', 'so-leitor', ', atrasado'));
+  if (ficou) abrir.append(el('span', 'so-leitor', atrasada ? ', atrasado' : ', sem marcar'));
   if (est === 'naoRolou') abrir.append(el('span', 'so-leitor', ', não rolou'));
   abrir.addEventListener('click', () => abrirFicha(t.id));
   const ck = el('button', 'ck');
@@ -17424,19 +17551,19 @@ function elMapa(dias, aoTocar = irAteODia) {
   m.dias.forEach((d, i) => {
     const quando = d.data === diaAtual ? ' hoje' : d.data < diaAtual ? ' passado' : '', fer = Nucleo.feriadoDe(d.data), b = el('button', 'mapa-dia' + quando + (fer && fer.tipo === 'feriado' ? ' fer' : '')), col = el('div', 'mapa-col' + quando);
     b.type = 'button';
-    b.setAttribute('aria-label', Nucleo.falaDoDia(d.data, dias[i].tarefas, diaAtual, { hoje: d.data === diaAtual }) + '. Ir até o dia');
+    b.setAttribute('aria-label', falaDoDia(d.data, dias[i].tarefas) + '. Ir até o dia');
     b.append(el('small', '', DIAS_CURTOS[Nucleo.deIso(d.data).getDay()].toLowerCase()), el('span', '', String(Nucleo.deIso(d.data).getDate())));
     topo.append(b);
     if (d.semHora.length) {
-      const sem = el('div', 'mapa-sem'), pts = elPontos(Nucleo.pontosDoDia(d.semHora, estado.cats, 3, 3));
-      d.semHora.slice(0, 3).forEach((t, j) => { if (escondida(t)) { pts.children[j].removeAttribute('style'); delete pts.children[j].dataset.corCat; } }); // sem a cor dela, como o bloco, e trocar de tema não a traz de volta
+      const sem = el('div', 'mapa-sem'), p = Nucleo.pontosDoDia(d.semHora, estado.cats, 3, 3, ehRotina), pts = elPontos(p);
+      p.quais.forEach((t, j) => { if (escondida(t)) { pts.children[j].removeAttribute('style'); delete pts.children[j].dataset.corCat; } }); // sem a cor dela, como o bloco, e trocar de tema não a traz de volta
       sem.append(pts);
       sem.style.gridColumn = i + 2;
       sem.dataset.data = d.data;
       horas.append(sem);
     }
     for (const x of d.trechos) {
-      const e = el('i', 'mapa-b' + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : '')), oculto = escondida(x.t);
+      const e = el('i', 'mapa-b' + (x.semFim ? ' sem-fim' : '') + (Nucleo.estadoDe(x.t) === 'feito' ? ' feito' : recuado(x.t) ? ' rot' : '')), oculto = escondida(x.t);
       if (!oculto) pintarCat(e, catDe(x.t));
       if (naMesa()) e.title = oculto ? 'Ocupado (categoria escondida)' : dicaDe(x.t);
       for (const [k, v] of [['--y', y(x.de)], ['--dura', ((x.ate - x.de) / alto).toFixed(4)], ['--faixa', x.faixa], ['--faixas', x.faixas]]) e.style.setProperty(k, v);
@@ -17489,7 +17616,7 @@ function porAgoraNoMapa() {
 function elColuna(dia, hoje, faixas = []) {
   const col = el('section', 'col' + (dia.data === hoje ? ' hoje' : dia.data < hoje ? ' passado' : '') + (Nucleo.deIso(dia.data).getDay() % 6 ? '' : ' fds'));
   col.dataset.data = dia.data;
-  col.setAttribute('aria-label', Nucleo.falaDoDia(dia.data, dia.tarefas, hoje, { hoje: dia.data === hoje }));
+  col.setAttribute('aria-label', falaDoDia(dia.data, dia.tarefas));
   const d = Nucleo.deIso(dia.data), topo = el('div', 'colh'), itens = el('div', 'col-itens');
   const mais = el('button', 'livre');
   mais.type = 'button';
@@ -17519,13 +17646,13 @@ function elColuna(dia, hoje, faixas = []) {
 // No Dia, com a coluna do dia fechada, a faixa do nome diz o que ela diria (v38): quanto há de marcado e de livre e, em hoje, o que ficou para trás e
 // o que espera um horário. Com a coluna aberta ela some (no CSS): nada é dito duas vezes.
 function elEstadoDoDia(iso) {
-  const cx = el('div', 'colh-estado'), hoje = iso === diaAtual, hhmm = horaAgora(), n = hoje && planejarNoDia() ? quantosEsperam() : 0, atr = hoje ? Nucleo.separarAtrasados(tarefasNaTela(), diaAtual, hhmm).atrasados.length : 0;
+  const cx = el('div', 'colh-estado'), hoje = iso === diaAtual, hhmm = horaAgora(), n = hoje && planejarNoDia() ? quantosEsperam() : 0, atr = Nucleo.faixaComRotina(hoje ? Nucleo.separarAtrasados(tarefasNaTela(), diaAtual, hhmm).atrasados : [], diaAtual, ehRotina);
   if (hoje) { const tx = Nucleo.textoASeguir(Nucleo.aSeguir(estado.tarefas, iso, hhmm)), s = el('p', 'colh-seguir' + (tx.destaque ? ' destaque' : '')); s.append(...partesDoASeguir(tx)); cx.append(s); } // só aparece quando ele não coube na barra (no CSS)
   cx.append(el('p', '', fraseDoDia(iso, Nucleo.resumoDoDia(estado.tarefas, iso, { hoje: diaAtual, agora: hhmm, de: mesa.de, ate: mesa.ate }))));
-  if (atr) {
-    const b = botaoMesa('dia-plano dia-atr', '', () => { plano = achar = null; diaFoco = diaAtual; abrirColuna('painel', true); /* a coluna pode ter fechado no Planejar, ou em outro dia */ const g = document.getElementById('rs-atrasados'); if (g) g.scrollIntoView({ block: 'center' }); }), nome = el('span', '', 'Atrasados ');
-    nome.append(el('em', '', String(atr)));
-    b.append(icone('alerta', 'p'), nome);
+  if (atr.n) {
+    const b = botaoMesa('dia-plano dia-atr' + (atr.reais.length ? '' : ' rot'), '', () => { plano = achar = null; diaFoco = diaAtual; abrirColuna('painel', true); /* a coluna pode ter fechado no Planejar, ou em outro dia */ const g = document.getElementById('rs-atrasados'); if (g) g.scrollIntoView({ block: 'center' }); }), nome = el('span', '', atr.titulo + ' ');
+    nome.append(el('em', '', String(atr.n)));
+    b.append(icone(atr.reais.length ? 'alerta' : 'repete', 'p'), nome);
     cx.append(b);
   }
   if (n) cx.append(elPlanejarHoje(n, null));
@@ -17555,9 +17682,11 @@ function elBloco(b) {
   m.classList.toggle('resto', !!b.resto); // o fim, depois da meia-noite, do que começou na véspera
   if (naMesa() && !b.resto) for (const borda of [...(b.semFim ? [] : ['inicio']), ...(b.atravessa ? [] : ['fim'])]) { const p = el('i', 'puxa ' + borda); p.dataset.borda = borda; m.append(p); }
   if (naMesa() && (b.t.onde || 'livre' in b)) { // o lugar, onde a altura do bloco dá; antes dele, a hora de sair que não coube no caminho
-    const loc = el('span', 'loc');
-    if ('livre' in b) loc.append(el('span', 'sai', Nucleo.textoDaSaida(b.t) + (b.t.onde ? ' · ' : '')));
-    loc.append(b.t.onde || '');
+    const loc = el('span', 'loc'), onde = el('span'), marcas = m.querySelector('.mk');
+    if ('livre' in b) onde.append(el('span', 'sai', Nucleo.textoDaSaida(b.t) + (b.t.onde ? ' · ' : '')));
+    onde.append(b.t.onde || '');
+    loc.append(onde);
+    if (marcas && nDias() > 1) loc.append(marcas); // no fim dela, e não numa linha só delas; no Dia, há largura para elas ao lado do nome
     m.querySelector('.lin').append(loc);
   }
   if (naMesa() && nDias() === 1) { // no Dia, a metade direita do bloco diz o que nas outras visualizações só a ficha diz (v44)
@@ -17603,7 +17732,7 @@ function elSemanaEmHoras(dias, inicio) {
   g.dias.forEach((d, i) => {
     const col = elColuna(Object.assign({}, dias[i], { tarefas: varios[i].outros }), diaAtual, varios[i].faixas), area = el('div', 'col-horas');
     if (grande) for (const t of d.semHora) col.querySelector('.mini[data-id="' + CSS.escape(t.id) + '"]').title = dicaDe(t); // o nome cortado se lê inteiro
-    col.setAttribute('aria-label', Nucleo.falaDoDia(d.data, dias[i].tarefas, diaAtual, { hoje: d.data === diaAtual }));
+    col.setAttribute('aria-label', falaDoDia(d.data, dias[i].tarefas));
     col.querySelectorAll('.col-livre').forEach((x) => x.remove()); // o vazio da grade já diz que está livre
     if (grande) { recolherSemHora(col, d.semHora.length); area.append(...elEscondidos(d.data)); }
     for (const b of d.blocos) if (!b.resto && b.de > 0 && aindaSai(b.t)) { Object.assign(b, Nucleo.caminhoLivre(b, d.blocos)); if (b.livre) area.append(elCaminho(b)); } // atrás de todos: o caminho nunca cobre um compromisso
@@ -17755,11 +17884,15 @@ function elBarra(texto, antes, depois, ir) {
   barra.append(seta('esquerda', antes, -1), el('b', '', texto), seta('direita', depois, 1));
   return barra;
 }
+// O que o leitor de tela ouve de um dia, em qualquer tela: quantos há, quantos são da rotina, os feitos e os atrasados.
+const falaDoDia = (iso, tarefas, hoje = diaAtual) => Nucleo.falaDoDia(iso, tarefas, hoje, { hoje: iso === hoje, rotina: ehRotina });
+// Quantos há no período, na barra dele: o que foge da rotina, se ela existe ali (Nucleo.contagemComRotina).
+const contagemDe = (tarefas) => Nucleo.contagemComRotina(tarefas.length, tarefas.filter(foraDaRotina).length);
 // No meio da barra, ao lado de quanto há no período, o caminho para outro jeito de ver o mesmo: a rotina da semana, o ano do mês, o mês do ano.
-function porCaminho(barra, nome, fala, ir) {
+function porCaminho(barra, conta, nome, fala, ir) {
   const b = barra.querySelector('b'), bt = botaoMesa('', '', ir);
-  bt.append(el('span', '', b.textContent), el('em', '', nome));
-  bt.setAttribute('aria-label', b.textContent + '. ' + fala);
+  bt.append(el('span', '', conta.texto), el('em', '', nome));
+  bt.setAttribute('aria-label', conta.falado + '. ' + fala);
   b.replaceChildren(bt);
 }
 function mesCurto(iso) { return MESES_LONGOS[Nucleo.deIso(iso).getMonth()].slice(0, 3).toLowerCase(); }
@@ -17791,8 +17924,8 @@ function renderSemana() {
   const emHoras = semanaEmHoras(), semanaEl = emHoras ? elSemanaEmHoras(dias, semanaInicio) : el('div', 'week');
   semanaEl.dataset.inicio = semanaInicio;
   if (!emHoras) { if (!semanaEmColunas()) semanaEl.append(...elMapa(dias)); dias.forEach((d) => semanaEl.append(elColuna(d, diaAtual))); if (!naMesa()) deslizarDeLado(semanaEl, mudarSemana); }
-  const barra = naMesa() ? null : elBarra(rotuloContagem(dias.reduce((n, d) => n + d.tarefas.length, 0)), 'Semana anterior', 'Próxima semana', mudarSemana); // no computador, as setas estão no alto
-  if (barra) porCaminho(barra, 'Rotina', 'Abrir a rotina da semana', abrirRotina);
+  const barra = naMesa() ? null : elBarra('', 'Semana anterior', 'Próxima semana', mudarSemana); // no computador, as setas estão no alto
+  if (barra) porCaminho(barra, contagemDe(dias.flatMap((d) => d.tarefas)), 'Rotina', 'Abrir a rotina da semana', abrirRotina);
   const mesma = !!antes && antes.dataset.inicio === semanaInicio;
   const dica = elDicaAba(emHoras ? 'horas' : 'semana');
   if (emHoras && dica && barra) barra.lastChild.before(dica);
@@ -17809,13 +17942,13 @@ function renderSemana() {
 
 // Os pontos de um dia (as células do Mês): um por compromisso, com o estado dele (U18, Onda 4): a
 // bolinha cheia é o pendente (inclusive o atrasado); o anel (.vazado, 7 px) é o feito, na cor da categoria; o anel
-// cinza (.vazado.nr) é o "não rolou", sem a cor da categoria.
+// cinza (.vazado.nr) é o "não rolou", sem a cor da categoria. v53: o da rotina (.rot) vem depois dos outros, um por categoria, no tom apagado.
 function elPontos(p) {
   const pts = el('span', 'pts');
   pts.setAttribute('aria-hidden', 'true');
   p.cores.forEach((cor, i) => {
     const e = p.estados ? p.estados[i] : 'aberto';
-    const ponto = el('i', e === 'feito' ? 'vazado' : e === 'naoRolou' ? 'vazado nr' : undefined);
+    const ponto = el('i', [e === 'feito' ? 'vazado' : e === 'naoRolou' ? 'vazado nr' : '', p.daRotina && p.daRotina[i] ? 'rot' : ''].filter(Boolean).join(' ') || undefined);
     if (e !== 'naoRolou') pintarCor(ponto, cor); // o anel do não rolou é cinza, sem a cor da categoria
     pts.append(ponto);
   });
@@ -17922,7 +18055,10 @@ function noPapel() {
     const { atrasados, resto } = Nucleo.separarAtrasados(tarefas, diaAtual, horaAgora());
     const dias = Nucleo.cortarLinha(Nucleo.montarLinha(resto, diaAtual, atrasados), diaAtual, ateLinha()).itens.filter((i) => i.tipo === 'dia' && i.data >= diaAtual && i.tarefas.length);
     cab('Agenda', (dias.length ? Nucleo.periodoPorExtenso(diaAtual, dias[dias.length - 1].data) : 'Nada marcado daqui em diante') + sem);
-    if (atrasados.length) folha.append(el('h2', '', 'Atrasados'), ...[...new Set(atrasados.map((t) => t.data))].sort().map((iso) => imDia(iso, atrasados.filter((t) => t.data === iso), true)));
+    for (const [titulo, so] of [['Atrasados', foraDaRotina], ['Da rotina, sem marcar', ehRotina]]) {
+      const ficaram = atrasados.filter(so);
+      if (ficaram.length) folha.append(el('h2', '', titulo), ...[...new Set(ficaram.map((t) => t.data))].sort().map((iso) => imDia(iso, ficaram.filter((t) => t.data === iso), true)));
+    }
     let mes = '';
     for (const d of dias) {
       if (primeiroDoMes(d.data) !== mes) { mes = primeiroDoMes(d.data); folha.append(el('h2', '', nomeMes(mes))); }
@@ -18541,7 +18677,7 @@ function mostrarListaDoDia() {
 // de dezembro: 3 compromissos, 1 feito, 2 atrasados"), sem barra nova e sem esmaecer o número. P9: o número de um
 // feriado é sublinhado em pontilhado (o ponto facultativo e a data da festa, não), e o nome falado diz o feriado.
 function elCelula(c, hoje, { doDia, todas, nomes }, porDia) {
-  const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje, horaAgora())).length;
+  const nAtr = doDia.filter((t) => Nucleo.ehAtrasado(t, hoje, horaAgora()) && foraDaRotina(t)).length;
   const fer = Nucleo.feriadoDe(c.data);
   const cls = ['cell'];
   if (c.data === hoje) cls.push('hoje');
@@ -18555,7 +18691,7 @@ function elCelula(c, hoje, { doDia, todas, nomes }, porDia) {
   b.type = 'button';
   b.dataset.data = c.data;
   b.tabIndex = c.data === diaSel ? 0 : -1; // o Tab passa pela grade num passo só; dentro dela, as setas
-  b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje, { hoje: c.data === hoje }));
+  b.setAttribute('aria-label', falaDoDia(c.data, doDia));
   b.setAttribute('aria-pressed', c.data === diaSel ? 'true' : 'false');
   b.append(el('span', 'dn', String(Nucleo.deIso(c.data).getDate())));
   if (naMesa() && fer) b.append(ladoDoNumero('cell-fer', fer.nome));
@@ -18564,7 +18700,7 @@ function elCelula(c, hoje, { doDia, todas, nomes }, porDia) {
   else {
     const x = nomes.faixas[0] || null; // a viagem é a faixa atrás dos números, e não mais um ponto em cada dia (outra ao mesmo tempo continua nos pontos)
     if (x) b.firstChild.replaceWith(elNumeroNaFaixa(b.firstChild.cloneNode(true), x));
-    const p = Nucleo.pontosDia(x ? doDia.filter((t) => t !== x.t) : doDia, c.data, estado.cats);
+    const p = Nucleo.pontosDia(x ? doDia.filter((t) => t !== x.t) : doDia, c.data, estado.cats, ehRotina);
     if (p.cores.length) b.append(elPontos(p));
   }
   b.addEventListener('click', () => selecionarDia(c.data));
@@ -18585,7 +18721,8 @@ function elCarga(doDia, deOntem, iso) {
 }
 // Numa tela larga, os compromissos escritos na célula: o que Nucleo.semanaDoMes diz que cabe nela, e quantos sobram. (O nome falado da célula já
 // conta todos.) O que dura vários dias é uma faixa por cima deles: o nome sai uma vez por semana, no primeiro dia à vista, e corre pelos outros.
-function elEscritos({ faixas, outros, sobram }, hoje, ocultos = 0) {
+// v53: faltando lugar, as linhas ficam para o que foge da rotina, e dela se diz quantos são; cabendo, o nome dela vem um tom abaixo.
+function elEscritos({ faixas, outros, sobram, daRotina }, hoje, ocultos = 0) {
   const g = el('span', 'cm');
   g.setAttribute('aria-hidden', 'true');
   const nome = (onde, t) => { if (t.hora) onde.append(el('span', 'cm-h', t.hora + ' ')); onde.append(t.titulo); return onde; }; // (a hora: nas telas médias, só o nome)
@@ -18603,9 +18740,9 @@ function elEscritos({ faixas, outros, sobram }, hoje, ocultos = 0) {
     s.style.setProperty('--n', x.n);
     s.append(nome(el('span', x.resolvida ? 'feito' : ''), x.t));
   }
-  for (const t of outros) nome(linha(t, Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : ''), t);
+  for (const t of outros) nome(linha(t, Nucleo.estadoDe(t) !== 'aberto' ? 'feito' : recuado(t) ? 'rot' : Nucleo.ehAtrasado(t, hoje, horaAgora()) ? 'atr' : ''), t);
   // (v33) o que o filtro esconde também é dito: o dia não está livre
-  if (sobram || ocultos) g.append(el('b', '', [sobram ? 'mais ' + sobram : '', ocultos ? ocultos + (ocultos === 1 ? ' escondido' : ' escondidos') : ''].filter(Boolean).join(' · ')));
+  if (sobram || ocultos) g.append(el('b', '', [!sobram ? '' : daRotina ? sobram + ' da rotina' : 'mais ' + sobram, ocultos ? ocultos + (ocultos === 1 ? ' escondido' : ' escondidos') : ''].filter(Boolean).join(' · ')));
   return g;
 }
 // Quantas linhas de nome cabem numa célula do mês escrito: a altura que o CSS dá a ela, menos o número, os respiros e o fio.
@@ -18683,10 +18820,9 @@ function renderMes() {
   const celulas = Nucleo.gradeMes(d.getFullYear(), d.getMonth());
   const porDia = new Map(), grande = naMesa();
   for (const t of estado.tarefas) if (t.data >= celulas[0].data && t.data <= celulas[celulas.length - 1].data) { if (!porDia.has(t.data)) porDia.set(t.data, []); porDia.get(t.data).push(t); }
-  const total = [...porDia].reduce((n, [iso, ts]) => n + (primeiroDoMes(iso) === mesIso ? ts.length : 0), 0);
 
-  const barra = grande ? null : elBarra(rotuloContagem(total), 'Mês anterior', 'Próximo mês', mudarMes); // no computador, as setas estão no alto
-  if (barra) porCaminho(barra, 'Ano', 'Ver o ano inteiro', irAoAno);
+  const barra = grande ? null : elBarra('', 'Mês anterior', 'Próximo mês', mudarMes); // no computador, as setas estão no alto
+  if (barra) porCaminho(barra, contagemDe([...porDia].flatMap(([iso, ts]) => (primeiroDoMes(iso) === mesIso ? ts : []))), 'Ano', 'Ver o ano inteiro', irAoAno);
   const grade = el('div', 'grid' + (mesEscrito() ? ' escrito' : ''));
   grade.dataset.mes = mesIso;
   grade.style.setProperty('--sem', celulas.length / 7);
@@ -18698,7 +18834,7 @@ function renderMes() {
   linhasDoMes = mesEscrito() ? linhasDaCelula(celulas.length / 7) : 0;
   for (let i = 0; i < celulas.length; i += 7) {
     const semana = celulas.slice(i, i + 7), todas = semana.map((c) => porDia.get(c.data) || []), vistos = todas.map((ts) => Nucleo.ordenarDia(grande ? Nucleo.visiveis(ts, mesa.ocultas, estado.cats) : ts));
-    const nomes = linhasDoMes ? Nucleo.semanaDoMes(vistos, linhasDoMes, todas.map((ts, k) => ts.length - vistos[k].length)) : Nucleo.faixasDeVarios(vistos);
+    const nomes = linhasDoMes ? Nucleo.semanaDoMes(vistos, linhasDoMes, todas.map((ts, k) => ts.length - vistos[k].length), ehRotina) : Nucleo.faixasDeVarios(vistos);
     semana.forEach((c, k) => grade.append(elCelula(c, diaAtual, { doDia: vistos[k], todas: todas[k], nomes: nomes[k] }, porDia)));
   }
   // as setas escolhem o dia (o que há nele aparece ao lado, ou embaixo), como no calendário das folhas
@@ -18801,15 +18937,15 @@ function mudarDegrau(mes, sobe) {
 }
 function renderAno() {
   if (colunaAberta('lado')) anoSo = null;
-  const ano = anoAVista(), grande = naMesa(), todas = tarefasNaTela(), inteiro = Nucleo.resumoDoAno(todas, ano, estado.cats);
+  const ano = anoAVista(), grande = naMesa(), todas = tarefasNaTela(), inteiro = Nucleo.resumoDoAno(todas, ano, estado.cats, ehRotina);
   if (anoSo !== null && anoSo !== '' && !estado.cats.some((c) => c.id === anoSo)) anoSo = null; // a categoria sozinha foi apagada
   const r = anoSo === null ? inteiro : Nucleo.resumoDoAno(todas.filter((t) => Nucleo.categoriaVista(t, estado.cats) === anoSo), ano, estado.cats);
   const antes = $corpo.querySelector('.ano-vista'), y = antes && Number(antes.dataset.ano) === ano ? $corpo.scrollTop : 0, foco = antes && antes.contains(document.activeElement) ? document.activeElement : null;
   const chave = foco && (foco.dataset.data ? '[data-data="' + foco.dataset.data + '"]' : foco.dataset.f ? '[data-f="' + foco.dataset.f + '"]' : null);
   if (!diaSel || anoDe(diaSel) !== ano) diaSel = ano === anoDe(diaAtual) ? diaAtual : String(ano).padStart(4, '0') + '-01-01';
-  const vista = el('div', 'ano-vista'), barra = grande ? null : elBarra(rotuloContagem(r.n), 'Ano anterior', 'Próximo ano', mudarAno), meses = el('div', 'ano-meses');
+  const vista = el('div', 'ano-vista'), barra = grande ? null : elBarra('', 'Ano anterior', 'Próximo ano', mudarAno), meses = el('div', 'ano-meses');
   vista.dataset.ano = ano;
-  if (barra) porCaminho(barra, 'Mês', 'Voltar ao mês', () => irAoMes(mesIso && anoDe(mesIso) === ano ? mesIso : primeiroDoMes(diaSel)));
+  if (barra) porCaminho(barra, Nucleo.contagemComRotina(r.n, r.fora), 'Mês', 'Voltar ao mês', () => irAoMes(mesIso && anoDe(mesIso) === ano ? mesIso : primeiroDoMes(diaSel)));
   const porDia = new Map();
   for (const t of todas) if (t.data.slice(0, 4) === String(ano)) { if (!porDia.has(t.data)) porDia.set(t.data, []); porDia.get(t.data).push(t); }
   meses.append(...r.meses.map((m) => elMesDoAno(m, r, porDia)));
@@ -18836,14 +18972,15 @@ function elMesDoAno(m, r, porDia) {
   const cx = grande ? el('section', 'ano-mes') : botaoMesa('ano-mes', '', () => irAoMes(m.iso)), dias = el(grande ? 'div' : 'span', 'ano-dias');
   // o apagado separa o que já passou do que ainda vem; num ano que passou inteiro não separa nada, e só tiraria a cor
   const foi = (iso, hoje) => iso < hoje && iso.slice(0, 4) === diaAtual.slice(0, 4);
+  const conta = Nucleo.contagemComRotina(m.n, m.fora), dita = conta.falado.toLowerCase(), numero = m.fora === undefined ? m.n : m.fora;
   if (m.iso === deHoje) cx.classList.add('este'); else if (foi(m.iso, deHoje)) cx.classList.add('foi');
   cx.dataset.mes = m.iso;
-  if (grande) { const b = botaoMesa('ano-nome', nome, () => irAoMes(m.iso), m.iso); b.setAttribute('aria-label', nome + ', ' + rotuloContagem(m.n).toLowerCase() + ': ver o mês'); cx.append(b); } else { cx.dataset.f = m.iso; cx.append(el('span', 'ano-nome', nome)); }
-  cx.append(el('span', 'ano-n', m.n ? String(m.n) : ''));
+  if (grande) { const b = botaoMesa('ano-nome', nome, () => irAoMes(m.iso), m.iso); b.setAttribute('aria-label', nome + ', ' + dita + ': ver o mês'); if (m.fora !== undefined) b.title = conta.falado; cx.append(b); } else { cx.dataset.f = m.iso; cx.append(el('span', 'ano-nome', nome)); }
+  cx.append(el('span', 'ano-n', numero ? String(numero) : ''));
   let feriados = 0;
   for (let k = 1; k <= ultimo; k++) {
     const iso = m.iso.slice(0, 8) + String(k).padStart(2, '0'), x = r.dias.get(iso), f = Nucleo.feriadoDe(iso), fer = !!f && f.tipo === 'feriado', sem = (d.getDay() + k - 1) % 7;
-    const c = el(grande ? 'button' : 'i', 'ad' + (iso === diaAtual ? ' hoje' : foi(iso, diaAtual) ? ' foi' : '') + (fer ? ' fer' : '') + (sem % 6 === 0 ? ' fds' : '') + (x ? ' tem' : ''));
+    const c = el(grande ? 'button' : 'i', 'ad' + (iso === diaAtual ? ' hoje' : foi(iso, diaAtual) ? ' foi' : '') + (fer ? ' fer' : '') + (sem % 6 === 0 ? ' fds' : '') + (x ? ' tem' : '') + (x && x.daRotina ? ' rot' : ''));
     if (fer) feriados++;
     if (k === 1) c.style.setProperty('--n', sem + 1); // a coluna do primeiro dia; os outros vêm atrás
     if (x) for (const id of x.cats) { const b = el('b'); pintarCat(b, estado.cats.find((q) => q.id === id) || null); c.append(b); }
@@ -18852,12 +18989,12 @@ function elMesDoAno(m, r, porDia) {
       c.dataset.data = iso;
       c.tabIndex = iso === diaSel ? 0 : -1;
       c.setAttribute('aria-pressed', String(iso === diaSel));
-      c.setAttribute('aria-label', Nucleo.falaDoDia(iso, porDia.get(iso) || [], diaAtual, { hoje: iso === diaAtual }));
+      c.setAttribute('aria-label', falaDoDia(iso, porDia.get(iso) || []));
       c.append(el('span', 'n', String(k)));
     }
     dias.append(c);
   }
-  if (!grande) { dias.setAttribute('aria-hidden', 'true'); cx.setAttribute('aria-label', nome + (m.iso === deHoje ? ', este mês' : '') + ': ' + rotuloContagem(m.n).toLowerCase() + (feriados ? ', ' + feriados + (feriados === 1 ? ' feriado' : ' feriados') : '')); }
+  if (!grande) { dias.setAttribute('aria-hidden', 'true'); cx.setAttribute('aria-label', nome + (m.iso === deHoje ? ', este mês' : '') + ': ' + dita + (feriados ? ', ' + feriados + (feriados === 1 ? ' feriado' : ' feriados') : '')); }
   cx.append(dias);
   return cx;
 }
@@ -18879,7 +19016,8 @@ function elCoresDoAno(r) {
   }
   return cx;
 }
-// Os feriados, com os dias seguidos que dão e o que já há marcado neles. No ano de hoje, só os que ainda vêm.
+// Os feriados, com os dias seguidos que dão e o que já há marcado neles. No ano de hoje, só os que ainda vêm. v53: o de todo dia estaria em todos eles, e não diria nada: conta-se o que
+// foge da rotina; só com ela, "só a rotina".
 function elFeriadosDoAno(ano) {
   const deHoje = ano === anoDe(diaAtual), todos = Nucleo.folgasDoAno(ano), lista = deHoje ? todos.filter((x) => x.ate >= diaAtual) : todos;
   if (!lista.length) return null;
@@ -18888,10 +19026,10 @@ function elFeriadosDoAno(ano) {
   if (falta > 0) topo.append(el('span', '', falta === 1 ? 'o primeiro é amanhã' : 'o primeiro em ' + falta + ' dias'));
   sec.append(topo);
   for (const x of lista) {
-    const de = x.ponte ? x.ponte.de : x.de, ate = x.ponte ? x.ponte.ate : x.ate, n = estado.tarefas.filter((t) => t.data >= de && t.data <= ate).length;
+    const de = x.ponte ? x.ponte.de : x.de, ate = x.ponte ? x.ponte.ate : x.ate, ali = estado.tarefas.filter((t) => t.data >= de && t.data <= ate), n = ali.filter(foraDaRotina).length;
     const b = botaoMesa('af-linha', '', () => (naMesa() ? irParaAno(ano, x.data) : irAoMes(primeiroDoMes(x.data), x.data)), 'fer-' + x.data), dia = el('span', 'af-dia', Nucleo.deIso(x.data).getDate() + ' ' + mesCurto(x.data));
     if (x.tipo === 'feriado') dia.classList.add('fer');
-    b.append(dia, el('span', 'af-nome', x.nome), el('span', 'af-tem' + (n ? '' : ' livre'), n ? n + (n === 1 ? ' marcado' : ' marcados') : 'livre'), el('span', 'af-dias', Nucleo.textoDaFolga(x) + (x.tipo === 'feriado' ? '' : ', facultativo')));
+    b.append(dia, el('span', 'af-nome', x.nome), el('span', 'af-tem' + (n ? '' : ' livre'), n ? n + (n === 1 ? ' marcado' : ' marcados') : ali.length ? 'só a rotina' : 'livre'), el('span', 'af-dias', Nucleo.textoDaFolga(x) + (x.tipo === 'feriado' ? '' : ', facultativo')));
     sec.append(b);
   }
   return sec;
@@ -18921,7 +19059,7 @@ function atualizarCabecalho() {
 }
 // ---- o mês pequeno da coluna lateral (computador) ----
 // Hoje é o disco de cobre; o que está na tela (o dia do alto da agenda, os 7 dias da Semana), a faixa; um ponto embaixo do dia
-// que tem algo em aberto. Um toque leva a tela até o dia; as setas do teclado andam entre os dias. As setas do alto só trocam o
+// que tem algo em aberto (v53: com rotina na agenda, mais claro no que tem algo fora dela). Um toque leva a tela até o dia; as setas do teclado andam entre os dias. As setas do alto só trocam o
 // mês pequeno, que volta a acompanhar a tela quando ela muda de mês.
 const $ladoMes = document.getElementById('lado-mes');
 let ladoMesIso = null, ladoMesChave = '', ladoMesDaTela = '', ladoMesDias = null; // ladoMesDias: os dias com algo em aberto (null: contar de novo)
@@ -18929,7 +19067,12 @@ function desenharLadoMes() {
   if (!colunaAberta('lado')) { ladoMesChave = ''; return; }
   const dia = aba === 'semana' ? inicioAVista() : aba === 'mes' || aba === 'ano' ? diaSel || diaAtual : aba === 'linha' ? diaNoTopo() || diaAtual : diaAtual;
   if (primeiroDoMes(dia) !== ladoMesDaTela) { ladoMesDaTela = primeiroDoMes(dia); ladoMesIso = null; }
-  if (!ladoMesDias) { ladoMesDias = new Set(estado.tarefas.filter((t) => Nucleo.estadoDe(t) === 'aberto').map((t) => t.data)); ladoMesDias.marca = [...ladoMesDias].sort().join(); }
+  if (!ladoMesDias) {
+    const abertos = estado.tarefas.filter((t) => Nucleo.estadoDe(t) === 'aberto'), fora = abertos.filter(foraDaRotina);
+    ladoMesDias = new Set(abertos.map((t) => t.data));
+    ladoMesDias.foge = new Set(fora.length < abertos.length ? fora.map((t) => t.data) : []);
+    ladoMesDias.marca = [...ladoMesDias].sort().join() + '|' + [...ladoMesDias.foge].sort().join();
+  }
   const mes = ladoMesIso || ladoMesDaTela, comAberto = ladoMesDias, chave = [mes, dia, aba, nDias(), diaAtual, comAberto.marca].join('|');
   if (chave === ladoMesChave && $ladoMes.childElementCount) return;
   ladoMesChave = chave;
@@ -18940,7 +19083,7 @@ function desenharLadoMes() {
   DIAS_CURTOS.forEach((n) => { const w = el('span', '', n.toLowerCase()); w.setAttribute('aria-hidden', 'true'); grade.append(w); });
   Nucleo.gradeMes(d.getFullYear(), d.getMonth()).forEach((c, i) => {
     const naTela = c.data >= dia && c.data <= ate && aba !== 'listas', fer = Nucleo.feriadoDe(c.data);
-    const b = el('button', 'lm-dia' + (c.doMes ? '' : ' fora') + (c.data === diaAtual ? ' hoje' : '') + (fer && fer.tipo === 'feriado' && c.doMes ? ' fer' : '') + (comAberto.has(c.data) ? ' tem' : '') +
+    const b = el('button', 'lm-dia' + (c.doMes ? '' : ' fora') + (c.data === diaAtual ? ' hoje' : '') + (fer && fer.tipo === 'feriado' && c.doMes ? ' fer' : '') + (comAberto.has(c.data) ? ' tem' : '') + (comAberto.foge.has(c.data) ? ' foge' : '') +
       (naTela ? ' na-tela' + (c.data === dia || i % 7 === 0 ? ' ini' : '') + (c.data === ate || i % 7 === 6 ? ' fim' : '') : ''));
     b.type = 'button';
     b.dataset.data = c.data;
@@ -20365,7 +20508,7 @@ function desenharInicioDaFala() {
   $faDisse.hidden = true;
   const [primeira, ...resto] = Nucleo.partesDoRecado(estado.tarefas, new Date());
   $faResposta.replaceChildren(el('p', 'fa-frase longa', primeira), el('p', 'fa-nota', resto.join(' ')));
-  const n = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso(), horaAgora())).length;
+  const n = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso(), horaAgora()) && foraDaRotina(t)).length;
   const perguntas = [['Hoje', 'o que tenho hoje'], ['Amanhã', 'o que tenho amanhã'], ['Próximos 7 dias', 'o que tenho esta semana'], ['Horários livres', 'quando estou livre'], ['Dia mais livre', 'qual é o dia mais livre da semana']];
   if (quantosEsperam()) perguntas.unshift(['Planejar ' + quantosEsperam(), 'planejar']);
   if (n) perguntas.unshift([n === 1 ? '1 ficou para trás' : n + ' ficaram para trás', 'o que ficou para trás']);
@@ -20687,11 +20830,12 @@ function montarResposta({ frase, nota = '', corpo = [], dias = [], acoes = [], d
   const nos = frase ? [el('p', 'fa-frase' + (frase.length > 60 ? ' longa' : ''), semPartir(frase))] : [];
   if (nota) nos.push(el('p', 'fa-nota', semPartir(nota)));
   nos.push(...corpo);
+  const misto = dias.some((d) => (d.itens || []).some(foraDaRotina)); // v53: a resposta que junta os dois recua o da rotina, como a Agenda; a que só tem ele é sobre ele
   for (const d of dias) {
     if (d.rotulo) nos.push(el('p', 'fa-dia', d.rotulo));
     if (d.itens && d.itens.length) {
       const caixa = el('div', 'fa-linhas');
-      caixa.append(...d.itens.map((t) => elLinhaDaFala(t, d.comDia, d.aoMarcar)));
+      caixa.append(...d.itens.map((t) => elLinhaDaFala(t, d.comDia, d.aoMarcar, misto && recuado(t))));
       nos.push(caixa);
     }
     if (d.acoes && d.acoes.length) nos.push(...elAcoesDaFala(d.acoes, false));
@@ -20722,8 +20866,8 @@ function elAcoesDaFala(acoes, preso = true) {
   return nos;
 }
 // aoMarcar(t): a linha ganha o círculo de feito à direita, como na agenda.
-function elLinhaDaFala(t, comDia, aoMarcar = null) {
-  const b = el('button', 'fa-linha');
+function elLinhaDaFala(t, comDia, aoMarcar = null, recua = false) {
+  const b = el('button', 'fa-linha' + (recua ? ' rot' : ''));
   b.type = 'button';
   const cat = estado.cats.find((c) => c.id === t.cat);
   if (cat) pintarCat(b, cat);
@@ -20936,13 +21080,16 @@ const FAZER = {
       : { frase: 'Nada espera um horário.', acoes: nomeia ? [assim] : oMarcar(p) });
   },
   atrasados(p) {
-    const itens = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso(), horaAgora())).sort((a, b) => (a.data > b.data ? -1 : a.data < b.data ? 1 : 0)), n = itens.length;
+    // v53: o da rotina que ficou por marcar é dito à parte, e só é a resposta quando não há mais nada
+    const ficaram = estado.tarefas.filter((t) => Nucleo.ehAtrasado(t, hojeIso(), horaAgora())).sort((a, b) => (a.data > b.data ? -1 : a.data < b.data ? 1 : 0)), dela = ficaram.filter(ehRotina).length, soDela = dela === ficaram.length, grupo = dela && soDela ? 'rotina' : 'reais';
+    const itens = ficaram.filter(GRUPOS_ATR[grupo]), n = itens.length;
     if (!n) { responder({ frase: 'Nada ficou para trás.', acoes: oMarcar(p) }); return; }
     assuntoDaFala = Nucleo.contextoDe({ tipo: 'atrasados' }, { dias: [{ itens }] }, new Date());
-    const trazer = Nucleo.idsATrazer(estado.tarefas, hojeIso()).size, frase = n === 1 ? 'Ficou 1 para trás.' : 'Ficaram ' + n + ' para trás.';
-    const limpa = (modo, dito) => () => { limparAtrasadosAgora(modo); responder({ frase: dito, encerrar: true }); };
+    const trazem = Nucleo.idsATrazer(estado.tarefas, hojeIso()), trazer = itens.filter((t) => trazem.has(t.id)).length, tambem = grupo === 'reais' && dela ? 'E ' + dela + ' da rotina, sem marcar.' : '';
+    const frase = grupo === 'rotina' ? 'Da rotina, ' + (n === 1 ? '1 ficou' : n + ' ficaram') + ' sem marcar.' : n === 1 ? 'Ficou 1 para trás.' : 'Ficaram ' + n + ' para trás.';
+    const limpa = (modo, dito) => () => { limparAtrasadosAgora(modo, grupo); responder({ frase: dito, encerrar: true }); };
     const sim = limpa('hoje', 'Pronto, está tudo em hoje.');
-    responder({ frase, fala: (n < 4 ? frase.slice(0, -1) + ': ' + eLista(itens.map((t) => t.titulo)) + '.' : frase) + (trazer ? ' Trago para hoje?' : ''), dias: [{ itens: itens.slice(0, 8), comDia: true }], nota: n > 8 ? 'Mostro os 8 mais recentes.' : '', pergunta: trazer ? { etapa: 'acao', acao: 'passar', sim } : null,
+    responder({ frase, fala: (n < 4 ? frase.slice(0, -1) + ': ' + eLista(itens.map((t) => t.titulo)) + '.' : frase) + (tambem ? ' ' + tambem : '') + (trazer ? ' Trago para hoje?' : ''), dias: [{ itens: itens.slice(0, 8), comDia: true }], nota: [n > 8 ? 'Mostro os 8 mais recentes.' : '', tambem].filter(Boolean).join(' '), pergunta: trazer ? { etapa: 'acao', acao: 'passar', sim } : null,
       acoes: [trazer ? { rotulo: trazer === 1 ? 'Trazer para hoje' : 'Trazer os ' + trazer + ' para hoje', sim, principal: true } : null, { rotulo: n === 1 ? 'Já fiz' : 'Já fiz todos', acao: limpa('feitos', 'Pronto, marquei como feito.') }].filter(Boolean).concat(oMarcar(p)) });
   },
   verLista(p) {
@@ -22078,13 +22225,13 @@ function pintarCalendario() {
     b.tabIndex = i === d.getMonth() ? 0 : -1;
   });
   const dias = Nucleo.gradeMes(ano, d.getMonth(), 6).map((c) => {
-    const doDia = porDia.get(c.data) || [], fer = Nucleo.feriadoDe(c.data), p = Nucleo.pontosDia(doDia, c.data, estado.cats);
+    const doDia = porDia.get(c.data) || [], fer = Nucleo.feriadoDe(c.data), p = Nucleo.pontosDia(doDia, c.data, estado.cats, ehRotina);
     const b = el('button', [c.data === hoje ? 'hoje' : !c.doMes ? 'out' : c.data < hoje ? 'passado' : '', fer && fer.tipo === 'feriado' ? 'fer' : ''].filter(Boolean).join(' '));
     b.type = 'button';
     b.dataset.data = c.data;
     b.tabIndex = -1;
     b.disabled = !!min && c.data < min;
-    b.setAttribute('aria-label', Nucleo.falaDoDia(c.data, doDia, hoje, { hoje: c.data === hoje }));
+    b.setAttribute('aria-label', falaDoDia(c.data, doDia, hoje)); // o hoje do relógio: a folha pode passar da meia-noite aberta
     b.setAttribute('aria-pressed', c.data === quadro.dia ? 'true' : 'false');
     b.append(el('span', 'n', String(Nucleo.deIso(c.data).getDate())));
     if (p.cores.length) b.append(elPontos(p));
@@ -24505,7 +24652,7 @@ function desenharFicha() {
   if (!t) { if (painel === $ficha) fecharPainel(); return; }
   const hoje = hojeIso();
   calendarioAcompanha('fi-escolher', t.data);
-  const atr = Nucleo.ehAtrasado(t, hoje, horaAgora());
+  const atr = Nucleo.ehAtrasado(t, hoje, horaAgora()), semMarcar = atr && ehRotina(t);
   const est = Nucleo.estadoDe(t);
   $fiTitulo.textContent = t.titulo;
   $fiTitulo.classList.toggle('rola', $fiTitulo.scrollHeight > $fiTitulo.clientHeight + 1);
@@ -24515,10 +24662,10 @@ function desenharFicha() {
   $fiQuando.replaceChildren(...nosDoQuando(maiuscula(quando.slice(corte + 3)), Nucleo.duracaoDe(t), quando.slice(0, corte)));
   const em = Nucleo.acontecendo(t, hoje, horaAgora());
   $fiSituacao.hidden = est === 'aberto' && !atr && !em;
-  $fiSituacao.textContent = est === 'feito' ? 'Feito' : est === 'naoRolou' ? 'Não rolou' : em ? 'Agora' : atr ? 'Atrasado' : '';
+  $fiSituacao.textContent = est === 'feito' ? 'Feito' : est === 'naoRolou' ? 'Não rolou' : em ? 'Agora' : semMarcar ? 'Sem marcar' : atr ? 'Atrasado' : '';
   $fiSituacao.classList.toggle('em', em);
-  $fiSituacao.classList.toggle('atr', atr);
-  $fiSituacao.classList.toggle('nr', est === 'naoRolou');
+  $fiSituacao.classList.toggle('atr', atr && !semMarcar);
+  $fiSituacao.classList.toggle('nr', est === 'naoRolou' || semMarcar);
   // T4: a regra por extenso ("Repete toda semana (ter, qui)"); a ocorrência mudada sozinha diz isso.
   const regra = t.serie && typeof t.serie === 'object' ? semPartir(Nucleo.regraPorExtenso(t.serie.regra)) : '';
   $fiRepete.hidden = !regra;
@@ -24824,6 +24971,7 @@ function buscarJa() {
   clearTimeout(busca.timer);
   busca.timer = 0;
   busca.limite = Nucleo.LIMITE_BUSCA;
+  busca.datas = false; // v53: outra busca começa de novo com uma linha por série
   desenharBusca({ doTopo: true });
 }
 
@@ -24887,7 +25035,7 @@ function desenharBusca({ doTopo = false } = {}) {
   const hoje = hojeIso();
   const q = $buQ.value;
   const cats = [...busca.cats];
-  const r = Nucleo.buscar(estado.tarefas, q, { cats, hojeIso: hoje, limite: busca.limite, idsCats: estado.cats.map((c) => c.id), repete: !!busca.repete });
+  const r = Nucleo.buscar(estado.tarefas, q, { cats, hojeIso: hoje, limite: busca.limite, idsCats: estado.cats.map((c) => c.id), repete: !!busca.repete, junta: busca.datas ? null : ehRotina });
   busca.dia = hoje; // o dia desta lista: depois da meia-noite, o tique só a refaz uma vez (acompanharDiaBusca)
   const nomes = cats.map((id) => { const c = estado.cats.find((x) => x.id === id); return c ? c.nome : 'Sem categoria'; });
   const vazia = !q.trim() && !cats.length && !busca.repete;
@@ -24947,6 +25095,7 @@ function blocosDaBusca(r, hoje) {
     blocos.push({ chave: 'mes ' + (g.passado ? 'antes ' : '') + g.ano + '-' + g.mes, texto: rot.texto, fala: rot.falado + (g.passado ? ', antes de hoje' : ''), itens });
   }
   if (r.cortados > 0) blocos.push({ chave: 'mais', texto: Nucleo.textoMostrarMais(r.cortados) });
+  if (r.juntas) blocos.push({ chave: 'datas', texto: 'Mostrar todas as datas' });
   return blocos;
 }
 // Os blocos até `n` resultados (o último mês cortado nele), sem o "Mostrar mais": a 1ª parte de uma busca nova. O
@@ -24954,7 +25103,7 @@ function blocosDaBusca(r, hoje) {
 function primeirosBlocos(blocos, n) {
   const out = [];
   for (const b of blocos) {
-    if (n <= 0 || b.chave === 'mais') break;
+    if (n <= 0 || b.chave === 'mais' || b.chave === 'datas') break;
     if (b.itens) { out.push(b.itens.length > n ? Object.assign({}, b, { itens: b.itens.slice(0, n) }) : b); n -= b.itens.length; }
     else out.push(b);
   }
@@ -24963,7 +25112,7 @@ function primeirosBlocos(blocos, n) {
 // A vista de um resultado pedido (Nucleo.vistaDaBusca: tudo o que o botão dele mostra, e a chave), feita só quando a
 // lista precisa dela, uma vez: a 1ª parte de uma busca nova faz só as dos primeiros.
 function vistaDe(x, q, hoje) {
-  return x.v || (x.v = Nucleo.vistaDaBusca(x.t, x.it, q, hoje, catDe(x.t)));
+  return x.v || (x.v = Nucleo.vistaDaBusca(x.t, x.it, q, hoje, catDe(x.t), ehRotina(x.t)));
 }
 // Põe na lista os blocos pedidos, mexendo só no que mudou. O mês, o "Antes de hoje" e o "Mostrar mais" que já estão
 // ficam (o texto do mês e o do botão acompanham). Cada resultado fica, no lugar, se a vista dele tem a mesma chave;
@@ -25003,7 +25152,7 @@ const ALT_MES_BUSCA_PX = 36, ALT_RESULTADO_PX = 56, ALT_TRECHO_PX = 16;
 const altNaBusca = new WeakMap(); // cada mês desenhado: a altura estimada posta nele
 function altMesBusca(b) {
   let alt = ALT_MES_BUSCA_PX;
-  for (const x of b.itens) alt += ALT_RESULTADO_PX + (x.it.trecho ? ALT_TRECHO_PX : 0);
+  for (const x of b.itens) alt += ALT_RESULTADO_PX + (x.it.trecho ? ALT_TRECHO_PX : 0) + (x.it.mais ? ALT_TRECHO_PX : 0);
   return alt;
 }
 // Os resultados de um mês (`ul`), na ordem pedida: o que serve (a mesma chave) fica ou é trazido de onde estava; o
@@ -25035,10 +25184,10 @@ function tirarDaLista(e) {
 function elBlocoBusca(b) {
   let e;
   if (b.chave === 'antes') e = el('p', 'bu-antes', 'Antes de hoje');
-  else if (b.chave === 'mais') {
+  else if (b.chave === 'mais' || b.chave === 'datas') {
     e = el('button', 'gap bu-mais', b.texto);
     e.type = 'button';
-    e.addEventListener('click', mostrarMaisBusca);
+    e.addEventListener('click', b.chave === 'mais' ? mostrarMaisBusca : mostrarDatasDaBusca);
   } else {
     e = el('section', 'bu-grupo');
     const h = el('h3', 'bu-mes', b.texto);
@@ -25091,9 +25240,9 @@ function elResultado(v, q) {
   if (v.hora) quando.append(' ', el('span', 'bu-hora', v.hora));
   tit.append(...elRealce(v.titulo, q));
   tx.append(tit);
-  if (v.atrasado || v.estado === 'naoRolou') {
+  if (v.atrasado || v.semMarcar || v.estado === 'naoRolou') {
     const meta = el('span', 'bu-meta');
-    meta.append(el('span', v.atrasado ? 'atr' : '', v.atrasado ? 'atrasado' : 'não rolou'));
+    meta.append(el('span', v.atrasado ? 'atr' : '', v.atrasado ? 'atrasado' : v.semMarcar ? 'sem marcar' : 'não rolou'));
     tx.append(meta);
   }
   if (v.trecho) {
@@ -25103,6 +25252,7 @@ function elResultado(v, q) {
     tr.append(icone(v.campo === 'onde' ? 'alfinete' : 'nota', 'p'), txt);
     tx.append(tr);
   }
+  if (v.mais) { const s = el('span', 'bu-tr'); s.append(icone('repete', 'p'), el('span', '', Nucleo.textoMaisDatas(v.mais))); tx.append(s); } // v53: a rotina é uma linha só
   b.append(quando, tx);
   b.addEventListener('click', () => fichaSobreBusca(v.id));
   return b;
@@ -25120,6 +25270,13 @@ function mostrarMaisBusca() {
   desenharBusca();
   const novo = $buLista.querySelectorAll('.bu-item')[antes];
   if (novo) novo.focus({ preventScroll: true });
+}
+// v53: "Mostrar todas as datas": a mesma busca, sem juntar as da rotina, do começo da lista.
+function mostrarDatasDaBusca() {
+  if (!busca || painel !== $busca) return;
+  busca.datas = true;
+  desenharBusca({ doTopo: true });
+  $buLista.focus({ preventScroll: true });
 }
 
 // Um toque num resultado: a ficha abre por cima da busca, que fica por baixo como está, esmaecida e inerte; a entrada
@@ -26158,7 +26315,7 @@ const MSG_CONVITE_RUIM = 'Esse código não é válido. Confira o link de convit
 // Correção dos avisos (18/12/2026): nada fica preso esperando o celular (o pushManager e o banco ganham prazo), o
 // "Testar" mostra as três etapas (pedido enviado, aceito pelo serviço de push, recebido neste aparelho) e um
 // diagnóstico diz, passo a passo, onde a entrega para. O app nunca diz que chegou sem o recibo do aparelho.
-const VERSAO_APP = 'v52';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
+const VERSAO_APP = 'v53';                 // a do CACHE do sw.js (testes/avisos-diag.test.mjs confere)
 const PRAZO_APARELHO_MS = 15000;          // getSubscription e o banco dos avisos: depois disso, o erro 'prazo'
 const PRAZO_INSCRICAO_MS = 40000;         // o subscribe: num Chrome novo, a 1ª inscrição levou 30 s (medido em 18/12)
 const ESPERA_RECIBO_MS = 30000;           // o "Testar agora" espera o recibo do aparelho até isso
@@ -29243,7 +29400,9 @@ function desenharBarra() {
   const t = aba === 'semana' ? Nucleo.tituloDaVista(inicioAVista(), n) : aba === 'listas' ? { titulo: 'Listas', dias: '' } : aba === 'ano' ? { titulo: String(anoAVista()), dias: '' } : { titulo: Nucleo.tituloDaVista(primeiroDoMes(aba === 'mes' ? mesIso || diaAtual : diaNoTopo()), 2).titulo, dias: '' };
   const h = document.getElementById('rotulo-mes'), ano = ' de ' + diaAtual.slice(0, 4), comAno = t.titulo.endsWith(ano);
   if (h.textContent !== t.titulo) h.replaceChildren(comAno ? t.titulo.slice(0, -ano.length) : t.titulo, ...(comAno ? [el('span', 'so-ano', ano)] : []));
-  $rotuloDias.textContent = t.dias;
+  // v53: no Mês e no Ano, o que no celular a barra diz: quantos fogem da rotina (sem ela, ou com uma categoria só no ano, nada)
+  const doPeriodo = aba === 'mes' ? (mesIso || diaAtual).slice(0, 7) : aba === 'ano' && anoSo === null ? String(anoAVista()) : '', conta = doPeriodo ? contagemDe(tarefasNaTela().filter((x) => x.data.startsWith(doPeriodo))) : null;
+  $rotuloDias.textContent = conta && conta.texto !== conta.falado ? conta.texto : t.dias;
   const setas = { Dia: ['Dia anterior', 'Próximo dia'], '3 dias': ['3 dias antes', '3 dias depois'], Mês: ['Mês anterior', 'Próximo mês'], Ano: ['Ano anterior', 'Próximo ano'] }[nome] || ['Semana anterior', 'Próxima semana'];
   ['bt-antes', 'bt-depois'].forEach((id, i) => { const b = document.getElementById(id); b.style.visibility = aba === 'listas' ? 'hidden' : ''; b.title = setas[i]; b.setAttribute('aria-label', setas[i]); });
   $btVisao.firstElementChild.textContent = nome;
@@ -29410,10 +29569,8 @@ function elMiniDoItem(x) {
 }
 function elEspera(x) {
   const t = compromissoDoPlano(x), m = t ? elMini(t) : elMiniDoItem(x), li = el('li', 'pl-item' + (x.ficou ? ' ficou' : '')), horas = el('div', 'pl-horas'), l = listaPorId(x.listaId);
-  const porque = x.ficou ? (x.ficou.feito ? 'Feito' : ondeMarcou(x.ficou, x)) : [Nucleo.textoDaEspera(x, diaAtual, l ? l.nome : undefined), x.dura ? Nucleo.textoDuracao(x.dura) : ''].filter(Boolean).join(' · ');
-  const sub = el('span', 'pl-porque', semPartir(porque)), ti = m.querySelector('.ti');
-  while (ti.nextSibling) sub.append(ti.nextSibling); // as marcas (anotação, fotos) no fim dela, como na Agenda, e não numa linha só delas
-  ti.after(sub);
+  const porque = x.ficou ? (x.ficou.feito ? 'Feito' : ondeMarcou(x.ficou, x)) : [Nucleo.textoDaEspera(x, diaAtual, l ? l.nome : undefined, !!t && ehRotina(t)), x.dura ? Nucleo.textoDuracao(x.dura) : ''].filter(Boolean).join(' · ');
+  marcasNoFim(el('span', 'pl-porque', semPartir(porque)), m.querySelector('.ti'));
   m.querySelector('.ck').dataset.f = 'ck:' + x.chave;
   x.propostas.forEach((p, i) => {
     const aceso = !!x.ficou && x.ficou.data === p.data && x.ficou.hora === p.hora, quando = Nucleo.textoDaProposta(p, diaAtual, true);
@@ -29790,12 +29947,13 @@ function elODia(iso) {
   const semHora = r.doDia.filter((t) => !t.hora && !escondida(t));
   if (semHora.length) out.push(el('h3', 'rs-grupo', 'Sem hora'), ...semHora.map((t) => elNoResumo(t, classe[t.id])));
   if (hoje) {
-    const { atrasados } = Nucleo.separarAtrasados(tarefasNaTela(), diaAtual, hhmm), antes = atrasados.filter((t) => t.data !== iso);
-    if (antes.length) {
-      const grupo = el('h3', 'rs-grupo', 'Atrasados');
-      grupo.id = 'rs-atrasados';
-      out.push(grupo, ...antes.slice(-3).reverse().map((t) => elNoResumo(t, 'passou', false, true)));
-      if (antes.length > 3) out.push(botaoMesa('rs-mais', 'Ver todos (' + antes.length + ')', () => { verVista('linha'); irParaHoje(false); }, 'atrasados'));
+    const { atrasados } = Nucleo.separarAtrasados(tarefasNaTela(), diaAtual, hhmm), { reais, deSempre } = Nucleo.faixaComRotina(atrasados.filter((t) => t.data !== iso), diaAtual, ehRotina);
+    for (const [titulo, antes, chave] of [['Atrasados', reais, 'atrasados'], ['Da rotina, sem marcar', deSempre, 'da-rotina']]) {
+      if (!antes.length) continue;
+      const grupo = el('h3', 'rs-grupo', titulo);
+      if (!out.some((x) => x.id === 'rs-atrasados')) grupo.id = 'rs-atrasados';
+      out.push(grupo, ...antes.slice(-3).reverse().map((t) => elNoResumo(t, antes === reais ? 'passou' : '', false, true)));
+      if (antes.length > 3) out.push(botaoMesa('rs-mais', 'Ver todos (' + antes.length + ')', () => { verVista('linha'); irParaHoje(false); }, chave));
     }
   }
   return out.concat(pe);
@@ -29842,12 +30000,22 @@ function elAvisoDoDia(texto, t) {
   return b;
 }
 // Um compromisso na coluna: o mesmo da Semana (abre, marca, leva), com o término, a duração e o lugar embaixo do nome.
+// As marcas (a série, a anotação, as fotos) vão para o fim da linha de baixo, presas à última palavra: a linha quebra antes dela, e nunca entre ela e as marcas.
+function marcasNoFim(sub, ti) {
+  const texto = sub.textContent, corte = texto.lastIndexOf(' ') + 1, marcas = [];
+  while (ti.nextSibling) { marcas.push(ti.nextSibling); ti.nextSibling.remove(); }
+  ti.after(sub);
+  if (!marcas.length || texto.length - corte > 20) { sub.append(...marcas); return; } // um endereço de internet não cabe preso: esse quebra onde der
+  const fim = el('span', 'preso', texto.slice(corte));
+  fim.append(...marcas);
+  sub.replaceChildren(texto.slice(0, corte), fim);
+}
 function elNoResumo(t, classe, deOntem = false, comDia = false) {
   const m = elMini(t), dura = Nucleo.duracaoDe(t);
   if (classe) m.classList.add(classe);
-  const sub = [comDia ? Nucleo.diaRelativo(t.data, diaAtual) : '', deOntem ? 'desde ontem, até ' + t.fim : dura !== null ? 'até ' + t.fim + ' · ' + Nucleo.textoDuracao(dura) : '', t.onde || ''].filter(Boolean).join(' · ');
+  const sub = [!comDia ? '' : t.data === Nucleo.somaDias(diaAtual, -1) ? 'ontem' : Nucleo.dataCurta(t.data, diaAtual), deOntem ? 'desde ontem, até ' + t.fim : dura !== null ? 'até ' + t.fim + ' · ' + Nucleo.textoDuracao(dura) : '', t.onde || ''].filter(Boolean).join(' · ');
   if (deOntem) m.classList.add('resto');
-  if (sub) { const s = el('span', 'rs-sub', semPartir(sub)), ti = m.querySelector('.ti'); while (ti.nextSibling) s.append(ti.nextSibling); ti.after(s); } // as marcas (anotação, fotos) no fim dela, e não numa linha só delas
+  if (sub) marcasNoFim(el('span', 'rs-sub', semPartir(sub)), m.querySelector('.ti'));
   return m;
 }
 // A hora de sair, na ordem do dia: sem ela, o vão livre acabava às 13:20 e o compromisso só começava às 14:00.
@@ -30589,7 +30757,7 @@ function opcoesDaPaleta(q) {
   const pelos = todos.filter((c) => casa(c.texto)), porOutras = todos.filter((c) => !pelos.includes(c) && casa(c.texto + ' ' + c.outras)), out = [...pelos, ...porOutras].slice(0, 6);
   if (q.trim().length < 2) return out;
   const L = Nucleo.lerCompromisso(q, diaAtual, { agora: horaAgora() }), sobra = [...L.trechos].sort((a, b) => b.ini - a.ini).reduce((s, t) => s.slice(0, t.ini) + ' ' + s.slice(t.fim), q), resto = /[\p{L}\p{N}]/u.test(sobra) ? (L.tituloLimpo || q).trim() : '', quando = [L.data && L.data !== diaAtual ? rotuloDataAvulsa(L.data) : L.data ? 'Hoje' : '', L.hora || '', L.repete ? 'repete' : ''].filter(Boolean).join(', ');
-  const achados = Nucleo.buscar(estado.tarefas, q, { hojeIso: diaAtual, limite: 5, soTexto: true }).grupos.flatMap((g) => g.itens).map((i) => estado.tarefas.find((t) => t.id === i.id)).map((t) => ({ texto: t.titulo, cor: corDaCat(t) || COR_SEM_CAT, nota: quandoCurto(t.data, t.hora), acao: () => verSalvo(t.id) }));
+  const achados = Nucleo.buscar(estado.tarefas, q, { hojeIso: diaAtual, limite: 5, soTexto: true, junta: ehRotina }).grupos.flatMap((g) => g.itens).map((i) => estado.tarefas.find((t) => t.id === i.id)).map((t) => ({ texto: t.titulo, cor: corDaCat(t) || COR_SEM_CAT, nota: quandoCurto(t.data, t.hora), acao: () => verSalvo(t.id) }));
   if (L.data && !resto) out.unshift({ texto: 'Ir para ' + rotuloDataAvulsa(L.data).toLowerCase(), icone: 'calendario', acao: () => { if (aba === 'mes' || aba === 'linha') irAoDia(L.data); else verDia(L.data); } });
   const novo = { texto: 'Marcar “' + (resto || q.trim()) + '”', icone: 'mais', nota: quando, acao: () => { criarNoDiaCom(q.trim()); } };
   if (resto && quando) out.unshift(novo);

@@ -206,6 +206,38 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v53, 02/01/2027: o que se repete recua, o que é diferente aparece
+
+**De onde partiu.** Uma agenda inventada com a forma das de verdade: um hábito por dia, três ou quatro coisas fixas por semana e, no meio, o que só acontece uma vez. Em janeiro, 96 compromissos, e só 14 deles fora da rotina. Nas telas, os 96 tinham o
+mesmo peso, e quem perdia o lugar eram os 14. Para voltar atrás: etiqueta `v52-antes-da-rotina`.
+
+| Na v52 | O que mudou | Por quê |
+|---|---|---|
+| No Mês do computador, 4 dos 14 tinham o nome escrito; os outros estavam atrás de "mais 2" | Os 14 têm. Da rotina, a célula diz quantos são: "3 da rotina" | O lugar era de quem vinha antes no dia, e o que se repete quase sempre vem antes |
+| No Mês do celular, 8 dos 14 tinham um ponto na cor deles | Os 14: o que foge da rotina vem primeiro, e ela depois, um ponto apagado por categoria | O mesmo |
+| No Ano, um hábito diário punha a cor dele nos 365 dias | A cor é a do que foge da rotina; o dia que só tem ela fica com o fundo dela | O Ano existe para mostrar onde o tempo está cheio e onde está vazio |
+| "Atrasados 3: Chá da manhã, Devolver a furadeira, Chá da manhã" | "Atrasados 1: Devolver a furadeira", e, no fim, "e 2 da rotina". Aberta, são dois grupos, cada um com o que o resolve; a rotina também sai por "Não rolaram" | O chá de ontem não se toma hoje: um hábito sem marcar não é um atraso, e escondia o que era |
+| Na Agenda, na Semana, no fio e no mapa, tudo tinha o mesmo peso | Nos outros dias, a rotina recua: nome em 400, cor secundária, barra apagada. **Hoje, nada recua** | Numa semana, o que se procura é o que ela tem de diferente; no dia de hoje, tudo ainda está por fazer |
+| A Busca por um hábito devolvia 100 linhas iguais, das 266 achadas | Uma linha, com a data mais perto e "mais 265 datas"; "Mostrar todas as datas" embaixo | Quem procura um hábito quer saber dele, ou da próxima vez. Por período ("chá em janeiro"), vêm todas as do período |
+| A resposta a "o que eu tenho essa semana?" punha tudo no mesmo peso | A rotina recua nela também. Na resposta que só tem rotina, não | A mesma regra da Agenda |
+| No celular, ao lado de "Agora, faltam 6 h 40", do lugar sobrava a primeira letra | O lugar do presente tem uma linha só dele | É o que mais se precisa ler na hora de sair |
+
+**A regra é uma só** (`daRotina`, no núcleo): da rotina é o que a pessoa marcou como repetido toda semana ou mais, sem fim ou por mais de um mês. O que volta de quinze em quinze dias, uma viagem, um tratamento de dez dias e a vez que foi mudada de lugar
+continuam com o peso de sempre. O mesmo nome escrito à mão toda quarta não conta: adivinhar um hábito seria dizer à pessoa o que é importante para ela.
+
+**Nada se esconde.** O que perde o lugar vira uma conta que se toca, e quem ouve a tela ouve as duas contas. A chave "Destacar o que foge da rotina", na Aparência, devolve tudo ao mesmo peso; é de cada aparelho. No papel, tudo sai com o mesmo peso. Nenhum compromisso mudou.
+
+**Medido.** Uma agenda sem nada repetido fica idêntica à da v52, ponto por ponto, a não ser por três mudanças que valem para todas: o lugar do presente, a data sem o ano na coluna da direita e a quebra do endereço. Com a chave desligada, também. O nome recuado tem de
+5,55 a 10,14:1 de contraste nos doze temas, e a barra, 3:1 ou mais. O `fora_da_rotina.py`, novo, olha as telas, a faixa dos atrasados, o secretário e a chave.
+
+**Achado na revisão interna, antes de publicar.** A chave mudada numa janela não chegava à outra que já estava aberta. Chega.
+
+**Pensado e deixado de fora, sem experimentar.** Recuar também em hoje: o dia pareceria já resolvido. Tirar o fundo dos blocos da rotina na grade de horas: o tempo tomado pareceria livre. Juntar a rotina do dia numa linha só, na Agenda: a lista deixaria de dizer a que horas.
+
+**O que fica.** O secretário ainda não responde a "o que eu tenho fora da rotina?". Em 320 px com a letra a 160 %, o ponto solto na faixa do feriado (v52) continua ali. No alto contraste do sistema, o Mês do computador continua sem as barras das categorias.
+
+**A lição.** As agendas dos testes quase não tinham repetição, e as telas tinham sido desenhadas para linhas que valem todas o mesmo. Uma tela nova se olha também com uma rotina por trás.
+
 ## v52, 01/01/2027: o dia, o ano e a hora na mesma coluna
 
 **De onde partiu.** Uma foto do computador, em 1º de janeiro: nos atrasados, "30 dez 2026 18:00" passava por cima da barra da categoria e das primeiras letras do nome, e não se lia nem uma coisa nem outra. Com uma agenda inventada da

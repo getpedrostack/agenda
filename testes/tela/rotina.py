@@ -59,7 +59,8 @@ with sync_playwright() as p:
     if 'celular' in partes:
         pg = abrir(412, 915)
         bt = pg.locator('.wkbar b button')
-        ver('na Semana, o número de compromissos abre a Rotina e diz isso', bt.get_attribute('aria-label') == '3 compromissos. Abrir a rotina da semana', bt.get_attribute('aria-label'))
+        # v53: a aula de toda quarta é da rotina; a tela passou a escrever "2 fora da rotina", e quem ouve ouve as duas contas. Os 3 continuam os mesmos.
+        ver('na Semana, o número de compromissos abre a Rotina e diz isso', bt.get_attribute('aria-label') == '3 compromissos, 2 fora da rotina. Abrir a rotina da semana' and bt.inner_text().startswith('2 fora da rotina'), [bt.get_attribute('aria-label'), bt.inner_text()])
         ver('o botão tem altura de toque', bt.bounding_box()['height'] >= 44, bt.bounding_box())
         antes = pg.evaluate(DADOS)
         bt.click(); passa(pg)
