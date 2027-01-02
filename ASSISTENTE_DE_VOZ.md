@@ -5,7 +5,7 @@ vários dias numa frase (v32), e as perguntas sobre o tempo (v36). Em 25/12/2026
 memória, e o caminho, a folga, a duração e o aviso passaram a caber na frase. Em 26/12/2026 (v42), o lugar, a duração, a anotação, o nome e a
 categoria do que já está na agenda passaram a mudar falando, e (v43) dá para passar um compromisso sem dizer tudo: ele pergunta só o que falta. Em 27/12/2026 (v49), aprendeu
 as palavras do trabalho em petróleo e gás. Em 01/01/2027 (v50), "o ano" dito sozinho passou a ser este ano, com um botão para a tela dele, e a conferência ficou mais curta; no mesmo dia (v51),
-ele passou a comparar dentro do ano, a entender "até março" e a dizer quantos dias estão vazios. Ler antes de mexer em qualquer coisa que envolva fala,
+ele passou a comparar dentro do ano, a entender "até março" e a dizer quantos dias estão vazios. Em 02/01/2027 (v54), aprendeu a separar o que é fora da rotina. Ler antes de mexer em qualquer coisa que envolva fala,
 microfone, voz ou o jeito de escolher um título. O que está em "Não pode voltar a acontecer" é regra, com teste.
 
 O que se quer dele, nas palavras do pedido: apertar o microfone uma vez, explicar do próprio jeito, ouvir uma confirmação breve, responder
@@ -147,6 +147,7 @@ canônica de um assunto ou `pistasDaFrase`? Treinar de novo.
 | `tipo` | Exemplos |
 |---|---|
 | `agenda` | "o que eu fiz na semana passada?", "que horas é o primeiro amanhã?", "quantos dias faltam pro Carnaval?", "tá livre dia 30 de tarde?" |
+| `agenda`, com `so` (v54) | "o que eu tenho fora da rotina?", "tem algo diferente no sábado?", "amanhã é um dia normal?", "o que se repete na segunda?" Um lado só, e na nota quantos ficaram do outro |
 | `achar` | "quando é o dentista?", "qual foi o último show?", "em que lugar vai ser o ensaio?", "até que horas vai a reunião?" |
 | `estado` | "paguei a conta de luz?" Diz se está feito, com "Já fiz" para marcar com um toque |
 | `feriados`, `temNaLista`, `horas` | "tem feriado em janeiro?", "tem café na lista da feira?", "que horas são?" |
@@ -181,6 +182,13 @@ canônica de um assunto ou `pistasDaFrase`? Treinar de novo.
 - **"O que falta do trabalho hoje?" responde só por ele** (v49), como "o que tem do trabalho hoje?". Antes o assunto se perdia, em qualquer categoria, e vinha o dia inteiro. "O que falta do dia", "da tarde" ou "da lista" continua sendo o dia, a tarde e a
   lista (`temDoAssunto`).
 - "Tenho trabalho amanhã?" pergunta pela agenda; o feriado é o "dia do trabalho" (`feriadoDito`).
+- **"Fora da rotina" nunca é deixado de lado** (v54, `perguntaDaRotina`). Até a v53 ele respondia só ao resto da frase, e quem pedia o que foge da rotina recebia a semana inteira, com ela junto. Agora esse pedaço sai da frase, e o que
+  sobra é lido como qualquer pergunta: quando, a que horas, de que categoria, com que nome. Se sobra uma palavra sem explicação, ele diz que não sabe.
+- A rotina é a mesma das telas (`daRotina`): o que se repete toda semana ou mais, sem fim ou por mais de um mês. Sem ninguém dizer quando, o que foge dela é procurado nos próximos 30 dias, e ela, em 7, onde já cabe inteira. A nota diz
+  quantos ficaram do outro lado: sem isso, um dia cheio de rotina pareceria vazio.
+- "Diferente", "especial", "de novo" e "novidade" também servem para outra coisa, e só valem quando a frase inteira é essa pergunta. "Marca uma coisa diferente no domingo" continua um pedido; "consulta de rotina quinta às nove", uma consulta.
+- "Hoje é um dia normal?" começa por sim ou por não. Sem nada que se repita na agenda, ele diz isso, e não inventa uma rotina.
+- Nada fora da rotina: ele diz o que há e qual é o primeiro que vem depois. Se há algo no mesmo dia, em outro horário, é dele que fala: "o próximo é o jantar, sexta" seria mentira com um dentista hoje às 14:00.
 - Depois de uma resposta o microfone não reabre sozinho: a pergunta seguinte é um toque.
 
 ### A conversa que continua
@@ -193,6 +201,8 @@ canônica de um assunto ou `pistasDaFrase`? Treinar de novo.
 | "cabe um treino sexta?" | "marca nesse horário" | o treino, na hora que ele mostrou, a confirmar |
 | "quando é o próximo ensaio?" | "marca outro igual na segunda", "marca mais um na segunda" | o mesmo ensaio, com a hora e a duração dele, a confirmar |
 | "o que eu tenho na sexta daqui a duas semanas?" | "marca a revisão do carro nesse dia" | a revisão, naquela sexta |
+| "o que eu tenho fora da rotina?" | "e essa semana?" | fora da rotina, nos próximos 7 dias |
+| "o que eu tenho fora da rotina essa semana?" | "e os da rotina?", "e o resto?", "mostra tudo" | o outro lado, ou os dois juntos, no mesmo período |
 
 O assunto vale três minutos e some quando a pessoa começa outro: uma frase completa ("dentista terça às dez") não herda nada. Resposta que não achou nada não apaga o assunto. Fechar a folha
 não apaga; fechar o app, sim: nada disso é gravado.
@@ -473,7 +483,7 @@ A segunda foi pior do que a primeira, e isso diz o tamanho do que falta: **fora 
 
 **De cada cinco, ele acerta quatro.** As que falham vão, na maioria, para Pessoal, e a conferência mostra a categoria antes do sim: "é do trabalho" troca. O que falhou foi corrigido depois, e as três listas viraram teste (`testes/voz/trabalho.mjs`).
 
-**As conversas no navegador**: 75 roteiros na v38, 89 na v42, 98 na v43 e na v44 e 100 na v45, todos certos, entre eles os cenários A a H do pedido.
+**As conversas no navegador**: 75 roteiros na v38, 89 na v42, 98 na v43 e na v44, 100 na v45, 103 na v50 e 107 na v54, todos certos, entre eles os cenários A a H do pedido.
 
 **O ano, na v50.** Listas de 01/01/2027, medidas uma vez cada, da mesma mão que fez as regras. As duas primeiras, escritas antes de olhar o código; a última, com as regras delas prontas, para achar o que ainda não cobriam.
 
@@ -495,6 +505,16 @@ O que falhou foi corrigido depois, menos "como ficou o ano?", a que ele responde
 
 A que faltou foi "tem muita coisa marcada até junho?": ele procurava um compromisso chamado "muita coisa", em qualquer período. Foi corrigida depois, e as três listas viraram teste. "Em que época do ano eu tenho menos compromisso?" conta entre as certas porque ele diz que não sabe.
 
+**O que é fora da rotina, na v54.** Duas listas de 02/01/2027, da mesma mão que fez as regras, as duas escritas antes de olhar o código. A primeira foi vista falhar na v53 e serviu para achar as causas; a segunda só rodou com tudo pronto, uma vez.
+
+| | Na v53 | Com a v54 |
+|---|---|---|
+| 1ª, 36 perguntas e 4 conversas ("o que foge da rotina esse mês?", "amanhã só tem o de sempre?") | 1 e nenhuma | viraram teste |
+| 2ª, 32 perguntas e 3 conversas ("tira a rotina e me mostra a semana", "essa semana foge do comum?") | 1 e nenhuma | **27 e 3** |
+
+Nenhuma das cinco que faltaram mostrou a rotina a quem pediu o contrário: em quatro ele disse que não sabia, e numa perguntou se era isso. Quatro foram corrigidas depois, e as duas listas viraram teste (`testes/voz/rotina.mjs`). A quinta, "além dos
+treinos e das aulas, o que mais tem essa semana?", tira pelo nome, e isso ele não faz. Das 6.290 frases que já estavam nos testes, 1.607 têm alguma palavra que a mudança olha; comparadas com a v53, só um pedaço solto mudou de leitura ("que se repetem").
+
 ## Os limites
 
 - História comprida com o assunto no meio: o título pode sair errado. A fala não se perde: vai para a observação.
@@ -502,6 +522,8 @@ A que faltou foi "tem muita coisa marcada até junho?": ele procurava um comprom
 - "O que está atrasado no trabalho?", "como está meu trabalho hoje?", "o que ficou do trabalho?": ainda respondem por tudo, e não só por essa categoria.
 - O segundo leitor conhece 29 assuntos. O que não é nenhum deles ("quem vai ao evento?", "qual o assunto da reunião?") continua virando rascunho ou "não sei", e nada é gravado sem o sim.
 - "O que eu faço pra dormir melhor", "que dias irei trabalhar à noite", "há alguma coisa no meu calendário": ainda são lidas errado. Estão anotadas em `DESIGN_EVOLUTION.md`, na entrada da v44.
+- Tirar pelo nome: "o que eu tenho essa semana, menos academia?" mostra justamente a academia, e "tirando a academia, o que tem amanhã?" vira uma dúvida. Só a rotina inteira se tira (v54).
+- A parte do dia, num período de vários: "o que eu tenho essa semana à noite?" responde pela semana inteira. Só a pergunta da rotina já lê a noite de cada dia.
 - Contar a partir de outro compromisso ("dois dias antes do ensaio"): ele não faz. "Põe uma visita depois do carnaval", sem o "pra", só anota; "pra depois do carnaval" pergunta o dia.
 - "Ensaio toda sexta até o fim do mês", quando já não há sexta nele: abre o formulário, com o aviso de que acaba antes de começar.
 - "Marca outra reunião com ele na segunda" perde o "com ele"; "trabalhar meio dia na sexta" perde "dia"; "visita ao sítio" vira "Visitar sítio".
@@ -585,6 +607,9 @@ Nenhuma chave pode ir no código da página, e o modelo nunca grava: quem grava 
 | "Muita coisa" pergunta se está cheio, e não procura esse nome | `ano.test.mjs` |
 | Um dia só é dito pelo nome quando é mesmo o mais cheio ou o mais livre; os empates e os vazios são contados. Sem hora, nunca "0 min ocupados" | `ano.test.mjs` |
 | No meio do ano, "este ano" diz que conta de hoje em diante e quantos já passaram | `ano.test.mjs` |
+| Pedido o que é fora da rotina, ela nunca vem junto: ou ele responde só pelo que foge dela, ou diz que não sabe | `fora-da-rotina-falando.test.mjs`, com `voz/rotina.mjs`; cenas Z8 a Z11 |
+| "Consulta de rotina", "sair da rotina no sábado" e "marca algo diferente no domingo" continuam compromissos; o show que se chama "Fora do comum" se acha pelo nome | `fora-da-rotina-falando.test.mjs` |
+| "O próximo fora da rotina" nunca pula o que há no mesmo dia, em outro horário | `fora-da-rotina-falando.test.mjs` |
 | A categoria de que ele tem certeza é uma linha; "Trocar" só mostra as outras, e nada é marcado sem o sim. A que é palpite já vem com as opções | cenas O, O2 e O3 |
 
 Nenhuma expectativa destes arquivos se afrouxa para passar. Mudou a regra? A justificativa vai em `DESIGN_EVOLUTION.md`.
@@ -597,6 +622,7 @@ node --test testes/consultas.test.mjs testes/sentido.test.mjs testes/tempos.test
 node --test testes/alterar-falando.test.mjs                mudar o resto da ficha, o dia e a hora de quem muda, e o "não" que nunca é um sim
 node --test testes/passar-falando.test.mjs                passar para uma parte do dia, ou sem dizer tudo
 node --test testes/virada.test.mjs                        os pedaços do ano, com o relógio em 26 de dezembro
+node --test testes/fora-da-rotina-falando.test.mjs        o que é fora da rotina, o que é dela, e o que só tem essas palavras no nome
 node --test testes/palpite.test.mjs                       o segundo leitor: o que ele responde, o que ele não toca, e que só lê
 node modelo/treinar.mjs medir                              o modelo, sem gravar nada
 node testes/voz/medir.mjs --detalhe                        os números, caso a caso
@@ -626,8 +652,9 @@ conferir a versão em Ajustes.
 9. "O que eu tenho amanhã?"; ouvida a resposta, tocar no microfone: "e depois das três?". **Certo:** responde de amanhã, depois das 15:00, sem marcar nada.
 10. "Dentista quinta às três, levo quarenta minutos até lá e me avisa quinze minutos antes de sair". **Certo:** antes de marcar, ele diz a hora de sair (14:20) e a do aviso (14:05).
 11. "Cancela o dentista de quinta". **Certo:** pergunta "Desmarcar…?", e só tira depois do "sim".
+12. "O que eu tenho fora da rotina?"; ouvida a resposta, tocar no microfone: "e essa semana?". **Certo:** nas duas, só vem o que não se repete toda semana, e a nota diz quantos são da rotina.
 
 Se algo sair diferente, o que ajuda: o que foi dito, o que apareceu na tela e em que passo.
 
 **23/12/2026, v29:** a pessoa testou no celular dela e disse que funcionou. Foram pedidos os passos 1 a 5; o 6, o 7, o 8 (que é da v32) e os
-9 a 11 (da v38) ainda não.
+9 a 11 (da v38) e o 12 (da v54) ainda não.

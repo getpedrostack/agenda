@@ -206,6 +206,29 @@ O que se fez com as mesmas frases e a mesma semana inventada:
 | O Google recusa este aparelho com o app fechado | sem aviso nenhum até alguém abrir o app | o navegador refaz a inscrição por conta própria, quando lhe dá a vez |
 | Celular sem rede por uma hora, na hora de um aviso | o aviso se perdia | chega quando a rede volta: com som, se ainda servir; se não, em silêncio, dizendo que atrasou |
 
+## v54, 02/01/2027: o que é fora da rotina, perguntado
+
+**De onde partiu.** Da pendência da v53: as telas já separavam o que foge da rotina, e o secretário não. Para voltar atrás: etiqueta `v53-antes-de-perguntar-a-rotina`.
+
+| Na v53 | O que mudou | Por quê |
+|---|---|---|
+| "O que eu tenho fora da rotina essa semana?": "Próximos 7 dias: 21 compromissos", a rotina inteira | "Próximos 7 dias: 5 fora da rotina", os cinco, e "E 16 da rotina" | Ele deixava de lado a parte principal do pedido. É pior do que não entender: parece uma resposta |
+| "Hoje é um dia normal?": "Não: hoje está tranquilo" | "Não: hoje tem 1 fora da rotina" | Ele respondia se o dia estava cheio, e o "não" não respondia a nada |
+| "Tem algo diferente no sábado?": "não achei 'diferente'" | O show de sábado | Procurava um compromisso com esse nome |
+| Não havia como pedir a outra metade | "E os da rotina?", "e o resto?", "mostra tudo" | A pergunta seguinte é quase sempre sobre o que ficou de fora |
+| Na abertura do secretário, nada disso se via | O botão "Fora da rotina", depois de "Próximos 7 dias", só para quem tem algo que se repete | Ninguém pergunta o que não sabe que pode |
+| Nas respostas, no que ele vai entendendo e nos botões de "qual deles?", "5 jan", "7 jan", "8 jan" | "ter 5", "qui 7", "sex 8"; de uma semana em diante, "12 jan" | O que passou já era dito pelo dia da semana; o que vem, não, e é dele que mais se pergunta |
+
+**Medido.** Duas listas escritas antes de olhar o código. A que só rodou com tudo pronto: 27 de 32 perguntas e 3 de 3 conversas; na v53, 1 e nenhuma. As cinco que faltaram não mostraram a rotina a quem pediu o contrário. Das 6.290 frases que já
+estavam nos testes, 1.607 têm alguma palavra que a mudança olha; comparadas com a v53, só um pedaço solto mudou de leitura. Os números e o que eles valem estão em `ASSISTENTE_DE_VOZ.md`.
+
+**Achado na revisão interna, antes de publicar.** Respostas certas, lidas inteiras, tinham uma frase falsa: "o próximo fora da rotina é o jantar, sexta", com um dentista no mesmo dia, às 14:00. Um compromisso chamado "Fora do comum" deixava de ser achado pelo
+nome. E "o que é da rotina amanhã?" e "e a rotina?" recebiam a resposta contrária, porque para o leitor, que não olhava o acento, "é" e "e" eram a mesma palavra.
+
+**Tentado e largado.** Ler a parte do dia em todo período de vários dias ("essa semana à noite"). A leitura é fácil, mas a resposta sobre o quanto a semana está cheia não olha a parte do dia e diria um número falso. Ficou só na pergunta nova, que olha.
+
+**O que fica.** "O que eu tenho essa semana à noite?" ainda responde pela semana inteira, e "menos academia" ainda mostra a academia. Os dois são de antes, e estão nos limites do `ASSISTENTE_DE_VOZ.md`. Nada disto foi ouvido num celular de verdade.
+
 ## v53, 02/01/2027: o que se repete recua, o que é diferente aparece
 
 **De onde partiu.** Uma agenda inventada com a forma das de verdade: um hábito por dia, três ou quatro coisas fixas por semana e, no meio, o que só acontece uma vez. Em janeiro, 96 compromissos, e só 14 deles fora da rotina. Nas telas, os 96 tinham o

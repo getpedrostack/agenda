@@ -192,7 +192,16 @@ def secretario(b):
     ver('perguntado só por ele, o da rotina não recua', bool(so) and not [q for q in so if q.endswith('*')], so); x.fecha()
     hoje = pergunta('o que eu tenho hoje?')
     ver('hoje nunca recua', 'Chá' in hoje and 'Arrumar a mala' in hoje and not [q for q in hoje if q.endswith('*')], hoje); x.fecha()
+    # v54: "o que eu tenho fora da rotina?" traz só o que o resto do app não recua, e a outra metade é o resto
+    fora = pergunta('o que eu tenho fora da rotina na semana que vem?')
+    ver('fora da rotina: a mesma régua das telas', fora == [q for q in semana if not q.endswith('*')] and x.textos('.fa-frase') == [f'Semana que vem: {len(fora)} fora da rotina'] and x.textos('.fa-nota') == [f'E {len(semana) - len(fora)} da rotina.'], [fora, x.textos('.fa-frase'), x.textos('.fa-nota')]); x.fecha()
+    dela = pergunta('o que eu tenho de rotina na semana que vem?')
+    ver('da rotina: a outra metade, e sem recuar, que é dela que se fala', sorted(dela) == sorted(q[:-1] for q in semana if q.endswith('*')), dela); x.fecha()
+    datas = (pergunta('o que eu tenho fora da rotina?'), x.textos('#fa-resposta .fa-h'))
+    ver('a data de cada linha: a semana pelo dia, o resto pelo mês', [d.split(' ')[0] for d in datas[1][:2]] == ['seg', 'sex'] and datas[1][2].startswith('12 jan'), datas); x.fecha()
     ver('perguntar não mudou nada', x.tarefas() == antes)
+    x.js('() => abrirFala(false, true)'); x.passa(600)
+    ver('o botão pronto está na abertura, inteiro e com altura de toque', x.js('() => [...document.querySelectorAll("#fa-perguntas button")].filter((e) => e.textContent === "Fora da rotina").map((e) => e.getBoundingClientRect().height >= 44 && e.scrollWidth <= e.clientWidth)') == [True], x.textos('#fa-perguntas button')); x.fecha()
     x.fim('secretário')
 
 
@@ -262,6 +271,8 @@ def sem_rotina(b):
         for tela, ir in (('Agenda', lambda: None), ('Semana', lambda: x.aba('semana')), ('Mês', lambda: x.aba('mes')), ('Ano', x.ano)):
             ir(); x.passa()
             ver(f'{nome}, {tela}: nada recua e ninguém fala em rotina', not x.js('() => document.querySelectorAll(".rot").length') and not re.search(r'fora da rotina|da rotina|Só a rotina', x.js('() => document.getElementById("app").innerText')), x.js('() => [...document.querySelectorAll(".rot")].map((e) => e.className)'))
+        x.js('() => abrirFala(false, true)'); x.passa(600)
+        ver(f'{nome}, secretário: sem rotina, não se oferece o que é fora dela', 'Fora da rotina' not in x.textos('#fa-perguntas button'), x.textos('#fa-perguntas button')); x.fecha()
         x.fim(nome)
 
 

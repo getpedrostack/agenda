@@ -20,7 +20,7 @@ ficou pendente. No fim da rodada, acrescentar a entrada dela.
 
 ## Fala, microfone e títulos
 
-**Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `mudarDoMarcado`, `pedidoDeMover`, `destinoSemHora`, `passarDepoisDoMotivo`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
+**Leia `ASSISTENTE_DE_VOZ.md` antes de mexer** em `normalizarFala`, `entenderPedido`, `perguntaDaRotina`, `mudarDoMarcado`, `pedidoDeMover`, `destinoSemHora`, `passarDepoisDoMotivo`, `lerResposta`, `passoDaConversa`, `ouvirFrase` ou `dizer`. Lá está
 o que não pode voltar a acontecer, e qual teste segura cada coisa. O segundo leitor (`comPalpite`, `outroJeito`, desde a v44) só escolhe o assunto de uma pergunta: ele nunca grava, e uma frase nova que ele leu errado se corrige
 nas regras ou em `modelo/frases.mjs`, com `node modelo/treinar.mjs`, nunca mexendo nos pesos. Todo microfone passa por `ouvirFrase`; quem abre, fala e grava é a conversa
 (`passoDaConversa`), nunca a tela por conta própria. Uma frase nova que falhou entra em `testes/voz/` junto com a correção.

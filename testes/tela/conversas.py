@@ -7,6 +7,7 @@
 #
 # Precisa de Python com Playwright (pip install playwright; playwright install chromium). Nada sai para a internet.
 import json, os, re, subprocess, sys, traceback, urllib.parse
+from datetime import date, timedelta
 from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent; RAIZ = AQUI.parent.parent
@@ -368,7 +369,7 @@ def _(c):
 DENT = [{'id': 'd1', 'titulo': 'Dentista', 'data': '2026-12-24', 'hora': '09:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}, {'id': 'd2', 'titulo': 'Dentista', 'data': '2026-12-25', 'hora': '10:00', 'cat': 'saude', 'nota': '', 'fotos': [], 'feito': False, 'criadoEm': 1700000000000}]
 @cena('R qual deles, e desmarca', tarefas=DENT)
 def _(c):
-    c.abrir(); c.falar('desmarca o dentista'); c.anda(6000); na_tela(c, 'Qual deles'); c.falar('o de sexta'); c.anda(3000); na_tela(c, 'Desmarcar Dentista'); c.falar('pode'); c.anda(6000); ids = c.js("() => estado.tarefas.map((t) => t.id).join()"); quer(ids == 'd1', 'ficou: ' + ids); acabou(c, 0)
+    c.abrir(); c.falar('desmarca o dentista'); c.anda(6000); na_tela(c, 'Qual deles'); na_tela(c, 'Dentista · sex 25 '); c.falar('o de sexta'); c.anda(3000); na_tela(c, 'Desmarcar Dentista'); c.falar('pode'); c.anda(6000); ids = c.js("() => estado.tarefas.map((t) => t.id).join()"); quer(ids == 'd1', 'ficou: ' + ids); acabou(c, 0)
 @cena('R2 muda o destino de um remarcado', tarefas=DENT[:1])
 def _(c):
     c.abrir(); c.falar('passa o dentista para sexta'); c.anda(3000); na_tela(c, 'Passar Dentista'); c.falar('não, para sábado às onze'); c.anda(3000); na_tela(c, 'às 11:00'); c.falar('sim'); c.anda(6000); d = c.js("() => { const t = estado.tarefas.find((x) => x.id === 'd1'); return t.data + ' ' + t.hora; }"); quer(d == '2026-12-26 11:00', d); acabou(c, 0)
@@ -492,6 +493,27 @@ def _(c):
     c.abrir(); c.falar('Pagar o aluguel todo dia cinco até dezembro.'); quer('a partir do dia 5 de janeiro, até 31 de dezembro de 2027' in c.tel()['falou'][-1], c.tel()['falou'][-1]); c.falar('pode marcar'); c.anda(7000)
     d = c.js(v); quer(d and d[0] == '2027-01-05' and all(x.endswith('-05') for x in d), 'dias: %s' % d); quer(c.js("() => estado.tarefas[0].serie.regra.fim.data") == '2027-12-31', 'fim: ' + c.js("() => JSON.stringify(estado.tarefas[0].serie.regra)"))
     c.abrir(); c.falar('o que eu tenho no ano que vem'); c.anda(3000); na_tela(c, 'Um por mês, de janeiro a dezembro'); quer(c.tela().count('Pagar aluguel') == 8, c.tela()[:300]); quer(c.js(v) == d, 'a pergunta mudou a agenda')
+
+# v54: o que é fora da rotina. A academia é todo dia e o ensaio toda quinta; o jantar e a revisão acontecem uma vez
+def toda(i, titulo, hora, dias, regra, **x): return [feita('%s-%d' % (i, k), titulo, d.isoformat(), hora, d.isoformat() < '2026-12-23', serie={'id': i, 'indice': k, 'ate': '2027-02-10', 'campos': True, 'regra': dict({'intervalo': 1, 'inicio': '2026-12-14', 'fim': {'tipo': 'nunca'}}, **regra)}, **x) for k in range(50) for d in [date(2026, 12, 14) + timedelta(days=k)] if d.weekday() in dias]
+ROTINA = toda('ac', 'Academia', '06:30', range(7), {'freq': 'dia'}, cat='saude') + toda('en', 'Ensaio com o trio', '20:00', (3,), {'freq': 'semana', 'dias': [4]}, cat='forro') + [feita('ja', 'Jantar com a Lia', '2026-12-26', '20:00'), feita('rv', 'Revisão do carro', '2027-01-12', '09:00')]
+AGENDA_DE = "() => JSON.stringify(estado.tarefas)"
+@cena('Z8 o que eu tenho fora da rotina: responde, a conversa continua, e nada muda', tarefas=ROTINA)
+def _(c):
+    a = c.js(AGENDA_DE); c.abrir(); c.falar('o que eu tenho fora da rotina'); c.anda(500); na_tela(c, 'Próximos 30 dias: 2 fora da rotina'); na_tela(c, 'Jantar com a Lia'); na_tela(c, 'Revisão do carro'); quer('Academia' not in c.tela() and 'Ensaio' not in c.tela(), 'mostrou a rotina: ' + c.tela()[:300])
+    quer(any(f.startswith('Nos próximos 30 dias você tem 2 compromissos fora da rotina. Sábado, 26 de dezembro: às 20 horas, Jantar com a Lia.') for f in c.tel()['falou']), 'falou: %s' % c.tel()['falou'])
+    segue(c, 'e essa semana'); c.anda(500); na_tela(c, 'Próximos 7 dias: 1 fora da rotina'); na_tela(c, 'sáb 26'); segue(c, 'e os da rotina'); c.anda(500); na_tela(c, 'Próximos 7 dias: 8 da rotina'); na_tela(c, 'E 1 fora dela.'); quer('Jantar' not in c.tela(), 'misturou: ' + c.tela()[:300])
+    segue(c, 'amanhã é um dia normal'); c.anda(500); na_tela(c, 'Sim: amanhã só tem o de sempre.'); acabou(c, 0, fechada=False); quer(c.js(AGENDA_DE) == a, 'a pergunta mudou a agenda')
+@cena('Z9 fora da rotina, no meio da confirmação: responde, e o pedido espera o sim', tarefas=ROTINA)
+def _(c):
+    c.abrir(); c.falar('Torra do Bourbon Amarelo amanhã às duas da tarde.'); c.falar('tem alguma coisa fora da rotina no sábado?'); c.anda(500); na_tela(c, 'Jantar com a Lia'); na_tela(c, 'Torra do Bourbon Amarelo'); quer(not c.salvos(), 'marcou sem o sim'); c.falar('pode marcar'); acabou(c); tem(c, titulo='Torra do Bourbon Amarelo', data='2026-12-24', hora='14:00')
+BOTOES = "() => [...document.querySelectorAll('#fa-perguntas .chip')].map((e) => e.textContent)"
+@cena('Z10 o botão pronto pergunta o mesmo', tarefas=ROTINA)
+def _(c):
+    a = c.js(AGENDA_DE); c.abrir(); c.tocar('#fa-perguntas .chip', 'Fora da rotina'); c.anda(900); na_tela(c, 'Próximos 30 dias: 2 fora da rotina'); na_tela(c, 'Jantar com a Lia'); acabou(c, 0, fechada=False); quer(c.js(AGENDA_DE) == a, 'o botão mudou a agenda')
+@cena('Z11 sem rotina na agenda: o botão não aparece, e a resposta diz por quê', tarefas=[t for t in ROTINA if 'serie' not in t])
+def _(c):
+    c.abrir(); quer(c.js(BOTOES) == ['Hoje', 'Amanhã', 'Próximos 7 dias', 'Horários livres'], 'botões: %s' % c.js(BOTOES)); c.falar('o que eu tenho fora da rotina'); c.anda(500); na_tela(c, 'Próximos 30 dias: 2 compromissos'); na_tela(c, 'Nada na agenda é de rotina, então são todos.'); acabou(c, 0, fechada=False)
 
 
 with sync_playwright() as p:
